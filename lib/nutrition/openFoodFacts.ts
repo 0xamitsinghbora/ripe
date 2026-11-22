@@ -51,7 +51,7 @@ export function cacheOpenFoodFactsProduct(
 
     // Update index of cached barcodes
     const indexRaw = storage.getString(CACHE_INDEX_KEY);
-    let index: string[] = indexRaw ? JSON.parse(indexRaw) : [];
+    let index = indexRaw ? (JSON.parse(indexRaw) as string[]) : [];
     index = [product.barcode, ...index.filter((b) => b !== product.barcode)].slice(
       0,
       MAX_CACHED_ITEMS
@@ -69,7 +69,7 @@ export function getAllCachedBarcodeProducts(): OpenFoodFactsProduct[] {
   try {
     const indexRaw = storage.getString(CACHE_INDEX_KEY);
     if (!indexRaw) return [];
-    const barcodes: string[] = JSON.parse(indexRaw);
+    const barcodes = JSON.parse(indexRaw) as string[];
     const products: OpenFoodFactsProduct[] = [];
     for (const barcode of barcodes) {
       const p = getCachedOpenFoodFactsProduct(barcode);
@@ -98,8 +98,8 @@ function parseServingGrams(
   }
   if (typeof servingSize === "string") {
     // Look for e.g. "30 g", "45g", "250 ml", "1 bar (40g)"
-    const match = servingSize.match(/([0-9]+(?:\.[0-9]+)?)\s*(?:g|gram|ml)/i);
-    if (match && match[1]) {
+    const match = /([0-9]+(?:\.[0-9]+)?)\s*(?:g|gram|ml)/i.exec(servingSize);
+    if (match?.[1]) {
       const parsed = parseFloat(match[1]);
       if (!isNaN(parsed) && parsed > 0) return Math.round(parsed);
     }
@@ -239,7 +239,7 @@ export async function fetchOpenFoodFactsProduct(
       url.searchParams.set("fields", fields);
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const timeoutId = setTimeout(() => { controller.abort(); }, 10000);
 
       const response = await fetch(url.toString(), {
         headers: {
@@ -253,7 +253,7 @@ export async function fetchOpenFoodFactsProduct(
 
       if (!response.ok) continue;
 
-      const data = await response.json();
+      const data = (await response.json()) as { status?: number; product?: unknown } | null;
       if (!data || data.status === 0 || !data.product) {
         continue;
       }

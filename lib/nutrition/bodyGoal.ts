@@ -9,6 +9,7 @@ import {
   ZapIcon,
   HeartIcon,
 } from "lucide-react-native";
+import { lookup } from "@/lib/workout/utils/safeAccess";
 export type BodyGoal = NonNullable<ProfileData["bodyGoal"]>;
 
 export type BodyProportions = {
@@ -215,7 +216,7 @@ export function getTargetBfRange(bodyGoal: BodyGoal, sex?: ProfileData["sex"]) {
   if (bodyGoal === "obese") {
     return isFemale ? { min: 32, max: 40 } : { min: 25, max: 35 };
   }
-  return bodyGoalConfigs[bodyGoal]?.targetBfRange ?? { min: 12, max: 18 };
+  return lookup(bodyGoalConfigs, bodyGoal)?.targetBfRange ?? { min: 12, max: 18 };
 }
 
 export function getTargetProportions(bodyGoal: BodyGoal): BodyProportions {

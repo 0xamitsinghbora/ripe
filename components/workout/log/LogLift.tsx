@@ -175,7 +175,7 @@ export default function LogLift({
             />
           </View>
           <Pressable
-            onPress={() => setPlateModalVisible(true)}
+            onPress={() => { setPlateModalVisible(true); }}
             style={styles.plateButton}
             accessibilityLabel="Plate Calculator"
           >
@@ -213,7 +213,7 @@ export default function LogLift({
 
       <PlateCalculatorModal
         visible={plateModalVisible}
-        onClose={() => setPlateModalVisible(false)}
+        onClose={() => { setPlateModalVisible(false); }}
         initialWeight={
           weight ? parseFloat(weight) : lastLog ? lastLog.weight : undefined
         }

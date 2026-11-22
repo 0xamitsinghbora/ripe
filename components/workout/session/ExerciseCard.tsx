@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   TextInput as RNTextInput,
   Modal,
-  Alert,
 } from "react-native";
 import {
   CheckIcon,
@@ -14,7 +13,6 @@ import {
   MoreVerticalIcon,
   TimerIcon,
   DiscIcon,
-  SparklesIcon,
 } from "lucide-react-native";
 import Animated from "react-native-reanimated";
 import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
@@ -25,18 +23,17 @@ import useColors from "@/lib/ui/useColors";
 import type { ColorName } from "@/lib/ui/getColor";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
-
-type ColorFn = (name: ColorName, opacity?: number) => string;
 import { useProfile } from "@/lib/db/hooks";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import PlateCalculatorModal from "../equipment/PlateCalculatorModal";
 import type {
   WorkoutSessionExercise,
-  WorkoutSet,
   WorkoutSetType,
 } from "@/lib/workout/sessionTypes";
 import { SET_TYPE_LABELS } from "@/lib/workout/sessionTypes";
+
+type ColorFn = (name: ColorName, opacity?: number) => string;
 
 type Props = {
   exercise: WorkoutSessionExercise;
@@ -110,7 +107,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
               </Text>
               <TouchableOpacity
                 style={styles.restBadge}
-                onPress={() => startRestTimer(exercise.restTimerSeconds || 90, exercise.exerciseName)}
+                onPress={() => { startRestTimer(exercise.restTimerSeconds || 90, exercise.exerciseName); }}
               >
                 <TimerIcon size={12} color={color("textSecondary")} />
                 <Text variant="caption" tone="textSecondary" numeric>
@@ -121,7 +118,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
           </View>
         </View>
 
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Exercise options" style={styles.moreBtn} onPress={() => setMenuVisible(true)}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Exercise options" style={styles.moreBtn} onPress={() => { setMenuVisible(true); }}>
           <MoreVerticalIcon size={18} color={color("mutedForeground")} />
         </TouchableOpacity>
       </View>
@@ -180,7 +177,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
               hitSlop={{ top: 10, bottom: 10, left: 8, right: 4 }}
               accessibilityRole="button"
               accessibilityLabel={`Set ${setBadgeText}, change set type`}
-              onPress={() => setSetTypeTargetSetId(set.id)}
+              onPress={() => { setSetTypeTargetSetId(set.id); }}
             >
               <Text size="12" weight="700" color={badgeColor}>
                 {setBadgeText}
@@ -202,7 +199,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
                 placeholder={set.previous ? kgToDisplay(set.previous.weight) : "0"}
                 placeholderTextColor={color("mutedForeground")}
                 defaultValue={set.weight > 0 ? kgToDisplay(set.weight) : ""}
-                onChangeText={(val) => updateSet(exercise.instanceId, set.id, { weight: displayToKg(val) })}
+                onChangeText={(val) => { updateSet(exercise.instanceId, set.id, { weight: displayToKg(val) }); }}
               />
             </View>
 
@@ -215,7 +212,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
                 placeholderTextColor={color("mutedForeground")}
                 defaultValue={set.reps > 0 ? String(set.reps) : ""}
                 onChangeText={(val) =>
-                  updateSet(exercise.instanceId, set.id, { reps: parseInt(val, 10) || 0 })
+                  { updateSet(exercise.instanceId, set.id, { reps: parseInt(val, 10) || 0 }); }
                 }
               />
             </View>
@@ -237,7 +234,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Delete set"
               style={styles.deleteSetBtn}
               hitSlop={{ top: 11, bottom: 11, left: 0, right: 16 }}
-              onPress={() => removeSet(exercise.instanceId, set.id)}
+              onPress={() => { removeSet(exercise.instanceId, set.id); }}
             >
               <Trash2Icon size={14} color={color("mutedForeground")} />
             </TouchableOpacity>
@@ -246,7 +243,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
       })}
 
       {/* Add Set Button */}
-      <TouchableOpacity style={styles.addSetBtn} onPress={() => addSet(exercise.instanceId)}>
+      <TouchableOpacity style={styles.addSetBtn} onPress={() => { addSet(exercise.instanceId); }}>
         <PlusIcon size={16} color={color("text")} />
         <Text variant="subhead" style={{ fontWeight: "600" }}>
           Add set
@@ -254,8 +251,8 @@ export default function ExerciseCard({ exercise, index }: Props) {
       </TouchableOpacity>
 
       {/* Exercise Options Modal */}
-      <Modal visible={menuVisible} transparent animationType="fade" onRequestClose={() => setMenuVisible(false)}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setMenuVisible(false)}>
+      <Modal visible={menuVisible} transparent animationType="fade" onRequestClose={() => { setMenuVisible(false); }}>
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => { setMenuVisible(false); }}>
           <View style={styles.menuSheet}>
             <Title size="16" style={styles.menuTitle}>
               {exercise.exerciseName}
@@ -310,12 +307,12 @@ export default function ExerciseCard({ exercise, index }: Props) {
         visible={setTypeTargetSetId !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setSetTypeTargetSetId(null)}
+        onRequestClose={() => { setSetTypeTargetSetId(null); }}
       >
         <TouchableOpacity
           style={styles.modalOverlay}
           activeOpacity={1}
-          onPress={() => setSetTypeTargetSetId(null)}
+          onPress={() => { setSetTypeTargetSetId(null); }}
         >
           <View style={styles.menuSheet}>
             <Title size="16" style={styles.menuTitle}>
@@ -353,7 +350,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
       {isBarbell && (
         <PlateCalculatorModal
           visible={plateCalcVisible}
-          onClose={() => setPlateCalcVisible(false)}
+          onClose={() => { setPlateCalcVisible(false); }}
           initialWeight={exercise.sets[0]?.weight ? Number(kgToDisplay(exercise.sets[0].weight)) : 60}
           unit={isImperial ? "lbs" : "kg"}
           onApplyWeight={(w) => {

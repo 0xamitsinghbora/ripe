@@ -1082,7 +1082,7 @@ const COUNTRY_MAP = new Map<string, CountryInfo>(
  * Generates an emoji flag from any two-letter country code using regional indicator symbols.
  */
 export function getFlagEmoji(countryCode: string): string {
-  if (!countryCode || countryCode.length !== 2) return "🌐";
+  if (countryCode.length !== 2) return "🌐";
   return String.fromCodePoint(
     ...countryCode
       .toUpperCase()
@@ -1317,7 +1317,7 @@ const TIMEZONE_TO_COUNTRY: Record<string, string> = {
 export function detectUserCountry(): CountryInfo {
   let locales: Localization.Locale[] = [];
   try {
-    locales = Localization.getLocales() ?? [];
+    locales = Localization.getLocales();
   } catch {
     locales = [];
   }
@@ -1326,11 +1326,9 @@ export function detectUserCountry(): CountryInfo {
   // 1. Timezone detection (most reliable indicator of actual device physical location)
   let timeZone = "";
   try {
-    const calendars = Localization.getCalendars?.();
     timeZone =
-      calendars?.[0]?.timeZone ??
-      Intl.DateTimeFormat().resolvedOptions().timeZone ??
-      "";
+      Localization.getCalendars().at(0)?.timeZone ??
+      Intl.DateTimeFormat().resolvedOptions().timeZone;
   } catch {
     timeZone = "";
   }
@@ -1387,7 +1385,7 @@ export function detectUserCountry(): CountryInfo {
   // "US" region code is often just the default language pack (en_US) on devices worldwide;
   // only trust "US" if the timezone is in the Americas (tz starts with "america/" or offset > 0).
   const regionCode = (primary?.regionCode ?? "").toUpperCase();
-  if (regionCode && regionCode.length === 2) {
+  if (regionCode.length === 2) {
     if (regionCode !== "US") {
       return getCountryByCode(regionCode);
     } else if (

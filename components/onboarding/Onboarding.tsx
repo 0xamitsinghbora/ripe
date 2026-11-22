@@ -185,7 +185,9 @@ export default function Onboarding() {
     const detected = detectUserCountry();
     const finalData: ProfileData = {
       country: data.country ?? detected.code,
-      measurementSystem: data.measurementSystem ?? detected.measurementSystem,
+      // Profiles saved before this field existed may lack it.
+      measurementSystem:
+        (data.measurementSystem as ProfileData["measurementSystem"] | undefined) ?? detected.measurementSystem,
       sex: data.sex ?? "male",
       birthDate: data.birthDate,
       height: data.height,

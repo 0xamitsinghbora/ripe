@@ -5,7 +5,6 @@ import { getUserLocaleInfo } from "../../units/localization";
 import {
   SUPPORTED_LANGUAGES,
   type LanguagePreference,
-  type SupportedLanguage,
 } from "../../i18n/types";
 import {
   type FirstDayOfWeek,

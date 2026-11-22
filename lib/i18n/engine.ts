@@ -52,13 +52,13 @@ export function getGlobalLanguagePreference(): LanguagePreference {
 export function detectSystemLanguage(): SupportedLanguage {
   try {
     const locales = Localization.getLocales();
-    if (locales && locales.length > 0) {
+    if (locales.length > 0) {
       for (const locale of locales) {
         const langCode = locale.languageCode?.toLowerCase();
         if (langCode && langCode in SUPPORTED_LANGUAGES) {
           return langCode as SupportedLanguage;
         }
-        const tag = (locale.languageTag ?? "").toLowerCase();
+        const tag = locale.languageTag.toLowerCase();
         if (tag) {
           const prefix = tag.split(/[-_]/)[0];
           if (prefix in SUPPORTED_LANGUAGES) {
@@ -81,7 +81,7 @@ export function resolveActiveLanguage(
   userPreference?: LanguagePreference
 ): SupportedLanguage {
   const pref = userPreference ?? activePreference;
-  if (pref && pref !== "system" && pref in SUPPORTED_LANGUAGES) {
+  if (pref !== "system" && pref in SUPPORTED_LANGUAGES) {
     return pref;
   }
   return detectSystemLanguage();
@@ -175,25 +175,24 @@ function lookupRawString(
   key: string,
   params?: InterpolationParams
 ): string | undefined {
-  const dict = TRANSLATIONS[lang] ?? TRANSLATIONS.en;
-  if (!dict) return undefined;
+  const dict = TRANSLATIONS[lang];
 
   // Check if count parameter is provided for cardinal pluralization
   if (params?.count !== undefined) {
-    const pluralCategory = getPluralRule(lang).select(Number(params.count));
+    const pluralCategory = getPluralRule(lang).select(params.count);
 
     // 1. Plural object support: { key: { one: "...", other: "..." } }
     const pluralObj = getNestedValue(dict, key);
     if (pluralObj && typeof pluralObj === "object") {
-      const rec = pluralObj as Record<string, unknown>;
+      const rec = pluralObj;
       if (typeof rec[pluralCategory] === "string") {
-        return rec[pluralCategory] as string;
+        return rec[pluralCategory];
       }
       if (typeof rec.other === "string") {
-        return rec.other as string;
+        return rec.other;
       }
       if (typeof rec.one === "string") {
-        return rec.one as string;
+        return rec.one;
       }
     }
 

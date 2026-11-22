@@ -24,6 +24,7 @@ import {
 } from "../../lib/meal/rankCandidates";
 import { FOOD_CATALOG } from "../../lib/vision/foodCatalog";
 import loadBuilt from "./loadBuilt";
+import { first, lookup } from "../../lib/workout/utils/safeAccess";
 
 const PINS_FILE = path.join("lib", "fdc", "queryPins.ts");
 
@@ -125,7 +126,7 @@ const GENERIC_PREFERENCE_WINDOW = 0.03;
  * deterministic.
  */
 function preferGeneric(ranked: ScoredCandidate[]): ScoredCandidate | undefined {
-  const best = ranked[0];
+  const best = first(ranked);
   if (!best) return undefined;
 
   const bestTokens = tokenize(best.name);
@@ -235,13 +236,13 @@ async function main(): Promise<void> {
 
   for (const [query, origins] of queries) {
     const ranked = rankAcceptableCandidates(query, store.searchCandidates(query));
-    const topRanked = ranked[0];
+    const topRanked = first(ranked);
     const best = preferGeneric(ranked);
     const second = ranked.find(
       (candidate) => candidate.fdcId !== best?.fdcId
     );
 
-    const manual = MANUAL_PINS[query];
+    const manual = lookup(MANUAL_PINS, query);
     const overridden = manual ? store.getFood(manual.fdcId) : null;
     if (manual && !overridden) {
       throw new Error(
@@ -254,7 +255,8 @@ async function main(): Promise<void> {
     resolutions.push({
       query,
       origins,
-      fdcId: overridden?.identity.id ?? best?.fdcId ?? null,
+      // identity.id is string | number; the pin itself holds the numeric FDC id.
+      fdcId: manual && overridden ? manual.fdcId : (best?.fdcId ?? null),
       name: overridden?.name.en ?? best?.name ?? null,
       dataType: best?.dataType ?? null,
       score: best?.score ?? 0,

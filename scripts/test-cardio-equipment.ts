@@ -2,14 +2,8 @@ import {
   calculatePlateLoad,
   formatPlateSummary,
   getDefaultBarbell,
-  STANDARD_BARBELLS_METRIC,
-  STANDARD_BARBELLS_IMPERIAL,
 } from "../lib/workout/equipment";
 import {
-  kmToMiles,
-  milesToKm,
-  metersToFeet,
-  feetToMeters,
   formatDistance,
   formatPace,
   formatElevation,

@@ -17,9 +17,7 @@ import * as Haptics from "expo-haptics";
 import { getLocales } from "expo-localization";
 import { useRouter } from "expo-router";
 import Animated, {
-  FadeIn,
   FadeInDown,
-  FadeOut,
   FadeOutDown,
 } from "react-native-reanimated";
 import {
@@ -205,7 +203,7 @@ export default function BarcodeScannerModal({
     ? Math.round(product.macrosPer100g.fat * factor * 10) / 10
     : 0;
   const computedFiber =
-    product?.nutrients?.fiberTotalDietary !== undefined
+    product?.nutrients.fiberTotalDietary !== undefined
       ? Math.round(product.nutrients.fiberTotalDietary * factor * 10) / 10
       : undefined;
 
@@ -318,7 +316,7 @@ export default function BarcodeScannerModal({
               <Button
                 size="sm"
                 style={styles.iconCircleButton}
-                onPress={() => setEnableTorch((prev) => !prev)}
+                onPress={() => { setEnableTorch((prev) => !prev); }}
               >
                 {enableTorch ? (
                   <ZapIcon color={getColor("warning")} size={20} />
@@ -465,7 +463,7 @@ export default function BarcodeScannerModal({
                 <Pressable
                   key={item.barcode}
                   style={styles.recentItem}
-                  onPress={() => handleSelectProduct(item)}
+                  onPress={() => { handleSelectProduct(item); }}
                 >
                   {item.imageUrl ? (
                     <Image
@@ -561,7 +559,7 @@ export default function BarcodeScannerModal({
                       styles.servingPill,
                       servingMode === "100g" && styles.servingPillActive,
                     ]}
-                    onPress={() => setServingMode("100g")}
+                    onPress={() => { setServingMode("100g"); }}
                   >
                     <Text
                       size="14"
@@ -606,7 +604,7 @@ export default function BarcodeScannerModal({
                       styles.servingPill,
                       servingMode === "custom" && styles.servingPillActive,
                     ]}
-                    onPress={() => setServingMode("custom")}
+                    onPress={() => { setServingMode("custom"); }}
                   >
                     <Text
                       size="14"
@@ -628,7 +626,7 @@ export default function BarcodeScannerModal({
                     size="sm"
                     variant="secondary"
                     style={styles.adjustStepButton}
-                    onPress={() => adjustGrams(-25)}
+                    onPress={() => { adjustGrams(-25); }}
                   >
                     <MinusIcon size={14} color={getColor("foreground")} />
                     <Text size="12" weight="600">
@@ -639,7 +637,7 @@ export default function BarcodeScannerModal({
                     size="sm"
                     variant="secondary"
                     style={styles.adjustStepButton}
-                    onPress={() => adjustGrams(-10)}
+                    onPress={() => { adjustGrams(-10); }}
                   >
                     <MinusIcon size={14} color={getColor("foreground")} />
                     <Text size="12" weight="600">
@@ -658,7 +656,7 @@ export default function BarcodeScannerModal({
                     size="sm"
                     variant="secondary"
                     style={styles.adjustStepButton}
-                    onPress={() => adjustGrams(10)}
+                    onPress={() => { adjustGrams(10); }}
                   >
                     <PlusIcon size={14} color={getColor("foreground")} />
                     <Text size="12" weight="600">
@@ -669,7 +667,7 @@ export default function BarcodeScannerModal({
                     size="sm"
                     variant="secondary"
                     style={styles.adjustStepButton}
-                    onPress={() => adjustGrams(25)}
+                    onPress={() => { adjustGrams(25); }}
                   >
                     <PlusIcon size={14} color={getColor("foreground")} />
                     <Text size="12" weight="600">

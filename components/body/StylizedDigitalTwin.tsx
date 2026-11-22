@@ -5,10 +5,9 @@ import {
   Image,
   Animated,
   Easing,
-  Platform,
+  type ImageSourcePropType,
 } from "react-native";
 import Text from "@/components/ui/Text";
-import Title from "@/components/ui/Title";
 import getColor from "@/lib/ui/getColor";
 import type { BodyGoal } from "@/lib/nutrition/bodyGoal";
 import inToFtIn from "@/lib/units/inToFtIn";
@@ -17,49 +16,51 @@ import kgToLbs from "@/lib/units/kgToLbs";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 
+type Img = ImageSourcePropType;
+
 export const DIGITAL_TWIN_ASSETS = {
   male: {
     lean: {
-      beginner: require("@/assets/images/digital_twin/male_lean_beginner.jpg"),
-      intermediate: require("@/assets/images/digital_twin/male_lean_intermediate.jpg"),
-      advanced: require("@/assets/images/digital_twin/male_lean_advanced.jpg"),
+      beginner: require("@/assets/images/digital_twin/male_lean_beginner.jpg") as Img,
+      intermediate: require("@/assets/images/digital_twin/male_lean_intermediate.jpg") as Img,
+      advanced: require("@/assets/images/digital_twin/male_lean_advanced.jpg") as Img,
     },
     fit: {
-      beginner: require("@/assets/images/digital_twin/male_fit_beginner.jpg"),
-      intermediate: require("@/assets/images/digital_twin/male_fit_intermediate.jpg"),
-      advanced: require("@/assets/images/digital_twin/male_fit_advanced.jpg"),
+      beginner: require("@/assets/images/digital_twin/male_fit_beginner.jpg") as Img,
+      intermediate: require("@/assets/images/digital_twin/male_fit_intermediate.jpg") as Img,
+      advanced: require("@/assets/images/digital_twin/male_fit_advanced.jpg") as Img,
     },
     average: {
-      beginner: require("@/assets/images/digital_twin/male_average_beginner.jpg"),
-      intermediate: require("@/assets/images/digital_twin/male_average_intermediate.jpg"),
-      advanced: require("@/assets/images/digital_twin/male_average_advanced.jpg"),
+      beginner: require("@/assets/images/digital_twin/male_average_beginner.jpg") as Img,
+      intermediate: require("@/assets/images/digital_twin/male_average_intermediate.jpg") as Img,
+      advanced: require("@/assets/images/digital_twin/male_average_advanced.jpg") as Img,
     },
     obese: {
-      beginner: require("@/assets/images/digital_twin/male_obese_beginner.jpg"),
-      intermediate: require("@/assets/images/digital_twin/male_obese_intermediate.jpg"),
-      advanced: require("@/assets/images/digital_twin/male_obese_advanced.jpg"),
+      beginner: require("@/assets/images/digital_twin/male_obese_beginner.jpg") as Img,
+      intermediate: require("@/assets/images/digital_twin/male_obese_intermediate.jpg") as Img,
+      advanced: require("@/assets/images/digital_twin/male_obese_advanced.jpg") as Img,
     },
   },
   female: {
     lean: {
-      beginner: require("@/assets/images/digital_twin/female_lean_beginner.jpg"),
-      intermediate: require("@/assets/images/digital_twin/female_lean_intermediate.jpg"),
-      advanced: require("@/assets/images/digital_twin/female_lean_advanced.jpg"),
+      beginner: require("@/assets/images/digital_twin/female_lean_beginner.jpg") as Img,
+      intermediate: require("@/assets/images/digital_twin/female_lean_intermediate.jpg") as Img,
+      advanced: require("@/assets/images/digital_twin/female_lean_advanced.jpg") as Img,
     },
     fit: {
-      beginner: require("@/assets/images/digital_twin/female_fit_beginner.jpg"),
-      intermediate: require("@/assets/images/digital_twin/female_fit_intermediate.jpg"),
-      advanced: require("@/assets/images/digital_twin/female_fit_advanced.jpg"),
+      beginner: require("@/assets/images/digital_twin/female_fit_beginner.jpg") as Img,
+      intermediate: require("@/assets/images/digital_twin/female_fit_intermediate.jpg") as Img,
+      advanced: require("@/assets/images/digital_twin/female_fit_advanced.jpg") as Img,
     },
     average: {
-      beginner: require("@/assets/images/digital_twin/female_average_beginner.jpg"),
-      intermediate: require("@/assets/images/digital_twin/female_average_intermediate.jpg"),
-      advanced: require("@/assets/images/digital_twin/female_average_advanced.jpg"),
+      beginner: require("@/assets/images/digital_twin/female_average_beginner.jpg") as Img,
+      intermediate: require("@/assets/images/digital_twin/female_average_intermediate.jpg") as Img,
+      advanced: require("@/assets/images/digital_twin/female_average_advanced.jpg") as Img,
     },
     obese: {
-      beginner: require("@/assets/images/digital_twin/female_obese_beginner.jpg"),
-      intermediate: require("@/assets/images/digital_twin/female_obese_intermediate.jpg"),
-      advanced: require("@/assets/images/digital_twin/female_obese_advanced.jpg"),
+      beginner: require("@/assets/images/digital_twin/female_obese_beginner.jpg") as Img,
+      intermediate: require("@/assets/images/digital_twin/female_obese_intermediate.jpg") as Img,
+      advanced: require("@/assets/images/digital_twin/female_obese_advanced.jpg") as Img,
     },
   },
 };
@@ -119,7 +120,7 @@ export type StylizedTwinProps = {
 
 export function getTwinAsset(
   sex: "male" | "female",
-  bodyFat: number = 22,
+  bodyFat = 22,
   goal?: BodyGoal,
   trainingExp?: "none" | "beginner" | "intermediate" | "advanced"
 ) {
@@ -200,7 +201,7 @@ export default function StylizedDigitalTwin({
     return () => {
       loop.stop();
     };
-  }, [animated, imageSource]);
+  }, [animated, imageSource, breathAnim, fadeAnim]);
 
   // Derived measurements based on goal/state
   const estChest = Math.round(waistCm * 1.18);

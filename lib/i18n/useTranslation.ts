@@ -51,12 +51,11 @@ export function TranslationProvider({ children }: Props) {
   const t = useMemo(() => createTranslator(activeLanguage), [activeLanguage]);
 
   useEffect(() => {
-    const meta = SUPPORTED_LANGUAGES[activeLanguage] ?? SUPPORTED_LANGUAGES.en;
-    syncI18nRTL(meta?.isRTL ?? false);
+    syncI18nRTL(SUPPORTED_LANGUAGES[activeLanguage].isRTL);
   }, [activeLanguage]);
 
   const value: TranslationContextValue = useMemo(() => {
-    const meta = SUPPORTED_LANGUAGES[activeLanguage] ?? SUPPORTED_LANGUAGES.en;
+    const meta = SUPPORTED_LANGUAGES[activeLanguage];
     return {
       t,
       language: activeLanguage,
@@ -80,7 +79,7 @@ export function useTranslation(): TranslationContextValue {
   if (!context) {
     // Fallback for calls outside TranslationProvider
     const active = resolveActiveLanguage();
-    const meta = SUPPORTED_LANGUAGES[active] ?? SUPPORTED_LANGUAGES.en;
+    const meta = SUPPORTED_LANGUAGES[active];
     return {
       t: staticT,
       language: active,

@@ -14,6 +14,7 @@ import path from "node:path";
 import { QUERY_PINS } from "../../lib/fdc/queryPins";
 import { FOOD_CATALOG } from "../../lib/vision/foodCatalog";
 import loadBuilt from "../food-db/loadBuilt";
+import { lookup } from "../../lib/workout/utils/safeAccess";
 
 const OUTPUT_FILE = path.join("assets", "nutrition", "seed-cache.json");
 
@@ -43,13 +44,13 @@ function collectQueries(): Set<string> {
 }
 
 async function main() {
-  const { store, index } = await loadBuilt();
+  const { store } = await loadBuilt();
   const queries = collectQueries();
   const seed: Record<string, SeedEntry> = {};
   const missing: string[] = [];
 
   for (const query of queries) {
-    const fdcId = QUERY_PINS[query];
+    const fdcId = lookup(QUERY_PINS, query);
     if (fdcId === undefined) {
       missing.push(query);
       continue;
@@ -86,7 +87,7 @@ async function main() {
   }
 }
 
-main().catch((error) => {
+main().catch((error: unknown) => {
   console.error(error);
   process.exit(1);
 });

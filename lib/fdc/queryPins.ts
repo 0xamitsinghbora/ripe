@@ -29,7 +29,7 @@ export const QUERY_PINS: Record<string, number> = {
   "beans, kidney, raw": 175193, // Beans, kidney, all types, mature seeds, raw
   "beans, pinto, raw": 170086, // Beans, pinto, mature seeds, sprouted, raw
   "beef steak, grilled": 335061, // Beef, short loin, t-bone steak, bone-in, separable lean only, trimmed to 1/8" fat, choice, cooked, grilled
-  "beef steak, raw": 2727573, // Beef, tenderloin steak, raw
+  "beef steak, raw": 2727573, // Beef, tenderloin steak, raw
   "beef stew": 2706592, // Stew, beef
   "beef, roasted": 334897, // Beef, loin, tenderloin roast, separable lean only, boneless, trimmed to 0" fat, select, cooked, roasted
   "beer, regular": 168746, // Alcoholic beverage, beer, regular, all

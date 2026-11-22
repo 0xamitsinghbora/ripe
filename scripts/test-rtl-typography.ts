@@ -21,10 +21,10 @@ function assert(condition: boolean, message: string) {
 console.log("=== Testing RTL Languages Registration ===");
 
 // 1. Check supported languages
-assert(SUPPORTED_LANGUAGES.ar.isRTL === true, "Arabic is RTL");
-assert(SUPPORTED_LANGUAGES.he.isRTL === true, "Hebrew is RTL");
-assert(SUPPORTED_LANGUAGES.fa.isRTL === true, "Persian is RTL");
-assert(SUPPORTED_LANGUAGES.en.isRTL === false, "English is LTR");
+assert(SUPPORTED_LANGUAGES.ar.isRTL, "Arabic is RTL");
+assert(SUPPORTED_LANGUAGES.he.isRTL, "Hebrew is RTL");
+assert(SUPPORTED_LANGUAGES.fa.isRTL, "Persian is RTL");
+assert(!SUPPORTED_LANGUAGES.en.isRTL, "English is LTR");
 
 assert(isRTLLanguage("ar"), "isRTLLanguage('ar') is true");
 assert(isRTLLanguage("ar-SA"), "isRTLLanguage('ar-SA') is true");
@@ -39,11 +39,11 @@ const rtlLanguages: SupportedLanguage[] = ["ar", "he", "fa"];
 for (const lang of rtlLanguages) {
   const dict = TRANSLATIONS[lang];
   assert(!!dict, `Dictionary for ${lang} must exist`);
-  assert(!!dict.common?.next, `${lang} common.next must exist`);
-  assert(!!dict.tabs?.home, `${lang} tabs.home must exist`);
-  assert(!!dict.settings?.language, `${lang} settings.language must exist`);
-  assert(!!dict.workout?.title, `${lang} workout.title must exist`);
-  assert(!!dict.diet?.title, `${lang} diet.title must exist`);
+  assert(!!dict.common.next, `${lang} common.next must exist`);
+  assert(!!dict.tabs.home, `${lang} tabs.home must exist`);
+  assert(!!dict.settings.language, `${lang} settings.language must exist`);
+  assert(!!dict.workout.title, `${lang} workout.title must exist`);
+  assert(!!dict.diet.title, `${lang} diet.title must exist`);
 }
 
 console.log("=== Testing Bidirectional Layout Helpers ===");

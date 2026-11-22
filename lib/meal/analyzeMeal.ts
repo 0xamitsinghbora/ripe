@@ -110,7 +110,7 @@ export async function analyzeMealBarcode(
       return meal.id;
     }
 
-    const nutriments = product.nutriments as Record<string, unknown>;
+    const nutriments = product.nutriments;
     const macroNutrients = offExtractMacros(nutriments);
     const nutrients = offExtractNutrients(nutriments);
     const food = offProductToFood(barcode, product, macroNutrients, nutrients);

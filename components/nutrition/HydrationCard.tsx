@@ -136,7 +136,7 @@ export default function HydrationCard() {
           {presets.slice(0, 4).map((p) => (
             <Pressable
               key={p.id}
-              onPress={() => handleAddPreset(p.amountMl, p.shortLabel)}
+              onPress={() => { handleAddPreset(p.amountMl, p.shortLabel); }}
               style={styles.presetButton}
             >
               <PlusIcon size={12} color={getColor("cyan")} />

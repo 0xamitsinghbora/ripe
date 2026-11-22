@@ -6,7 +6,6 @@
  */
 
 import { DimensionValue, I18nManager, TextStyle, ViewStyle } from "react-native";
-import { type SupportedLanguage, SUPPORTED_LANGUAGES } from "./types";
 
 // Always allow React Native to render RTL layouts
 try {

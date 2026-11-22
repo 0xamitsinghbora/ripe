@@ -32,8 +32,8 @@ export default defineConfig(
   {
     // UI overhaul guardrails (todo/UI-PLAN.md, Phase 0). Colors come from
     // lib/ui/getColor tokens; raw literals bring back the "template" look.
-    // Errors since Phase 7. Justified exceptions carry an inline
-    // eslint-disable-next-line with the reason.
+    // Errors since Phase 7. Justified exceptions use an inline disable
+    // comment that states the reason.
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
     ignores: ["components/workout/equipment/PlateVisualizer.tsx"],
     rules: {
@@ -63,6 +63,7 @@ export default defineConfig(
   {
     // `.testimg` holds downloaded test fixtures and throwaway helper scripts
     // that sit outside the app's tsconfig project.
-    ignores: ["babel.config.js", "metro.config.js", ".testimg/**"],
+    // `assets/vendor` is third-party minified code; `.agents` holds tooling config.
+    ignores: ["babel.config.js", "metro.config.js", ".testimg/**", "assets/vendor/**", ".agents/**"],
   }
 );

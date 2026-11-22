@@ -20,7 +20,7 @@ import {
   type PhysiqueArchetypeKey,
   getBfCategory,
 } from "@/lib/nutrition/bodyGoal";
-import { XIcon, RulerIcon, ActivityIcon, ShieldCheckIcon } from "lucide-react-native";
+import { XIcon, RulerIcon, ActivityIcon } from "lucide-react-native";
 import kgToLbs from "@/lib/units/kgToLbs";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import {
@@ -31,6 +31,7 @@ import {
 } from "@/lib/units/healthStandards";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { lookup } from "@/lib/workout/utils/safeAccess";
 
 type Props = {
   visible: boolean;
@@ -99,7 +100,7 @@ export default function PhysiqueInspectionModal({
 
   const activeArchetypeKey = isGoal ? targetCategory : currentCategory;
   const archetypeInfo =
-    PHYSIQUE_ARCHETYPES[activeArchetypeKey] ?? PHYSIQUE_ARCHETYPES.fit;
+    lookup(PHYSIQUE_ARCHETYPES, activeArchetypeKey) ?? PHYSIQUE_ARCHETYPES.fit;
 
   const activeWeightKg =
     isGoal && targetWeight ? targetWeight : (currentWeight ?? 75);

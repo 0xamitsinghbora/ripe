@@ -1,7 +1,6 @@
 import Select, { SelectOption } from "@/components/ui/Select";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import {
-  SparklesIcon,
   DumbbellIcon,
   FlameIcon,
   TrophyIcon,

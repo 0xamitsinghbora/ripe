@@ -1,5 +1,5 @@
 import type { MacroNutrients } from "../db/types";
-import { headTokens, tokenize, tokenMatches } from "../fdc/tokenize";
+import { headTokens, tokenize } from "../fdc/tokenize";
 import { tokenMatchesWithSynonyms } from "../nutrition/synonyms";
 
 /**

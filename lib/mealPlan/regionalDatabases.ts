@@ -2090,7 +2090,7 @@ export function isFoodAllowed(
 ): boolean {
   // Normalize dietary preference string
   const pref =
-    dietaryPreference === "veg" ? "vegetarian" : dietaryPreference ?? "none";
+    dietaryPreference === "veg" ? "vegetarian" : dietaryPreference;
 
   // 1. Dietary Preference Check
   if (pref === "vegan") {
@@ -2176,7 +2176,7 @@ export function isFoodAllowed(
   }
 
   // 2. Allergen Exclusion Checks
-  const lowerAllergies = (allergies ?? []).map((a) => a.toLowerCase().trim());
+  const lowerAllergies = allergies.map((a) => a.toLowerCase().trim());
   for (const allergy of lowerAllergies) {
     if (!allergy || allergy === "none") continue;
 

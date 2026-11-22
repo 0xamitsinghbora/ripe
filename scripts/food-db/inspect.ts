@@ -14,6 +14,7 @@ import getFoodNutrients from "../../lib/food/getFoodNutrients";
 import { rankAcceptableCandidates } from "../../lib/meal/rankCandidates";
 import computeHealthScore from "../../lib/nutrition/computeHealthScore";
 import loadBuilt from "./loadBuilt";
+import { first } from "../../lib/workout/utils/safeAccess";
 
 function printFood(store: Awaited<ReturnType<typeof loadBuilt>>["store"], fdcId: number): void {
   const food = store.getFood(fdcId);
@@ -87,7 +88,7 @@ async function main(): Promise<void> {
     );
   });
 
-  const best = ranked[0];
+  const best = first(ranked);
   if (best) printFood(store, best.fdcId);
 }
 

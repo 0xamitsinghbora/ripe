@@ -1,7 +1,7 @@
 import * as Localization from "expo-localization";
 import { addDays, startOfWeek } from "date-fns";
 import { storage } from "../storage/mmkv";
-import { detectUserCountry, getCountryByCode } from "./countries";
+import { detectUserCountry } from "./countries";
 
 export type FirstDayOfWeek = 0 | 1 | 6; // 0 = Sunday, 1 = Monday, 6 = Saturday
 export type FirstDayOfWeekPreference = "auto" | "monday" | "sunday" | "saturday";
@@ -91,14 +91,14 @@ export const TWELVE_HOUR_COUNTRIES = new Set([
  * Determines the country code from provided parameter, profile storage, or device locale.
  */
 function resolveCountryCode(explicitCountry?: string): string {
-  if (explicitCountry && explicitCountry.trim()) {
+  if (explicitCountry?.trim()) {
     return explicitCountry.trim().toUpperCase();
   }
   try {
     const rawProfile = storage.getString("profile_data");
     if (rawProfile) {
-      const parsed = JSON.parse(rawProfile);
-      if (parsed?.country && typeof parsed.country === "string") {
+      const parsed = JSON.parse(rawProfile) as { country?: unknown } | null;
+      if (typeof parsed?.country === "string" && parsed.country) {
         return parsed.country.toUpperCase();
       }
     }
@@ -177,7 +177,7 @@ export function resolveTimeFormat(
  * Returns active device/app language tag.
  */
 function getActiveLocale(explicitLocale?: string): string {
-  if (explicitLocale && explicitLocale.trim()) {
+  if (explicitLocale?.trim()) {
     return explicitLocale;
   }
   try {
@@ -208,7 +208,7 @@ export function formatTime(
   const hourFormat =
     options?.format ??
     resolveTimeFormat(
-      (storage.getString("time_format_preference") as TimeFormatPreference) ?? "auto",
+      (storage.getString("time_format_preference") as TimeFormatPreference | undefined) ?? "auto",
       options?.countryCode
     );
 
@@ -249,7 +249,8 @@ export function formatRelativeTime(
   const resolvedLocale = getActiveLocale(locale);
 
   try {
-    if (typeof Intl !== "undefined" && Intl.RelativeTimeFormat) {
+    // Older JS engines ship Intl without RelativeTimeFormat.
+    if (typeof Intl !== "undefined" && "RelativeTimeFormat" in Intl) {
       const rtf = new Intl.RelativeTimeFormat(resolvedLocale, {
         numeric: "auto",
       });

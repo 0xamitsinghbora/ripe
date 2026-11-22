@@ -65,7 +65,7 @@ export default function GenerateMealPlanScreen() {
   });
 
   const [culinaryPreference, setCulinaryPreference] = useState<CulinaryPreference>(
-    (currentData?.culinaryPreference as CulinaryPreference) ?? "auto"
+    (currentData?.culinaryPreference as CulinaryPreference | undefined) ?? "auto"
   );
 
   const [selectedAllergies, setSelectedAllergies] = useState<string[]>(() => {

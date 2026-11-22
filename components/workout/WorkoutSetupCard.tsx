@@ -26,7 +26,7 @@ export default function WorkoutSetupCard() {
   const frequency = data?.weeklyWorkouts;
   const focus = data?.trainingFocus;
 
-  const hasConfigured = Boolean(frequency || focus);
+  const hasConfigured = Boolean(frequency) || Boolean(focus);
 
   const expLabel =
     experience === "advanced"
@@ -60,7 +60,7 @@ export default function WorkoutSetupCard() {
       {hasConfigured ? (
         <TouchableOpacity
           activeOpacity={0.8}
-          onPress={() => setModalVisible(true)}
+          onPress={() => { setModalVisible(true); }}
           style={styles.summaryContainer}
         >
           <Surface style={styles.summaryCard}>
@@ -117,7 +117,7 @@ export default function WorkoutSetupCard() {
               variant="primary"
               size="sm"
               style={styles.bannerButton}
-              onPress={() => setModalVisible(true)}
+              onPress={() => { setModalVisible(true); }}
             >
               Set Up Workout Routine
             </Button>
@@ -127,7 +127,7 @@ export default function WorkoutSetupCard() {
 
       <WorkoutSetupModal
         visible={modalVisible}
-        onClose={() => setModalVisible(false)}
+        onClose={() => { setModalVisible(false); }}
       />
     </>
   );

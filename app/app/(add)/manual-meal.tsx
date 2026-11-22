@@ -138,7 +138,7 @@ export default function ManualMealScreen() {
               size="sm"
               variant={entryMode === "describe" ? "primary" : "secondary"}
               style={styles.pill}
-              onPress={() => setEntryMode("describe")}
+              onPress={() => { setEntryMode("describe"); }}
             >
               <Text
                 size="14"
@@ -156,7 +156,7 @@ export default function ManualMealScreen() {
               size="sm"
               variant={entryMode === "nutrition" ? "primary" : "secondary"}
               style={styles.pill}
-              onPress={() => setEntryMode("nutrition")}
+              onPress={() => { setEntryMode("nutrition"); }}
             >
               <Text
                 size="14"

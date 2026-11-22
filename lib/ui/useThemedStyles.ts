@@ -14,5 +14,9 @@ import { useTheme } from "@/context/ThemeContext";
  */
 export default function useThemedStyles<T>(factory: () => T): T {
   const { scheme } = useTheme();
+  // `scheme` is deliberately a dependency the factory doesn't read: the factory
+  // reads the global scheme via getColor(). An inline wrapper would let the
+  // compiler drop `scheme` and freeze styles to the startup theme.
+  // eslint-disable-next-line react-compiler/react-compiler -- see above
   return useMemo(factory, [factory, scheme]);
 }

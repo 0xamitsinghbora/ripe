@@ -27,7 +27,7 @@ const PROMPT_TEMPLATES = [
 const DIM = 512;
 const OUTPUT_DIRECTORY = path.join("assets", "vision");
 const OUTPUT_FILE = "catalog-embeddings.f32";
-const PYTHON = process.env.PYTHON ?? "python";
+const PYTHON = (process.env.PYTHON as string | undefined) ?? "python";
 const SCRIPT = path.join(__dirname, "clip_encode.py");
 
 function normalize(vector: Float32Array): Float32Array {

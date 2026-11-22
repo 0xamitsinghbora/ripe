@@ -105,7 +105,7 @@ function matchingTokens(
 
   for (let length = 2; length < queryToken.length; length += 1) {
     const prefix = queryToken.slice(0, length);
-    const posting = tokens[prefix];
+    const posting = tokens[prefix] as number[] | undefined; // absent for unseen prefixes
     if (posting) postings.push(posting);
   }
 

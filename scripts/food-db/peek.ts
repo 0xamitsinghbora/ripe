@@ -21,7 +21,7 @@ async function main(): Promise<void> {
     );
   }
 
-  const limit = Number(rawLimit ?? 5);
+  const limit = Number((rawLimit as string | undefined) ?? 5);
   const archive = await ensureArchive(source);
   const entry = findZipEntry(readZipEntries(archive), fileName);
   if (!entry) throw new Error(`${source.label} archive has no ${fileName}`);

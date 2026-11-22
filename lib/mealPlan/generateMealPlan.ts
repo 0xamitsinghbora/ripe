@@ -61,54 +61,6 @@ function calculateFoodCalories(macros: MacroNutrients): number {
   return Math.round(macros.protein * 4 + macros.carbs * 4 + macros.fat * 9);
 }
 
-function scaleFoodItem(
-  food: FoodTemplate,
-  targetCalories: number,
-  fraction: number
-): DietPlanMealFood {
-  const desiredCalories = Math.max(50, targetCalories * fraction);
-  const baseCaloriesPer100g = calculateFoodCalories(food.macrosPer100g);
-  const grams = Math.max(
-    15,
-    Math.round((desiredCalories / (baseCaloriesPer100g || 100)) * 100)
-  );
-  const factor = grams / 100;
-
-  const macros: MacroNutrients = {
-    protein: Math.round(food.macrosPer100g.protein * factor * 10) / 10,
-    fat: Math.round(food.macrosPer100g.fat * factor * 10) / 10,
-    carbs: Math.round(food.macrosPer100g.carbs * factor * 10) / 10,
-  };
-
-  return {
-    name: food.name,
-    grams,
-    macros,
-    calories: calculateFoodCalories(macros),
-  };
-}
-
-function createPortionedFoodItem(
-  food: FoodTemplate,
-  grams: number
-): DietPlanMealFood {
-  const safeGrams = Math.max(10, Math.round(grams));
-  const factor = safeGrams / 100;
-
-  const macros: MacroNutrients = {
-    protein: Math.round(food.macrosPer100g.protein * factor * 10) / 10,
-    fat: Math.round(food.macrosPer100g.fat * factor * 10) / 10,
-    carbs: Math.round(food.macrosPer100g.carbs * factor * 10) / 10,
-  };
-
-  return {
-    name: food.name,
-    grams: safeGrams,
-    macros,
-    calories: calculateFoodCalories(macros),
-  };
-}
-
 type MealSlotSpec = {
   name: string;
   mealType: "breakfast" | "lunch" | "dinner" | "snack";
@@ -743,7 +695,7 @@ function generateLocalMealPlan(options: MealPlanOptions): DietPlan {
 
   // Resolve culinary preference & database
   const selectedCulinaryPref =
-    culinaryPreference ?? (profile?.culinaryPreference as CulinaryPreference) ?? "auto";
+    culinaryPreference ?? (profile?.culinaryPreference as CulinaryPreference | undefined) ?? "auto";
   const { database: rawDatabase, resolvedCulinary } = getFoodDatabaseForCulinary(
     selectedCulinaryPref,
     userCountry
@@ -1238,8 +1190,10 @@ export async function generatePersonalizedMealPlan(
         let p = meal.totalMacros?.protein ?? 0;
         let f = meal.totalMacros?.fat ?? 0;
         let c = meal.totalMacros?.carbs ?? 0;
-        if ((!meal.totalMacros || (p === 0 && f === 0 && c === 0)) && meal.foods) {
-          meal.foods.forEach((food) => {
+        // Server output is untrusted: foods or per-food macros may be missing.
+        const foods = meal.foods as { macros?: Partial<MacroNutrients> }[] | undefined;
+        if ((!meal.totalMacros || (p === 0 && f === 0 && c === 0)) && foods) {
+          foods.forEach((food) => {
             p += food.macros?.protein ?? 0;
             f += food.macros?.fat ?? 0;
             c += food.macros?.carbs ?? 0;
@@ -1261,7 +1215,7 @@ export async function generatePersonalizedMealPlan(
         id: generateId(),
         createdAt: Date.now(),
         dietaryPreference,
-        culinaryPreference: culinaryPreference ?? (profile?.culinaryPreference as CulinaryPreference) ?? "auto",
+        culinaryPreference: culinaryPreference ?? (profile?.culinaryPreference as CulinaryPreference | undefined) ?? "auto",
         allergies,
         monthlyBudget,
         meals: normalizedMeals,

@@ -81,7 +81,7 @@ export const SYNONYM_CLUSTERS: string[][] = [
 /**
  * Normalized lookup map: normalized term -> array of synonym terms
  */
-const SYNONYM_MAP: Map<string, string[]> = new Map();
+const SYNONYM_MAP = new Map<string, string[]>();
 
 // Initialize bidirectional synonym map
 for (const cluster of SYNONYM_CLUSTERS) {

@@ -13,7 +13,6 @@ import {
   CheckIcon,
   DumbbellIcon,
   FlameIcon,
-  TargetIcon,
   XIcon,
   ZapIcon,
 } from "lucide-react-native";
@@ -27,6 +26,7 @@ import { updateProfileData } from "@/lib/db/repositories/profileRepository";
 import type { ProfileData } from "@/lib/db/types";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import type { LucideIcon } from "lucide-react-native";
 
 type Props = {
   visible: boolean;
@@ -90,7 +90,7 @@ const FOCUS_OPTIONS: {
   key: TrainingFocus;
   title: string;
   desc: string;
-  Icon: React.ComponentType<any>;
+  Icon: LucideIcon;
 }[] = [
   {
     key: "hypertrophy",
@@ -120,7 +120,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
   const data = profile.data;
 
   const [experience, setExperience] = useState<ExperienceLevel>(
-    (data?.resistanceTrainingExperience as ExperienceLevel) ?? "beginner"
+    (data?.resistanceTrainingExperience as ExperienceLevel | undefined) ?? "beginner"
   );
   const [frequency, setFrequency] = useState<WeeklyFrequency>(
     data?.weeklyWorkouts ?? "3-5"
@@ -189,7 +189,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
                   return (
                     <TouchableOpacity
                       key={opt.key}
-                      onPress={() => setExperience(opt.key)}
+                      onPress={() => { setExperience(opt.key); }}
                       activeOpacity={0.8}
                       style={[
                         styles.optionCard,
@@ -243,7 +243,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
                   return (
                     <TouchableOpacity
                       key={opt.key}
-                      onPress={() => setFrequency(opt.key)}
+                      onPress={() => { setFrequency(opt.key); }}
                       activeOpacity={0.8}
                       style={[
                         styles.optionCard,
@@ -294,7 +294,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
                   return (
                     <TouchableOpacity
                       key={opt.key}
-                      onPress={() => setFocus(opt.key)}
+                      onPress={() => { setFocus(opt.key); }}
                       activeOpacity={0.8}
                       style={[
                         styles.optionCard,

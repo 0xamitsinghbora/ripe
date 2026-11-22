@@ -6,7 +6,7 @@ import {
   Pressable,
   TextInput as RNTextInput,
 } from "react-native";
-import { XIcon, DumbbellIcon, CheckIcon } from "lucide-react-native";
+import { XIcon, DumbbellIcon } from "lucide-react-native";
 import FullScreenModal from "../ui/FullScreenModal";
 import Title from "../ui/Title";
 import Text from "../ui/Text";
@@ -134,7 +134,7 @@ export default function PlateCalculatorModal({
             {steppers.map((step) => (
               <Pressable
                 key={`sub-${step}`}
-                onPress={() => handleAdjustWeight(-step)}
+                onPress={() => { handleAdjustWeight(-step); }}
                 style={styles.stepButton}
               >
                 <Text style={styles.stepText}>-{step}</Text>
@@ -145,7 +145,7 @@ export default function PlateCalculatorModal({
             {steppers.map((step) => (
               <Pressable
                 key={`add-${step}`}
-                onPress={() => handleAdjustWeight(step)}
+                onPress={() => { handleAdjustWeight(step); }}
                 style={[styles.stepButton, styles.stepButtonAdd]}
               >
                 <Text style={[styles.stepText, styles.stepTextAdd]}>+{step}</Text>
@@ -163,7 +163,7 @@ export default function PlateCalculatorModal({
               return (
                 <Pressable
                   key={bar.id}
-                  onPress={() => handleBarbellChange(bar)}
+                  onPress={() => { handleBarbellChange(bar); }}
                   style={[
                     styles.barbellTab,
                     isSelected && styles.barbellTabActive,

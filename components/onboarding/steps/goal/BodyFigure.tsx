@@ -1,6 +1,6 @@
 import React from "react";
 import StylizedDigitalTwin from "@/components/body/StylizedDigitalTwin";
-import type { BodyGoal, BodyProportions } from "@/lib/nutrition/bodyGoal";
+import type { BodyGoal } from "@/lib/nutrition/bodyGoal";
 import { TouchableOpacity } from "react-native";
 
 type Props = {

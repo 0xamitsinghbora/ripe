@@ -35,10 +35,12 @@ import PhysiqueInspectionModal from "@/components/body/PhysiqueInspectionModal";
 import kgToLbs from "@/lib/units/kgToLbs";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { lookup } from "@/lib/workout/utils/safeAccess";
+import type { LucideIcon } from "lucide-react-native";
 
 const GOAL_KEYS: BodyGoal[] = ["lean", "fit", "average"];
 
-const GOAL_ICONS: Record<string, React.ComponentType<any>> = {
+const GOAL_ICONS: Record<string, LucideIcon> = {
   lean: FlameIcon,
   fit: ZapIcon,
   average: HeartIcon,
@@ -67,7 +69,7 @@ export default function OnboardingBodyGoal() {
 
   const currentCategory = getBfCategory(bfPercent, sex).toLowerCase() as PhysiqueArchetypeKey;
   const currentArchetypeInfo =
-    PHYSIQUE_ARCHETYPES[currentCategory] ?? PHYSIQUE_ARCHETYPES.average;
+    lookup(PHYSIQUE_ARCHETYPES, currentCategory) ?? PHYSIQUE_ARCHETYPES.average;
 
   // Filter out the user's current body fat range from the goal options,
   // since a person already at e.g. 12% BF does not want to see their own current range as a goal
@@ -146,13 +148,14 @@ export default function OnboardingBodyGoal() {
   const targetProportions = getTargetProportions(selectedGoal);
   const targetArchetypeKey = selectedGoal as PhysiqueArchetypeKey;
   const targetArchetypeInfo =
-    PHYSIQUE_ARCHETYPES[targetArchetypeKey] ?? PHYSIQUE_ARCHETYPES.fit;
+    lookup(PHYSIQUE_ARCHETYPES, targetArchetypeKey) ?? PHYSIQUE_ARCHETYPES.fit;
 
   const timeline = buildTimeline(selectedGoal, data.weight, bfPercent, sex);
 
   const isMetric = data.measurementSystem !== "imperial";
   const targetWeight =
-    data.targetWeight ?? suggestTargetWeight(data.weight, bfPercent, targetBf);
+    // Profiles saved before this field existed may lack it.
+    (data.targetWeight as number | undefined) ?? suggestTargetWeight(data.weight, bfPercent, targetBf);
   const weightDelta = Math.round((targetWeight - data.weight) * 10) / 10;
 
   const currentWeightStr = isMetric
@@ -196,7 +199,7 @@ export default function OnboardingBodyGoal() {
               </Text>
             </View>
 
-            {timeline && (
+            {(
               <View style={styles.timelineBadge}>
                 <Text size="10" weight="700" color={getColor("primary")}>
                   {timeline.label} • {data.goal ? goalLabels[data.goal] ?? "" : ""}
@@ -237,7 +240,7 @@ export default function OnboardingBodyGoal() {
             <TouchableOpacity
               style={styles.figureCard}
               activeOpacity={0.88}
-              onPress={() => setIsModalOpen(true)}
+              onPress={() => { setIsModalOpen(true); }}
             >
               <BodyFigure
                 sex={sex}
@@ -368,7 +371,7 @@ export default function OnboardingBodyGoal() {
             </Text>
             <TouchableOpacity
               style={styles.expandButton}
-              onPress={() => setIsModalOpen(true)}
+              onPress={() => { setIsModalOpen(true); }}
               activeOpacity={0.7}
             >
               <Maximize2Icon size={11} color={getColor("primary")} />
@@ -408,7 +411,7 @@ export default function OnboardingBodyGoal() {
         {/* 3D Physique Inspection Modal */}
         <PhysiqueInspectionModal
           visible={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
+          onClose={() => { setIsModalOpen(false); }}
           sex={sex}
           currentGoal={selectedGoal}
           currentBf={bfPercent}

@@ -52,8 +52,8 @@ export default function DietTabScreen() {
     setIsGenerating(true);
     setCompletedCount(0);
 
-    const dietaryPreference: DietaryPreference = (currentData?.dietaryPreference as DietaryPreference) ?? "none";
-    const culinaryPreference: CulinaryPreference = (currentData?.culinaryPreference as CulinaryPreference) ?? "auto";
+    const dietaryPreference: DietaryPreference = (currentData?.dietaryPreference as DietaryPreference | undefined) ?? "none";
+    const culinaryPreference: CulinaryPreference = (currentData?.culinaryPreference as CulinaryPreference | undefined) ?? "auto";
     const allergies = currentData?.allergies ?? ["none"];
     const monthlyBudget = currentData?.monthlyBudget ?? "moderate";
 

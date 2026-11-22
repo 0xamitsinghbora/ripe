@@ -40,7 +40,7 @@ export default function LanguageScreen() {
     });
   };
 
-  const detectedMeta = SUPPORTED_LANGUAGES[systemLanguage] ?? SUPPORTED_LANGUAGES.en;
+  const detectedMeta = SUPPORTED_LANGUAGES[systemLanguage];
 
   return (
     <ScreenMain edges={[]}>

@@ -13,13 +13,13 @@
  * API's relevance ranking are expected and become manual pins.
  */
 
-import { FOOD_CATALOG, type CatalogEntry } from "../../lib/vision/foodCatalog";
+import { FOOD_CATALOG } from "../../lib/vision/foodCatalog";
 import { rankAcceptableCandidates } from "../../lib/meal/rankCandidates";
 import { pinnedFdcId } from "../../lib/fdc/queryPins";
-import { deriveMacros } from "../../lib/fdc/nutrientSpec";
 import loadBuilt from "./loadBuilt";
 import type { FoodStore } from "../../lib/fdc/foodStore";
 import type { MacroNutrients } from "../../lib/db/types";
+import { first } from "../../lib/workout/utils/safeAccess";
 
 const FDC_BASE = "https://api.nal.usda.gov/fdc/v1";
 const RATE_LIMIT_MS = 500;
@@ -60,7 +60,7 @@ function macrosToKcal(macros: MacroNutrients): number {
 }
 
 function getApiKey(): string {
-  const key = process.env.FDC_API_KEY;
+  const key = process.env.FDC_API_KEY as string | undefined;
   if (!key) {
     throw new Error(
       "Set FDC_API_KEY environment variable. Get a free key at https://api.data.gov/signup/"
@@ -88,7 +88,7 @@ async function apiSearch(
   if (!response.ok) {
     throw new Error(`API search failed (${String(response.status)}): ${query}`);
   }
-  const data = (await response.json()) as { foods: ApiSearchFood[] };
+  const data = (await response.json()) as { foods?: ApiSearchFood[] };
   return data.foods ?? [];
 }
 
@@ -161,7 +161,7 @@ function resolveLocal(
   }
 
   const ranked = rankAcceptableCandidates(query, store.searchCandidates(query));
-  const best = ranked[0];
+  const best = first(ranked);
   if (!best) return null;
 
   return { fdcId: best.fdcId, name: best.name, macros: best.macros };
@@ -180,7 +180,7 @@ async function main(): Promise<void> {
   let checked = 0;
   let matched = 0;
 
-  for (const [query, origins] of queries) {
+  for (const [query] of queries) {
     checked += 1;
 
     // Local resolution
@@ -209,7 +209,7 @@ async function main(): Promise<void> {
       // If no local pin or the pin 404'd, fall back to search
       if (!apiResult) {
         const results = await apiSearch(query, apiKey);
-        const top = results[0];
+        const top = first(results);
         if (top) {
           apiResult = {
             fdcId: top.fdcId,
@@ -292,12 +292,13 @@ async function main(): Promise<void> {
       `\nRow divergences (${String(rowDifferences.length)}) — local picked a different row than API search:`
     );
     for (const d of rowDifferences) {
+      if (!d.localMacros || !d.apiMacros) continue;
       console.log(`  ${d.query}`);
       console.log(
-        `    local: ${String(d.localFdcId)} "${d.localName}" (${String(Math.round(macrosToKcal(d.localMacros!)))} kcal)`
+        `    local: ${String(d.localFdcId)} "${d.localName}" (${String(Math.round(macrosToKcal(d.localMacros)))} kcal)`
       );
       console.log(
-        `    api:   ${String(d.apiFdcId)} "${d.apiName}" (${String(Math.round(macrosToKcal(d.apiMacros!)))} kcal)`
+        `    api:   ${String(d.apiFdcId)} "${d.apiName}" (${String(Math.round(macrosToKcal(d.apiMacros)))} kcal)`
       );
     }
   }
@@ -307,11 +308,12 @@ async function main(): Promise<void> {
       `\nNutrient divergences (${String(nutrientDifferences.length)}) — same row, different macros:`
     );
     for (const d of nutrientDifferences) {
+      if (!d.localMacros || !d.apiMacros) continue;
       console.log(
         `  ${d.query} (fdcId ${String(d.localFdcId)}) — ΔKcal: ${d.kcalDiff.toFixed(1)}`
       );
-      console.log(`    local: P${d.localMacros!.protein.toFixed(1)} F${d.localMacros!.fat.toFixed(1)} C${d.localMacros!.carbs.toFixed(1)}`);
-      console.log(`    api:   P${d.apiMacros!.protein.toFixed(1)} F${d.apiMacros!.fat.toFixed(1)} C${d.apiMacros!.carbs.toFixed(1)}`);
+      console.log(`    local: P${d.localMacros.protein.toFixed(1)} F${d.localMacros.fat.toFixed(1)} C${d.localMacros.carbs.toFixed(1)}`);
+      console.log(`    api:   P${d.apiMacros.protein.toFixed(1)} F${d.apiMacros.fat.toFixed(1)} C${d.apiMacros.carbs.toFixed(1)}`);
     }
   }
 

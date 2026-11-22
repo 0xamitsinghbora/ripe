@@ -24,6 +24,7 @@ import {
   DEFAULT_HEVY_ROUTINES,
   type CatalogExercise,
 } from "@/lib/workout/workoutCatalog";
+import { last } from "@/lib/workout/utils/safeAccess";
 
 const ACTIVE_SESSION_KEY = "hevy_active_workout_session";
 const WORKOUT_HISTORY_KEY = "hevy_workout_history";
@@ -139,8 +140,9 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
   }, [routines]);
 
   // Live Timer ticker for Active Workout duration
+  const sessionStart = activeSession?.startTime;
   useEffect(() => {
-    if (!activeSession) return;
+    if (sessionStart === undefined) return;
     const interval = setInterval(() => {
       setActiveSession((prev) => {
         if (!prev) return null;
@@ -150,8 +152,8 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       });
     }, 1000);
 
-    return () => clearInterval(interval);
-  }, [activeSession?.startTime]);
+    return () => { clearInterval(interval); };
+  }, [sessionStart]);
 
   // Rest Timer ticker
   useEffect(() => {
@@ -172,7 +174,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       });
     }, 1000);
 
-    return () => clearInterval(interval);
+    return () => { clearInterval(interval); };
   }, [restTimer.active, restTimer.remainingSeconds]);
 
   // Helper to look up previous performance from history
@@ -442,7 +444,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
           ...prev,
           exercises: prev.exercises.map((ex) => {
             if (ex.instanceId !== instanceId) return ex;
-            const lastSet = ex.sets[ex.sets.length - 1];
+            const lastSet = last(ex.sets);
             const newSet: WorkoutSet = {
               id: uuidv4(),
               type: "normal",
@@ -523,7 +525,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
           };
         });
 
-        if (shouldStartTimer) {
+        if (shouldStartTimer as boolean) { // set inside the map callback above
           startRestTimer(timerSeconds, exerciseName);
         }
 
