@@ -1,5 +1,6 @@
 import { StyleSheet, View, type DimensionValue } from "react-native";
 
+import getColor from "@/lib/ui/getColor";
 import Text from "@/components/ui/Text";
 import { SCALE_ROI } from "@/lib/scale/roi";
 import { UNIT_LABEL } from "@/lib/scale/units";
@@ -75,7 +76,7 @@ export default function ScaleOverlay({
           { top: percent(SCALE_ROI.y + SCALE_ROI.height + 0.03) },
         ]}
       >
-        <Text size="14" weight="500" color="#FFFFFF" style={styles.statusText}>
+        <Text size="14" weight="500" color={getColor("white")} style={styles.statusText}>
           {status}
         </Text>
       </View>
@@ -90,20 +91,20 @@ const styles = StyleSheet.create({
   target: {
     position: "absolute",
     borderWidth: 2,
-    borderColor: "#FFFFFF",
+    borderColor: getColor("white"),
     borderRadius: 12,
     backgroundColor: "transparent",
     boxShadow: [
       {
         offsetX: 0,
         offsetY: 0,
-        color: "rgba(0, 0, 0, 0.5)",
+        color: getColor("black", 0.5),
         spreadDistance: 999,
       },
     ],
   },
   targetLocked: {
-    borderColor: "#22C55E",
+    borderColor: getColor("success"),
   },
   statusContainer: {
     position: "absolute",
@@ -115,7 +116,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    backgroundColor: getColor("black", 0.55),
     textAlign: "center",
   },
 });

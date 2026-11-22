@@ -230,7 +230,7 @@ export default function StylizedDigitalTwin({
           <View style={[styles.caliperRow, { top: "18%" }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
-              <Text size="10" weight="600" color="#fff">
+              <Text size="10" weight="600" color={getColor("white")}>
                 {formatCaliper(neckCm)}
               </Text>
             </View>
@@ -240,7 +240,7 @@ export default function StylizedDigitalTwin({
           <View style={[styles.caliperRow, { top: "27%" }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
-              <Text size="10" weight="600" color="#fff">
+              <Text size="10" weight="600" color={getColor("white")}>
                 Chest: {formatCaliper(estChest)}
               </Text>
             </View>
@@ -250,7 +250,7 @@ export default function StylizedDigitalTwin({
           <View style={[styles.caliperRow, { top: "43%" }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
-              <Text size="10" weight="600" color="#fff">
+              <Text size="10" weight="600" color={getColor("white")}>
                 Waist: {formatCaliper(waistCm)}
               </Text>
             </View>
@@ -260,7 +260,7 @@ export default function StylizedDigitalTwin({
           <View style={[styles.caliperRow, { top: "52%" }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
-              <Text size="10" weight="600" color="#fff">
+              <Text size="10" weight="600" color={getColor("white")}>
                 Hips: {formatCaliper(hipCm)}
               </Text>
             </View>
@@ -270,7 +270,7 @@ export default function StylizedDigitalTwin({
           <View style={[styles.caliperRow, { top: "64%" }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
-              <Text size="10" weight="600" color="#fff">
+              <Text size="10" weight="600" color={getColor("white")}>
                 Thighs: {formatCaliper(estThigh)}
               </Text>
             </View>
@@ -280,7 +280,7 @@ export default function StylizedDigitalTwin({
           <View style={[styles.caliperRow, { top: "77%" }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
-              <Text size="10" weight="600" color="#fff">
+              <Text size="10" weight="600" color={getColor("white")}>
                 Calves: {formatCaliper(estCalf)}
               </Text>
             </View>
@@ -290,7 +290,7 @@ export default function StylizedDigitalTwin({
           <View style={[styles.caliperRow, { top: "87%" }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
-              <Text size="10" weight="600" color="#fff">
+              <Text size="10" weight="600" color={getColor("white")}>
                 Ankles: {formatCaliper(estAnkle)}
               </Text>
             </View>
@@ -303,15 +303,15 @@ export default function StylizedDigitalTwin({
         <View style={styles.bioCardContainer} pointerEvents="none">
           <View style={styles.bioBracketLine} />
           <View style={styles.bioContent}>
-            <Text size="10" weight="700" color="#fff">
+            <Text size="10" weight="700" color={getColor("white")}>
               {formatExpLabel(trainingExperience)} of Resistance Training
             </Text>
-            <Text size="10" color="rgba(255, 255, 255, 0.75)">
-              Age: <Text size="10" weight="600" color="#fff">{age}</Text>
+            <Text size="10" color={getColor("white", 0.75)}>
+              Age: <Text size="10" weight="600" color={getColor("white")}>{age}</Text>
             </Text>
-            <Text size="10" color="rgba(255, 255, 255, 0.75)">
+            <Text size="10" color={getColor("white", 0.75)}>
               Height:{" "}
-              <Text size="10" weight="600" color="#fff">
+              <Text size="10" weight="600" color={getColor("white")}>
                 {isImperial
                   ? (() => {
                       const { feet, inches } = inToFtIn(mToIn(heightCm / 100));
@@ -320,16 +320,16 @@ export default function StylizedDigitalTwin({
                   : `${heightCm}cm`}
               </Text>
             </Text>
-            <Text size="10" color="rgba(255, 255, 255, 0.75)">
+            <Text size="10" color={getColor("white", 0.75)}>
               Weight:{" "}
-              <Text size="10" weight="600" color="#fff">
+              <Text size="10" weight="600" color={getColor("white")}>
                 {isImperial
                   ? `${Math.round(kgToLbs(weightKg))} lbs`
                   : `${weightKg}kg`}
               </Text>
             </Text>
-            <Text size="10" color="rgba(255, 255, 255, 0.75)">
-              Body Fat: <Text size="10" weight="600" color="#fff">{bodyFatPercent.toFixed(1)}%</Text>
+            <Text size="10" color={getColor("white", 0.75)}>
+              Body Fat: <Text size="10" weight="600" color={getColor("white")}>{bodyFatPercent.toFixed(1)}%</Text>
             </Text>
           </View>
         </View>
@@ -367,15 +367,15 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.35)",
+    backgroundColor: getColor("white", 0.35),
   },
   measureTag: {
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    backgroundColor: getColor("black", 0.55),
     paddingHorizontal: 5,
     paddingVertical: 1.5,
     borderRadius: 4,
     borderWidth: 0.5,
-    borderColor: "rgba(255, 255, 255, 0.25)",
+    borderColor: getColor("white", 0.25),
     alignSelf: "flex-start",
   },
   bioCardContainer: {
@@ -385,16 +385,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "stretch",
     gap: 8,
-    backgroundColor: "rgba(15, 23, 42, 0.72)",
+    backgroundColor: getColor("black", 0.72),
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.15)",
+    borderColor: getColor("white", 0.15),
   },
   bioBracketLine: {
     width: 2,
-    backgroundColor: "rgba(59, 130, 246, 0.9)",
+    backgroundColor: getColor("accent", 0.9),
     borderRadius: 1,
   },
   bioContent: {

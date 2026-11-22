@@ -20,12 +20,12 @@ export default function RestTimerBar() {
     <View style={styles.container}>
       <View style={styles.bar}>
         <View style={styles.left}>
-          <TimerIcon size={18} color="#10b981" />
+          <TimerIcon size={18} color={getColor("success")} />
           <View>
             <Text size="12" color={getColor("mutedForeground")}>
               Rest Timer {restTimer.exerciseName ? `• ${restTimer.exerciseName}` : ""}
             </Text>
-            <Text size="18" weight="700" color="#10b981">
+            <Text size="18" weight="700" color={getColor("success")}>
               {formatted}
             </Text>
           </View>
@@ -57,7 +57,7 @@ export default function RestTimerBar() {
             onPress={skipRestTimer}
             accessibilityLabel="Skip rest timer"
           >
-            <XIcon size={16} color="#ef4444" />
+            <XIcon size={16} color={getColor("danger")} />
           </TouchableOpacity>
         </View>
       </View>
@@ -79,11 +79,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     backgroundColor: getColor("base"),
     borderWidth: 1.5,
-    borderColor: "#10b981",
+    borderColor: getColor("success"),
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    shadowColor: "#000",
+    shadowColor: getColor("black"),
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   skipBtn: {
-    backgroundColor: "rgba(239, 68, 68, 0.15)",
+    backgroundColor: getColor("danger", 0.15),
     padding: 6,
     borderRadius: 8,
   },

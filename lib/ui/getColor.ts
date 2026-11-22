@@ -1,84 +1,141 @@
 import { Appearance } from "react-native";
 import { storage } from "@/lib/storage/mmkv";
 
-const lightColors = {
-  base: [255, 255, 255],
-  primary: [59, 130, 246],
-  primaryLight: [191, 219, 254],
-  background: [249, 250, 251],
-  foreground: [3, 7, 18],
-  muted: [243, 244, 246],
-  mutedForeground: [107, 114, 128],
-  secondary: [229, 231, 235],
-  destructive: [239, 68, 68],
-  calorie: [3, 7, 18],
-  carb: [234, 179, 8],
-  protein: [239, 68, 68],
-  fat: [16, 185, 129],
-  health: [34, 197, 94],
-  fiber: [249, 115, 22],
-  sugar: [236, 72, 153],
-  sodium: [6, 182, 212],
-  red: [239, 68, 68],
-  orange: [249, 115, 22],
-  amber: [245, 158, 11],
-  yellow: [234, 179, 8],
-  lime: [132, 204, 22],
-  green: [34, 197, 94],
-  emerald: [16, 185, 129],
-  teal: [20, 184, 166],
-  cyan: [6, 182, 212],
-  sky: [14, 165, 233],
-  blue: [59, 130, 246],
-  indigo: [99, 102, 241],
-  violet: [139, 92, 246],
-  purple: [168, 85, 247],
-  fuchsia: [217, 70, 239],
-  pink: [236, 72, 153],
-  rose: [244, 63, 94],
-} as const;
+/**
+ * Color tokens. Monochrome base (Cal AI-style): neutrals do the work, the only
+ * hues are the three macros and status colors. See todo/UI-PLAN.md §3.1.
+ *
+ * Use the semantic names in new code. The legacy names at the bottom of each
+ * palette are aliases kept so existing screens keep working while they are
+ * migrated — don't use them in new code.
+ */
 
-const darkColors = {
-  base: [24, 24, 27],
-  primary: [96, 165, 250],
-  primaryLight: [30, 58, 138],
-  background: [9, 9, 11],
-  foreground: [250, 250, 250],
-  muted: [39, 39, 42],
-  mutedForeground: [161, 161, 170],
-  secondary: [39, 39, 42],
-  destructive: [239, 68, 68],
-  calorie: [250, 250, 250],
-  carb: [250, 204, 21],
-  protein: [248, 113, 113],
-  fat: [52, 211, 153],
-  health: [74, 222, 128],
-  fiber: [251, 146, 60],
-  sugar: [244, 114, 182],
-  sodium: [34, 211, 238],
-  red: [248, 113, 113],
-  orange: [251, 146, 60],
-  amber: [251, 191, 36],
-  yellow: [250, 204, 21],
-  lime: [163, 230, 53],
-  green: [74, 222, 128],
-  emerald: [52, 211, 153],
-  teal: [45, 212, 191],
-  cyan: [34, 211, 238],
-  sky: [56, 189, 248],
-  blue: [96, 165, 250],
-  indigo: [129, 140, 248],
-  violet: [167, 139, 250],
-  purple: [192, 132, 252],
-  fuchsia: [232, 121, 249],
-  pink: [244, 114, 182],
-  rose: [251, 113, 133],
-} as const;
+type RGB = readonly [number, number, number];
 
-const palettes = { light: lightColors, dark: darkColors } as const;
+type Semantic = {
+  /** Screen background. */
+  bg: RGB;
+  /** Grouped sections, cards, sheets. */
+  surface: RGB;
+  /** Floating elements, popovers. */
+  surfaceRaised: RGB;
+  /** Progress tracks, input backgrounds, chips, secondary buttons. */
+  fill: RGB;
+  /** Hairlines and outlines. */
+  border: RGB;
+  text: RGB;
+  textSecondary: RGB;
+  textTertiary: RGB;
+  /** The one interactive color: black in light, white in dark. Primary CTAs. */
+  accent: RGB;
+  /** Text/icons on `accent`. */
+  onAccent: RGB;
+  /** Text/icons on saturated colors (success, danger, macros) — always white. */
+  onColor: RGB;
+  protein: RGB;
+  carbs: RGB;
+  fat: RGB;
+  success: RGB;
+  warning: RGB;
+  danger: RGB;
+  /** Secondary data hue (drop sets, secondary chart series). */
+  info: RGB;
+  /** Scheme-independent white — camera overlays, media scrims. */
+  white: RGB;
+  /** Scheme-independent black — scrims, shadows. */
+  black: RGB;
+};
+
+const light: Semantic = {
+  bg: [244, 244, 242],
+  surface: [255, 255, 255],
+  surfaceRaised: [255, 255, 255],
+  fill: [235, 235, 232],
+  border: [226, 226, 223],
+  text: [14, 14, 16],
+  textSecondary: [108, 108, 114],
+  textTertiary: [163, 163, 168],
+  accent: [14, 14, 16],
+  onAccent: [255, 255, 255],
+  onColor: [255, 255, 255],
+  protein: [229, 96, 77],
+  carbs: [227, 160, 58],
+  fat: [74, 134, 224],
+  success: [47, 157, 106],
+  warning: [212, 138, 30],
+  danger: [214, 69, 59],
+  info: [124, 107, 214],
+  white: [255, 255, 255],
+  black: [0, 0, 0],
+};
+
+const dark: Semantic = {
+  bg: [0, 0, 0],
+  surface: [20, 20, 22],
+  surfaceRaised: [30, 30, 33],
+  fill: [36, 36, 39],
+  border: [44, 44, 48],
+  text: [244, 244, 245],
+  textSecondary: [156, 156, 163],
+  textTertiary: [95, 95, 102],
+  accent: [244, 244, 245],
+  onAccent: [14, 14, 16],
+  onColor: [255, 255, 255],
+  protein: [240, 122, 104],
+  carbs: [240, 182, 90],
+  fat: [107, 158, 236],
+  success: [76, 195, 138],
+  warning: [232, 164, 67],
+  danger: [239, 106, 96],
+  info: [150, 135, 232],
+  white: [255, 255, 255],
+  black: [0, 0, 0],
+};
+
+/** Legacy names → semantic tokens. Delete entries as call sites migrate. */
+function withLegacy(p: Semantic) {
+  return {
+    ...p,
+    base: p.surface,
+    background: p.bg,
+    foreground: p.text,
+    muted: p.fill,
+    mutedForeground: p.textSecondary,
+    secondary: p.border,
+    primary: p.accent,
+    primaryLight: p.fill,
+    destructive: p.danger,
+    calorie: p.text,
+    carb: p.carbs,
+    health: p.success,
+    fiber: p.success,
+    sugar: p.warning,
+    sodium: p.textSecondary,
+    // Former Tailwind rainbow, folded into the semantic palette.
+    red: p.danger,
+    rose: p.danger,
+    orange: p.warning,
+    amber: p.warning,
+    yellow: p.carbs,
+    lime: p.success,
+    green: p.success,
+    emerald: p.success,
+    teal: p.success,
+    cyan: p.fat,
+    sky: p.fat,
+    blue: p.fat,
+    indigo: p.info,
+    violet: p.info,
+    purple: p.info,
+    fuchsia: p.protein,
+    pink: p.protein,
+  };
+}
+
+const palettes = { light: withLegacy(light), dark: withLegacy(dark) } as const;
 
 export type ColorScheme = "light" | "dark";
-export type ColorName = keyof typeof lightColors;
+export type ColorName = keyof (typeof palettes)["light"];
 
 function resolveInitialScheme(): ColorScheme {
   const stored = storage.getString("theme_preference");

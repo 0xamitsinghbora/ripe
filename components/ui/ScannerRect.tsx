@@ -1,5 +1,6 @@
 import { StyleSheet, View, ViewStyle } from "react-native";
 
+import getColor from "@/lib/ui/getColor";
 type Props = {
   size?: number;
   borderRadius?: number;
@@ -10,7 +11,7 @@ type Props = {
 export default function ScannerRect({
   size = 56,
   borderRadius = 16,
-  borderColor = "#FFFFFF",
+  borderColor = getColor("white"),
   borderWidth = 5,
 }: Props) {
   const cornerStyle: ViewStyle = {

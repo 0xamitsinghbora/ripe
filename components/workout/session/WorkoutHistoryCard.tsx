@@ -67,21 +67,21 @@ export default function WorkoutHistoryCard({ session, onRepeat }: Props) {
       {/* Stats Row */}
       <View style={styles.statsRow}>
         <View style={styles.statChip}>
-          <TimerIcon size={14} color="#3b82f6" />
+          <TimerIcon size={14} color={getColor("accent")} />
           <Text size="14" weight="600">
             {durationText}
           </Text>
         </View>
 
         <View style={styles.statChip}>
-          <DumbbellIcon size={14} color="#10b981" />
+          <DumbbellIcon size={14} color={getColor("success")} />
           <Text size="14" weight="600">
             {volumeDisplay} {unit}
           </Text>
         </View>
 
         <View style={styles.statChip}>
-          <CheckCircle2Icon size={14} color="#8b5cf6" />
+          <CheckCircle2Icon size={14} color={getColor("info")} />
           <Text size="14" weight="600">
             {session.totalSets} sets
           </Text>
@@ -89,8 +89,8 @@ export default function WorkoutHistoryCard({ session, onRepeat }: Props) {
 
         {session.prs && session.prs.length > 0 && (
           <View style={styles.prBadge}>
-            <TrophyIcon size={13} color="#f59e0b" />
-            <Text size="12" weight="700" color="#f59e0b">
+            <TrophyIcon size={13} color={getColor("warning")} />
+            <Text size="12" weight="700" color={getColor("warning")}>
               {session.prs.length} PR{session.prs.length > 1 ? "s" : ""}
             </Text>
           </View>
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(59, 130, 246, 0.1)",
+    backgroundColor: getColor("accent", 0.1),
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(245, 158, 11, 0.15)",
+    backgroundColor: getColor("warning", 0.15),
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,

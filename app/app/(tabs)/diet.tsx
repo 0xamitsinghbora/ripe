@@ -50,7 +50,6 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import SafeArea from "@/components/ui/SafeArea";
 import getColor from "@/lib/ui/getColor";
-import resolveFontFamily from "@/lib/ui/resolveFontFamily";
 import { useMealPlan, useProfile } from "@/lib/db/hooks";
 import {
   logDietPlanMeal,
@@ -944,7 +943,7 @@ const styles = StyleSheet.create({
   progressText: {
     alignItems: "center",
     fontSize: 48,
-    fontFamily: resolveFontFamily({ weight: 600 }),
+    fontWeight: "600",
     color: getColor("foreground"),
     includeFontPadding: false,
   },
@@ -1021,7 +1020,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: "rgba(100, 100, 255, 0.12)",
+    backgroundColor: getColor("accent", 0.12),
     alignItems: "center",
     justifyContent: "center",
   },

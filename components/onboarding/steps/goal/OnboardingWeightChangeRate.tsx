@@ -17,7 +17,6 @@ import {
   useAnimatedStyle,
 } from "react-native-reanimated";
 import OnboardingStep from "../../OnboardingStep";
-import resolveFontFamily from "@/lib/ui/resolveFontFamily";
 
 const minKg = 0.1;
 const minLbs = 0.2;
@@ -186,7 +185,7 @@ const styles = StyleSheet.create({
   },
   tooltip: {
     fontSize: 16,
-    fontFamily: resolveFontFamily({ weight: 600 }),
+    fontWeight: "600",
     color: getColor("foreground"),
     includeFontPadding: false,
     paddingHorizontal: 16,
@@ -216,7 +215,7 @@ const styles = StyleSheet.create({
   },
   valueNumber: {
     fontSize: 16,
-    fontFamily: resolveFontFamily({ weight: 600 }),
+    fontWeight: "600",
     color: getColor("foreground"),
     includeFontPadding: false,
   },

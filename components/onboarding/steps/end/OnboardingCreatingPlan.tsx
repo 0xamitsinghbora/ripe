@@ -25,7 +25,6 @@ import {
   type OnboardingData,
 } from "@/context/OnboardingContext";
 import OnboardingPlan from "./OnboardingPlan";
-import resolveFontFamily from "@/lib/ui/resolveFontFamily";
 import computeNutritionTargets, { NutritionInputs } from "@/lib/nutrition/computeNutritionTargets";
 
 const dailyRecommendations = [
@@ -342,7 +341,7 @@ const styles = StyleSheet.create({
   progressText: {
     alignItems: "center",
     fontSize: 48,
-    fontFamily: resolveFontFamily({ weight: 600 }),
+    fontWeight: "600",
     color: getColor("foreground"),
     includeFontPadding: false,
   },

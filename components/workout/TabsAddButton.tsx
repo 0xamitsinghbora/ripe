@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   floatingButtonPressable: {
     borderRadius: 9999,
     elevation: 5,
-    shadowColor: "#000",
+    shadowColor: getColor("black"),
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 3,

@@ -297,14 +297,14 @@ export default function BarcodeScannerModal({
               style={styles.iconCircleButton}
               onPress={onClose}
             >
-              <XIcon color="white" size={22} />
+              <XIcon color={getColor("white")} size={22} />
             </Button>
 
             <View style={styles.headerTitleContainer}>
-              <Text size="16" weight="700" color="white">
+              <Text size="16" weight="700" color={getColor("white")}>
                 Scan Food Barcode
               </Text>
-              <Text size="12" color="rgba(255,255,255,0.7)">
+              <Text size="12" color={getColor("white", 0.7)}>
                 EAN-13 &bull; EAN-8 &bull; UPC-A &bull; UPC-E
               </Text>
             </View>
@@ -316,9 +316,9 @@ export default function BarcodeScannerModal({
                 onPress={() => setEnableTorch((prev) => !prev)}
               >
                 {enableTorch ? (
-                  <ZapIcon color="#FFD700" size={20} />
+                  <ZapIcon color={getColor("warning")} size={20} />
                 ) : (
-                  <ZapOffIcon color="white" size={20} />
+                  <ZapOffIcon color={getColor("white")} size={20} />
                 )}
               </Button>
 
@@ -335,7 +335,7 @@ export default function BarcodeScannerModal({
                     else if (!product) setIsScanning(true);
                   }}
                 >
-                  <HistoryIcon color="white" size={20} />
+                  <HistoryIcon color={getColor("white")} size={20} />
                 </Button>
               )}
             </View>
@@ -354,7 +354,7 @@ export default function BarcodeScannerModal({
               />
             </View>
             <View style={styles.reticleHint}>
-              <Text size="14" weight="600" color="white">
+              <Text size="14" weight="600" color={getColor("white")}>
                 Align barcode within frame
               </Text>
             </View>
@@ -366,10 +366,10 @@ export default function BarcodeScannerModal({
           <View style={styles.loadingOverlay}>
             <View style={styles.loadingBox}>
               <ScanBarcodeIcon size={32} color={getColor("primary")} />
-              <Text size="16" weight="700" color="white" style={{ marginTop: 8 }}>
+              <Text size="16" weight="700" color={getColor("white")} style={{ marginTop: 8 }}>
                 Querying Open Food Facts...
               </Text>
-              <Text size="12" color="rgba(255,255,255,0.7)">
+              <Text size="12" color={getColor("white", 0.7)}>
                 Fetching global nutritional data
               </Text>
             </View>
@@ -769,7 +769,7 @@ export default function BarcodeScannerModal({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: getColor("black"),
   },
   camera: {
     ...StyleSheet.absoluteFillObject,
@@ -791,7 +791,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 20,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: getColor("black", 0.45),
     paddingBottom: 12,
   },
   headerRow: {
@@ -812,7 +812,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: getColor("white", 0.2),
     alignItems: "center",
     justifyContent: "center",
     padding: 0,
@@ -835,11 +835,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: getColor("black", 0.6),
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.65)",
+    backgroundColor: getColor("black", 0.65),
     justifyContent: "center",
     alignItems: "center",
     zIndex: 30,
@@ -847,10 +847,10 @@ const styles = StyleSheet.create({
   loadingBox: {
     padding: 24,
     borderRadius: 20,
-    backgroundColor: "rgba(20,20,20,0.9)",
+    backgroundColor: getColor("black", 0.9),
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: getColor("white", 0.1),
   },
   errorOverlay: {
     position: "absolute",
@@ -863,7 +863,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderWidth: 1,
     borderColor: getColor("secondary"),
-    shadowColor: "#000",
+    shadowColor: getColor("black"),
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 10,
@@ -943,7 +943,7 @@ const styles = StyleSheet.create({
     zIndex: 40,
     borderTopWidth: 1,
     borderColor: getColor("secondary"),
-    shadowColor: "#000",
+    shadowColor: getColor("black"),
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
@@ -1031,8 +1031,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   calorieCard: {
-    backgroundColor: "rgba(255, 110, 0, 0.08)",
-    borderColor: "rgba(255, 110, 0, 0.2)",
+    backgroundColor: getColor("warning", 0.08),
+    borderColor: getColor("warning", 0.2),
   },
   actionRow: {
     flexDirection: "row",

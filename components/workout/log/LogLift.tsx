@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
     top: 40,
     left: 0,
     right: 0,
-    backgroundColor: "white",
+    backgroundColor: getColor("surfaceRaised"),
     elevation: 1,
     zIndex: 1000,
   },

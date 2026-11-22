@@ -322,10 +322,10 @@ export default function PhysiqueInspectionModal({
                         {
                           backgroundColor:
                             bmiClassification.riskLevel === "standard"
-                              ? "rgba(34, 197, 94, 0.15)"
+                              ? getColor("success", 0.15)
                               : bmiClassification.riskLevel === "increased"
-                              ? "rgba(245, 158, 11, 0.15)"
-                              : "rgba(239, 68, 68, 0.15)",
+                              ? getColor("warning", 0.15)
+                              : getColor("danger", 0.15),
                         },
                       ]}
                     >
@@ -334,10 +334,10 @@ export default function PhysiqueInspectionModal({
                         weight="700"
                         color={
                           bmiClassification.riskLevel === "standard"
-                            ? "#22c55e"
+                            ? getColor("success")
                             : bmiClassification.riskLevel === "increased"
-                            ? "#f59e0b"
-                            : "#ef4444"
+                            ? getColor("warning")
+                            : getColor("danger")
                         }
                       >
                         {bmiClassification.badgeText}
@@ -367,8 +367,8 @@ export default function PhysiqueInspectionModal({
                           {
                             backgroundColor:
                               waistRisk.status === "healthy"
-                                ? "rgba(34, 197, 94, 0.15)"
-                                : "rgba(245, 158, 11, 0.15)",
+                                ? getColor("success", 0.15)
+                                : getColor("warning", 0.15),
                           },
                         ]}
                       >
@@ -377,8 +377,8 @@ export default function PhysiqueInspectionModal({
                           weight="700"
                           color={
                             waistRisk.status === "healthy"
-                              ? "#22c55e"
-                              : "#f59e0b"
+                              ? getColor("success")
+                              : getColor("warning")
                           }
                         >
                           {waistRisk.badgeText}
@@ -414,7 +414,7 @@ export default function PhysiqueInspectionModal({
 
               <View style={styles.prosConsGrid}>
                 <View style={styles.prosCol}>
-                  <Text size="10" weight="700" color="#22c55e" style={styles.colHeader}>
+                  <Text size="10" weight="700" color={getColor("success")} style={styles.colHeader}>
                     PROS
                   </Text>
                   {archetypeInfo.pros.map((pro, i) => (
@@ -425,7 +425,7 @@ export default function PhysiqueInspectionModal({
                 </View>
 
                 <View style={styles.consCol}>
-                  <Text size="10" weight="700" color="#ef4444" style={styles.colHeader}>
+                  <Text size="10" weight="700" color={getColor("danger")} style={styles.colHeader}>
                     CONS
                   </Text>
                   {archetypeInfo.cons.map((con, i) => (
@@ -446,7 +446,7 @@ export default function PhysiqueInspectionModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.75)",
+    backgroundColor: getColor("black", 0.75),
     justifyContent: "flex-end",
   },
   backdropPressable: {
@@ -510,15 +510,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    backgroundColor: getColor("black", 0.55),
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.12)",
+    borderColor: getColor("white", 0.12),
   },
   measureToggleBtnActive: {
-    borderColor: "rgba(59, 130, 246, 0.4)",
+    borderColor: getColor("accent", 0.4),
   },
   statsRow: {
     flexDirection: "row",
@@ -553,7 +553,7 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
+    borderColor: getColor("white", 0.06),
   },
   archetypeHeader: {
     flexDirection: "row",
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   archetypeBadge: {
-    backgroundColor: "rgba(59, 130, 246, 0.12)",
+    backgroundColor: getColor("accent", 0.12),
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
     borderTopWidth: 1,
-    borderTopColor: "rgba(255, 255, 255, 0.06)",
+    borderTopColor: getColor("white", 0.06),
     paddingTop: 10,
   },
   prosCol: {
@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 12,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
+    borderColor: getColor("white", 0.06),
   },
   standardsHeader: {
     flexDirection: "row",
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   criteriaTypeBadge: {
-    backgroundColor: "rgba(59, 130, 246, 0.12)",
+    backgroundColor: getColor("accent", 0.12),
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -633,7 +633,7 @@ const styles = StyleSheet.create({
   waistMetricItem: {
     gap: 4,
     borderTopWidth: 1,
-    borderTopColor: "rgba(255, 255, 255, 0.06)",
+    borderTopColor: getColor("white", 0.06),
     paddingTop: 10,
   },
 });

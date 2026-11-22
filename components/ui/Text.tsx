@@ -19,14 +19,17 @@ function TextWrapper(props: RNTextProps) {
     isRTL,
   });
 
-  const { fontWeight, ...rest } = flat;
+  // An explicit RTL family encodes its own weight; the system font takes
+  // `fontWeight` natively, so only strip it when a family was chosen.
+  const { fontWeight, ...withoutWeight } = flat;
+  const rest = fontFamily ? withoutWeight : { ...withoutWeight, fontWeight };
 
   return (
     <RNText
       {...props}
       style={[
         {
-          fontFamily,
+          ...(fontFamily ? { fontFamily } : null),
           writingDirection: isRTL ? "rtl" : "ltr",
           ...(Platform.OS === "android" && !isRTL
             ? { includeFontPadding: false }

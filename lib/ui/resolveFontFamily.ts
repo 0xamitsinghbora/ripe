@@ -1,29 +1,10 @@
 import { Platform, TextStyle } from "react-native";
 
-const interFamilies = {
-  normal: {
-    100: "Inter_100Thin",
-    200: "Inter_200ExtraLight",
-    300: "Inter_300Light",
-    400: "Inter_400Regular",
-    500: "Inter_500Medium",
-    600: "Inter_600SemiBold",
-    700: "Inter_700Bold",
-    800: "Inter_800ExtraBold",
-    900: "Inter_900Black",
-  },
-  italic: {
-    100: "Inter_100Thin_Italic",
-    200: "Inter_200ExtraLight_Italic",
-    300: "Inter_300Light_Italic",
-    400: "Inter_400Regular_Italic",
-    500: "Inter_500Medium_Italic",
-    600: "Inter_600SemiBold_Italic",
-    700: "Inter_700Bold_Italic",
-    800: "Inter_800ExtraBold_Italic",
-    900: "Inter_900Black_Italic",
-  },
-} as const;
+/**
+ * The UI uses the platform system font (Roboto on Android, SF Pro on iOS), so
+ * Latin text needs no explicit family — `fontWeight` is applied natively.
+ * Only RTL scripts get an explicit family below.
+ */
 
 function normalizeWeight(
   w?: TextStyle["fontWeight"]
@@ -52,12 +33,10 @@ type Params = {
 
 export default function resolveFontFamily({
   weight,
-  style,
   language,
   isRTL,
 }: Params) {
   const normalizedWeight = normalizeWeight(weight);
-  const styleKey = style === "italic" ? "italic" : "normal";
 
   // Bidirectional RTL font resolution for Arabic, Persian, and Hebrew
   if (isRTL || language === "ar" || language === "fa" || language === "he") {
@@ -72,5 +51,5 @@ export default function resolveFontFamily({
     return "sans-serif";
   }
 
-  return interFamilies[styleKey][normalizedWeight];
+  return undefined;
 }

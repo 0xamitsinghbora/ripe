@@ -21,6 +21,7 @@ import Title from "@/components/ui/Title";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import getColor from "@/lib/ui/getColor";
+import { routineColors } from "@/lib/ui/tokens";
 import uuidv4 from "@/lib/utils/uuidv4";
 import ExercisePickerModal from "./ExercisePickerModal";
 import type {
@@ -29,15 +30,7 @@ import type {
 } from "@/lib/workout/sessionTypes";
 import type { CatalogExercise } from "@/lib/workout/workoutCatalog";
 
-const COLOR_PRESETS = [
-  "#3b82f6", // Blue
-  "#10b981", // Emerald
-  "#8b5cf6", // Purple
-  "#f59e0b", // Amber
-  "#f43f5e", // Rose
-  "#06b6d4", // Cyan
-  "#ec4899", // Pink
-];
+const COLOR_PRESETS: readonly string[] = routineColors;
 
 type Props = {
   visible: boolean;
@@ -128,7 +121,7 @@ export default function CreateRoutineModal({
             {initialRoutine ? "Edit Routine" : "New Routine"}
           </Title>
           <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-            <Text size="14" weight="700" color="#ffffff">
+            <Text size="14" weight="700" color={getColor("onAccent")}>
               Save
             </Text>
           </TouchableOpacity>
@@ -181,7 +174,7 @@ export default function CreateRoutineModal({
                     ]}
                     onPress={() => setSelectedColor(color)}
                   >
-                    {isSelected && <CheckIcon size={16} color="#ffffff" strokeWidth={3} />}
+                    {isSelected && <CheckIcon size={16} color={getColor("onColor")} strokeWidth={3} />}
                   </TouchableOpacity>
                 );
               })}
@@ -312,8 +305,8 @@ export default function CreateRoutineModal({
             activeOpacity={0.85}
             onPress={() => setPickerVisible(true)}
           >
-            <PlusIcon size={20} color="#ffffff" strokeWidth={2.5} />
-            <Text size="16" weight="700" color="#ffffff">
+            <PlusIcon size={20} color={getColor("onAccent")} strokeWidth={2.5} />
+            <Text size="16" weight="700" color={getColor("onAccent")}>
               Add Exercise to Routine
             </Text>
           </TouchableOpacity>
@@ -392,7 +385,7 @@ const styles = StyleSheet.create({
   },
   colorCircleSelected: {
     borderWidth: 3,
-    borderColor: "#ffffff",
+    borderColor: getColor("onColor"),
   },
   exercisesHeaderRow: {
     flexDirection: "row",

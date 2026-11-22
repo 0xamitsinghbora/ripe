@@ -134,8 +134,8 @@ export default function OnboardingCountry() {
                 weight="600"
                 color={
                   selectedCountry.measurementSystem === "imperial"
-                    ? "#3b82f6"
-                    : "#10b981"
+                    ? getColor("accent")
+                    : getColor("success")
                 }
               >
                 {selectedCountry.measurementSystem === "imperial"
@@ -308,10 +308,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   metricBadge: {
-    backgroundColor: "rgba(16, 185, 129, 0.12)",
+    backgroundColor: getColor("success", 0.12),
   },
   imperialBadge: {
-    backgroundColor: "rgba(59, 130, 246, 0.12)",
+    backgroundColor: getColor("accent", 0.12),
   },
   scaleBadge: {
     paddingHorizontal: 10,

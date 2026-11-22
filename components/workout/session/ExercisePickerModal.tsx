@@ -95,7 +95,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
                   style={[styles.filterChip, active && styles.filterChipActive]}
                   onPress={() => setSelectedMuscle(mg)}
                 >
-                  <Text size="12" weight={active ? "600" : "500"} color={active ? "#ffffff" : getColor("foreground")}>
+                  <Text size="12" weight={active ? "600" : "500"} color={active ? getColor("onAccent") : getColor("foreground")}>
                     {mg}
                   </Text>
                 </TouchableOpacity>
@@ -115,7 +115,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
                   style={[styles.filterChip, active && styles.filterChipActiveSecondary]}
                   onPress={() => setSelectedEquipment(eq)}
                 >
-                  <Text size="12" weight={active ? "600" : "500"} color={active ? "#ffffff" : getColor("mutedForeground")}>
+                  <Text size="12" weight={active ? "600" : "500"} color={active ? getColor("onColor") : getColor("mutedForeground")}>
                     {eq}
                   </Text>
                 </TouchableOpacity>
@@ -142,7 +142,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
                 </Text>
                 <View style={styles.tagsRow}>
                   <View style={styles.muscleBadge}>
-                    <Text size="10" weight="600" color="#3b82f6">
+                    <Text size="10" weight="600" color={getColor("accent")}>
                       {item.muscleGroup}
                     </Text>
                   </View>
@@ -155,7 +155,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
               </View>
 
               <View style={styles.addBtn}>
-                <PlusIcon size={18} color="#ffffff" />
+                <PlusIcon size={18} color={getColor("onAccent")} />
               </View>
             </TouchableOpacity>
           )}
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
     backgroundColor: getColor("primary"),
   },
   filterChipActiveSecondary: {
-    backgroundColor: "#6366f1",
+    backgroundColor: getColor("info"),
   },
   listContainer: {
     paddingHorizontal: 16,
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: "rgba(59, 130, 246, 0.12)",
+    backgroundColor: getColor("accent", 0.12),
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
-    backgroundColor: "rgba(59, 130, 246, 0.15)",
+    backgroundColor: getColor("accent", 0.15),
   },
   equipmentBadge: {
     paddingHorizontal: 8,

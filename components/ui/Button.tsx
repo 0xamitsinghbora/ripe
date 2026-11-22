@@ -123,10 +123,10 @@ export default function Button({
       },
       destructive: {
         container: {
-          backgroundColor: color("red"),
+          backgroundColor: color("danger"),
         },
         text: {
-          color: color("background"),
+          color: color("onColor"),
         },
       },
     }),

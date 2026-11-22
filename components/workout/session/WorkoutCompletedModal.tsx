@@ -55,7 +55,7 @@ export default function WorkoutCompletedModal() {
           {/* Header Trophy & Confetti */}
           <View style={styles.hero}>
             <View style={styles.trophyCircle}>
-              <TrophyIcon size={44} color="#f59e0b" />
+              <TrophyIcon size={44} color={getColor("warning")} />
             </View>
             <Title size="24" style={styles.heroTitle}>
               Workout Completed!
@@ -69,14 +69,14 @@ export default function WorkoutCompletedModal() {
           {session.prs && session.prs.length > 0 && (
             <View style={styles.prsSection}>
               <View style={styles.sectionHeaderRow}>
-                <SparklesIcon size={18} color="#f59e0b" />
+                <SparklesIcon size={18} color={getColor("warning")} />
                 <Title size="16">New Personal Records ({session.prs.length})</Title>
               </View>
 
               {session.prs.map((pr, idx) => (
                 <View key={`pr-${idx}`} style={styles.prCard}>
                   <View style={styles.prBadge}>
-                    <TrophyIcon size={16} color="#f59e0b" />
+                    <TrophyIcon size={16} color={getColor("warning")} />
                   </View>
                   <View style={styles.prInfo}>
                     <Text size="14" weight="700">
@@ -94,7 +94,7 @@ export default function WorkoutCompletedModal() {
           {/* Big Summary Stats Grid */}
           <View style={styles.statsGrid}>
             <Card style={styles.statCard}>
-              <TimerIcon size={20} color="#3b82f6" />
+              <TimerIcon size={20} color={getColor("accent")} />
               <Text size="20" weight="700" style={styles.statValue}>
                 {durationText}
               </Text>
@@ -104,7 +104,7 @@ export default function WorkoutCompletedModal() {
             </Card>
 
             <Card style={styles.statCard}>
-              <DumbbellIcon size={20} color="#10b981" />
+              <DumbbellIcon size={20} color={getColor("success")} />
               <Text size="20" weight="700" style={styles.statValue}>
                 {volumeDisplay} {unit}
               </Text>
@@ -114,7 +114,7 @@ export default function WorkoutCompletedModal() {
             </Card>
 
             <Card style={styles.statCard}>
-              <CheckCircle2Icon size={20} color="#8b5cf6" />
+              <CheckCircle2Icon size={20} color={getColor("info")} />
               <Text size="20" weight="700" style={styles.statValue}>
                 {session.totalSets}
               </Text>
@@ -124,7 +124,7 @@ export default function WorkoutCompletedModal() {
             </Card>
 
             <Card style={styles.statCard}>
-              <FlameIcon size={20} color="#ef4444" />
+              <FlameIcon size={20} color={getColor("danger")} />
               <Text size="20" weight="700" style={styles.statValue}>
                 {session.totalReps}
               </Text>
@@ -159,7 +159,7 @@ export default function WorkoutCompletedModal() {
                         : Math.round(s.weight);
                       return (
                         <View key={`chip-${sIdx}`} style={styles.setChip}>
-                          <Text size="12" weight="600" color="#3b82f6">
+                          <Text size="12" weight="600" color={getColor("accent")}>
                             {displayWeight}{unit} × {s.reps}
                           </Text>
                         </View>
@@ -175,7 +175,7 @@ export default function WorkoutCompletedModal() {
         {/* Footer */}
         <View style={styles.footer}>
           <Button onPress={handleClose} size="lg" style={styles.doneBtn}>
-            <Text size="16" weight="700" color="#ffffff">
+            <Text size="16" weight="700" color={getColor("onColor")}>
               Save to Logbook
             </Text>
           </Button>
@@ -203,9 +203,9 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: "rgba(245, 158, 11, 0.15)",
+    backgroundColor: getColor("warning", 0.15),
     borderWidth: 2,
-    borderColor: "#f59e0b",
+    borderColor: getColor("warning"),
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
@@ -215,11 +215,11 @@ const styles = StyleSheet.create({
   },
   prsSection: {
     marginBottom: 20,
-    backgroundColor: "rgba(245, 158, 11, 0.08)",
+    backgroundColor: getColor("warning", 0.08),
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(245, 158, 11, 0.25)",
+    borderColor: getColor("warning", 0.25),
   },
   sectionHeaderRow: {
     flexDirection: "row",
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "rgba(245, 158, 11, 0.2)",
+    backgroundColor: getColor("warning", 0.2),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: "rgba(59, 130, 246, 0.1)",
+    backgroundColor: getColor("accent", 0.1),
   },
   footer: {
     position: "absolute",
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     borderColor: getColor("secondary"),
   },
   doneBtn: {
-    backgroundColor: "#10b981",
+    backgroundColor: getColor("success"),
     borderRadius: 14,
   },
 });

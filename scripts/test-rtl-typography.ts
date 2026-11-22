@@ -76,6 +76,6 @@ const heFont = resolveFontFamily({ weight: "400", isRTL: true, language: "he" })
 assert(typeof heFont === "string" && heFont.length > 0, "Hebrew font resolved");
 
 const enFont = resolveFontFamily({ weight: "600", isRTL: false });
-assert(enFont === "Inter_600SemiBold", "English maps to Inter_600SemiBold");
+assert(enFont === undefined, "English uses the system font");
 
 console.log("All RTL layout, typography, and dictionary tests passed successfully!");

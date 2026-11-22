@@ -218,7 +218,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
                         {isSelected && (
                           <CheckIcon
                             size={12}
-                            color="#ffffff"
+                            color={getColor("onAccent")}
                             strokeWidth={3}
                           />
                         )}
@@ -268,7 +268,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
                         {isSelected && (
                           <CheckIcon
                             size={12}
-                            color="#ffffff"
+                            color={getColor("onAccent")}
                             strokeWidth={3}
                           />
                         )}
@@ -334,7 +334,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
                         {isSelected && (
                           <CheckIcon
                             size={12}
-                            color="#ffffff"
+                            color={getColor("onAccent")}
                             strokeWidth={3}
                           />
                         )}
@@ -366,7 +366,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    backgroundColor: getColor("black", 0.7),
     justifyContent: "flex-end",
   },
   backdropPressable: {

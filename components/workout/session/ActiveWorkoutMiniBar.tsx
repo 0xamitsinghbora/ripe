@@ -27,8 +27,8 @@ export default function ActiveWorkoutMiniBar() {
               {activeSession.title}
             </Text>
             <View style={styles.timeRow}>
-              <TimerIcon size={12} color="#10b981" />
-              <Text size="12" weight="600" color="#10b981">
+              <TimerIcon size={12} color={getColor("success")} />
+              <Text size="12" weight="600" color={getColor("success")}>
                 {timeFormatted} • {activeSession.exercises.length} exercises
               </Text>
             </View>
@@ -36,10 +36,10 @@ export default function ActiveWorkoutMiniBar() {
         </View>
 
         <View style={styles.resumeBtn}>
-          <Text size="14" weight="700" color="#ffffff">
+          <Text size="14" weight="700" color={getColor("onColor")}>
             Resume
           </Text>
-          <ChevronUpIcon size={16} color="#ffffff" />
+          <ChevronUpIcon size={16} color={getColor("onColor")} />
         </View>
       </TouchableOpacity>
     </View>
@@ -60,11 +60,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     backgroundColor: getColor("base"),
     borderWidth: 1.5,
-    borderColor: "#10b981",
+    borderColor: getColor("success"),
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    shadowColor: "#000",
+    shadowColor: getColor("black"),
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: "#10b981",
+    backgroundColor: getColor("success"),
   },
   timeRow: {
     flexDirection: "row",
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#10b981",
+    backgroundColor: getColor("success"),
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,

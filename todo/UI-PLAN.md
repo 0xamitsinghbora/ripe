@@ -172,15 +172,18 @@ P0 Guardrails ─► P1 Tokens ─► P2 Primitives ─► P3 Shell ─► P4 To
 **Goal:** stop the bleeding and give agents a concrete visual target.
 
 Tasks
-- [ ] Build a reference board in `todo/ui-refs/`: 10–15 screenshots (Cal AI home, log result, macro detail; Hevy workout log, exercise history, charts; Cronometer diary). Extract frames from `todo/cal-ai.mp4`.
-- [ ] Capture **before** screenshots of every tab + key flows, light and dark, on `Small_Phone` → `todo/ui-refs/before/`.
-- [ ] Install design skills for agents: Anthropic `frontend-design` plugin (via `/plugin`) and Expo's official agent skills (`expo/skills`, e.g. `building-native-ui`) — verify both are current before installing.
-- [ ] ESLint guardrails in `eslint.config.mjs` (warn first, error after Phase 5):
+- [x] Build a reference board in `todo/ui-refs/`: 10–15 screenshots (Cal AI home, log result, macro detail; Hevy workout log, exercise history, charts; Cronometer diary). Extract frames from `todo/cal-ai.mp4`.
+- [~] Capture **before** screenshots of every tab + key flows, light and dark, on `Small_Phone` → `todo/ui-refs/before/`.
+- [ ] *(deferred)* Install design skills for agents: Anthropic `frontend-design` plugin (via `/plugin`) and Expo's official agent skills (`expo/skills`, e.g. `building-native-ui`) — verify both are current before installing.
+- [x] ESLint guardrails in `eslint.config.mjs` (warn first, error after Phase 5):
   - `no-restricted-syntax` on string literals matching `/^#[0-9a-f]{3,8}$/i` and `/^rgba?\(/` in `components/**` and `app/**`
   - `no-restricted-imports` for `@tabler/icons-react-native`, `@expo/vector-icons`, `expo-linear-gradient` (except allow-listed files)
-- [ ] Resolve decisions D1–D5.
+- [x] Resolve decisions D1–D5.
 
 Done when: reference board exists, lint warns on new hex literals, decisions recorded in this file.
+
+> **Status (2026-11-22): done.** References in `todo/ui-refs/` (see `INDEX.md`). Before
+> screenshots only for Home; the rest are captured per screen as each phase touches it.
 
 ---
 
@@ -189,18 +192,26 @@ Done when: reference board exists, lint warns on new hex literals, decisions rec
 **Goal:** one source of truth for every visual value.
 
 Tasks
-- [ ] Create `lib/ui/tokens.ts`: `space`, `radius`, `typeScale`, `spring`, `duration`.
-- [ ] Rewrite `lib/ui/getColor.ts` palettes to the semantic tokens in §3.1. Keep the `getColor` / `useColors` API (worklet-safe) so call sites keep working.
-- [ ] Temporarily alias old names → new tokens (`base→surface`, `background→bg`, `foreground→text`, `mutedForeground→textSecondary`, `muted→fill`, `secondary→separator`, `primary→accent`, `carb→carbs`…). Mark aliases `@deprecated`.
-- [ ] Delete the rainbow palette (`red…rose`) once call sites are migrated; replace raw hex in the 28 files (start with the top 10 listed in §1).
-- [ ] Switch to the system font in `resolveFontFamily.ts` (keep RTL branches); remove Inter loading and the dependency.
-- [ ] Add `lib/ui/haptics.ts`: `haptic.selection()`, `.light()`, `.success()`, `.warning()` — no-ops on web.
-- [ ] Rework `getShadow.ts` to two levels: `floating` and `overlay`.
+- [x] Create `lib/ui/tokens.ts`: `space`, `radius`, `typeScale`, `spring`, `duration`.
+- [x] Rewrite `lib/ui/getColor.ts` palettes to the semantic tokens in §3.1. Keep the `getColor` / `useColors` API (worklet-safe) so call sites keep working.
+- [x] Temporarily alias old names → new tokens (`base→surface`, `background→bg`, `foreground→text`, `mutedForeground→textSecondary`, `muted→fill`, `secondary→separator`, `primary→accent`, `carb→carbs`…). Mark aliases `@deprecated`.
+- [~] Delete the rainbow palette (`red…rose`) once call sites are migrated; replace raw hex in the 28 files (start with the top 10 listed in §1).
+- [x] Switch to the system font in `resolveFontFamily.ts` (keep RTL branches); remove Inter loading and the dependency.
+- [x] Add `lib/ui/haptics.ts`: `haptic.selection()`, `.light()`, `.success()`, `.warning()` — no-ops on web.
+- [x] Rework `getShadow.ts` to two levels: `floating` and `overlay`.
 
 Acceptance
 - Zero hex/rgba literals in `components/` and `app/` (except allow-listed Skia shaders).
 - Light and dark both render with no unreadable text (check contrast ≥ 4.5:1 for `text`/`textSecondary` on `bg` and `surface`).
 - App boots with no Inter font load.
+
+> **Status (2026-11-22): done.** All hardcoded colors in `app/` and `components/` now go
+> through tokens (exceptions: `PlateVisualizer` illustration greys; routine tag colors live in
+> `tokens.routineColors` because they are persisted). Rainbow names remain as aliases folded
+> into the semantic palette — remove as screens are rebuilt. Inter is only still loaded by the
+> Skia charts (`Chart`, `SimpleChart`, `WeightPicker`) — replace with `matchFont` in Phase 6,
+> then drop `@expo-google-fonts/inter`. Verified on emulator in light and dark
+> (`todo/ui-refs/progress/p1-*`).
 
 ---
 

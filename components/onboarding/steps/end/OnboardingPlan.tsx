@@ -9,7 +9,6 @@ import { useAnimatedProps, useDerivedValue } from "react-native-reanimated";
 import OnboardingStep from "../../OnboardingStep";
 import macrosToKcal from "@/lib/utils/macrosToKcal";
 import calcRatio from "@/lib/utils/calcRatio";
-import resolveFontFamily from "@/lib/ui/resolveFontFamily";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import PlanInfoSheet from "./PlanInfoSheet";
 import useProgress from "@/lib/hooks/reanimated/useProgress";
@@ -182,7 +181,7 @@ const styles = StyleSheet.create({
   macroAmountText: {
     fontSize: 20,
     position: "absolute",
-    fontFamily: resolveFontFamily({ weight: 700 }),
+    fontWeight: "700",
     color: getColor("foreground"),
     includeFontPadding: false,
   },

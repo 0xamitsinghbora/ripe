@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     color: getColor("foreground"),
   },
   barbellTabTextActive: {
-    color: "#FFFFFF",
+    color: getColor("onAccent"),
   },
   applyButton: {
     marginTop: 12,

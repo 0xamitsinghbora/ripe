@@ -1,4 +1,5 @@
 import { StyleSheet, View } from "react-native";
+import getColor from "@/lib/ui/getColor";
 import {
   FlashlightIcon,
   FlashlightOffIcon,
@@ -41,7 +42,7 @@ export default function CameraControls({
           style={styles.controlButton}
           onPress={onUpload}
         >
-          <ImageIcon color="white" />
+          <ImageIcon color={getColor("white")} />
         </Button>
       </View>
 
@@ -68,7 +69,7 @@ export default function CameraControls({
           ]}
           onPress={onToggleScale}
         >
-          <ScaleIcon color="white" />
+          <ScaleIcon color={getColor("white")} />
         </Button>
 
         <Button
@@ -81,9 +82,9 @@ export default function CameraControls({
           onPress={onToggleTorch}
         >
           {enableTorch ? (
-            <FlashlightOffIcon color="white" />
+            <FlashlightOffIcon color={getColor("white")} />
           ) : (
-            <FlashlightIcon color="white" />
+            <FlashlightIcon color={getColor("white")} />
           )}
         </Button>
       </View>
@@ -106,32 +107,32 @@ const styles = StyleSheet.create({
   controlButton: {
     height: 48,
     width: 48,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    backgroundColor: getColor("black", 0.4),
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 999,
   },
   controlButtonActive: {
-    backgroundColor: "rgba(255, 255, 255, 0.3)",
+    backgroundColor: getColor("white", 0.3),
   },
   shutterOuter: {
     height: 72,
     width: 72,
     borderRadius: 999,
     borderWidth: 2,
-    borderColor: "#FFFFFF",
-    backgroundColor: "rgba(0, 0, 0, 0.2)",
+    borderColor: getColor("white"),
+    backgroundColor: getColor("black", 0.2),
     padding: 4,
   },
   shutterInner: {
     flex: 1,
     borderRadius: 999,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: getColor("white"),
   },
   shutterScanning: {
-    backgroundColor: "#22C55E",
+    backgroundColor: getColor("success"),
   },
   shutterDisabled: {
-    backgroundColor: "rgba(255, 255, 255, 0.4)",
+    backgroundColor: getColor("white", 0.4),
   },
 });

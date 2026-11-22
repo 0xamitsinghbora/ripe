@@ -146,16 +146,16 @@ export default function ActiveWorkoutModal() {
               </TouchableOpacity>
             )}
             <View style={styles.timerRow}>
-              <TimerIcon size={13} color="#10b981" />
-              <Text size="12" weight="700" color="#10b981">
+              <TimerIcon size={13} color={getColor("success")} />
+              <Text size="12" weight="700" color={getColor("success")}>
                 {timerFormatted}
               </Text>
             </View>
           </View>
 
           <TouchableOpacity onPress={handleFinishPress} style={styles.finishBtn}>
-            <CheckIcon size={16} color="#ffffff" strokeWidth={2.5} />
-            <Text size="14" weight="700" color="#ffffff">
+            <CheckIcon size={16} color={getColor("onColor")} strokeWidth={2.5} />
+            <Text size="14" weight="700" color={getColor("onColor")}>
               Finish
             </Text>
           </TouchableOpacity>
@@ -203,16 +203,16 @@ export default function ActiveWorkoutModal() {
 
           {/* Add Exercise Button */}
           <TouchableOpacity style={styles.addExerciseBtn} onPress={() => setPickerVisible(true)}>
-            <PlusIcon size={20} color="#ffffff" />
-            <Text size="16" weight="700" color="#ffffff">
+            <PlusIcon size={20} color={getColor("onAccent")} />
+            <Text size="16" weight="700" color={getColor("onAccent")}>
               Add Exercise
             </Text>
           </TouchableOpacity>
 
           {/* Discard Workout */}
           <TouchableOpacity style={styles.discardBtn} onPress={handleCancelPress}>
-            <Trash2Icon size={16} color="#ef4444" />
-            <Text size="14" weight="600" color="#ef4444">
+            <Trash2Icon size={16} color={getColor("danger")} />
+            <Text size="14" weight="600" color={getColor("danger")}>
               Discard Workout
             </Text>
           </TouchableOpacity>
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#10b981",
+    backgroundColor: getColor("success"),
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     marginTop: 8,
     marginBottom: 20,
-    shadowColor: "#000",
+    shadowColor: getColor("black"),
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
     shadowRadius: 4,

@@ -25,7 +25,6 @@ import {
 import type { DataModule } from "@shopify/react-native-skia";
 import getColor from "@/lib/ui/getColor";
 import { LinearGradient } from "expo-linear-gradient";
-import resolveFontFamily from "@/lib/ui/resolveFontFamily";
 
 type Props = {
   minWeight: number;
@@ -273,7 +272,7 @@ const styles = StyleSheet.create({
   weightText: {
     fontSize: 20,
     position: "absolute",
-    fontFamily: resolveFontFamily({ weight: 700 }),
+    fontWeight: "700",
     color: getColor("foreground"),
     includeFontPadding: false,
   },

@@ -119,7 +119,7 @@ export default function WorkoutScreen() {
             <View style={styles.activeBannerLeft}>
               <View style={styles.pulseDot} />
               <View>
-                <Text size="12" weight="700" color="#10b981">
+                <Text size="12" weight="700" color={getColor("success")}>
                   WORKOUT IN PROGRESS
                 </Text>
                 <Text size="16" weight="700">
@@ -132,10 +132,10 @@ export default function WorkoutScreen() {
             </View>
 
             <View style={styles.resumePill}>
-              <Text size="14" weight="700" color="#ffffff">
+              <Text size="14" weight="700" color={getColor("onColor")}>
                 Resume
               </Text>
-              <ChevronRightIcon size={16} color="#ffffff" />
+              <ChevronRightIcon size={16} color={getColor("onColor")} />
             </View>
           </TouchableOpacity>
         )}
@@ -148,13 +148,13 @@ export default function WorkoutScreen() {
 
           <TouchableOpacity style={styles.emptyWorkoutBtn} activeOpacity={0.85} onPress={handleStartEmpty}>
             <View style={styles.emptyWorkoutIconContainer}>
-              <PlusIcon size={22} color="#ffffff" strokeWidth={2.5} />
+              <PlusIcon size={22} color={getColor("onAccent")} strokeWidth={2.5} />
             </View>
             <View style={styles.emptyWorkoutTextContainer}>
-              <Text size="16" weight="700" color="#ffffff">
+              <Text size="16" weight="700" color={getColor("onAccent")}>
                 Start an Empty Workout
               </Text>
-              <Text size="12" color="rgba(255,255,255,0.7)">
+              <Text size="12" color={getColor("onAccent", 0.7)}>
                 Log exercises on the fly without a routine
               </Text>
             </View>
@@ -167,11 +167,11 @@ export default function WorkoutScreen() {
             style={[styles.tabButton, activeTab === "routines" && styles.tabButtonActive]}
             onPress={() => setActiveTab("routines")}
           >
-            <FolderIcon size={14} color={activeTab === "routines" ? "#ffffff" : getColor("mutedForeground")} />
+            <FolderIcon size={14} color={activeTab === "routines" ? getColor("onAccent") : getColor("mutedForeground")} />
             <Text
               size="14"
               weight={activeTab === "routines" ? "700" : "600"}
-              color={activeTab === "routines" ? "#ffffff" : getColor("mutedForeground")}
+              color={activeTab === "routines" ? getColor("onAccent") : getColor("mutedForeground")}
             >
               Routines ({routines.length})
             </Text>
@@ -181,11 +181,11 @@ export default function WorkoutScreen() {
             style={[styles.tabButton, activeTab === "history" && styles.tabButtonActive]}
             onPress={() => setActiveTab("history")}
           >
-            <HistoryIcon size={14} color={activeTab === "history" ? "#ffffff" : getColor("mutedForeground")} />
+            <HistoryIcon size={14} color={activeTab === "history" ? getColor("onAccent") : getColor("mutedForeground")} />
             <Text
               size="14"
               weight={activeTab === "history" ? "700" : "600"}
-              color={activeTab === "history" ? "#ffffff" : getColor("mutedForeground")}
+              color={activeTab === "history" ? getColor("onAccent") : getColor("mutedForeground")}
             >
               History ({workoutHistory.length})
             </Text>
@@ -195,11 +195,11 @@ export default function WorkoutScreen() {
             style={[styles.tabButton, activeTab === "ai_plan" && styles.tabButtonActive]}
             onPress={() => setActiveTab("ai_plan")}
           >
-            <SparklesIcon size={14} color={activeTab === "ai_plan" ? "#ffffff" : getColor("mutedForeground")} />
+            <SparklesIcon size={14} color={activeTab === "ai_plan" ? getColor("onAccent") : getColor("mutedForeground")} />
             <Text
               size="14"
               weight={activeTab === "ai_plan" ? "700" : "600"}
-              color={activeTab === "ai_plan" ? "#ffffff" : getColor("mutedForeground")}
+              color={activeTab === "ai_plan" ? getColor("onAccent") : getColor("mutedForeground")}
             >
               AI Split
             </Text>
@@ -217,8 +217,8 @@ export default function WorkoutScreen() {
                 style={styles.newRoutinePill}
                 onPress={() => setIsCreateRoutineVisible(true)}
               >
-                <PlusIcon size={14} color="#ffffff" strokeWidth={2.5} />
-                <Text size="12" weight="700" color="#ffffff">
+                <PlusIcon size={14} color={getColor("onAccent")} strokeWidth={2.5} />
+                <Text size="12" weight="700" color={getColor("onAccent")}>
                   New Routine
                 </Text>
               </TouchableOpacity>
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     backgroundColor: getColor("base"),
     borderWidth: 1.5,
-    borderColor: "#10b981",
+    borderColor: getColor("success"),
     borderRadius: 16,
     padding: 14,
     marginBottom: 16,
@@ -326,13 +326,13 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: "#10b981",
+    backgroundColor: getColor("success"),
   },
   resumePill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#10b981",
+    backgroundColor: getColor("success"),
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
     backgroundColor: getColor("primary"),
     padding: 16,
     borderRadius: 16,
-    shadowColor: "#000",
+    shadowColor: getColor("black"),
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: getColor("onAccent", 0.2),
     alignItems: "center",
     justifyContent: "center",
     marginRight: 14,

@@ -40,7 +40,6 @@ import Title from "@/components/ui/Title";
 import Description from "@/components/ui/Description";
 import Button from "@/components/ui/Button";
 import getColor from "@/lib/ui/getColor";
-import resolveFontFamily from "@/lib/ui/resolveFontFamily";
 import { useProfile, useWorkoutPlan } from "@/lib/db/hooks";
 import { saveActiveWorkoutPlan } from "@/lib/db/repositories/workoutPlanRepository";
 import { generatePersonalizedWorkoutPlan } from "@/lib/workout/generateWorkoutPlan";
@@ -643,7 +642,7 @@ const styles = StyleSheet.create({
   },
   progressText: {
     fontSize: 36,
-    fontFamily: resolveFontFamily({ weight: 600 }),
+    fontWeight: "600",
     color: getColor("foreground"),
   },
   generatingTitle: {

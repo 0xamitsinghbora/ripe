@@ -14,7 +14,7 @@ type Props = {
 };
 
 export default function RoutineCard({ routine, onStart, onDelete }: Props) {
-  const accentColor = routine.color || "#3b82f6";
+  const accentColor = routine.color || getColor("accent");
   const previewExercises = routine.exercises.slice(0, 4);
   const remainingCount = routine.exercises.length - previewExercises.length;
 
@@ -59,8 +59,8 @@ export default function RoutineCard({ routine, onStart, onDelete }: Props) {
               style={[styles.startBtn, { backgroundColor: accentColor }]}
               onPress={() => onStart(routine)}
             >
-              <PlayIcon size={14} color="#ffffff" fill="#ffffff" />
-              <Text size="14" weight="700" color="#ffffff">
+              <PlayIcon size={14} color={getColor("onColor")} fill={getColor("onColor")} />
+              <Text size="14" weight="700" color={getColor("onColor")}>
                 Start
               </Text>
             </TouchableOpacity>

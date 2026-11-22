@@ -436,13 +436,13 @@ export default function Chart({
                 style={[
                   styles.tooltipText,
                   styles.tooltipKeyText,
-                  { fontFamily: "Inter_500Medium" },
+                  { fontWeight: "500" },
                 ]}
               />
               <Text> &bull; </Text>
               <AnimateableText
                 animatedProps={animatedProps.selectedPointValue}
-                style={[styles.tooltipText, { fontFamily: "Inter_400Regular" }]}
+                style={[styles.tooltipText, { fontWeight: "400" }]}
               />
             </Animated.View>
           </Animated.View>

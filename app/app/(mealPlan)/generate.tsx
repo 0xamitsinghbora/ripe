@@ -47,7 +47,6 @@ import Title from "@/components/ui/Title";
 import Description from "@/components/ui/Description";
 import Text from "@/components/ui/Text";
 import getColor from "@/lib/ui/getColor";
-import resolveFontFamily from "@/lib/ui/resolveFontFamily";
 import { useProfile } from "@/lib/db/hooks";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
 import { saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
@@ -691,7 +690,7 @@ const styles = StyleSheet.create({
   progressText: {
     color: getColor("primary"),
     fontSize: 56,
-    fontFamily: resolveFontFamily({ weight: "bold" }),
+    fontWeight: "700",
   },
   generatingTitle: {
     textAlign: "center",

@@ -1,4 +1,5 @@
 import * as AlertDialogPrimitive from "@rn-primitives/alert-dialog";
+import getColor from "@/lib/ui/getColor";
 import { StyleSheet, View, Pressable, useWindowDimensions } from "react-native";
 import { useState } from "react";
 import Card from "./Card";
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
   },
   overlayPressable: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: getColor("black", 0.5),
   },
   title: {
     paddingBottom: 8,

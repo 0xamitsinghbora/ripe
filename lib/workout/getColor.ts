@@ -1,4 +1,4 @@
-import baseGetColor, { type ColorScheme } from "@/lib/ui/getColor";
+import baseGetColor, { type ColorName, type ColorScheme } from "@/lib/ui/getColor";
 
 const aliases = {
   background: "background",
@@ -8,17 +8,17 @@ const aliases = {
   popover: "base",
   popoverForeground: "foreground",
   primary: "primary",
-  primaryForeground: "base",
+  primaryForeground: "onAccent",
   secondary: "secondary",
   secondaryForeground: "foreground",
   muted: "muted",
   mutedForeground: "mutedForeground",
-  accent: "muted",
-  accentForeground: "foreground",
+  accent: "accent",
+  accentForeground: "onAccent",
   destructive: "destructive",
-  destructiveForeground: "base",
-  success: "green",
-  successForeground: "base",
+  destructiveForeground: "onColor",
+  success: "success",
+  successForeground: "onColor",
   link: "primary",
   border: "secondary",
   input: "secondary",
@@ -43,7 +43,7 @@ const aliases = {
   rose: "rose",
 } as const;
 
-export type WorkoutColorName = keyof typeof aliases;
+export type WorkoutColorName = keyof typeof aliases | ColorName;
 
 export default function getColor(
   name: WorkoutColorName,
@@ -51,5 +51,7 @@ export default function getColor(
   scheme?: ColorScheme,
 ) {
   "worklet";
-  return baseGetColor(aliases[name], opacity, scheme);
+  const resolved: ColorName =
+    name in aliases ? aliases[name as keyof typeof aliases] : (name as ColorName);
+  return baseGetColor(resolved, opacity, scheme);
 }

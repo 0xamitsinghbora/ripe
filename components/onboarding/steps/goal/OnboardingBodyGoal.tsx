@@ -377,7 +377,7 @@ export default function OnboardingBodyGoal() {
           <View style={styles.prosConsRow}>
             {/* Pros Column */}
             <View style={styles.prosCol}>
-              <Text size="10" weight="700" color="#22c55e" style={styles.prosConsHeader}>
+              <Text size="10" weight="700" color={getColor("success")} style={styles.prosConsHeader}>
                 PROS
               </Text>
               {targetArchetypeInfo.pros.slice(0, 2).map((pro, i) => (
@@ -389,7 +389,7 @@ export default function OnboardingBodyGoal() {
 
             {/* Cons Column */}
             <View style={styles.consCol}>
-              <Text size="10" weight="700" color="#ef4444" style={styles.prosConsHeader}>
+              <Text size="10" weight="700" color={getColor("danger")} style={styles.prosConsHeader}>
                 CONS
               </Text>
               {targetArchetypeInfo.cons.slice(0, 2).map((con, i) => (
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 6,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
+    borderColor: getColor("white", 0.06),
   },
   cardHeader: {
     flexDirection: "row",
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 3,
-    backgroundColor: "rgba(59, 130, 246, 0.12)",
+    backgroundColor: getColor("accent", 0.12),
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 999,
@@ -485,19 +485,19 @@ const styles = StyleSheet.create({
   figureCard: {
     flex: 1,
     alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.14)",
+    backgroundColor: getColor("black", 0.14),
     borderRadius: 14,
     paddingVertical: 6,
     paddingHorizontal: 2,
     gap: 2,
   },
   figureCardGoal: {
-    borderColor: "rgba(59, 130, 246, 0.4)",
+    borderColor: getColor("accent", 0.4),
     borderWidth: 1.5,
-    backgroundColor: "rgba(59, 130, 246, 0.06)",
+    backgroundColor: getColor("accent", 0.06),
   },
   figureBadgeLeft: {
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    backgroundColor: getColor("white", 0.08),
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 999,
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   chevronButton: {
-    backgroundColor: "rgba(59, 130, 246, 0.18)",
+    backgroundColor: getColor("accent", 0.18),
     width: 20,
     height: 20,
     borderRadius: 10,
@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   figureBadgeRight: {
-    backgroundColor: "rgba(59, 130, 246, 0.2)",
+    backgroundColor: getColor("accent", 0.2),
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 999,
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
     maxWidth: 36,
   },
   timelineBadge: {
-    backgroundColor: "rgba(59, 130, 246, 0.15)",
+    backgroundColor: getColor("accent", 0.15),
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 999,
@@ -554,11 +554,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 1,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
+    borderColor: getColor("white", 0.06),
   },
   goalChipSelected: {
     borderColor: getColor("primary"),
-    backgroundColor: "rgba(59, 130, 246, 0.1)",
+    backgroundColor: getColor("accent", 0.1),
   },
   chipTopRow: {
     flexDirection: "row",
@@ -572,7 +572,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     gap: 6,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
+    borderColor: getColor("white", 0.06),
   },
   detailsHeader: {
     flexDirection: "row",
@@ -580,7 +580,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   detailsBadge: {
-    backgroundColor: "rgba(59, 130, 246, 0.15)",
+    backgroundColor: getColor("accent", 0.15),
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 5,
@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
     borderTopWidth: 1,
-    borderTopColor: "rgba(255, 255, 255, 0.06)",
+    borderTopColor: getColor("white", 0.06),
     paddingTop: 6,
   },
   prosCol: {

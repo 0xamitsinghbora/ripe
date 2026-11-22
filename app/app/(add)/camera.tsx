@@ -178,7 +178,7 @@ export default function CameraScreen() {
               }
             }}
           >
-            <ArrowLeftIcon color="white" size={22} />
+            <ArrowLeftIcon color={getColor("white")} size={22} />
           </Button>
 
           <Button
@@ -188,8 +188,8 @@ export default function CameraScreen() {
               router.push("/app/(add)/manual-meal");
             }}
           >
-            <PencilIcon color="white" size={18} />
-            <Text size="14" weight="600" color="white">
+            <PencilIcon color={getColor("white")} size={18} />
+            <Text size="14" weight="600" color={getColor("white")}>
               Enter manually
             </Text>
           </Button>
@@ -246,14 +246,14 @@ const styles = StyleSheet.create({
   },
   roundButton: {
     aspectRatio: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    backgroundColor: getColor("black", 0.4),
     borderRadius: 999,
   },
   manualButton: {
     flexDirection: "row",
     gap: 6,
     paddingHorizontal: 16,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    backgroundColor: getColor("black", 0.4),
     borderRadius: 999,
   },
   bottomContainer: {

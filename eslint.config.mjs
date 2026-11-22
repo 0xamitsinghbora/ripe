@@ -30,6 +30,36 @@ export default defineConfig(
     },
   },
   {
+    // UI overhaul guardrails (todo/UI-PLAN.md, Phase 0). Colors come from
+    // lib/ui/getColor tokens; raw literals bring back the "template" look.
+    // Warn for now, switch to error after Phase 5.
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    ignores: ["components/workout/equipment/PlateVisualizer.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "warn",
+        {
+          selector: "Literal[value=/^#[0-9a-fA-F]{3,8}$/]",
+          message: "Use a color token from lib/ui/getColor instead of a hex literal.",
+        },
+        {
+          selector: "Literal[value=/^rgba?\\(/]",
+          message: "Use getColor(token, opacity) instead of an rgb()/rgba() literal.",
+        },
+      ],
+      "no-restricted-imports": [
+        "warn",
+        {
+          paths: [
+            { name: "@tabler/icons-react-native", message: "Use lucide-react-native — one icon set." },
+            { name: "@expo/vector-icons", message: "Use lucide-react-native — one icon set." },
+            { name: "expo-linear-gradient", message: "Decorative gradients are out of the design language." },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // `.testimg` holds downloaded test fixtures and throwaway helper scripts
     // that sit outside the app's tsconfig project.
     ignores: ["babel.config.js", "metro.config.js", ".testimg/**"],

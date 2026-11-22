@@ -89,7 +89,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
       <View style={styles.header}>
         <View style={styles.titleInfo}>
           <View style={styles.indexBadge}>
-            <Text size="12" weight="700" color="#3b82f6">
+            <Text size="12" weight="700" color={getColor("accent")}>
               {index + 1}
             </Text>
           </View>
@@ -103,8 +103,8 @@ export default function ExerciseCard({ exercise, index }: Props) {
                 style={styles.restBadge}
                 onPress={() => startRestTimer(exercise.restTimerSeconds || 90, exercise.exerciseName)}
               >
-                <TimerIcon size={12} color="#10b981" />
-                <Text size="12" weight="600" color="#10b981">
+                <TimerIcon size={12} color={getColor("success")} />
+                <Text size="12" weight="600" color={getColor("success")}>
                   {exercise.restTimerSeconds || 90}s rest
                 </Text>
               </TouchableOpacity>
@@ -146,7 +146,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
           isWarmup ? "W" : isDrop ? "D" : isFail ? "F" : String(set.setNumber);
 
         const badgeColor =
-          isWarmup ? "#f59e0b" : isDrop ? "#8b5cf6" : isFail ? "#ef4444" : getColor("mutedForeground");
+          isWarmup ? getColor("warning") : isDrop ? getColor("info") : isFail ? getColor("danger") : getColor("mutedForeground");
 
         const previousText = set.previous
           ? `${kgToDisplay(set.previous.weight)}${weightUnit} x ${set.previous.reps}`
@@ -209,7 +209,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
               style={[styles.checkBtn, set.completed && styles.checkBtnCompleted]}
               onPress={() => toggleSetCompleted(exercise.instanceId, set.id)}
             >
-              <CheckIcon size={16} color={set.completed ? "#ffffff" : getColor("mutedForeground")} />
+              <CheckIcon size={16} color={set.completed ? getColor("onColor") : getColor("mutedForeground")} />
             </TouchableOpacity>
 
             {/* Delete Set */}
@@ -247,7 +247,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
                   setPlateCalcVisible(true);
                 }}
               >
-                <DiscIcon size={18} color="#3b82f6" />
+                <DiscIcon size={18} color={getColor("accent")} />
                 <Text size="16" weight="600">
                   Barbell Plate Calculator
                 </Text>
@@ -261,7 +261,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
                 startRestTimer(exercise.restTimerSeconds || 90, exercise.exerciseName);
               }}
             >
-              <TimerIcon size={18} color="#10b981" />
+              <TimerIcon size={18} color={getColor("success")} />
               <Text size="16" weight="600">
                 Start Rest Timer ({exercise.restTimerSeconds || 90}s)
               </Text>
@@ -274,8 +274,8 @@ export default function ExerciseCard({ exercise, index }: Props) {
                 removeExercise(exercise.instanceId);
               }}
             >
-              <Trash2Icon size={18} color="#ef4444" />
-              <Text size="16" weight="600" color="#ef4444">
+              <Trash2Icon size={18} color={getColor("danger")} />
+              <Text size="16" weight="600" color={getColor("danger")}>
                 Remove Exercise
               </Text>
             </TouchableOpacity>
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 8,
-    backgroundColor: "rgba(59, 130, 246, 0.15)",
+    backgroundColor: getColor("accent", 0.15),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(16, 185, 129, 0.12)",
+    backgroundColor: getColor("success", 0.12),
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -426,10 +426,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   setRowAlt: {
-    backgroundColor: "rgba(255, 255, 255, 0.02)",
+    backgroundColor: getColor("white", 0.02),
   },
   setRowCompleted: {
-    backgroundColor: "rgba(16, 185, 129, 0.08)",
+    backgroundColor: getColor("success", 0.08),
   },
   badgeBtn: {
     width: 32,
@@ -450,8 +450,8 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   inputCompleted: {
-    backgroundColor: "rgba(16, 185, 129, 0.15)",
-    color: "#10b981",
+    backgroundColor: getColor("success", 0.15),
+    color: getColor("success"),
   },
   checkBtn: {
     width: 34,
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checkBtnCompleted: {
-    backgroundColor: "#10b981",
+    backgroundColor: getColor("success"),
   },
   deleteSetBtn: {
     padding: 6,
@@ -476,11 +476,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     marginTop: 8,
     borderRadius: 10,
-    backgroundColor: "rgba(59, 130, 246, 0.08)",
+    backgroundColor: getColor("accent", 0.08),
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: getColor("black", 0.6),
     justifyContent: "flex-end",
   },
   menuSheet: {

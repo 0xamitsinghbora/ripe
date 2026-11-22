@@ -1,4 +1,5 @@
 import { StyleSheet, View } from "react-native";
+import getColor from "@/lib/ui/getColor";
 import ScannerRect from "@/components/ui/ScannerRect";
 import Text from "@/components/ui/Text";
 
@@ -15,7 +16,7 @@ export default function PhotoOverlay() {
         Cooked dishes still work, but only as an estimate assembled from a typical
         recipe.
       */}
-      <Text size="14" weight="500" color="#FFFFFF" style={styles.hint}>
+      <Text size="14" weight="500" color={getColor("white")} style={styles.hint}>
         Scan one raw ingredient for best accuracy
       </Text>
     </View>
@@ -39,7 +40,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    backgroundColor: getColor("black", 0.55),
     textAlign: "center",
   },
 });
