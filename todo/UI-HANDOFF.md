@@ -49,12 +49,14 @@ data windows via `lib/workout/chart/rangeSeries.ts`. Sample data in the design-s
 ## Open items carried forward
 
 - Phase 7 owner items: app icon/splash/store shots; before/after board vs `main` baseline.
-- Arabic/Hebrew: many strings untranslated (layout itself mirrors fine).
-- Servings −/+ on whole meals needs a data-model change → **ask owner first**.
-- Not yet seen on device: onboarding (redirects once completed — needs data reset; don't
-  reset without asking), workout summary card + history cards (need a finished workout,
-  which writes history — ask or use a throwaway), meal result with real recognition
-  (backend `npm run dev:server` / Ollama not running → "Untitled meal · 0 kcal").
+- i18n: daily-use screens (Today, meal result, Diet, Workout tab + session + summary, routine
+  editor, Profile, trend cards, dialogs) use `t()`; ~136 keys in all 10 languages
+  (`lib/i18n/translations/*.json`, type derived from `en.json`). Translations are
+  machine-quality, so a native-speaker review is still needed. Still English: onboarding body-goal/plan screens,
+  meal-plan generation options, barcode scanner, plate calculator, exercise catalog names,
+  settings sub-screens (Units, Appearance, Language descriptions), default "Quick Workout" name.
+- Run the backend for recognition: `ollama serve` + `cd server && python main.py`, then
+  `adb reverse tcp:8000 tcp:8000`. Photo identify takes >45 s on CPU (timeout now 120 s).
 - Emulator gallery has a test image `Pictures/flow-test-meal.jpg` (food photo for Gallery chip).
 
 ## Emulator workflow (Windows / Git Bash)

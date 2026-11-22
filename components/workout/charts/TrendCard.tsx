@@ -10,6 +10,7 @@ import { ChevronRightIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import TrendSummary from "./TrendSummary";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   title: string;
@@ -38,11 +39,13 @@ export default function TrendCard({
   formatValue,
   goodDirection,
   summary = "latest",
-  periodLabel = "Last 30 days",
+  periodLabel: periodLabelProp,
   onExpand,
   tone,
   emptyLabel,
 }: Props) {
+  const { t } = useTranslation();
+  const periodLabel = periodLabelProp ?? t("trend.last30");
   const value = summary === "average" ? averageValue(data) : latestValue(data);
 
   return (
@@ -67,7 +70,7 @@ export default function TrendCard({
         formatValue={formatValue}
         trend={trendPercent(data)}
         goodDirection={goodDirection}
-        periodLabel={summary === "average" ? `Daily average · ${periodLabel}` : periodLabel}
+        periodLabel={summary === "average" ? t("trend.dailyAverage", { period: periodLabel }) : periodLabel}
       />
 
       <LineChart

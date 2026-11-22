@@ -4,8 +4,9 @@ import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
 import ProgressRing from "../ui/ProgressRing";
 import Text from "../ui/Text";
 import { space } from "@/lib/ui/tokens";
+import { useTranslation } from "@/lib/i18n";
 
-const STAGES = ["Identifying foods…", "Estimating portions…", "Calculating nutrition…", "Almost there…"];
+const STAGES = ["meal.stageIdentify", "meal.stagePortions", "meal.stageNutrition", "meal.stageAlmost"] as const;
 const STAGE_MS = 1600;
 
 /**
@@ -15,6 +16,7 @@ const STAGE_MS = 1600;
  * result replaces this component when it lands.
  */
 export default function AnalysingStatus() {
+  const { t } = useTranslation();
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
@@ -39,10 +41,10 @@ export default function AnalysingStatus() {
       </ProgressRing>
       <View style={styles.text}>
         <Animated.View key={stage} entering={FadeInDown.duration(220)} exiting={FadeOutUp.duration(160)}>
-          <Text variant="headline">{STAGES[stage]}</Text>
+          <Text variant="headline">{t(STAGES[stage])}</Text>
         </Animated.View>
         <Text variant="subhead" tone="textSecondary">
-          You can leave — it keeps going in the background.
+          {t("meal.canLeave")}
         </Text>
       </View>
     </View>

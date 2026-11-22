@@ -12,6 +12,7 @@ import { MicrosType } from "@/lib/db/types";
 import { getTargets } from "@/config/nutrientsConfig";
 import useProgress from "@/lib/hooks/reanimated/useProgress";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type Micro = {
   name: string;
@@ -28,6 +29,7 @@ type Props = {
 };
 
 export default function HomeMicroSummary({ totalMicros, dayIndex }: Props) {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const targets = {
     score: 100,
@@ -40,7 +42,7 @@ export default function HomeMicroSummary({ totalMicros, dayIndex }: Props) {
 
   const micros: Micro[] = [
     {
-      name: "Fiber",
+      name: t("nutrition.fiber"),
       value: totalMicros.fiber,
       target: targets.fiber,
       Icon: FiberIcon,
@@ -48,7 +50,7 @@ export default function HomeMicroSummary({ totalMicros, dayIndex }: Props) {
       unit: "g",
     },
     {
-      name: "Sugar",
+      name: t("nutrition.sugar"),
       value: totalMicros.sugar,
       target: targets.sugar,
       Icon: SugarIcon,
@@ -56,7 +58,7 @@ export default function HomeMicroSummary({ totalMicros, dayIndex }: Props) {
       unit: "g",
     },
     {
-      name: "Sodium",
+      name: t("nutrition.sodium"),
       value: totalMicros.sodium * 1000,
       target: targets.sodium,
       Icon: SodiumIcon,
@@ -73,7 +75,7 @@ export default function HomeMicroSummary({ totalMicros, dayIndex }: Props) {
       >
         <HomeSummaryCardBig
           item={{
-            name: "Quality",
+            name: t("nutrition.quality"),
             value: totalMicros.score,
             target: targets.score,
             Icon: HealthIcon,

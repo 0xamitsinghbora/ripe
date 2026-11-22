@@ -4,6 +4,7 @@ import SettingsItem from "@/components/settings/SettingsItem";
 import TrendCard from "@/components/workout/charts/TrendCard";
 import useCalorieBuckets from "@/lib/nutrition/useCalorieBuckets";
 import useMacroBuckets from "@/lib/nutrition/useMacroBuckets";
+import { lookup } from "@/lib/workout/utils/safeAccess";
 import { rangeSeries } from "@/lib/workout/chart/rangeSeries";
 import AlertDialog from "@/components/ui/AlertDialog";
 import ListRow from "@/components/ui/ListRow";
@@ -50,11 +51,11 @@ import {
   getBmiClassification,
 } from "@/lib/units/healthStandards";
 
-const EXP_LABELS: Record<string, string> = {
-  none: "None",
-  beginner: "Beginner",
-  intermediate: "Intermediate",
-  advanced: "Advanced",
+const EXP_KEYS: Record<string, string> = {
+  none: "profile.exp.none",
+  beginner: "profile.exp.beginner",
+  intermediate: "profile.exp.intermediate",
+  advanced: "profile.exp.advanced",
 };
 
 const formatKcal = (v: number) => Math.round(v).toLocaleString();
@@ -154,31 +155,31 @@ export default function ProfileScreen() {
             <View style={styles.stats}>
               <StatTile label={t("profile.weight")} value={formatWeight(data.weight, data.measurementSystem)} />
               <StatTile label="BMI" value={String(bmi)} />
-              <StatTile label="Goal weight" value={formatWeight(data.targetWeight, data.measurementSystem)} />
+              <StatTile label={t("profile.goalWeight")} value={formatWeight(data.targetWeight, data.measurementSystem)} />
             </View>
 
             <TrendCard
-              title="Calories"
+              title={t("nutrition.calories")}
               data={calorieSeries}
               unit="kcal"
               formatValue={formatKcal}
               goodDirection="none"
               summary="average"
-              emptyLabel="Log a meal to see your intake"
+              emptyLabel={t("profile.noIntake")}
               onExpand={() => {
                 router.navigate("/app/(home)/calories");
               }}
             />
 
             <TrendCard
-              title="Protein"
+              title={t("nutrition.protein")}
               data={proteinSeries}
               unit="g"
               formatValue={formatKcal}
               goodDirection="none"
               summary="average"
               tone="protein"
-              emptyLabel="Log a meal to see your protein"
+              emptyLabel={t("profile.noProtein")}
               onExpand={() => {
                 router.navigate("/app/(home)/protein");
               }}
@@ -200,7 +201,7 @@ export default function ProfileScreen() {
               {data.resistanceTrainingExperience ? (
                 <ProfileRow
                   label={t("profile.workoutLevel")}
-                  value={EXP_LABELS[data.resistanceTrainingExperience] ?? data.resistanceTrainingExperience}
+                  value={t(lookup(EXP_KEYS, data.resistanceTrainingExperience) ?? "", undefined, data.resistanceTrainingExperience)}
                 />
               ) : null}
               {data.dietaryPreference && data.dietaryPreference !== "none" ? (
@@ -208,7 +209,7 @@ export default function ProfileScreen() {
               ) : null}
               {data.culinaryPreference ? (
                 <ProfileRow
-                  label="Cuisine"
+                  label={t("profile.cuisine")}
                   value={getCulinaryMeta(data.culinaryPreference as CulinaryPreference, data.country).label.replace(
                     " Cuisine",
                     "",

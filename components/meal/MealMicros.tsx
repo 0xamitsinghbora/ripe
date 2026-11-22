@@ -8,6 +8,7 @@ import HealthIcon from "../icons/micros/HealthIcon";
 import { Link } from "expo-router";
 import { MicrosType } from "@/lib/db/types";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type SourceType =
   | { source: "meal"; id?: string }
@@ -19,24 +20,25 @@ type Props = {
 } & SourceType;
 
 export default function MealMicros({ source, id, loading, micros }: Props) {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const displayMicros = [
     {
-      label: "Fiber",
+      label: t("nutrition.fiber"),
       color: getColor("fiber"),
       Icon: FiberIcon,
       value: micros?.fiber ?? 0,
       unit: "g",
     },
     {
-      label: "Sugar",
+      label: t("nutrition.sugar"),
       color: getColor("sugar"),
       Icon: SugarIcon,
       value: micros?.sugar ?? 0,
       unit: "g",
     },
     {
-      label: "Sodium",
+      label: t("nutrition.sodium"),
       color: getColor("sodium"),
       Icon: SodiumIcon,
       value: (micros?.sodium ?? 0) * 1000,
@@ -62,7 +64,7 @@ export default function MealMicros({ source, id, loading, micros }: Props) {
       >
         <MealSummaryCardBig
           item={{
-            label: "Quality",
+            label: t("nutrition.quality"),
             Icon: HealthIcon,
             color: getColor("health"),
             value: Math.round(micros?.score ?? 0),

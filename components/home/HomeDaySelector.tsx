@@ -13,6 +13,7 @@ import useProgress from "@/lib/hooks/reanimated/useProgress";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { useTranslation } from "@/lib/i18n";
 
 type DayStatus = "empty" | "under" | "onTarget" | "near" | "over";
 
@@ -101,6 +102,7 @@ type Props = {
 
 /** Week strip: short weekday, date in a ring showing how the day went. */
 export default function HomeDaySelector({ selectedDay, setSelectedDay, weekTotalMacros }: Props) {
+  const { language } = useTranslation();
   const { targets } = useProfile();
   const weekStartsOn = getFirstDayOfWeek();
 
@@ -113,7 +115,7 @@ export default function HomeDaySelector({ selectedDay, setSelectedDay, weekTotal
     const ratio = targets.calories > 0 ? Math.min(calories / targets.calories, 1) : 0;
     return {
       weekDay: index,
-      label: format(date, "EEE"),
+      label: date.toLocaleDateString(language, { weekday: "short" }),
       number: format(date, "d"),
       ratio: Number.isFinite(ratio) ? ratio : 0,
       status: dayStatus(calories, targets.calories),

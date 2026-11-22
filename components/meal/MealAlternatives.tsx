@@ -5,6 +5,7 @@ import Surface from "../ui/Surface";
 import Text from "../ui/Text";
 import type { MealAlternative } from "@/lib/db/types";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   alternatives?: MealAlternative[];
@@ -31,13 +32,14 @@ export default function MealAlternatives({
   onSelect,
   disabled = false,
 }: Props) {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   if (!alternatives || alternatives.length === 0) return null;
 
   return (
     <View style={styles.container}>
       <Text size="14" color={getColor("mutedForeground")}>
-        Not quite right?
+        {t("meal.notQuite")}
       </Text>
       <ScrollView
         horizontal

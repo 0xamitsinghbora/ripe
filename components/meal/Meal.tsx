@@ -45,6 +45,7 @@ import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import logError from "@/lib/utils/logError";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   loading: boolean;
@@ -75,6 +76,7 @@ export default function Meal({
   alternatives,
   servings = 1,
 }: Props) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { color } = useColors();
   const insets = useSafeAreaInsets();
@@ -111,7 +113,7 @@ export default function Meal({
     else router.replace("/app");
   };
 
-  const deleteOption = [{ Icon: TrashIcon, text: "Delete", onPress: handleDelete, destructive: true }];
+  const deleteOption = [{ Icon: TrashIcon, text: t("common.delete"), onPress: handleDelete, destructive: true }];
 
   const content = (
     <>
@@ -156,9 +158,9 @@ export default function Meal({
     <ScreenFooter>
       <ScreenFooterButton variant="outline" onPress={handleFixMeal} disabled={loading} style={styles.relative}>
         <ScreenFooterButtonIcon Icon={SparklesIcon} fill={color("text")} />
-        <ScreenFooterButtonText text="Fix results" />
+        <ScreenFooterButtonText text={t("meal.fixResults")} />
       </ScreenFooterButton>
-      <ScreenFooterButton onPress={handleDone}>Done</ScreenFooterButton>
+      <ScreenFooterButton onPress={handleDone}>{t("common.done")}</ScreenFooterButton>
     </ScreenFooter>
   );
 
@@ -222,6 +224,7 @@ function PhotoLayout({
   footer,
   children,
 }: PhotoLayoutProps) {
+  const { t } = useTranslation();
   const { color } = useColors();
   const barHeight = topInset + 60;
 
@@ -270,7 +273,7 @@ function PhotoLayout({
       <View pointerEvents="box-none" style={[styles.controls, { paddingTop: topInset + space.sm }]}>
         <PressableScale
           onPress={onBack}
-          accessibilityLabel="Back"
+          accessibilityLabel={t("common.back")}
           style={[styles.round, { backgroundColor: color("black", 0.4) }]}
         >
           {I18nManager.isRTL ? (
@@ -281,7 +284,7 @@ function PhotoLayout({
         </PressableScale>
         <Popover
           trigger={
-            <PressableScale accessibilityLabel="More" style={[styles.round, { backgroundColor: color("black", 0.4) }]}>
+            <PressableScale accessibilityLabel={t("common.more")} style={[styles.round, { backgroundColor: color("black", 0.4) }]}>
               <EllipsisVerticalIcon size={22} color={color("white")} />
             </PressableScale>
           }

@@ -28,6 +28,7 @@ import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import DietMealCard from "./DietMealCard";
 import DietPlanSummary from "./DietPlanSummary";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   plan: DietPlan;
@@ -39,6 +40,7 @@ type Props = {
  * regenerate. Shared by the Diet tab and the meal-plan screen.
  */
 export default function DietPlanView({ plan, onRegenerate }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
   const profile = useProfile();
   const [logged, setLogged] = useState<Record<string, boolean>>({});
@@ -46,10 +48,10 @@ export default function DietPlanView({ plan, onRegenerate }: Props) {
   const goal = plan.goal ?? profile.data?.goal ?? "maintain";
   const goalTag =
     goal === "lose"
-      ? { label: "Fat loss", icon: FlameIcon }
+      ? { label: t("profile.fatLoss"), icon: FlameIcon }
       : goal === "gain"
-        ? { label: "Muscle gain", icon: DumbbellIcon }
-        : { label: "Maintenance", icon: TargetIcon };
+        ? { label: t("profile.muscleGain"), icon: DumbbellIcon }
+        : { label: t("profile.maintenance"), icon: TargetIcon };
 
   const culinary = plan.culinaryPreference
     ? getCulinaryMeta(plan.culinaryPreference as CulinaryPreference, profile.data?.country)
@@ -73,9 +75,9 @@ export default function DietPlanView({ plan, onRegenerate }: Props) {
       logDietPlanMeal(meal);
       setLogged((prev) => ({ ...prev, [key]: true }));
       haptic.success();
-      Toast.show({ text: `${meal.name} logged to today`, variant: "success" });
+      Toast.show({ text: t("dietPlan.mealLogged", { name: meal.name }), variant: "success" });
     } catch {
-      Toast.show({ text: "Couldn't log this meal. Try again.", variant: "error" });
+      Toast.show({ text: t("dietPlan.logFailed"), variant: "error" });
     }
   };
 
@@ -91,7 +93,7 @@ export default function DietPlanView({ plan, onRegenerate }: Props) {
       />
 
       <View style={styles.section}>
-        <Text variant="title2">Today&apos;s meals</Text>
+        <Text variant="title2">{t("dietPlan.todaysMeals")}</Text>
         {plan.meals.map((meal, index) => {
           const key = meal.id ?? `meal-${index}`;
           return (
@@ -112,7 +114,7 @@ export default function DietPlanView({ plan, onRegenerate }: Props) {
         <Surface style={styles.section}>
           <View style={styles.inline}>
             <InfoIcon size={18} strokeWidth={1.75} color={color("text")} />
-            <Text variant="headline">Budget tips</Text>
+            <Text variant="headline">{t("dietPlan.budgetTips")}</Text>
           </View>
           {plan.budgetAnalysis.costSavingTips.map((tip, idx) => (
             <View key={`tip-${idx}`} style={styles.tip}>
@@ -128,7 +130,7 @@ export default function DietPlanView({ plan, onRegenerate }: Props) {
       <Button variant="secondary" onPress={onRegenerate}>
         <View style={styles.inline}>
           <RefreshCwIcon size={16} color={color("text")} />
-          <Text variant="headline">Regenerate plan</Text>
+          <Text variant="headline">{t("dietPlan.regenerate")}</Text>
         </View>
       </Button>
     </>

@@ -13,9 +13,11 @@ import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import formatElapsed from "@/lib/workout/utils/formatElapsed";
+import { useTranslation } from "@/lib/i18n";
 
 /** Hevy-style summary: a black share card with total volume, then PRs and exercises. */
 export default function WorkoutCompletedModal() {
+  const { t } = useTranslation();
   const { completedCelebration, setCompletedCelebration } = useWorkoutSession();
   const profile = useProfile();
   const { color } = useColors();
@@ -40,9 +42,9 @@ export default function WorkoutCompletedModal() {
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <Animated.View entering={FadeInDown.duration(300)} style={styles.intro}>
             <Text variant="caption" tone="textSecondary">
-              WORKOUT COMPLETE
+              {t("session.complete").toUpperCase()}
             </Text>
-            <Text variant="title1">Nice work.</Text>
+            <Text variant="title1">{t("session.niceWork")}</Text>
           </Animated.View>
 
           {/* Share card */}
@@ -55,7 +57,7 @@ export default function WorkoutCompletedModal() {
             </Text>
             <View>
               <Text variant="headline" tone="onAccent">
-                You lifted a total of
+                {t("session.liftedTotal")}
               </Text>
               <Text variant="display" tone="onAccent" numeric>
                 {toUnit(session.volumeKg).toLocaleString()} {unit}
@@ -64,9 +66,9 @@ export default function WorkoutCompletedModal() {
             <View style={[styles.cardStats, { borderColor: color("onAccent", 0.15) }]}>
               {(
                 [
-                  ["Duration", formatElapsed(session.durationSeconds)],
-                  ["Sets", String(session.totalSets)],
-                  ["Reps", String(session.totalReps)],
+                  [t("session.duration"), formatElapsed(session.durationSeconds)],
+                  [t("session.sets"), String(session.totalSets)],
+                  [t("session.reps"), String(session.totalReps)],
                 ] as const
               ).map(([label, value]) => (
                 <View key={label} style={styles.cardStat}>
@@ -82,20 +84,20 @@ export default function WorkoutCompletedModal() {
           </Animated.View>
 
           {session.prs && session.prs.length > 0 ? (
-            <ListSection title={`New personal records · ${session.prs.length}`}>
+            <ListSection title={t("session.prsCount", { count: session.prs.length })}>
               {session.prs.map((pr, idx) => (
                 <ListRow
                   key={`pr-${idx}`}
                   icon={TrophyIcon}
                   title={pr.exerciseName}
-                  subtitle={pr.previousValue ? `Previous ${pr.previousValue}` : undefined}
+                  subtitle={pr.previousValue ? t("session.previousValue", { value: pr.previousValue }) : undefined}
                   value={pr.value}
                 />
               ))}
             </ListSection>
           ) : null}
 
-          <ListSection title={`Exercises · ${session.exercises.length}`}>
+          <ListSection title={t("session.exercisesCount", { count: session.exercises.length })}>
             {session.exercises.map((ex, idx) => {
               const done = ex.sets.filter((s) => s.completed);
               const best = done.reduce<(typeof done)[number] | undefined>(
@@ -106,7 +108,7 @@ export default function WorkoutCompletedModal() {
                 <ListRow
                   key={`ex-${idx}`}
                   title={ex.exerciseName}
-                  subtitle={`${done.length} ${done.length === 1 ? "set" : "sets"}`}
+                  subtitle={t("session.setCount", { count: done.length })}
                   value={best ? `${toUnit(best.weight)} ${unit} × ${best.reps}` : undefined}
                 />
               );
@@ -115,7 +117,7 @@ export default function WorkoutCompletedModal() {
         </ScrollView>
 
         <View style={[styles.footer, { paddingBottom: insets.bottom + space.lg, backgroundColor: color("bg") }]}>
-          <Button onPress={handleClose}>Done</Button>
+          <Button onPress={handleClose}>{t("common.done")}</Button>
         </View>
       </View>
     </Modal>

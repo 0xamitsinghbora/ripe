@@ -6,6 +6,7 @@ import Surface from "../ui/Surface";
 import Text from "../ui/Text";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { useTranslation } from "@/lib/i18n";
 
 type Macros = { protein: number; carbs: number; fat: number };
 
@@ -20,6 +21,7 @@ type Props = {
 
 /** Plan hero: daily energy, macros vs target as bars, preference chips. */
 export default function DietPlanSummary({ calories, monthlyCost, planMacros, targetMacros, tags, notes }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
 
   return (
@@ -37,7 +39,7 @@ export default function DietPlanSummary({ calories, monthlyCost, planMacros, tar
 
       <Surface style={styles.card}>
         <View style={styles.top}>
-          <Stat value={calories} unit="kcal" label="Daily energy for your goal" size="display" />
+          <Stat value={calories} unit="kcal" label={t("dietPlan.dailyEnergy")} size="display" />
           {monthlyCost ? (
             <View style={[styles.cost, { backgroundColor: color("fill") }]}>
               <Text variant="caption" numeric>
@@ -47,9 +49,9 @@ export default function DietPlanSummary({ calories, monthlyCost, planMacros, tar
           ) : null}
         </View>
         <View style={styles.bars}>
-          <MacroBar label="Protein" value={planMacros.protein} target={targetMacros.protein} color={color("protein")} />
-          <MacroBar label="Carbs" value={planMacros.carbs} target={targetMacros.carbs} color={color("carbs")} />
-          <MacroBar label="Fat" value={planMacros.fat} target={targetMacros.fat} color={color("fat")} />
+          <MacroBar label={t("nutrition.protein")} value={planMacros.protein} target={targetMacros.protein} color={color("protein")} />
+          <MacroBar label={t("nutrition.carbs")} value={planMacros.carbs} target={targetMacros.carbs} color={color("carbs")} />
+          <MacroBar label={t("nutrition.fat")} value={planMacros.fat} target={targetMacros.fat} color={color("fat")} />
         </View>
         {notes ? (
           <Text variant="subhead" tone="textSecondary" style={[styles.notes, { borderColor: color("border") }]}>

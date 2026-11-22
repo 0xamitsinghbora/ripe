@@ -15,6 +15,7 @@ import Text from "../ui/Text";
 import calcRatio from "@/lib/utils/calcRatio";
 import { space, spring } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   item: {
@@ -35,6 +36,7 @@ type Props = {
 
 /** Cal AI hero card: huge number on the left, ring with icon on the right. */
 export default function HomeSummaryCardBig({ item, progress, mode = "total", onPress }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
   const ratio = calcRatio(item.value, item.target);
   const animatedRatio = useSharedValue(ratio);
@@ -48,7 +50,8 @@ export default function HomeSummaryCardBig({ item, progress, mode = "total", onP
   const remaining = Math.round(item.target - item.value);
   const over = remaining < 0;
   const hero = mode === "left" ? Math.abs(remaining) : Math.round(item.value);
-  const label = mode === "left" ? `${item.name} ${over ? "over" : "left"}` : item.name;
+  const label =
+    mode === "left" ? t(over ? "nutrition.over" : "nutrition.left", { name: item.name }) : item.name;
 
   const card = (
       <Surface style={styles.card}>

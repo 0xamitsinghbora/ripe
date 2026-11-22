@@ -12,6 +12,7 @@ import HomeSummaryCard from "./HomeSummaryCard";
 import HomeSummaryCardBig from "./HomeSummaryCardBig";
 import { MacrosType } from "@/lib/db/types";
 import useProgress from "@/lib/hooks/reanimated/useProgress";
+import { useTranslation } from "@/lib/i18n";
 
 type Macro = {
   name: string;
@@ -27,6 +28,7 @@ type Props = {
 };
 
 export default function HomeMacroSummary({ totalMacros }: Props) {
+  const { t } = useTranslation();
   const { targets } = useProfile();
   const { color } = useColors();
 
@@ -34,7 +36,7 @@ export default function HomeMacroSummary({ totalMacros }: Props) {
 
   const macros: Macro[] = [
     {
-      name: "Protein",
+      name: t("nutrition.protein"),
       value: totalMacros.protein,
       target: targets.protein,
       Icon: ProteinIcon,
@@ -42,7 +44,7 @@ export default function HomeMacroSummary({ totalMacros }: Props) {
       unit: "g",
     },
     {
-      name: "Carbs",
+      name: t("nutrition.carbs"),
       value: totalMacros.carbs,
       target: targets.carbs,
       Icon: CarbIcon,
@@ -50,7 +52,7 @@ export default function HomeMacroSummary({ totalMacros }: Props) {
       unit: "g",
     },
     {
-      name: "Fat",
+      name: t("nutrition.fat"),
       value: totalMacros.fat,
       target: targets.fat,
       Icon: FatIcon,
@@ -63,7 +65,7 @@ export default function HomeMacroSummary({ totalMacros }: Props) {
     <View style={styles.container}>
       <HomeSummaryCardBig
         item={{
-          name: "Calories",
+          name: t("nutrition.calories"),
           value: totalMacros.calories,
           target: targets.calories,
           Icon: CalorieIcon,

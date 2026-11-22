@@ -8,6 +8,7 @@ import ListSection from "../ui/ListSection";
 import ListRow from "../ui/ListRow";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   /** Status line for the current stage. */
@@ -20,6 +21,7 @@ type Props = {
 
 /** Staged plan generation: big progress ring, status line, ticking checklist. */
 export default function DietGenerating({ stage, checklist, completed }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
   const progress = checklist.length > 0 ? completed / checklist.length : 0;
 
@@ -32,7 +34,7 @@ export default function DietGenerating({ stage, checklist, completed }: Props) {
           </Text>
         </ProgressRing>
         <Text variant="title1" style={styles.center}>
-          Building your meal plan
+          {t("dietPlan.building")}
         </Text>
         <Animated.View key={stage} entering={FadeInDown.duration(260)} exiting={FadeOutUp.duration(160)}>
           <Text variant="subhead" tone="textSecondary" style={styles.center}>
@@ -41,7 +43,7 @@ export default function DietGenerating({ stage, checklist, completed }: Props) {
         </Animated.View>
       </View>
 
-      <ListSection title="Plan configuration">
+      <ListSection title={t("dietPlan.configuration")}>
         {checklist.map((item, i) => {
           const done = i < completed;
           const active = i === completed;

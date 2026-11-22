@@ -23,7 +23,7 @@ import {
 export * from "./types";
 
 export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
-  en: en as TranslationDictionary,
+  en,
   es: es as TranslationDictionary,
   hi: hi as TranslationDictionary,
   fr: fr as TranslationDictionary,

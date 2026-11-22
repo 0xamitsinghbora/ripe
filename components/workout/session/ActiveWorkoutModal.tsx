@@ -21,12 +21,14 @@ import ExercisePickerModal from "./ExercisePickerModal";
 import RestTimerBar from "./RestTimerBar";
 import Animated from "react-native-reanimated";
 import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
+import { useTranslation } from "@/lib/i18n";
 
 /** Dialogs opened inside this native Modal must render into this host. */
 const PORTAL = "workout-modal";
 
 /** Hevy "Log Workout": header with Finish, live stats row, exercise blocks. */
 export default function ActiveWorkoutModal() {
+  const { t } = useTranslation();
   const {
     activeSession,
     isWorkoutModalVisible,
@@ -90,7 +92,7 @@ export default function ActiveWorkoutModal() {
         <View style={styles.header}>
           <PressableScale hitSlop={4}
             onPress={minimizeWorkout}
-            accessibilityLabel="Minimize"
+            accessibilityLabel={t("session.minimize")}
             style={[styles.headerBtn, { backgroundColor: color("fill") }]}
           >
             <ChevronDownIcon size={22} color={color("text")} />
@@ -117,7 +119,7 @@ export default function ActiveWorkoutModal() {
                 onPress={() => {
                   setEditingTitle(true);
                 }}
-                accessibilityLabel="Rename workout"
+                accessibilityLabel={t("session.rename")}
               >
                 <Text variant="headline" numberOfLines={1} style={styles.flexShrink}>
                   {activeSession.title}
@@ -128,14 +130,14 @@ export default function ActiveWorkoutModal() {
           </View>
 
           <Button size="sm" onPress={handleFinishPress} style={styles.finishBtn} haptics={false}>
-            Finish
+            {t("common.finish")}
           </Button>
         </View>
 
         <View style={[styles.stats, { borderColor: color("border") }]}>
           <View style={styles.stat}>
             <Text variant="caption" tone="textSecondary">
-              Duration
+              {t("session.duration")}
             </Text>
             <Text variant="headline" numeric>
               {timerFormatted}
@@ -143,13 +145,13 @@ export default function ActiveWorkoutModal() {
           </View>
           <View style={styles.stat}>
             <Text variant="caption" tone="textSecondary">
-              Volume
+              {t("session.volume")}
             </Text>
             <AnimatedNumber variant="headline" value={liveVolume} suffix={` ${unit}`} />
           </View>
           <View style={styles.stat}>
             <Text variant="caption" tone="textSecondary">
-              Sets
+              {t("session.sets")}
             </Text>
             <AnimatedNumber variant="headline" value={liveCompletedSets} />
           </View>
@@ -165,8 +167,8 @@ export default function ActiveWorkoutModal() {
           {activeSession.exercises.length === 0 ? (
             <EmptyState
               icon={DumbbellIcon}
-              title="Get started"
-              message="Add an exercise to start logging sets."
+              title={t("session.getStarted")}
+              message={t("session.getStartedMsg")}
             />
           ) : null}
 
@@ -178,7 +180,7 @@ export default function ActiveWorkoutModal() {
             <View style={styles.inline}>
               <PlusIcon size={20} color={color("onAccent")} />
               <Text variant="headline" tone="onAccent">
-                Add exercise
+                {t("session.addExercise")}
               </Text>
             </View>
           </Button>
@@ -193,7 +195,7 @@ export default function ActiveWorkoutModal() {
             <View style={styles.inline}>
               <Trash2Icon size={16} color={color("danger")} />
               <Text variant="subhead" tone="danger" style={styles.semibold}>
-                Discard workout
+                {t("session.discardWorkout")}
               </Text>
             </View>
           </Button>
@@ -215,10 +217,10 @@ export default function ActiveWorkoutModal() {
           portalHost={PORTAL}
           open={confirmFinish}
           onOpenChange={setConfirmFinish}
-          title="No completed sets"
-          description="You haven't checked off any sets yet. Finish this workout anyway?"
+          title={t("session.noSetsTitle")}
+          description={t("session.noSetsMsg")}
           cancelText="Keep going"
-          confirmText="Finish"
+          confirmText={t("common.finish")}
           onConfirm={finish}
         />
         <AlertDialog
@@ -226,9 +228,9 @@ export default function ActiveWorkoutModal() {
           open={confirmDiscard}
           onOpenChange={setConfirmDiscard}
           destructive
-          title="Discard workout?"
-          description="All sets logged in this session will be lost."
-          confirmText="Discard"
+          title={t("session.discardTitle")}
+          description={t("session.discardMsg")}
+          confirmText={t("common.discard")}
           onConfirm={() => {
             haptic.warning();
             cancelWorkout();

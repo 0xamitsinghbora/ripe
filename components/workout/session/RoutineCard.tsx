@@ -9,6 +9,7 @@ import Text from "@/components/ui/Text";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import type { WorkoutRoutine } from "@/lib/workout/sessionTypes";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   routine: WorkoutRoutine;
@@ -18,6 +19,7 @@ type Props = {
 
 /** Hevy routine card: title, exercise list in grey, full-width start button. */
 export default function RoutineCard({ routine, onStart, onDelete }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
   const summary = routine.exercises.map((e) => e.exerciseName).join(", ");
 
@@ -36,7 +38,7 @@ export default function RoutineCard({ routine, onStart, onDelete }: Props) {
               </PressableScale>
             }
             destructive
-            title="Delete routine?"
+            title={t("workoutTab.deleteRoutine")}
             description={`"${routine.title}" will be removed. Your past workouts stay in history.`}
             onConfirm={() => {
               onDelete(routine.id);
@@ -59,7 +61,7 @@ export default function RoutineCard({ routine, onStart, onDelete }: Props) {
         <View style={styles.startInner}>
           <PlayIcon size={14} color={color("onAccent")} fill={color("onAccent")} />
           <Text variant="subhead" tone="onAccent" style={styles.startText}>
-            Start routine
+            {t("workoutTab.startRoutine")}
           </Text>
         </View>
       </Button>

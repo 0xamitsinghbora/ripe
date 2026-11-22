@@ -7,6 +7,7 @@ import Text from "../ui/Text";
 import type { DietPlanMeal } from "@/lib/server/types";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   meal: DietPlanMeal;
@@ -17,8 +18,9 @@ type Props = {
 
 /** One planned meal: slot, name, kcal + macro dots, foods with grams, log button. */
 export default function DietMealCard({ meal, index, logged, onLog }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
-  const slot = meal.mealType ? meal.mealType[0].toUpperCase() + meal.mealType.slice(1) : `Meal ${index + 1}`;
+  const slot = meal.mealType ? meal.mealType[0].toUpperCase() + meal.mealType.slice(1) : t("dietPlan.meal", { count: index + 1 });
 
   return (
     <Surface style={styles.card}>
@@ -79,7 +81,7 @@ export default function DietMealCard({ meal, index, logged, onLog }: Props) {
             <PlusIcon size={16} strokeWidth={2.25} color={color("text")} />
           )}
           <Text variant="subhead" style={styles.semibold}>
-            {logged ? "Logged to today" : "Log to today"}
+            {logged ? t("dietPlan.loggedToToday") : t("dietPlan.logToToday")}
           </Text>
         </View>
       </Button>

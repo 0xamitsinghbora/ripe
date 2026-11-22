@@ -6,6 +6,7 @@ import { MAX_SERVINGS, MIN_SERVINGS } from "@/lib/db/repositories/mealRepository
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   value: number;
@@ -18,6 +19,7 @@ const format = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
 /** Cal AI-style "Servings  − 1 +" pill. Half-serving steps. */
 export default function ServingsStepper({ value, onChange, disabled }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
 
   const step = (dir: 1 | -1) => {
@@ -33,12 +35,12 @@ export default function ServingsStepper({ value, onChange, disabled }: Props) {
   return (
     <View style={styles.row}>
       <Text variant="subhead" tone="textSecondary">
-        Servings
+        {t("meal.servings")}
       </Text>
       <View
         style={[styles.pill, { borderColor: color("border") }]}
         accessibilityRole="adjustable"
-        accessibilityLabel="Servings"
+        accessibilityLabel={t("meal.servings")}
         accessibilityValue={{ text: format(value) }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) => {
@@ -51,7 +53,7 @@ export default function ServingsStepper({ value, onChange, disabled }: Props) {
           onPress={() => {
             step(-1);
           }}
-          accessibilityLabel="Fewer servings"
+          accessibilityLabel={t("meal.fewerServings")}
           style={[styles.btn, noLess && styles.dim]}
         >
           <MinusIcon size={16} color={color("text")} />
@@ -65,7 +67,7 @@ export default function ServingsStepper({ value, onChange, disabled }: Props) {
           onPress={() => {
             step(1);
           }}
-          accessibilityLabel="More servings"
+          accessibilityLabel={t("meal.moreServings")}
           style={[styles.btn, noMore && styles.dim]}
         >
           <PlusIcon size={16} color={color("text")} />

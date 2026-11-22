@@ -17,6 +17,7 @@ import uuidv4 from "@/lib/utils/uuidv4";
 import type { RoutineExerciseTemplate, WorkoutRoutine } from "@/lib/workout/sessionTypes";
 import type { CatalogExercise } from "@/lib/workout/workoutCatalog";
 import ExercisePickerModal from "./ExercisePickerModal";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   visible: boolean;
@@ -34,6 +35,7 @@ const COLOR_SIZE = 32;
 
 /** Hevy-style routine editor: name, notes, tag color, then exercise blocks with sets/reps/rest. */
 export default function CreateRoutineModal({ visible, onClose, onSave, initialRoutine }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
   const styles = makeStyles(color);
   const insets = useSafeAreaInsets();
@@ -45,7 +47,11 @@ export default function CreateRoutineModal({ visible, onClose, onSave, initialRo
   );
   const [pickerVisible, setPickerVisible] = useState(false);
 
-  const missing = !title.trim() ? "Name your routine to save it." : items.length === 0 ? "Add at least one exercise." : null;
+  const missing = !title.trim()
+    ? t("routine.needName")
+    : items.length === 0
+      ? t("routine.needExercise")
+      : null;
 
   const addExercise = (ex: CatalogExercise) => {
     setItems((prev) => [
@@ -95,14 +101,14 @@ export default function CreateRoutineModal({ visible, onClose, onSave, initialRo
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <PressableScale hitSlop={4} onPress={onClose} accessibilityLabel="Close" style={styles.headerBtn}>
+          <PressableScale hitSlop={4} onPress={onClose} accessibilityLabel={t("common.close")} style={styles.headerBtn}>
             <XIcon size={22} color={color("text")} />
           </PressableScale>
           <Text variant="headline" style={styles.headerTitle}>
-            {initialRoutine ? "Edit routine" : "New routine"}
+            {initialRoutine ? t("routine.edit") : t("routine.new")}
           </Text>
           <Button size="sm" onPress={save} disabled={!!missing} haptics={false} style={styles.saveBtn}>
-            Save
+            {t("common.save")}
           </Button>
         </View>
 
@@ -110,20 +116,20 @@ export default function CreateRoutineModal({ visible, onClose, onSave, initialRo
           <Surface style={styles.details}>
             <RNTextInput
               style={styles.titleInput}
-              placeholder="Routine name"
+              placeholder={t("routine.name")}
               placeholderTextColor={color("textTertiary")}
               value={title}
               onChangeText={setTitle}
-              accessibilityLabel="Routine name"
+              accessibilityLabel={t("routine.name")}
             />
             <RNTextInput
               style={styles.notesInput}
-              placeholder="Notes (optional)"
+              placeholder={t("routine.notes")}
               placeholderTextColor={color("textTertiary")}
               value={description}
               onChangeText={setDescription}
               multiline
-              accessibilityLabel="Notes"
+              accessibilityLabel={t("routine.notes")}
             />
             <View style={styles.colorRow}>
               {routineColors.map((c) => {
@@ -160,8 +166,8 @@ export default function CreateRoutineModal({ visible, onClose, onSave, initialRo
           {items.length === 0 ? (
             <EmptyState
               icon={DumbbellIcon}
-              title="No exercises yet"
-              message="Add the exercises this routine starts with."
+              title={t("routine.noExercises")}
+              message={t("routine.noExercisesMsg")}
             />
           ) : null}
 
@@ -197,7 +203,7 @@ export default function CreateRoutineModal({ visible, onClose, onSave, initialRo
                 <View style={[styles.config, { borderTopColor: color("border") }]}>
                   <View style={styles.configItem}>
                     <Text variant="caption" tone="textSecondary">
-                      Sets
+                      {t("session.sets")}
                     </Text>
                     <View style={styles.stepper}>
                       <PressableScale
@@ -206,7 +212,7 @@ export default function CreateRoutineModal({ visible, onClose, onSave, initialRo
                           haptic.selection();
                           update(key, { targetSets: Math.max(1, template.targetSets - 1) });
                         }}
-                        accessibilityLabel="Fewer sets"
+                        accessibilityLabel={t("routine.fewerSets")}
                         style={styles.stepperBtn}
                       >
                         <MinusIcon size={16} color={color("text")} />
@@ -220,7 +226,7 @@ export default function CreateRoutineModal({ visible, onClose, onSave, initialRo
                           haptic.selection();
                           update(key, { targetSets: template.targetSets + 1 });
                         }}
-                        accessibilityLabel="More sets"
+                        accessibilityLabel={t("routine.moreSets")}
                         style={styles.stepperBtn}
                       >
                         <PlusIcon size={16} color={color("text")} />
@@ -230,14 +236,14 @@ export default function CreateRoutineModal({ visible, onClose, onSave, initialRo
 
                   <View style={styles.configItem}>
                     <Text variant="caption" tone="textSecondary">
-                      Reps
+                      {t("session.reps")}
                     </Text>
                     <RNTextInput
                       style={styles.smallInput}
                       defaultValue={template.targetReps}
                       placeholder="8-12"
                       placeholderTextColor={color("textTertiary")}
-                      accessibilityLabel="Target reps"
+                      accessibilityLabel={t("session.reps")}
                       onChangeText={(val) => {
                         update(key, { targetReps: val });
                       }}
@@ -246,7 +252,7 @@ export default function CreateRoutineModal({ visible, onClose, onSave, initialRo
 
                   <View style={styles.configItem}>
                     <Text variant="caption" tone="textSecondary">
-                      Rest (s)
+                      {t("routine.restSeconds")}
                     </Text>
                     <RNTextInput
                       style={styles.smallInput}
@@ -254,7 +260,7 @@ export default function CreateRoutineModal({ visible, onClose, onSave, initialRo
                       keyboardType="number-pad"
                       placeholder="90"
                       placeholderTextColor={color("textTertiary")}
-                      accessibilityLabel="Rest seconds"
+                      accessibilityLabel={t("routine.restSeconds")}
                       onChangeText={(val) => {
                         update(key, { restTimerSeconds: parseInt(val, 10) || 90 });
                       }}
@@ -269,7 +275,7 @@ export default function CreateRoutineModal({ visible, onClose, onSave, initialRo
             <View style={styles.inline}>
               <PlusIcon size={20} color={color("onAccent")} />
               <Text variant="headline" tone="onAccent">
-                Add exercise
+                {t("session.addExercise")}
               </Text>
             </View>
           </Button>

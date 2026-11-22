@@ -13,6 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { haptic } from "@/lib/ui/haptics";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
+import { useTranslation } from "@/lib/i18n";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const AnimatedAlertDialogContent = Animated.createAnimatedComponent(
@@ -69,11 +70,13 @@ export default function AlertDialog({
   onConfirm,
   destructive = false,
   confirmText,
-  cancelText = "Cancel",
+  cancelText,
   open: controlledOpen,
   onOpenChange,
   portalHost,
 }: Props) {
+  const { t } = useTranslation();
+  const cancelLabel = cancelText ?? t("common.cancel");
   const styles = useThemedStyles(makeStyles);
   const dimensions = useWindowDimensions();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
@@ -117,7 +120,7 @@ export default function AlertDialog({
                     setOpen(false);
                   }}
                 >
-                  {cancelText}
+                  {cancelLabel}
                 </Button>
                 <Button
                   variant={destructive ? "destructive" : "primary"}

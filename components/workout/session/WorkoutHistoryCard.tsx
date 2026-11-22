@@ -10,6 +10,7 @@ import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import formatElapsed from "@/lib/workout/utils/formatElapsed";
 import type { WorkoutSession } from "@/lib/workout/sessionTypes";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   session: WorkoutSession;
@@ -18,6 +19,7 @@ type Props = {
 
 /** Hevy feed card: date, title, Duration/Volume/Sets, exercise lines, repeat. */
 export default function WorkoutHistoryCard({ session, onRepeat }: Props) {
+  const { t } = useTranslation();
   const profile = useProfile();
   const { color } = useColors();
   const isImperial =
@@ -51,9 +53,9 @@ export default function WorkoutHistoryCard({ session, onRepeat }: Props) {
       <View style={styles.stats}>
         {(
           [
-            ["Duration", formatElapsed(session.durationSeconds)],
-            ["Volume", `${toUnit(session.volumeKg).toLocaleString()} ${unit}`],
-            ["Sets", String(session.totalSets)],
+            [t("session.duration"), formatElapsed(session.durationSeconds)],
+            [t("session.volume"), `${toUnit(session.volumeKg).toLocaleString()} ${unit}`],
+            [t("session.sets"), String(session.totalSets)],
           ] as const
         ).map(([label, value]) => (
           <View key={label} style={styles.flex}>
@@ -96,7 +98,7 @@ export default function WorkoutHistoryCard({ session, onRepeat }: Props) {
         <View style={styles.inline}>
           <RotateCcwIcon size={15} color={color("text")} />
           <Text variant="subhead" style={styles.semibold}>
-            Repeat workout
+            {t("workoutTab.repeatWorkout")}
           </Text>
         </View>
       </Button>

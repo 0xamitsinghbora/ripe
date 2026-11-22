@@ -7,6 +7,7 @@ import MealSummaryCard from "./MealSummaryCard";
 import MealSummaryCardBig from "./MealSummaryCardBig";
 import { MacrosType } from "@/lib/db/types";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   loading: boolean;
@@ -14,24 +15,25 @@ type Props = {
 };
 
 export default function MealMacros({ loading, macros }: Props) {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const displayMacros = [
     {
-      label: "Carbs",
+      label: t("nutrition.carbs"),
       color: getColor("carb"),
       Icon: CarbIcon,
       value: Math.round(macros?.carbs ?? 0),
       unit: "g",
     },
     {
-      label: "Protein",
+      label: t("nutrition.protein"),
       color: getColor("protein"),
       Icon: ProteinIcon,
       value: Math.round(macros?.protein ?? 0),
       unit: "g",
     },
     {
-      label: "Fat",
+      label: t("nutrition.fat"),
       color: getColor("fat"),
       Icon: FatIcon,
       value: Math.round(macros?.fat ?? 0),
@@ -43,7 +45,7 @@ export default function MealMacros({ loading, macros }: Props) {
     <View style={styles.container}>
       <MealSummaryCardBig
         item={{
-          label: "Calories",
+          label: t("nutrition.calories"),
           Icon: FlameIcon,
           color: getColor("calorie"),
           value: Math.round(macros?.calories ?? 0),

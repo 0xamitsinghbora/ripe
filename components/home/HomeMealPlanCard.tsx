@@ -17,8 +17,10 @@ import { useMealPlan } from "@/lib/db/hooks";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import RTLMirror from "@/components/ui/RTLMirror";
+import { useTranslation } from "@/lib/i18n";
 
 export default function HomeMealPlanCard() {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
@@ -28,10 +30,10 @@ export default function HomeMealPlanCard() {
     const nextMeal = plan.meals.at(0);
     const dietaryLabel =
       plan.dietaryPreference === "veg"
-        ? "Vegetarian"
+        ? t("dietPlan.vegetarian")
         : plan.dietaryPreference === "vegan"
-        ? "Vegan"
-        : "Omnivore";
+        ? t("dietPlan.vegan")
+        : t("dietPlan.omnivore");
 
     return (
       <SafeArea edges={["left", "right"]} style={styles.safeArea}>
@@ -102,10 +104,10 @@ export default function HomeMealPlanCard() {
             </View>
             <View style={{ flex: 1 }}>
               <Text size="16" weight="700">
-                Generate Daily Meal Plan
+                {t("home.generatePlan")}
               </Text>
               <Text size="12" color={getColor("mutedForeground")} style={{ marginTop: 2 }}>
-                Customized for diet, allergies & monthly budget
+                {t("home.generatePlanSub")}
               </Text>
             </View>
             <RTLMirror>

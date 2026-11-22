@@ -6,6 +6,7 @@ import ListSection from "../ui/ListSection";
 import Text from "../ui/Text";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   calories: number;
@@ -18,6 +19,7 @@ type Props = {
 
 /** No plan yet: what the plan will be based on, and one clear CTA. */
 export default function DietEmpty({ calories, diet, allergies, budget, onGenerate, onScan }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
   return (
     <View style={styles.wrap}>
@@ -26,18 +28,18 @@ export default function DietEmpty({ calories, diet, allergies, budget, onGenerat
           <UtensilsIcon size={30} strokeWidth={1.75} color={color("text")} />
         </View>
         <Text variant="title2" style={styles.center}>
-          Your personalized meal plan
+          {t("dietPlan.personalized")}
         </Text>
         <Text variant="subhead" tone="textSecondary" style={styles.center}>
-          Daily meals built around your calorie target, diet, allergies and grocery budget.
+          {t("dietPlan.personalizedMsg")}
         </Text>
       </View>
 
-      <ListSection title="Based on your profile">
-        <ListRow title="Daily calories" value={`${calories.toLocaleString()} kcal`} />
-        <ListRow title="Diet" value={diet} />
-        <ListRow title="Allergies" value={allergies} />
-        <ListRow title="Grocery budget" value={budget} />
+      <ListSection title={t("dietPlan.basedOnProfile")}>
+        <ListRow title={t("dietPlan.dailyCalories")} value={`${calories.toLocaleString()} kcal`} />
+        <ListRow title={t("diet.title")} value={diet} />
+        <ListRow title={t("dietPlan.allergies")} value={allergies} />
+        <ListRow title={t("dietPlan.budget")} value={budget} />
       </ListSection>
 
       <View style={styles.actions}>
@@ -45,14 +47,14 @@ export default function DietEmpty({ calories, diet, allergies, budget, onGenerat
           <View style={styles.inline}>
             <SparklesIcon size={18} color={color("onAccent")} />
             <Text variant="headline" tone="onAccent">
-              Generate meal plan
+              {t("dietPlan.generate")}
             </Text>
           </View>
         </Button>
         <Button variant="secondary" onPress={onScan}>
           <View style={styles.inline}>
             <ScanBarcodeIcon size={18} color={color("text")} />
-            <Text variant="headline">Scan a barcode</Text>
+            <Text variant="headline">{t("dietPlan.scanBarcode")}</Text>
           </View>
         </Button>
       </View>

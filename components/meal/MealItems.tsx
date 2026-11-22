@@ -5,6 +5,7 @@ import Surface from "../ui/Surface";
 import Text from "../ui/Text";
 import WithSkeleton from "../ui/WithSkeleton";
 import { radius, space } from "@/lib/ui/tokens";
+import { useTranslation } from "@/lib/i18n";
 
 type Item = {
   id: string;
@@ -23,12 +24,13 @@ const nameSkeletonWidths: DimensionValue[] = ["75%", "60%", "70%", "55%"];
 
 /** Cal AI ingredient list: one rounded row per item, name · kcal, grams. */
 export default function MealItems({ items = [], loading }: Props) {
+  const { t } = useTranslation();
   const router = useRouter();
   const count = loading ? Math.max(items.length, placeholderRows) : items.length;
 
   return (
     <View style={styles.section}>
-      <Text variant="title2">Ingredients</Text>
+      <Text variant="title2">{t("meal.ingredients")}</Text>
       <View style={styles.list}>
         {Array.from({ length: count }).map((_, i) => {
           const item: Item | undefined = items.at(i);

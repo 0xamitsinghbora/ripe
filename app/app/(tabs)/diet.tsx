@@ -18,6 +18,7 @@ import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { getUserLocaleInfo } from "@/lib/units/localization";
+import { useTranslation } from "@/lib/i18n";
 
 const localeInfo = getUserLocaleInfo();
 
@@ -39,6 +40,7 @@ const stageChecklist = [
 ] as const;
 
 export default function DietTabScreen() {
+  const { t } = useTranslation();
   const plan = useMealPlan();
   const profile = useProfile();
   const currentData = profile.data;
@@ -83,7 +85,7 @@ export default function DietTabScreen() {
           saveActiveMealPlan(generated);
           haptic.success();
         } catch {
-          Toast.show({ text: "Couldn't generate a plan. Try again.", variant: "error" });
+          Toast.show({ text: t("dietPlan.generateFailed"), variant: "error" });
         } finally {
           setIsGenerating(false);
         }
@@ -107,10 +109,10 @@ export default function DietTabScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Text variant="title1">Diet</Text>
+      <Text variant="title1">{t("diet.title")}</Text>
       <View style={styles.headerActions}>
         <PressableScale hitSlop={4}
-          accessibilityLabel="Scan a barcode"
+          accessibilityLabel={t("dietPlan.scanBarcode")}
           onPress={openScanner}
           style={[styles.headerBtn, { backgroundColor: color("surface") }]}
         >
@@ -118,7 +120,7 @@ export default function DietTabScreen() {
         </PressableScale>
         {plan ? (
           <PressableScale hitSlop={4}
-            accessibilityLabel="Regenerate plan"
+            accessibilityLabel={t("dietPlan.regenerate")}
             onPress={handleStartGeneration}
             style={[styles.headerBtn, { backgroundColor: color("surface") }]}
           >
@@ -134,21 +136,21 @@ export default function DietTabScreen() {
   if (!plan) {
     const diet =
       currentData?.dietaryPreference === "vegetarian"
-        ? "Vegetarian"
+        ? t("dietPlan.vegetarian")
         : currentData?.dietaryPreference === "vegan"
-          ? "Vegan"
-          : "No preference";
+          ? t("dietPlan.vegan")
+          : t("dietPlan.noPreference");
     const allergies =
       currentData?.allergies && currentData.allergies.length > 0 && !currentData.allergies.includes("none")
         ? currentData.allergies.join(", ")
-        : "None";
+        : t("dietPlan.none");
 
     body = (
       <DietEmpty
         calories={profile.targets.calories}
         diet={diet}
         allergies={allergies}
-        budget={currentData?.monthlyBudget ?? "Moderate"}
+        budget={t(`dietPlan.tier.${currentData?.monthlyBudget ?? "moderate"}`, undefined, currentData?.monthlyBudget)}
         onGenerate={handleStartGeneration}
         onScan={openScanner}
       />

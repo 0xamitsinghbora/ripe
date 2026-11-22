@@ -62,7 +62,11 @@ export default function WorkoutScreen() {
     startWorkout(routineFromSession, session.title);
   };
 
-  const TAB_LABELS = { routines: `Routines`, history: `History`, ai_plan: `AI split` } as const;
+  const TAB_LABELS = {
+    routines: t("workoutTab.routines"),
+    history: t("workout.history"),
+    ai_plan: t("workoutTab.aiSplit"),
+  } as const;
   const tabKeys = Object.keys(TAB_LABELS) as (keyof typeof TAB_LABELS)[];
 
   return (
@@ -76,7 +80,7 @@ export default function WorkoutScreen() {
         {/* Quick start (Hevy) */}
         <View style={styles.section}>
           <Text variant="subhead" tone="textSecondary">
-            Quick start
+            {t("workoutTab.quickStart")}
           </Text>
           <PressableScale
             feedback="light"
@@ -84,7 +88,7 @@ export default function WorkoutScreen() {
             style={[styles.emptyWorkoutBtn, { backgroundColor: color("surface") }]}
           >
             <PlusIcon size={22} strokeWidth={2} color={color("text")} />
-            <Text variant="headline">{activeSession ? "Resume workout" : "Start empty workout"}</Text>
+            <Text variant="headline">{activeSession ? t("addMenu.resumeWorkout") : t("workoutTab.startEmpty")}</Text>
           </PressableScale>
         </View>
 
@@ -102,7 +106,7 @@ export default function WorkoutScreen() {
           <View style={styles.section}>
             <View style={styles.routinesActionRow}>
               <Text variant="title2">
-                Routines{" "}
+                {t("workoutTab.routines")}{" "}
                 <Text variant="title2" tone="textTertiary" numeric>
                   {routines.length}
                 </Text>
@@ -118,7 +122,7 @@ export default function WorkoutScreen() {
                 <View style={styles.inline}>
                   <PlusIcon size={16} strokeWidth={2} color={color("text")} />
                   <Text variant="subhead" style={styles.semibold}>
-                    New routine
+                    {t("workoutTab.newRoutine")}
                   </Text>
                 </View>
               </Button>
@@ -128,9 +132,9 @@ export default function WorkoutScreen() {
               <Surface padding="none">
                 <EmptyState
                   icon={FolderIcon}
-                  title="No routines yet"
-                  message="Save the workouts you repeat and start them in one tap."
-                  actionLabel="Create routine"
+                  title={t("workoutTab.noRoutines")}
+                  message={t("workoutTab.noRoutinesMsg")}
+                  actionLabel={t("workoutTab.createRoutine")}
                   onAction={() => {
                     setIsCreateRoutineVisible(true);
                   }}
@@ -159,8 +163,8 @@ export default function WorkoutScreen() {
               <Surface padding="none">
                 <EmptyState
                   icon={HistoryIcon}
-                  title="No workouts logged yet"
-                  message="Start an empty workout or a routine to log your first session."
+                  title={t("workout.noWorkouts")}
+                  message={t("workoutTab.noHistoryMsg")}
                 />
               </Surface>
             )}

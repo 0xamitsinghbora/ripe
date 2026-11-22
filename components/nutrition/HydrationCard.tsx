@@ -20,8 +20,10 @@ import {
 } from "@/lib/nutrition/hydration";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 export default function HydrationCard() {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   const profile = useProfile();
@@ -62,7 +64,7 @@ export default function HydrationCard() {
     const updated = logHydration(amountMl);
     setHydration(updated);
     Toast.show({
-      text: `Logged ${label} water`,
+      text: t("home.waterLogged", { amount: label }),
       variant: "success",
     });
   };
@@ -73,7 +75,7 @@ export default function HydrationCard() {
     const updated = removeHydrationLog(lastEntry.id);
     setHydration(updated);
     Toast.show({
-      text: "Reverted last water entry",
+      text: t("home.waterUndone"),
       variant: "default",
     });
   };
@@ -104,7 +106,7 @@ export default function HydrationCard() {
             <Pressable
               onPress={handleUndo}
               style={styles.undoButton}
-              accessibilityLabel="Undo last entry"
+              accessibilityLabel={t("home.undoWater")}
             >
               <RotateCcwIcon size={14} color={getColor("mutedForeground")} />
             </Pressable>

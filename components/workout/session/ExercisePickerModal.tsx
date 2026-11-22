@@ -29,6 +29,7 @@ import {
   type MuscleGroup,
   type EquipmentType,
 } from "@/lib/workout/workoutCatalog";
+import { useTranslation } from "@/lib/i18n";
 
 
 type ColorFn = (name: ColorName, opacity?: number) => string;
@@ -39,6 +40,7 @@ type Props = {
 };
 
 export default function ExercisePickerModal({ visible, onClose, onSelect }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
   const styles = useMemo(() => makeStyles(color), [color]);
   const [search, setSearch] = useState("");
@@ -74,8 +76,8 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
       <View style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
-          <Text variant="title2">Add exercise</Text>
-          <TouchableOpacity hitSlop={6} accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.closeBtn}>
+          <Text variant="title2">{t("session.addExercise")}</Text>
+          <TouchableOpacity hitSlop={6} accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={onClose} style={styles.closeBtn}>
             <XIcon size={20} color={color("foreground")} />
           </TouchableOpacity>
         </View>
@@ -84,7 +86,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
         <View style={styles.searchWrapper}>
           <SearchIcon size={18} color={color("mutedForeground")} style={styles.searchIcon} />
           <TextInput
-            placeholder="Search exercises by name, muscle, equipment..."
+            placeholder={t("session.searchExercises")}
             value={search}
             onChangeText={setSearch}
             style={styles.searchInput}
@@ -160,8 +162,8 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
           ListEmptyComponent={
             <EmptyState
               icon={SearchXIcon}
-              title="No matches"
-              message="No exercises match your search."
+              title={t("session.noMatches")}
+              message={t("session.noMatchesMsg")}
             />
           }
         />

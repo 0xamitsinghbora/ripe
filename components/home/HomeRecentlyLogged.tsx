@@ -17,6 +17,7 @@ import { formatTime } from "@/lib/units/temporal";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
+import { useTranslation } from "@/lib/i18n";
 
 const THUMB = 88;
 
@@ -45,6 +46,7 @@ function MacroChip({ Icon, value, tint }: { Icon: typeof CarbIcon; value: number
 
 /** Cal AI meal row: photo, name, calories, macro chips, time. */
 function MealRow({ meal }: { meal: Meal }) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { color } = useColors();
   const analysing = meal.status === "pending" || meal.status === "processing";
@@ -63,7 +65,7 @@ function MealRow({ meal }: { meal: Meal }) {
           <View style={styles.titleRow}>
             {analysing ? (
               <Text variant="subhead" style={styles.name} numberOfLines={1}>
-                Analysing food…
+                {t("home.analysing")}
               </Text>
             ) : (
               <Text variant="subhead" style={styles.name} numberOfLines={2}>
@@ -86,7 +88,7 @@ function MealRow({ meal }: { meal: Meal }) {
             <View style={styles.inline}>
               <AlertCircleIcon size={14} color={color("danger")} />
               <Text variant="caption" tone="danger">
-                Couldn&apos;t analyse — tap to retry
+                {t("home.analyseFailed")}
               </Text>
             </View>
           ) : (
@@ -115,13 +117,14 @@ type Props = {
 };
 
 export default function HomeRecentlyLogged({ meals }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
   const visible = meals.filter((m) => m.status !== "deleted");
 
   return (
     <SafeArea edges={["left", "right"]} style={styles.section}>
       <Text variant="title2" style={styles.heading}>
-        Recently logged
+        {t("home.recentlyLogged")}
       </Text>
       {visible.length === 0 ? (
         <Surface style={styles.empty}>
@@ -135,7 +138,7 @@ export default function HomeRecentlyLogged({ meals }: Props) {
             </View>
           </View>
           <Text variant="subhead" tone="textSecondary" style={styles.center}>
-            Tap + to add your first meal of the day
+            {t("home.emptyDay")}
           </Text>
         </Surface>
       ) : (

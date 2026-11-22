@@ -32,6 +32,7 @@ import type {
   WorkoutSetType,
 } from "@/lib/workout/sessionTypes";
 import { SET_TYPE_LABELS } from "@/lib/workout/sessionTypes";
+import { useTranslation } from "@/lib/i18n";
 
 type ColorFn = (name: ColorName, opacity?: number) => string;
 
@@ -41,6 +42,7 @@ type Props = {
 };
 
 export default function ExerciseCard({ exercise, index }: Props) {
+  const { t } = useTranslation();
   const {
     addSet,
     removeSet,
@@ -118,7 +120,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
           </View>
         </View>
 
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Exercise options" style={styles.moreBtn} onPress={() => { setMenuVisible(true); }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("session.exerciseOptions")} style={styles.moreBtn} onPress={() => { setMenuVisible(true); }}>
           <MoreVerticalIcon size={18} color={color("mutedForeground")} />
         </TouchableOpacity>
       </View>
@@ -126,16 +128,16 @@ export default function ExerciseCard({ exercise, index }: Props) {
       {/* Hevy Sets Table Header — fixed-width columns, so labels don't scale with font size. */}
       <View style={styles.tableHeader}>
         <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.colSet}>
-          SET
+          {t("session.colSet")}
         </Text>
-        <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.colPrevious} accessibilityLabel="Previous">
-          PREV
+        <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.colPrevious} accessibilityLabel={t("session.previous")}>
+          {t("session.colPrev")}
         </Text>
         <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.colInput, styles.headerCenter]}>
           {weightUnit.toUpperCase()}
         </Text>
         <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.colInput, styles.headerCenter]}>
-          REPS
+          {t("session.colReps")}
         </Text>
         <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.colCheck}>
           ✓
@@ -218,7 +220,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
             </View>
 
             {/* Checkmark Completion Button */}
-            <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: set.completed }} accessibilityLabel={set.completed ? "Mark set not done" : "Complete set"}
+            <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: set.completed }} accessibilityLabel={set.completed ? t("session.uncompleteSet") : t("session.completeSet")}
               style={[styles.checkBtn, set.completed && styles.checkBtnCompleted]}
               hitSlop={{ top: 7, bottom: 7, left: 4, right: 2 }}
               onPress={() => {
@@ -231,7 +233,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
             </TouchableOpacity>
 
             {/* Delete Set */}
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Delete set"
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("session.deleteSet")}
               style={styles.deleteSetBtn}
               hitSlop={{ top: 11, bottom: 11, left: 0, right: 16 }}
               onPress={() => { removeSet(exercise.instanceId, set.id); }}
@@ -246,7 +248,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
       <TouchableOpacity style={styles.addSetBtn} onPress={() => { addSet(exercise.instanceId); }}>
         <PlusIcon size={16} color={color("text")} />
         <Text variant="subhead" style={{ fontWeight: "600" }}>
-          Add set
+          {t("session.addSet")}
         </Text>
       </TouchableOpacity>
 
@@ -268,7 +270,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
               >
                 <DiscIcon size={18} color={color("accent")} />
                 <Text size="16" weight="600">
-                  Barbell Plate Calculator
+                  {t("session.plateCalculator")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -295,7 +297,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
             >
               <Trash2Icon size={18} color={color("danger")} />
               <Text size="16" weight="600" color={color("danger")}>
-                Remove Exercise
+                {t("session.removeExercise")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -316,7 +318,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
         >
           <View style={styles.menuSheet}>
             <Title size="16" style={styles.menuTitle}>
-              Select Set Type
+              {t("session.selectSetType")}
             </Title>
             {(["normal", "warmup", "dropset", "failure"] as WorkoutSetType[]).map((st) => {
               const meta = SET_TYPE_LABELS[st];

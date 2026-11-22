@@ -11,12 +11,14 @@ import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import formatElapsed from "@/lib/workout/utils/formatElapsed";
+import { useTranslation } from "@/lib/i18n";
 
 /**
  * Floating rest timer (Hevy): black pill with the countdown, a progress line,
  * −15s / +30s and skip. Buzzes when rest is over.
  */
 export default function RestTimerBar() {
+  const { t } = useTranslation();
   const { restTimer, adjustRestTimer, skipRestTimer } = useWorkoutSession();
   const { color } = useColors();
   const insets = useSafeAreaInsets();
@@ -46,7 +48,8 @@ export default function RestTimerBar() {
       <View style={[styles.bar, { backgroundColor: color("accent") }, getShadow("floating")]}>
         <View style={styles.text}>
           <Text variant="caption" color={color("onAccent", 0.65)} numberOfLines={1}>
-            Rest{restTimer.exerciseName ? ` · ${restTimer.exerciseName}` : ""}
+            {t("session.rest")}
+            {restTimer.exerciseName ? ` · ${restTimer.exerciseName}` : ""}
           </Text>
           <Text variant="title2" tone="onAccent" numeric>
             {formatElapsed(restTimer.remainingSeconds)}
@@ -55,8 +58,8 @@ export default function RestTimerBar() {
 
         {(
           [
-            ["−15", -15, "Subtract 15 seconds"],
-            ["+30", 30, "Add 30 seconds"],
+            ["−15", -15, t("session.subtract15")],
+            ["+30", 30, t("session.add30")],
           ] as const
         ).map(([label, delta, a11y]) => (
           <PressableScale hitSlop={4}
@@ -76,7 +79,7 @@ export default function RestTimerBar() {
 
         <PressableScale hitSlop={4}
           feedback="light"
-          accessibilityLabel="Skip rest"
+          accessibilityLabel={t("session.skipRest")}
           onPress={skipRestTimer}
           style={[styles.chip, styles.skip, { backgroundColor: color("onAccent", 0.14) }]}
         >
