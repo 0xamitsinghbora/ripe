@@ -1,30 +1,16 @@
 import React, { useState } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import {
-  ActivityIcon,
-  DumbbellIcon,
-  PlayIcon,
-  PlusIcon,
-  SettingsIcon,
-  SparklesIcon,
-  TimerIcon,
-  ChevronRightIcon,
-  FolderIcon,
-  HistoryIcon,
-} from "lucide-react-native";
+import { ActivityIcon, DumbbellIcon, FolderIcon, HistoryIcon, PlusIcon, SettingsIcon } from "lucide-react-native";
 
 import Text from "@/components/ui/Text";
-import Title from "@/components/ui/Title";
-import Card from "@/components/ui/Card";
+import EmptyState from "@/components/ui/EmptyState";
+import PressableScale from "@/components/ui/PressableScale";
+import SegmentedControl from "@/components/ui/SegmentedControl";
+import Surface from "@/components/ui/Surface";
 import Button from "@/components/ui/Button";
-import getColor from "@/lib/ui/getColor";
-import formatElapsed from "@/lib/workout/utils/formatElapsed";
+import useColors from "@/lib/ui/useColors";
+import { radius, space } from "@/lib/ui/tokens";
 import SafeArea from "@/components/workout/ui/SafeArea";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import RoutineCard from "@/components/workout/session/RoutineCard";
@@ -49,9 +35,7 @@ export default function WorkoutScreen() {
 
   const [activeTab, setActiveTab] = useState<"routines" | "history" | "ai_plan">("routines");
   const [isCreateRoutineVisible, setIsCreateRoutineVisible] = useState(false);
-
-  // Format active workout time
-  const activeTimeStr = formatElapsed(activeSession?.durationSeconds ?? 0);
+  const { color } = useColors();
 
   const handleStartEmpty = () => {
     startWorkout(undefined, "Quick Workout");
@@ -78,188 +62,130 @@ export default function WorkoutScreen() {
     startWorkout(routineFromSession, session.title);
   };
 
+  const TAB_LABELS = { routines: `Routines`, history: `History`, ai_plan: `AI split` } as const;
+  const tabKeys = Object.keys(TAB_LABELS) as (keyof typeof TAB_LABELS)[];
+
   return (
-    <SafeArea style={styles.safeArea} edges={["top", "left", "right"]}>
-      {/* Top Header */}
-      <View style={styles.headerRow}>
-        <Title size="24">{t("workout.title")}</Title>
-
-        <View style={styles.headerActions}>
-          <TouchableOpacity
-            style={styles.headerIconBtn}
-            onPress={() => router.push("/app/(workout)/exercises")}
-            accessibilityLabel="Exercise Library"
-          >
-            <DumbbellIcon size={20} color={getColor("foreground")} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.headerIconBtn}
-            onPress={() => router.push("/app/(workout)/activity")}
-            accessibilityLabel="Activity Log"
-          >
-            <ActivityIcon size={20} color={getColor("foreground")} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.headerIconBtn}
-            onPress={() => router.push("/app/(workout)/settings")}
-            accessibilityLabel="Settings"
-          >
-            <SettingsIcon size={20} color={getColor("foreground")} />
-          </TouchableOpacity>
-        </View>
-      </View>
-
+    <SafeArea style={[styles.safeArea, { backgroundColor: color("bg") }]} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Active Workout Banner (if workout in progress) */}
-        {activeSession && (
-          <TouchableOpacity style={styles.activeBanner} activeOpacity={0.9} onPress={resumeWorkout}>
-            <View style={styles.activeBannerLeft}>
-              <View style={styles.pulseDot} />
-              <View>
-                <Text size="12" weight="700" color={getColor("success")}>
-                  WORKOUT IN PROGRESS
-                </Text>
-                <Text size="16" weight="700">
-                  {activeSession.title}
-                </Text>
-                <Text size="12" color={getColor("mutedForeground")}>
-                  {activeTimeStr} • {activeSession.exercises.length} exercises
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.resumePill}>
-              <Text size="14" weight="700" color={getColor("onColor")}>
-                Resume
-              </Text>
-              <ChevronRightIcon size={16} color={getColor("onColor")} />
-            </View>
-          </TouchableOpacity>
-        )}
-
-        {/* Quick Start Section */}
-        <View style={styles.quickStartSection}>
-          <Text size="12" weight="700" color={getColor("mutedForeground")} style={styles.sectionLabel}>
-            QUICK START
-          </Text>
-
-          <TouchableOpacity style={styles.emptyWorkoutBtn} activeOpacity={0.85} onPress={handleStartEmpty}>
-            <View style={styles.emptyWorkoutIconContainer}>
-              <PlusIcon size={22} color={getColor("onAccent")} strokeWidth={2.5} />
-            </View>
-            <View style={styles.emptyWorkoutTextContainer}>
-              <Text size="16" weight="700" color={getColor("onAccent")}>
-                Start an Empty Workout
-              </Text>
-              <Text size="12" color={getColor("onAccent", 0.7)}>
-                Log exercises on the fly without a routine
-              </Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        {/* Hevy Tabs: Routines | History | AI Plan */}
-        <View style={styles.tabsRow}>
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === "routines" && styles.tabButtonActive]}
-            onPress={() => setActiveTab("routines")}
-          >
-            <FolderIcon size={14} color={activeTab === "routines" ? getColor("onAccent") : getColor("mutedForeground")} />
-            <Text
-              size="14"
-              weight={activeTab === "routines" ? "700" : "600"}
-              color={activeTab === "routines" ? getColor("onAccent") : getColor("mutedForeground")}
-            >
-              Routines ({routines.length})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === "history" && styles.tabButtonActive]}
-            onPress={() => setActiveTab("history")}
-          >
-            <HistoryIcon size={14} color={activeTab === "history" ? getColor("onAccent") : getColor("mutedForeground")} />
-            <Text
-              size="14"
-              weight={activeTab === "history" ? "700" : "600"}
-              color={activeTab === "history" ? getColor("onAccent") : getColor("mutedForeground")}
-            >
-              History ({workoutHistory.length})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === "ai_plan" && styles.tabButtonActive]}
-            onPress={() => setActiveTab("ai_plan")}
-          >
-            <SparklesIcon size={14} color={activeTab === "ai_plan" ? getColor("onAccent") : getColor("mutedForeground")} />
-            <Text
-              size="14"
-              weight={activeTab === "ai_plan" ? "700" : "600"}
-              color={activeTab === "ai_plan" ? getColor("onAccent") : getColor("mutedForeground")}
-            >
-              AI Split
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Tab 1: Routines */}
-        {activeTab === "routines" && (
-          <View style={styles.tabContent}>
-            <View style={styles.routinesActionRow}>
-              <Text size="12" weight="700" color={getColor("mutedForeground")}>
-                MY ROUTINES ({routines.length})
-              </Text>
-              <TouchableOpacity
-                style={styles.newRoutinePill}
-                onPress={() => setIsCreateRoutineVisible(true)}
+        {/* Header */}
+        <View style={styles.headerRow}>
+          <Text variant="title1">{t("workout.title")}</Text>
+          <View style={styles.headerActions}>
+            {(
+              [
+                [DumbbellIcon, "Exercise library", "/app/(workout)/exercises"],
+                [ActivityIcon, "Activity", "/app/(workout)/activity"],
+                [SettingsIcon, "Workout settings", "/app/(workout)/settings"],
+              ] as const
+            ).map(([Icon, label, href]) => (
+              <PressableScale
+                key={href}
+                accessibilityLabel={label}
+                onPress={() => {
+                  router.push(href);
+                }}
+                style={[styles.headerIconBtn, { backgroundColor: color("surface") }]}
               >
-                <PlusIcon size={14} color={getColor("onAccent")} strokeWidth={2.5} />
-                <Text size="12" weight="700" color={getColor("onAccent")}>
-                  New Routine
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {routines.map((routine) => (
-              <RoutineCard
-                key={routine.id}
-                routine={routine}
-                onStart={handleStartRoutine}
-                onDelete={deleteRoutine}
-              />
+                <Icon size={20} strokeWidth={1.75} color={color("text")} />
+              </PressableScale>
             ))}
           </View>
-        )}
+        </View>
 
-        {/* Tab 2: Workout History */}
-        {activeTab === "history" && (
-          <View style={styles.tabContent}>
-            {workoutHistory.length > 0 ? (
-              workoutHistory.map((session) => (
-                <WorkoutHistoryCard
-                  key={session.id}
-                  session={session}
-                  onRepeat={handleRepeatSession}
-                />
-              ))
-            ) : (
-              <View style={styles.emptyHistory}>
-                <DumbbellIcon size={40} color={getColor("mutedForeground")} style={{ marginBottom: 12 }} />
-                <Title size="16">No workouts logged yet</Title>
-                <Text size="14" color={getColor("mutedForeground")} style={{ textAlign: "center", marginTop: 4 }}>
-                  Start an empty workout or select a routine above to log your first session.
+        {/* Quick start (Hevy) */}
+        <View style={styles.section}>
+          <Text variant="subhead" tone="textSecondary">
+            Quick start
+          </Text>
+          <PressableScale
+            feedback="light"
+            onPress={activeSession ? resumeWorkout : handleStartEmpty}
+            style={[styles.emptyWorkoutBtn, { backgroundColor: color("surface") }]}
+          >
+            <PlusIcon size={22} strokeWidth={2} color={color("text")} />
+            <Text variant="headline">{activeSession ? "Resume workout" : "Start empty workout"}</Text>
+          </PressableScale>
+        </View>
+
+        <SegmentedControl
+          options={tabKeys.map((k) => TAB_LABELS[k])}
+          selectedOption={TAB_LABELS[activeTab]}
+          onChange={(label) => {
+            const key = tabKeys.find((k) => TAB_LABELS[k] === label);
+            if (key) setActiveTab(key);
+          }}
+        />
+
+        {/* Routines */}
+        {activeTab === "routines" && (
+          <View style={styles.section}>
+            <View style={styles.routinesActionRow}>
+              <Text variant="title2">
+                Routines{" "}
+                <Text variant="title2" tone="textTertiary" numeric>
+                  {routines.length}
                 </Text>
-              </View>
+              </Text>
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => {
+                  setIsCreateRoutineVisible(true);
+                }}
+                style={styles.newRoutineBtn}
+              >
+                <View style={styles.inline}>
+                  <PlusIcon size={16} strokeWidth={2} color={color("text")} />
+                  <Text variant="subhead" style={styles.semibold}>
+                    New routine
+                  </Text>
+                </View>
+              </Button>
+            </View>
+
+            {routines.length === 0 ? (
+              <Surface padding="none">
+                <EmptyState
+                  icon={FolderIcon}
+                  title="No routines yet"
+                  message="Save the workouts you repeat and start them in one tap."
+                  actionLabel="Create routine"
+                  onAction={() => {
+                    setIsCreateRoutineVisible(true);
+                  }}
+                />
+              </Surface>
+            ) : (
+              routines.map((routine) => (
+                <RoutineCard key={routine.id} routine={routine} onStart={handleStartRoutine} onDelete={deleteRoutine} />
+              ))
             )}
           </View>
         )}
 
-        {/* Tab 3: AI Tailored Plan */}
+        {/* History */}
+        {activeTab === "history" && (
+          <View style={styles.section}>
+            {workoutHistory.length > 0 ? (
+              workoutHistory.map((session) => (
+                <WorkoutHistoryCard key={session.id} session={session} onRepeat={handleRepeatSession} />
+              ))
+            ) : (
+              <Surface padding="none">
+                <EmptyState
+                  icon={HistoryIcon}
+                  title="No workouts logged yet"
+                  message="Start an empty workout or a routine to log your first session."
+                />
+              </Surface>
+            )}
+          </View>
+        )}
+
+        {/* AI plan */}
         {activeTab === "ai_plan" && (
-          <View style={styles.tabContent}>
+          <View style={styles.section}>
             <WorkoutPlanCard onStartExerciseLog={handleStartEmpty} />
           </View>
         )}
@@ -268,7 +194,7 @@ export default function WorkoutScreen() {
       {/* Create Custom Routine Modal */}
       <CreateRoutineModal
         visible={isCreateRoutineVisible}
-        onClose={() => setIsCreateRoutineVisible(false)}
+        onClose={() => { setIsCreateRoutineVisible(false); }}
         onSave={saveRoutine}
       />
     </SafeArea>
@@ -278,135 +204,54 @@ export default function WorkoutScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: getColor("background"),
+  },
+  scrollContent: {
+    paddingHorizontal: space.lg,
+    paddingBottom: space["2xl"],
+    gap: space.xl,
   },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingTop: space.sm,
   },
   headerActions: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
+    gap: space.sm,
   },
   headerIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: getColor("secondary"),
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
   },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 100,
-  },
-  activeBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: getColor("base"),
-    borderWidth: 1.5,
-    borderColor: getColor("success"),
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 16,
-  },
-  activeBannerLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    flex: 1,
-  },
-  pulseDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: getColor("success"),
-  },
-  resumePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: getColor("success"),
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 12,
-  },
-  quickStartSection: {
-    marginBottom: 16,
-  },
-  sectionLabel: {
-    marginBottom: 8,
-    letterSpacing: 0.5,
+  section: {
+    gap: space.md,
   },
   emptyWorkoutBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: getColor("primary"),
-    padding: 16,
-    borderRadius: 16,
-    shadowColor: getColor("black"),
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  emptyWorkoutIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: getColor("onAccent", 0.2),
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 14,
-  },
-  emptyWorkoutTextContainer: {
-    flex: 1,
-  },
-  tabsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 16,
-  },
-  tabButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 12,
-    backgroundColor: getColor("secondary"),
-  },
-  tabButtonActive: {
-    backgroundColor: getColor("primary"),
-  },
-  tabContent: {
-    paddingBottom: 20,
+    gap: space.md,
+    height: 56,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.md,
   },
   routinesActionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 12,
   },
-  newRoutinePill: {
+  newRoutineBtn: {
+    paddingHorizontal: space.lg,
+  },
+  inline: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    backgroundColor: getColor("primary"),
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 14,
+    gap: space.xs,
   },
-  emptyHistory: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 48,
-    paddingHorizontal: 24,
+  semibold: {
+    fontWeight: "600",
   },
 });

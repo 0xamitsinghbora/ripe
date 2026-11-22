@@ -345,6 +345,21 @@ Acceptance: side-by-side with the reference board, a stranger can't tell which i
 
 Acceptance: lint rules from Phase 0 switched to **error**; no `Card` imports left; no screen file over ~400 lines.
 
+> **Status (2026-11-22): part 1 done — Profile + Workout.**
+> - Profile: avatar/goal hero, Weight · BMI · Goal weight tiles, grouped sections
+>   (Body & goals, Plan, Preferences, Data). `SettingsItem`/`SettingsGroup` now wrap
+>   `ListRow`/`ListSection`; `ListRow` keeps the title and truncates long values.
+> - Workout tab: Hevy layout (quick start, segmented Routines/History/AI split, routine
+>   cards with full-width "Start routine", empty states). In-screen active banner removed
+>   (the pill covers it).
+> - Log Workout: Hevy header + Duration/Volume/Sets row, flat exercise blocks, neutral rest
+>   chips, completed set tints green with success haptic, rest timer as black pill with
+>   progress line + buzz at zero. Native `Alert`s replaced by `AlertDialog` (new controlled
+>   mode + `portalHost` so it renders inside native Modals).
+> - **Remaining (part 2):** Diet tab split + restyle, nutrient tables (Cronometer),
+>   WorkoutHistoryCard, WorkoutCompletedModal share card, ExercisePickerModal,
+>   CreateRoutineModal, settings sub-screens, onboarding, Fix-meal, MealItem portion sheet.
+
 ---
 
 ### Phase 6 — Charts & data viz · M

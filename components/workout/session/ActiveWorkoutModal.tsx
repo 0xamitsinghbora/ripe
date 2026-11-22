@@ -1,28 +1,15 @@
 import React, { useState } from "react";
-import {
-  StyleSheet,
-  View,
-  ScrollView,
-  TouchableOpacity,
-  Modal,
-  Alert,
-  TextInput as RNTextInput,
-} from "react-native";
-import {
-  ChevronDownIcon,
-  CheckIcon,
-  PlusIcon,
-  TimerIcon,
-  DumbbellIcon,
-  FlameIcon,
-  Trash2Icon,
-  Edit2Icon,
-} from "lucide-react-native";
-import Text from "@/components/ui/Text";
-import Title from "@/components/ui/Title";
+import { Modal, ScrollView, StyleSheet, TextInput as RNTextInput, View } from "react-native";
+import { ChevronDownIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react-native";
+import { PortalHost } from "@rn-primitives/portal";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AlertDialog from "@/components/ui/AlertDialog";
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
-import getColor from "@/lib/ui/getColor";
+import PressableScale from "@/components/ui/PressableScale";
+import Text from "@/components/ui/Text";
+import { haptic } from "@/lib/ui/haptics";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import formatElapsed from "@/lib/workout/utils/formatElapsed";
 import { useProfile } from "@/lib/db/hooks";
 import { getUserLocaleInfo } from "@/lib/units/localization";
@@ -30,8 +17,11 @@ import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import ExerciseCard from "./ExerciseCard";
 import ExercisePickerModal from "./ExercisePickerModal";
 import RestTimerBar from "./RestTimerBar";
-import type { CatalogExercise } from "@/lib/workout/workoutCatalog";
 
+/** Dialogs opened inside this native Modal must render into this host. */
+const PORTAL = "workout-modal";
+
+/** Hevy "Log Workout": header with Finish, live stats row, exercise blocks. */
 export default function ActiveWorkoutModal() {
   const {
     activeSession,
@@ -40,67 +30,49 @@ export default function ActiveWorkoutModal() {
     finishWorkout,
     cancelWorkout,
     updateTitle,
-    updateNotes,
     addExercise,
   } = useWorkoutSession();
 
   const profile = useProfile();
   const isImperial =
-    (profile.data?.measurementSystem ?? getUserLocaleInfo().measurementSystem) ===
-    "imperial";
+    (profile.data?.measurementSystem ?? getUserLocaleInfo().measurementSystem) === "imperial";
   const unit = isImperial ? "lbs" : "kg";
 
   const [pickerVisible, setPickerVisible] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
+  const [confirmFinish, setConfirmFinish] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const { color } = useColors();
+  const insets = useSafeAreaInsets();
 
   if (!activeSession) return null;
 
-  // Format elapsed time ticker
   const timerFormatted = formatElapsed(activeSession.durationSeconds);
 
-  // Live total volume & sets
+  // Live volume & completed sets
   let liveVolumeKg = 0;
   let liveCompletedSets = 0;
-  let totalSetsCount = 0;
-
   for (const ex of activeSession.exercises) {
     for (const s of ex.sets) {
-      totalSetsCount++;
       if (s.completed && s.weight > 0 && s.reps > 0) {
         liveVolumeKg += s.weight * s.reps;
         liveCompletedSets++;
       }
     }
   }
+  const liveVolumeDisplay = Math.round(isImperial ? liveVolumeKg * 2.20462 : liveVolumeKg).toLocaleString();
 
-  const liveVolumeDisplay = isImperial
-    ? Math.round(liveVolumeKg * 2.20462).toLocaleString()
-    : Math.round(liveVolumeKg).toLocaleString();
-
-  const handleFinishPress = () => {
-    if (liveCompletedSets === 0) {
-      Alert.alert(
-        "No completed sets",
-        "You haven't checked off any completed sets yet. Do you still want to finish this workout?",
-        [
-          { text: "Keep Going", style: "cancel" },
-          { text: "Finish Anyway", style: "destructive", onPress: finishWorkout },
-        ]
-      );
-      return;
-    }
+  const finish = () => {
+    haptic.success();
     finishWorkout();
   };
 
-  const handleCancelPress = () => {
-    Alert.alert(
-      "Discard Workout?",
-      "Are you sure you want to discard this workout? All logged sets for this session will be lost.",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Discard", style: "destructive", onPress: cancelWorkout },
-      ]
-    );
+  const handleFinishPress = () => {
+    if (liveCompletedSets === 0) {
+      setConfirmFinish(true);
+      return;
+    }
+    finish();
   };
 
   return (
@@ -110,118 +82,150 @@ export default function ActiveWorkoutModal() {
       presentationStyle="fullScreen"
       onRequestClose={minimizeWorkout}
     >
-      <View style={styles.container}>
-        {/* Top Header Bar */}
+      <View style={[styles.container, { backgroundColor: color("surface"), paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={minimizeWorkout} style={styles.headerBtn} accessibilityLabel="Minimize">
-            <ChevronDownIcon size={24} color={getColor("foreground")} />
-          </TouchableOpacity>
+          <PressableScale
+            onPress={minimizeWorkout}
+            accessibilityLabel="Minimize"
+            style={[styles.headerBtn, { backgroundColor: color("fill") }]}
+          >
+            <ChevronDownIcon size={22} color={color("text")} />
+          </PressableScale>
 
-          <View style={styles.headerTitleCenter}>
+          <View style={styles.headerTitle}>
             {editingTitle ? (
               <RNTextInput
-                style={styles.titleInput}
+                style={[styles.titleInput, { color: color("text"), borderColor: color("border") }]}
                 defaultValue={activeSession.title}
                 autoFocus
-                onBlur={() => setEditingTitle(false)}
+                selectTextOnFocus
+                onBlur={() => {
+                  setEditingTitle(false);
+                }}
                 onSubmitEditing={(e) => {
                   updateTitle(e.nativeEvent.text || "Workout");
                   setEditingTitle(false);
                 }}
               />
             ) : (
-              <TouchableOpacity
+              <PressableScale
                 style={styles.titleTouch}
-                onPress={() => setEditingTitle(true)}
+                onPress={() => {
+                  setEditingTitle(true);
+                }}
+                accessibilityLabel="Rename workout"
               >
-                <Title size="18" numberOfLines={1}>
+                <Text variant="headline" numberOfLines={1} style={styles.flexShrink}>
                   {activeSession.title}
-                </Title>
-                <Edit2Icon size={12} color={getColor("mutedForeground")} />
-              </TouchableOpacity>
+                </Text>
+                <PencilIcon size={13} color={color("textTertiary")} />
+              </PressableScale>
             )}
-            <View style={styles.timerRow}>
-              <TimerIcon size={13} color={getColor("success")} />
-              <Text size="12" weight="700" color={getColor("success")}>
-                {timerFormatted}
+          </View>
+
+          <Button size="sm" onPress={handleFinishPress} style={styles.finishBtn} haptics={false}>
+            Finish
+          </Button>
+        </View>
+
+        <View style={[styles.stats, { borderColor: color("border") }]}>
+          {(
+            [
+              ["Duration", timerFormatted],
+              ["Volume", `${liveVolumeDisplay} ${unit}`],
+              ["Sets", `${liveCompletedSets}`],
+            ] as const
+          ).map(([label, value]) => (
+            <View key={label} style={styles.stat}>
+              <Text variant="caption" tone="textSecondary">
+                {label}
+              </Text>
+              <Text variant="headline" numeric>
+                {value}
               </Text>
             </View>
-          </View>
-
-          <TouchableOpacity onPress={handleFinishPress} style={styles.finishBtn}>
-            <CheckIcon size={16} color={getColor("onColor")} strokeWidth={2.5} />
-            <Text size="14" weight="700" color={getColor("onColor")}>
-              Finish
-            </Text>
-          </TouchableOpacity>
+          ))}
         </View>
 
-        {/* Live Stats Bar */}
-        <View style={styles.statsBar}>
-          <View style={styles.statItem}>
-            <Text size="10" color={getColor("mutedForeground")} weight="600">
-              TIME
-            </Text>
-            <Text size="14" weight="700">
-              {timerFormatted}
-            </Text>
-          </View>
-
-          <View style={styles.statDivider} />
-
-          <View style={styles.statItem}>
-            <Text size="10" color={getColor("mutedForeground")} weight="600">
-              VOLUME
-            </Text>
-            <Text size="14" weight="700">
-              {liveVolumeDisplay} {unit}
-            </Text>
-          </View>
-
-          <View style={styles.statDivider} />
-
-          <View style={styles.statItem}>
-            <Text size="10" color={getColor("mutedForeground")} weight="600">
-              SETS
-            </Text>
-            <Text size="14" weight="700">
-              {liveCompletedSets} / {totalSetsCount}
-            </Text>
-          </View>
-        </View>
-
-        {/* Exercises ScrollView */}
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           {activeSession.exercises.map((exercise, idx) => (
             <ExerciseCard key={exercise.instanceId} exercise={exercise} index={idx} />
           ))}
 
-          {/* Add Exercise Button */}
-          <TouchableOpacity style={styles.addExerciseBtn} onPress={() => setPickerVisible(true)}>
-            <PlusIcon size={20} color={getColor("onAccent")} />
-            <Text size="16" weight="700" color={getColor("onAccent")}>
-              Add Exercise
-            </Text>
-          </TouchableOpacity>
+          {activeSession.exercises.length === 0 ? (
+            <View style={styles.emptyHint}>
+              <Text variant="headline">Get started</Text>
+              <Text variant="subhead" tone="textSecondary" style={styles.center}>
+                Add an exercise to start logging sets.
+              </Text>
+            </View>
+          ) : null}
 
-          {/* Discard Workout */}
-          <TouchableOpacity style={styles.discardBtn} onPress={handleCancelPress}>
-            <Trash2Icon size={16} color={getColor("danger")} />
-            <Text size="14" weight="600" color={getColor("danger")}>
-              Discard Workout
-            </Text>
-          </TouchableOpacity>
+          <Button
+            onPress={() => {
+              setPickerVisible(true);
+            }}
+          >
+            <View style={styles.inline}>
+              <PlusIcon size={20} color={color("onAccent")} />
+              <Text variant="headline" tone="onAccent">
+                Add exercise
+              </Text>
+            </View>
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={() => {
+              setConfirmDiscard(true);
+            }}
+          >
+            <View style={styles.inline}>
+              <Trash2Icon size={16} color={color("danger")} />
+              <Text variant="subhead" tone="danger" style={styles.semibold}>
+                Discard workout
+              </Text>
+            </View>
+          </Button>
         </ScrollView>
 
-        {/* Floating Rest Timer */}
         <RestTimerBar />
 
-        {/* Exercise Picker Modal */}
         <ExercisePickerModal
           visible={pickerVisible}
-          onClose={() => setPickerVisible(false)}
-          onSelect={(ex) => addExercise(ex)}
+          onClose={() => {
+            setPickerVisible(false);
+          }}
+          onSelect={(ex) => {
+            addExercise(ex);
+          }}
         />
+
+        <AlertDialog
+          portalHost={PORTAL}
+          open={confirmFinish}
+          onOpenChange={setConfirmFinish}
+          title="No completed sets"
+          description="You haven't checked off any sets yet. Finish this workout anyway?"
+          cancelText="Keep going"
+          confirmText="Finish"
+          onConfirm={finish}
+        />
+        <AlertDialog
+          portalHost={PORTAL}
+          open={confirmDiscard}
+          onOpenChange={setConfirmDiscard}
+          destructive
+          title="Discard workout?"
+          description="All sets logged in this session will be lost."
+          confirmText="Discard"
+          onConfirm={() => {
+            haptic.warning();
+            cancelWorkout();
+          }}
+        />
+        <PortalHost name={PORTAL} />
       </View>
     </Modal>
   );
@@ -230,100 +234,70 @@ export default function ActiveWorkoutModal() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: getColor("background"),
-    paddingTop: 44,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderColor: getColor("secondary"),
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
   },
   headerBtn: {
-    padding: 6,
-    borderRadius: 8,
-    backgroundColor: getColor("secondary"),
-  },
-  headerTitleCenter: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
     alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: {
     flex: 1,
-    paddingHorizontal: 8,
   },
   titleTouch: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: space.xs,
+  },
+  flexShrink: {
+    flexShrink: 1,
   },
   titleInput: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: getColor("foreground"),
+    fontSize: 17,
+    fontWeight: "600",
     borderBottomWidth: 1,
-    borderColor: getColor("primary"),
-    textAlign: "center",
     paddingVertical: 2,
   },
-  timerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginTop: 2,
-  },
   finishBtn: {
+    paddingHorizontal: space.lg,
+  },
+  stats: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: getColor("success"),
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  statsBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-around",
-    backgroundColor: getColor("base"),
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderColor: getColor("secondary"),
-  },
-  statItem: {
-    alignItems: "center",
-  },
-  statDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: getColor("secondary"),
+  stat: {
+    flex: 1,
+    gap: 2,
   },
   scrollContent: {
-    padding: 16,
-    paddingBottom: 120,
+    padding: space.lg,
+    paddingBottom: 140,
+    gap: space.md,
   },
-  addExerciseBtn: {
+  emptyHint: {
+    alignItems: "center",
+    gap: space.xs,
+    paddingVertical: space["2xl"],
+  },
+  center: {
+    textAlign: "center",
+  },
+  inline: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: getColor("primary"),
-    paddingVertical: 14,
-    borderRadius: 14,
-    marginTop: 8,
-    marginBottom: 20,
-    shadowColor: getColor("black"),
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 3,
+    gap: space.sm,
   },
-  discardBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 12,
-    marginBottom: 20,
+  semibold: {
+    fontWeight: "600",
   },
 });

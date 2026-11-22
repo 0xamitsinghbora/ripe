@@ -119,7 +119,13 @@
     "female": "Female",
     "fatLoss": "Fat Loss",
     "maintenance": "Maintenance",
-    "muscleGain": "Muscle Gain"
+    "muscleGain": "Muscle Gain",
+    "sections": {
+      "body": "Body & goals",
+      "plan": "Plan",
+      "preferences": "Preferences",
+      "data": "Data"
+    }
   },
   "workout": {
     "title": "Workout",

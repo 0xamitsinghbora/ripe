@@ -42,11 +42,22 @@ const ZoomOut = new Keyframe({
 }).duration(200);
 
 type Props = {
-  trigger: React.ReactNode;
+  /** Element that opens the dialog. Omit when controlling with `open`. */
+  trigger?: React.ReactNode;
   title: string;
   description: string;
   onConfirm: () => void;
   destructive?: boolean;
+  confirmText?: string;
+  cancelText?: string;
+  /** Controlled mode — open the dialog from code (no trigger needed). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /**
+   * Render into a named `<PortalHost name=… />` — needed inside a native
+   * `Modal`, which sits above the app's root portal host.
+   */
+  portalHost?: string;
 };
 
 export default function AlertDialog({
@@ -55,17 +66,24 @@ export default function AlertDialog({
   description,
   onConfirm,
   destructive = false,
+  confirmText,
+  cancelText = "Cancel",
+  open: controlledOpen,
+  onOpenChange,
+  portalHost,
 }: Props) {
   const dimensions = useWindowDimensions();
-
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
 
   return (
     <AlertDialogPrimitive.Root open={open} onOpenChange={setOpen}>
-      <AlertDialogPrimitive.Trigger asChild>
-        {trigger}
-      </AlertDialogPrimitive.Trigger>
-      <AlertDialogPrimitive.Portal>
+      {trigger ? <AlertDialogPrimitive.Trigger asChild>{trigger}</AlertDialogPrimitive.Trigger> : null}
+      <AlertDialogPrimitive.Portal hostName={portalHost}>
         <AlertDialogPrimitive.Overlay style={styles.overlay}>
           <AnimatedPressable
             style={styles.overlayPressable}
@@ -81,10 +99,10 @@ export default function AlertDialog({
             exiting={ZoomOut}
           >
             <Card style={{ width: dimensions.width - 32 }}>
-              <Text size="18" weight="600" style={styles.title}>
+              <Text variant="title2" style={styles.title}>
                 {title}
               </Text>
-              <Text size="14" style={styles.description}>
+              <Text variant="body" tone="textSecondary" style={styles.description}>
                 {description}
               </Text>
               <View style={styles.buttonRow}>
@@ -96,7 +114,7 @@ export default function AlertDialog({
                     setOpen(false);
                   }}
                 >
-                  Cancel
+                  {cancelText}
                 </Button>
                 <Button
                   variant={destructive ? "destructive" : "primary"}
@@ -107,7 +125,7 @@ export default function AlertDialog({
                     onConfirm();
                   }}
                 >
-                  Confirm
+                  {confirmText ?? "Confirm"}
                 </Button>
               </View>
             </Card>

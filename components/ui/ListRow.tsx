@@ -42,7 +42,7 @@ export default function ListRow({
           <Icon size={18} strokeWidth={1.75} color={color(destructive ? "danger" : "text")} />
         </View>
       ) : null}
-      <View style={styles.text}>
+      <View style={[styles.text, value ? styles.textWithValue : null]}>
         <Text variant="body" tone={titleTone} numberOfLines={1}>
           {title}
         </Text>
@@ -53,7 +53,7 @@ export default function ListRow({
         ) : null}
       </View>
       {value ? (
-        <Text variant="body" tone="textSecondary" numeric numberOfLines={1}>
+        <Text variant="body" tone="textSecondary" numeric numberOfLines={1} style={styles.value}>
           {value}
         </Text>
       ) : null}
@@ -96,5 +96,15 @@ const styles = StyleSheet.create({
   text: {
     flex: 1,
     gap: 2,
+  },
+  // With a trailing value the title keeps its width and the value truncates.
+  textWithValue: {
+    flex: 0,
+    flexShrink: 0,
+    maxWidth: "60%",
+  },
+  value: {
+    flex: 1,
+    textAlign: "right",
   },
 });

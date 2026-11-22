@@ -1,10 +1,13 @@
 import React from "react";
-import { StyleSheet, View, TouchableOpacity, Alert } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { PlayIcon, Trash2Icon } from "lucide-react-native";
+import AlertDialog from "@/components/ui/AlertDialog";
+import Button from "@/components/ui/Button";
+import PressableScale from "@/components/ui/PressableScale";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import Title from "@/components/ui/Title";
-import Card from "@/components/ui/Card";
-import getColor from "@/lib/ui/getColor";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import type { WorkoutRoutine } from "@/lib/workout/sessionTypes";
 
 type Props = {
@@ -13,139 +16,89 @@ type Props = {
   onDelete?: (id: string) => void;
 };
 
+/** Hevy routine card: title, exercise list in grey, full-width start button. */
 export default function RoutineCard({ routine, onStart, onDelete }: Props) {
-  const accentColor = routine.color || getColor("accent");
-  const previewExercises = routine.exercises.slice(0, 4);
-  const remainingCount = routine.exercises.length - previewExercises.length;
-
-  const handleDelete = () => {
-    Alert.alert(
-      "Delete Routine",
-      `Are you sure you want to delete "${routine.title}"?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => onDelete?.(routine.id),
-        },
-      ]
-    );
-  };
+  const { color } = useColors();
+  const summary = routine.exercises.map((e) => e.exerciseName).join(", ");
 
   return (
-    <Card style={styles.card}>
-      <View style={[styles.colorBar, { backgroundColor: accentColor }]} />
-
-      <View style={styles.content}>
-        <View style={styles.topRow}>
-          <View style={styles.titleInfo}>
-            <Title size="18">{routine.title}</Title>
-            {routine.description ? (
-              <Text size="12" color={getColor("mutedForeground")} numberOfLines={1}>
-                {routine.description}
-              </Text>
-            ) : null}
-          </View>
-
-          <View style={styles.topActions}>
-            {onDelete && (
-              <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
-                <Trash2Icon size={16} color={getColor("mutedForeground")} />
-              </TouchableOpacity>
-            )}
-
-            <TouchableOpacity
-              style={[styles.startBtn, { backgroundColor: accentColor }]}
-              onPress={() => onStart(routine)}
-            >
-              <PlayIcon size={14} color={getColor("onColor")} fill={getColor("onColor")} />
-              <Text size="14" weight="700" color={getColor("onColor")}>
-                Start
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Exercises Preview */}
-        <View style={styles.exercisesList}>
-          {previewExercises.map((ex, idx) => (
-            <View key={`ex-item-${idx}`} style={styles.exerciseRow}>
-              <Text size="14" weight="500">
-                {ex.targetSets} × {ex.exerciseName}
-              </Text>
-              <Text size="12" color={getColor("mutedForeground")}>
-                {ex.targetReps}
-              </Text>
-            </View>
-          ))}
-          {remainingCount > 0 && (
-            <Text size="12" color={getColor("mutedForeground")} style={styles.moreText}>
-              +{remainingCount} more exercises
-            </Text>
-          )}
-        </View>
+    <Surface style={styles.card}>
+      <View style={styles.topRow}>
+        {routine.color ? <View style={[styles.dot, { backgroundColor: routine.color }]} /> : null}
+        <Text variant="headline" style={styles.title} numberOfLines={1}>
+          {routine.title}
+        </Text>
+        {onDelete ? (
+          <AlertDialog
+            trigger={
+              <PressableScale accessibilityLabel={`Delete ${routine.title}`} style={styles.iconBtn} hitSlop={8}>
+                <Trash2Icon size={18} color={color("textTertiary")} />
+              </PressableScale>
+            }
+            destructive
+            title="Delete routine?"
+            description={`"${routine.title}" will be removed. Your past workouts stay in history.`}
+            onConfirm={() => {
+              onDelete(routine.id);
+            }}
+          />
+        ) : null}
       </View>
-    </Card>
+
+      <Text variant="subhead" tone="textSecondary" numberOfLines={2}>
+        {summary || "No exercises yet"}
+      </Text>
+
+      <Button
+        size="sm"
+        onPress={() => {
+          onStart(routine);
+        }}
+        style={styles.start}
+      >
+        <View style={styles.startInner}>
+          <PlayIcon size={14} color={color("onAccent")} fill={color("onAccent")} />
+          <Text variant="subhead" tone="onAccent" style={styles.startText}>
+            Start routine
+          </Text>
+        </View>
+      </Button>
+    </Surface>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    padding: 0,
-    marginBottom: 12,
-    borderRadius: 16,
-    overflow: "hidden",
-    flexDirection: "row",
-    backgroundColor: getColor("base"),
-    borderWidth: 1,
-    borderColor: getColor("secondary"),
-  },
-  colorBar: {
-    width: 6,
-  },
-  content: {
-    flex: 1,
-    padding: 16,
+    gap: space.sm,
   },
   topRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    marginBottom: 12,
+    alignItems: "center",
+    gap: space.sm,
   },
-  titleInfo: {
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: radius.full,
+  },
+  title: {
     flex: 1,
-    marginRight: 12,
   },
-  topActions: {
+  iconBtn: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  start: {
+    marginTop: space.sm,
+  },
+  startInner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: space.sm,
   },
-  deleteBtn: {
-    padding: 6,
-  },
-  startBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  exercisesList: {
-    borderTopWidth: 1,
-    borderColor: getColor("secondary"),
-    paddingTop: 10,
-    gap: 4,
-  },
-  exerciseRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  moreText: {
-    marginTop: 4,
+  startText: {
+    fontWeight: "600",
   },
 });

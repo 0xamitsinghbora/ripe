@@ -1,113 +1,139 @@
-import React from "react";
-import { StyleSheet, View, TouchableOpacity } from "react-native";
-import { TimerIcon, XIcon, PlusIcon, MinusIcon } from "lucide-react-native";
+import React, { useEffect, useRef } from "react";
+import { StyleSheet, View } from "react-native";
+import { XIcon } from "lucide-react-native";
+import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
-import getColor from "@/lib/ui/getColor";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
+import getShadow from "@/lib/ui/getShadow";
+import { haptic } from "@/lib/ui/haptics";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
+import formatElapsed from "@/lib/workout/utils/formatElapsed";
 
+/**
+ * Floating rest timer (Hevy): black pill with the countdown, a progress line,
+ * −15s / +30s and skip. Buzzes when rest is over.
+ */
 export default function RestTimerBar() {
   const { restTimer, adjustRestTimer, skipRestTimer } = useWorkoutSession();
+  const { color } = useColors();
+  const insets = useSafeAreaInsets();
+  const total = useRef(restTimer.remainingSeconds);
+  const wasActive = useRef(false);
 
-  if (!restTimer.active || restTimer.remainingSeconds <= 0) {
-    return null;
-  }
+  const active = restTimer.active && restTimer.remainingSeconds > 0;
 
-  const mins = Math.floor(restTimer.remainingSeconds / 60);
-  const secs = restTimer.remainingSeconds % 60;
-  const formatted = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  useEffect(() => {
+    if (active && !wasActive.current) total.current = restTimer.remainingSeconds;
+    if (restTimer.remainingSeconds > total.current) total.current = restTimer.remainingSeconds;
+    if (!active && wasActive.current && restTimer.remainingSeconds <= 0) haptic.success();
+    wasActive.current = active;
+  }, [active, restTimer.remainingSeconds]);
+
+  if (!active) return null;
+
+  const progress = total.current > 0 ? restTimer.remainingSeconds / total.current : 0;
+  const onAccent = color("onAccent");
 
   return (
-    <View style={styles.container}>
-      <View style={styles.bar}>
-        <View style={styles.left}>
-          <TimerIcon size={18} color={getColor("success")} />
-          <View>
-            <Text size="12" color={getColor("mutedForeground")}>
-              Rest Timer {restTimer.exerciseName ? `• ${restTimer.exerciseName}` : ""}
-            </Text>
-            <Text size="18" weight="700" color={getColor("success")}>
-              {formatted}
-            </Text>
-          </View>
+    <Animated.View
+      entering={FadeInDown.duration(200)}
+      exiting={FadeOutDown.duration(160)}
+      style={[styles.container, { bottom: insets.bottom + space.lg }]}
+    >
+      <View style={[styles.bar, { backgroundColor: color("accent") }, getShadow("floating")]}>
+        <View style={styles.text}>
+          <Text variant="caption" color={color("onAccent", 0.65)} numberOfLines={1}>
+            Rest{restTimer.exerciseName ? ` · ${restTimer.exerciseName}` : ""}
+          </Text>
+          <Text variant="title2" tone="onAccent" numeric>
+            {formatElapsed(restTimer.remainingSeconds)}
+          </Text>
         </View>
 
-        <View style={styles.actions}>
-          <TouchableOpacity
-            style={styles.adjustBtn}
-            onPress={() => adjustRestTimer(-15)}
-            accessibilityLabel="Subtract 15 seconds"
+        {(
+          [
+            ["−15", -15, "Subtract 15 seconds"],
+            ["+30", 30, "Add 30 seconds"],
+          ] as const
+        ).map(([label, delta, a11y]) => (
+          <PressableScale
+            key={label}
+            feedback="selection"
+            accessibilityLabel={a11y}
+            onPress={() => {
+              adjustRestTimer(delta);
+            }}
+            style={[styles.chip, { backgroundColor: color("onAccent", 0.14) }]}
           >
-            <Text size="12" weight="600" color={getColor("foreground")}>
-              -15s
+            <Text variant="subhead" tone="onAccent" numeric style={styles.semibold}>
+              {label}
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
+        ))}
 
-          <TouchableOpacity
-            style={styles.adjustBtn}
-            onPress={() => adjustRestTimer(30)}
-            accessibilityLabel="Add 30 seconds"
-          >
-            <Text size="12" weight="600" color={getColor("foreground")}>
-              +30s
-            </Text>
-          </TouchableOpacity>
+        <PressableScale
+          feedback="light"
+          accessibilityLabel="Skip rest"
+          onPress={skipRestTimer}
+          style={[styles.chip, styles.skip, { backgroundColor: color("onAccent", 0.14) }]}
+        >
+          <XIcon size={18} color={onAccent} />
+        </PressableScale>
 
-          <TouchableOpacity
-            style={styles.skipBtn}
-            onPress={skipRestTimer}
-            accessibilityLabel="Skip rest timer"
-          >
-            <XIcon size={16} color={getColor("danger")} />
-          </TouchableOpacity>
+        <View style={[styles.track, { backgroundColor: color("onAccent", 0.15) }]}>
+          <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: color("success") }]} />
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     position: "absolute",
-    bottom: 16,
-    left: 16,
-    right: 16,
+    left: space.lg,
+    right: space.lg,
     zIndex: 9999,
   },
   bar: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: getColor("base"),
-    borderWidth: 1.5,
-    borderColor: getColor("success"),
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    shadowColor: getColor("black"),
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 8,
+    gap: space.sm,
+    paddingStart: space.lg,
+    paddingEnd: space.sm,
+    paddingVertical: space.md,
+    borderRadius: radius.lg,
+    overflow: "hidden",
   },
-  left: {
-    flexDirection: "row",
+  text: {
+    flex: 1,
+  },
+  chip: {
+    height: 40,
+    minWidth: 52,
+    paddingHorizontal: space.md,
+    borderRadius: radius.full,
     alignItems: "center",
-    gap: 12,
+    justifyContent: "center",
   },
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
+  skip: {
+    minWidth: 40,
+    paddingHorizontal: 0,
   },
-  adjustBtn: {
-    backgroundColor: getColor("secondary"),
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
+  semibold: {
+    fontWeight: "600",
   },
-  skipBtn: {
-    backgroundColor: getColor("danger", 0.15),
-    padding: 6,
-    borderRadius: 8,
+  track: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 3,
+  },
+  fill: {
+    height: "100%",
   },
 });

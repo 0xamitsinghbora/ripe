@@ -2,14 +2,15 @@ import React, { useState } from "react";
 import SettingsGroup from "@/components/settings/SettingsGroup";
 import SettingsItem from "@/components/settings/SettingsItem";
 import AlertDialog from "@/components/ui/AlertDialog";
-import Card from "@/components/ui/Card";
+import ListRow from "@/components/ui/ListRow";
+import Surface from "@/components/ui/Surface";
 import SafeArea from "@/components/ui/SafeArea";
 import Text from "@/components/ui/Text";
-import Title from "@/components/ui/Title";
 import { useProfile } from "@/lib/db/hooks";
 import { resetProfile } from "@/lib/db/repositories/profileRepository";
 import { resetMeals } from "@/lib/db/repositories/mealRepository";
-import getColor from "@/lib/ui/getColor";
+import useColors from "@/lib/ui/useColors";
+import { radius, space } from "@/lib/ui/tokens";
 import {
   formatHeight,
   formatWeight,
@@ -25,6 +26,7 @@ import {
   RulerIcon,
   ScaleIcon,
   Trash2Icon,
+  UserRoundIcon,
   UtensilsIcon,
 } from "lucide-react-native";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -52,20 +54,25 @@ const EXP_LABELS: Record<string, string> = {
 };
 
 function ProfileRow({ label, value }: { label: string; value: string }) {
+  return <ListRow title={label} value={value} />;
+}
+
+function StatTile({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.row}>
-      <Text size="14" color={getColor("mutedForeground")}>
-        {label}
-      </Text>
-      <Text size="16" weight="500">
+    <Surface padding="md" style={styles.statTile}>
+      <Text variant="headline" numeric numberOfLines={1}>
         {value}
       </Text>
-    </View>
+      <Text variant="caption" tone="textSecondary" numberOfLines={1}>
+        {label}
+      </Text>
+    </Surface>
   );
 }
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { color } = useColors();
   const profile = useProfile();
   const data = profile.data;
   const { t, language, preference, systemLanguage } = useTranslation();
@@ -108,86 +115,76 @@ export default function ProfileScreen() {
     gain: t("profile.muscleGain"),
   };
 
+  const bmi = data ? calculateBmi(data.weight, data.height) : 0;
+
   return (
     <SafeArea edges={["top", "left", "right"]}>
-      <Title style={styles.title}>{t("profile.title")}</Title>
-      <ScrollView
-        contentContainerStyle={styles.scrollView}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.scrollView} showsVerticalScrollIndicator={false}>
+        <Text variant="title1" style={styles.title}>
+          {t("profile.title")}
+        </Text>
+
         {data && (
-          <Card>
-            <View style={styles.profileInfo}>
-              <ProfileRow
-                label={t("profile.sex")}
-                value={data.sex === "male" ? t("profile.male") : t("profile.female")}
-              />
-              <ProfileRow
-                label={t("profile.age")}
-                value={t("common.yearsOld", { count: age })}
-              />
-              <ProfileRow
-                label={t("profile.height")}
-                value={formatHeight(data.height, data.measurementSystem)}
-              />
-              <ProfileRow
-                label={t("profile.weight")}
-                value={formatWeight(data.weight, data.measurementSystem)}
-              />
+          <>
+            <View style={styles.hero}>
+              <View style={[styles.avatar, { backgroundColor: color("accent") }]}>
+                <UserRoundIcon size={30} strokeWidth={1.75} color={color("onAccent")} />
+              </View>
+              <View style={styles.heroText}>
+                <Text variant="title2">{goalLabels[data.goal] ?? data.goal}</Text>
+                <Text variant="subhead" tone="textSecondary">
+                  {t("common.yearsOld", { count: age })} ·{" "}
+                  {data.sex === "male" ? t("profile.male") : t("profile.female")}
+                  {data.country ? ` · ${getCountryByCode(data.country).flag}` : ""}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.stats}>
+              <StatTile label={t("profile.weight")} value={formatWeight(data.weight, data.measurementSystem)} />
+              <StatTile label="BMI" value={String(bmi)} />
+              <StatTile label="Goal weight" value={formatWeight(data.targetWeight, data.measurementSystem)} />
+            </View>
+
+            <SettingsGroup title={t("profile.sections.body")}>
+              <ProfileRow label={t("profile.height")} value={formatHeight(data.height, data.measurementSystem)} />
               <ProfileRow
                 label="BMI"
-                value={`${calculateBmi(data.weight, data.height)} • ${
-                  getBmiClassification(calculateBmi(data.weight, data.height), {
-                    countryCode: data.country,
-                  }).label
-                }`}
+                value={getBmiClassification(bmi, { countryCode: data.country }).label}
               />
-              {data.country && (
-                <ProfileRow
-                  label={t("profile.region")}
-                  value={`${getCountryByCode(data.country).flag} ${getCountryByCode(data.country).name}`}
-                />
-              )}
+              {data.country ? (
+                <ProfileRow label={t("profile.region")} value={getCountryByCode(data.country).name} />
+              ) : null}
               <ProfileRow
                 label={t("profile.activityLevel")}
                 value={activityLabels[data.activityLevel] ?? data.activityLevel}
               />
-              <ProfileRow
-                label={t("profile.goal")}
-                value={goalLabels[data.goal] ?? data.goal}
-              />
-              {data.resistanceTrainingExperience && (
+              {data.resistanceTrainingExperience ? (
                 <ProfileRow
                   label={t("profile.workoutLevel")}
-                  value={
-                    EXP_LABELS[data.resistanceTrainingExperience] ??
-                    data.resistanceTrainingExperience
-                  }
+                  value={EXP_LABELS[data.resistanceTrainingExperience] ?? data.resistanceTrainingExperience}
                 />
-              )}
-              {data.dietaryPreference && data.dietaryPreference !== "none" && (
-                <ProfileRow
-                  label={t("profile.diet")}
-                  value={getDietaryPreferenceLabel(data.dietaryPreference)}
-                />
-              )}
-              {data.culinaryPreference && (
+              ) : null}
+              {data.dietaryPreference && data.dietaryPreference !== "none" ? (
+                <ProfileRow label={t("profile.diet")} value={getDietaryPreferenceLabel(data.dietaryPreference)} />
+              ) : null}
+              {data.culinaryPreference ? (
                 <ProfileRow
                   label="Cuisine"
-                  value={`${getCulinaryMeta(data.culinaryPreference as CulinaryPreference, data.country).flag} ${getCulinaryMeta(data.culinaryPreference as CulinaryPreference, data.country).label.replace(" Cuisine", "")}`}
+                  value={getCulinaryMeta(data.culinaryPreference as CulinaryPreference, data.country).label.replace(
+                    " Cuisine",
+                    "",
+                  )}
                 />
-              )}
-              {data.waist && (
-                <ProfileRow
-                  label={t("profile.waist")}
-                  value={formatMeasurement(data.waist, data.measurementSystem)}
-                />
-              )}
-            </View>
-          </Card>
+              ) : null}
+              {data.waist ? (
+                <ProfileRow label={t("profile.waist")} value={formatMeasurement(data.waist, data.measurementSystem)} />
+              ) : null}
+            </SettingsGroup>
+          </>
         )}
 
-        <SettingsGroup>
+        <SettingsGroup title={t("profile.sections.plan")}>
           <SettingsItem
             text={t("settings.workoutRoutine")}
             Icon={DumbbellIcon}
@@ -208,14 +205,16 @@ export default function ProfileScreen() {
           <Link href="/app/(settings)/adjustMacroTargets" asChild>
             <SettingsItem text={t("settings.adjustMacros")} Icon={PieChartIcon} />
           </Link>
+        </SettingsGroup>
+        <SettingsGroup title={t("profile.sections.preferences")}>
           <Link href={"/app/(settings)/language" as Href} asChild>
             <SettingsItem
               text={t("settings.language")}
               Icon={GlobeIcon}
               rightText={
                 preference === "system"
-                  ? `${t("settings.systemDefault")} (${SUPPORTED_LANGUAGES[systemLanguage]?.nativeName ?? "English"})`
-                  : `${SUPPORTED_LANGUAGES[language]?.flag ?? "🇺🇸"} ${SUPPORTED_LANGUAGES[language]?.nativeName ?? "English"}`
+                  ? (SUPPORTED_LANGUAGES[systemLanguage]?.nativeName ?? "English")
+                  : (SUPPORTED_LANGUAGES[language]?.nativeName ?? "English")
               }
             />
           </Link>
@@ -237,7 +236,7 @@ export default function ProfileScreen() {
             <SettingsItem text={t("settings.appearance")} Icon={PaletteIcon} />
           </Link>
         </SettingsGroup>
-        <SettingsGroup>
+        <SettingsGroup title={t("profile.sections.data")}>
           <AlertDialog
             trigger={
               <SettingsItem
@@ -292,19 +291,35 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   title: {
-    paddingBottom: 16,
+    paddingTop: space.sm,
   },
   scrollView: {
     flexGrow: 1,
-    gap: 12,
-    paddingBottom: 24,
+    gap: space.xl,
+    paddingBottom: space["2xl"],
   },
-  profileInfo: {
-    gap: 12,
-  },
-  row: {
+  hero: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    gap: space.lg,
+  },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroText: {
+    flex: 1,
+    gap: 2,
+  },
+  stats: {
+    flexDirection: "row",
+    gap: space.sm,
+  },
+  statTile: {
+    flex: 1,
+    gap: 2,
   },
 });

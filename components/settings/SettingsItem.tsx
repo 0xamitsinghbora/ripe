@@ -1,66 +1,17 @@
-import { StyleSheet, View } from "react-native";
-import Button from "../ui/Button";
-import getColor from "@/lib/ui/getColor";
-import { LucideIcon } from "lucide-react-native";
-import Text from "../ui/Text";
+import type { LucideIcon } from "lucide-react-native";
+import ListRow from "../ui/ListRow";
 
 type Props = {
   text: string;
   Icon: LucideIcon;
   onPress?: () => void;
+  /** Injected by SettingsGroup; separators are drawn by ListSection now. */
   isLast?: boolean;
   destructive?: boolean;
   rightText?: string;
 };
 
-export default function SettingsItem({
-  text,
-  Icon,
-  onPress,
-  isLast,
-  destructive = false,
-  rightText,
-}: Props) {
-  const color = destructive ? getColor("destructive") : getColor("foreground");
-
-  return (
-    <View style={[styles.container, !isLast && { borderBottomWidth: 1 }]}>
-      <Button
-        variant="base"
-        size="base"
-        style={styles.button}
-        onPress={onPress}
-      >
-        <Icon size={18} color={color} />
-        <Text size="16" weight="500" color={color}>
-          {text}
-        </Text>
-        {rightText && (
-          <Text
-            size="14"
-            color={getColor("mutedForeground")}
-            style={styles.rightText}
-          >
-            {rightText}
-          </Text>
-        )}
-      </Button>
-    </View>
-  );
+/** A settings row — thin wrapper over `ListRow` (keeps `Link asChild` working). */
+export default function SettingsItem({ text, Icon, onPress, destructive = false, rightText }: Props) {
+  return <ListRow title={text} icon={Icon} value={rightText} destructive={destructive} onPress={onPress} />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    borderColor: getColor("muted"),
-  },
-  button: {
-    height: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 16,
-  },
-  rightText: {
-    marginStart: "auto",
-  },
-});
