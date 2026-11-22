@@ -1,10 +1,7 @@
-import { StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
 import { CheckIcon } from "lucide-react-native";
 
-import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
-import Text from "@/components/ui/Text";
+import ListRow from "@/components/ui/ListRow";
+import ListSection from "@/components/ui/ListSection";
 import {
   ScreenHeader,
   ScreenHeaderBackButton,
@@ -18,6 +15,7 @@ import {
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
 import useColors from "@/lib/ui/useColors";
 import { useTheme } from "@/context/ThemeContext";
+import { haptic } from "@/lib/ui/haptics";
 
 type ThemePreference = "system" | "light" | "dark";
 
@@ -29,7 +27,6 @@ const OPTIONS: { value: ThemePreference; label: string; description: string }[] 
   ];
 
 export default function ThemeScreen() {
-  const router = useRouter();
   const { scrollY, onScroll } = useScrollY();
   const { color } = useColors();
   const { preference, setPreference } = useTheme();
@@ -50,50 +47,22 @@ export default function ThemeScreen() {
           description="Choose how the app looks. System uses your device's light or dark setting."
         />
 
-        <View style={styles.options}>
-          {OPTIONS.map((option) => {
-            const isSelected = option.value === preference;
-            return (
-              <Button
-                key={`theme-${option.value}`}
-                variant="base"
-                size="base"
-                onPress={() => {
-                  setPreference(option.value);
-                }}
-              >
-                <Card style={styles.card}>
-                  <View style={styles.cardText}>
-                    <Text weight="600">{option.label}</Text>
-                    <Text size="14" color={color("mutedForeground")}>
-                      {option.description}
-                    </Text>
-                  </View>
-                  {isSelected && (
-                    <CheckIcon size={20} color={color("primary")} />
-                  )}
-                </Card>
-              </Button>
-            );
-          })}
-        </View>
+        <ListSection>
+          {OPTIONS.map((option) => (
+            <ListRow
+              key={`theme-${option.value}`}
+              title={option.label}
+              subtitle={option.description}
+              trailing={option.value === preference ? <CheckIcon size={20} strokeWidth={2.25} color={color("text")} /> : undefined}
+              onPress={() => {
+                if (option.value !== preference) haptic.selection();
+                setPreference(option.value);
+              }}
+              chevron={false}
+            />
+          ))}
+        </ListSection>
       </ScreenMainScrollView>
     </ScreenMain>
   );
 }
-
-const styles = StyleSheet.create({
-  options: {
-    gap: 8,
-  },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 16,
-    gap: 16,
-  },
-  cardText: {
-    gap: 2,
-  },
-});

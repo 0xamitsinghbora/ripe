@@ -17,7 +17,11 @@ import Text from "@/components/ui/Text";
 import Title from "@/components/ui/Title";
 import TextInput from "@/components/ui/TextInput";
 import Card from "@/components/ui/Card";
-import getColor from "@/lib/ui/getColor";
+import useColors from "@/lib/ui/useColors";
+import type { ColorName } from "@/lib/ui/getColor";
+import { radius, space } from "@/lib/ui/tokens";
+
+type ColorFn = (name: ColorName, opacity?: number) => string;
 import {
   EXERCISE_CATALOG,
   MUSCLE_GROUPS,
@@ -34,6 +38,8 @@ type Props = {
 };
 
 export default function ExercisePickerModal({ visible, onClose, onSelect }: Props) {
+  const { color } = useColors();
+  const styles = useMemo(() => makeStyles(color), [color]);
   const [search, setSearch] = useState("");
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup>("All");
   const [selectedEquipment, setSelectedEquipment] = useState<EquipmentType>("All");
@@ -67,15 +73,15 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
       <View style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
-          <Title size="20">Add Exercise</Title>
+          <Text variant="title2">Add exercise</Text>
           <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-            <XIcon size={20} color={getColor("foreground")} />
+            <XIcon size={20} color={color("foreground")} />
           </TouchableOpacity>
         </View>
 
         {/* Search Input */}
         <View style={styles.searchWrapper}>
-          <SearchIcon size={18} color={getColor("mutedForeground")} style={styles.searchIcon} />
+          <SearchIcon size={18} color={color("mutedForeground")} style={styles.searchIcon} />
           <TextInput
             placeholder="Search exercises by name, muscle, equipment..."
             value={search}
@@ -95,7 +101,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
                   style={[styles.filterChip, active && styles.filterChipActive]}
                   onPress={() => setSelectedMuscle(mg)}
                 >
-                  <Text size="12" weight={active ? "600" : "500"} color={active ? getColor("onAccent") : getColor("foreground")}>
+                  <Text size="12" weight={active ? "600" : "500"} color={active ? color("onAccent") : color("foreground")}>
                     {mg}
                   </Text>
                 </TouchableOpacity>
@@ -115,7 +121,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
                   style={[styles.filterChip, active && styles.filterChipActiveSecondary]}
                   onPress={() => setSelectedEquipment(eq)}
                 >
-                  <Text size="12" weight={active ? "600" : "500"} color={active ? getColor("onColor") : getColor("mutedForeground")}>
+                  <Text size="12" weight={active ? "600" : "500"} color={active ? color("onAccent") : color("textSecondary")}>
                     {eq}
                   </Text>
                 </TouchableOpacity>
@@ -133,36 +139,27 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
           renderItem={({ item }) => (
             <TouchableOpacity style={styles.exerciseItem} onPress={() => handleSelect(item)}>
               <View style={styles.exerciseIconContainer}>
-                <DumbbellIcon size={20} color={getColor("primary")} />
+                <DumbbellIcon size={20} strokeWidth={1.75} color={color("textSecondary")} />
               </View>
 
               <View style={styles.exerciseInfo}>
-                <Text size="16" weight="600">
+                <Text variant="body" numberOfLines={1}>
                   {item.name}
                 </Text>
-                <View style={styles.tagsRow}>
-                  <View style={styles.muscleBadge}>
-                    <Text size="10" weight="600" color={getColor("accent")}>
-                      {item.muscleGroup}
-                    </Text>
-                  </View>
-                  <View style={styles.equipmentBadge}>
-                    <Text size="10" weight="500" color={getColor("mutedForeground")}>
-                      {item.equipment}
-                    </Text>
-                  </View>
-                </View>
+                <Text variant="subhead" tone="textSecondary" numberOfLines={1}>
+                  {item.muscleGroup} · {item.equipment}
+                </Text>
               </View>
 
               <View style={styles.addBtn}>
-                <PlusIcon size={18} color={getColor("onAccent")} />
+                <PlusIcon size={18} color={color("onAccent")} />
               </View>
             </TouchableOpacity>
           )}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text size="14" color={getColor("mutedForeground")}>
-                No exercises found matching your search.
+              <Text variant="subhead" tone="textSecondary">
+                No exercises match your search.
               </Text>
             </View>
           }
@@ -172,11 +169,12 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: ColorFn) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: getColor("background"),
-    paddingTop: 16,
+    backgroundColor: color("bg"),
+    paddingTop: space.lg,
   },
   header: {
     flexDirection: "row",
@@ -186,9 +184,12 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   closeBtn: {
-    padding: 6,
-    borderRadius: 8,
-    backgroundColor: getColor("secondary"),
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: color("fill"),
   },
   searchWrapper: {
     paddingHorizontal: 16,
@@ -214,14 +215,14 @@ const styles = StyleSheet.create({
   filterChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: getColor("secondary"),
+    borderRadius: radius.full,
+    backgroundColor: color("fill"),
   },
   filterChipActive: {
-    backgroundColor: getColor("primary"),
+    backgroundColor: color("primary"),
   },
   filterChipActiveSecondary: {
-    backgroundColor: getColor("info"),
+    backgroundColor: color("accent"),
   },
   listContainer: {
     paddingHorizontal: 16,
@@ -231,19 +232,17 @@ const styles = StyleSheet.create({
   exerciseItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    backgroundColor: getColor("base"),
-    borderRadius: 12,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: getColor("secondary"),
+    paddingVertical: space.md,
+    paddingHorizontal: space.md,
+    backgroundColor: color("surface"),
+    borderRadius: radius.md,
+    marginBottom: space.sm,
   },
   exerciseIconContainer: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: getColor("accent", 0.12),
+    width: 44,
+    height: 44,
+    borderRadius: radius.sm,
+    backgroundColor: color("fill"),
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
@@ -261,19 +260,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
-    backgroundColor: getColor("accent", 0.15),
+    backgroundColor: color("accent", 0.15),
   },
   equipmentBadge: {
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
-    backgroundColor: getColor("secondary"),
+    backgroundColor: color("secondary"),
   },
   addBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: getColor("primary"),
+    backgroundColor: color("primary"),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -281,4 +280,4 @@ const styles = StyleSheet.create({
     paddingVertical: 40,
     alignItems: "center",
   },
-});
+  });

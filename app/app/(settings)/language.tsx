@@ -1,9 +1,7 @@
-import { StyleSheet, View } from "react-native";
 import { CheckIcon } from "lucide-react-native";
 
-import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
-import Text from "@/components/ui/Text";
+import ListRow from "@/components/ui/ListRow";
+import ListSection from "@/components/ui/ListSection";
 import { Toast } from "@/components/ui/Toast";
 import {
   ScreenHeader,
@@ -60,75 +58,30 @@ export default function LanguageScreen() {
           description={t("settings.languageSubtitle")}
         />
 
-        <View style={styles.options}>
-          {/* System Default Option */}
-          <Button
-            variant="base"
-            size="base"
+        <ListSection>
+          <ListRow
+            title={t("settings.systemDefault")}
+            subtitle={`${detectedMeta.flag} ${detectedMeta.nativeName} (${detectedMeta.name})`}
+            trailing={preference === "system" ? <CheckIcon size={20} strokeWidth={2.25} color={color("text")} /> : undefined}
+            chevron={false}
             onPress={() => {
               handleSelect("system", t("settings.systemDefault"));
             }}
-          >
-            <Card style={styles.card}>
-              <View style={styles.cardText}>
-                <Text weight="600">{t("settings.systemDefault")}</Text>
-                <Text size="14" color={color("mutedForeground")}>
-                  {detectedMeta.flag} {detectedMeta.nativeName} ({detectedMeta.name})
-                </Text>
-              </View>
-              {preference === "system" && (
-                <CheckIcon size={20} color={color("primary")} />
-              )}
-            </Card>
-          </Button>
-
-          {/* Explicit Languages */}
-          {supportedLanguages.map((lang) => {
-            const isSelected = preference === lang.code;
-            return (
-              <Button
-                key={`lang-${lang.code}`}
-                variant="base"
-                size="base"
-                onPress={() => {
-                  handleSelect(lang.code, lang.nativeName);
-                }}
-              >
-                <Card style={styles.card}>
-                  <View style={styles.cardText}>
-                    <Text weight="600">
-                      {lang.flag}  {lang.nativeName}
-                    </Text>
-                    <Text size="14" color={color("mutedForeground")}>
-                      {lang.name}
-                    </Text>
-                  </View>
-                  {isSelected && (
-                    <CheckIcon size={20} color={color("primary")} />
-                  )}
-                </Card>
-              </Button>
-            );
-          })}
-        </View>
+          />
+          {supportedLanguages.map((lang) => (
+            <ListRow
+              key={`lang-${lang.code}`}
+              title={`${lang.flag}  ${lang.nativeName}`}
+              subtitle={lang.name}
+              trailing={preference === lang.code ? <CheckIcon size={20} strokeWidth={2.25} color={color("text")} /> : undefined}
+              chevron={false}
+              onPress={() => {
+                handleSelect(lang.code, lang.nativeName);
+              }}
+            />
+          ))}
+        </ListSection>
       </ScreenMainScrollView>
     </ScreenMain>
   );
 }
-
-const styles = StyleSheet.create({
-  options: {
-    gap: 8,
-    paddingBottom: 24,
-  },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 16,
-    gap: 16,
-  },
-  cardText: {
-    gap: 2,
-  },
-});
