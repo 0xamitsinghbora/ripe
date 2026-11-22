@@ -13,7 +13,8 @@ import { NutrientMetric, nutrientsData } from "@/config/nutrientsConfig";
 import { NutrientsType } from "@/lib/db/types";
 import useProgress from "@/lib/hooks/reanimated/useProgress";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
-import getColor from "@/lib/ui/getColor";
+import useColors from "@/lib/ui/useColors";
+import { radius, space } from "@/lib/ui/tokens";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   SharedValue,
@@ -31,66 +32,69 @@ const unitScaleMap: Record<string, number> = {
 type MetricProps = {
   metric: NutrientMetric;
   value: number;
-  themeColor: string;
   progress: SharedValue<number>;
 };
 
-function Metric({ metric, value, themeColor, progress }: MetricProps) {
+/**
+ * Cronometer row: name · amount · % of target, with a thin bar where the
+ * target range is shaded. Color carries meaning only: neutral below target,
+ * green inside the range, amber above it.
+ */
+function Metric({ metric, value, progress }: MetricProps) {
+  const { color } = useColors();
   const scaledValue = value * unitScaleMap[metric.unit];
-  const valuePercent = (scaledValue / metric.max) * 100;
-  const targetPercent = [
-    (metric.target[0] / metric.max) * 100,
-    (metric.target[1] / metric.max) * 100,
-  ];
+  const valuePercent = Math.min((scaledValue / metric.max) * 100, 100);
+  const [lo, hi] = metric.target;
+  const targetPercent = [(lo / metric.max) * 100, (hi / metric.max) * 100];
 
-  const animatedStyles = {
-    progressBar: useAnimatedStyle(() => ({
-      width: `${valuePercent * progress.value}%`,
-    })),
-  };
+  const status = scaledValue > hi ? "over" : scaledValue >= lo ? "in" : "under";
+  const barColor = status === "in" ? color("success") : status === "over" ? color("warning") : color("text");
+  const pctOfTarget = lo > 0 ? Math.round((scaledValue / lo) * 100) : null;
 
-  const roundedValue =
-    metric.max > 20
-      ? Math.round(scaledValue)
-      : Math.round(scaledValue * 10) / 10;
+  const barStyle = useAnimatedStyle(() => ({
+    width: `${valuePercent * progress.value}%`,
+  }));
+
+  const roundedValue = metric.max > 20 ? Math.round(scaledValue) : Math.round(scaledValue * 10) / 10;
 
   return (
     <View style={styles.metric}>
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Text size="14" weight="500">
+      <View style={styles.metricTop}>
+        <Text variant="body" style={styles.flex} numberOfLines={1}>
           {metric.label}
         </Text>
-        <Text size="14">
-          {roundedValue} {metric.unit}
+        <Text variant="subhead" tone="textSecondary" numeric>
+          {roundedValue.toLocaleString()} {metric.unit}
+        </Text>
+        <Text
+          variant="subhead"
+          numeric
+          tone={
+            pctOfTarget === null && status !== "over"
+              ? "textTertiary"
+              : status === "in"
+                ? "success"
+                : status === "over"
+                  ? "warning"
+                  : "textTertiary"
+          }
+          style={styles.pct}
+        >
+          {pctOfTarget === null ? "—" : `${pctOfTarget}%`}
         </Text>
       </View>
-      <View style={styles.progressContainer}>
+      <View style={[styles.track, { backgroundColor: color("fill") }]}>
         <View
           style={[
-            styles.overlayBar,
+            styles.band,
             {
-              backgroundColor: themeColor,
+              backgroundColor: color("success", 0.18),
               left: `${targetPercent[0]}%`,
-              right: `${100 - targetPercent[1]}%`,
+              right: `${Math.max(0, 100 - targetPercent[1])}%`,
             },
           ]}
         />
-        <Animated.View
-          style={[
-            styles.progressBar,
-            {
-              backgroundColor: themeColor,
-              width: `${valuePercent}%`,
-            },
-            animatedStyles.progressBar,
-          ]}
-        />
+        <Animated.View style={[styles.bar, { backgroundColor: barColor }, barStyle]} />
       </View>
     </View>
   );
@@ -104,6 +108,7 @@ type Props = {
 export default function Nutrients({ nutrients, title }: Props) {
   const { scrollY, onScroll } = useScrollY();
   const progress = useProgress();
+  const { color } = useColors();
 
   return (
     <ScreenMain edges={[]}>
@@ -123,10 +128,10 @@ export default function Nutrients({ nutrients, title }: Props) {
               key={`micro-${section.id}-${section.categoryLabel}`}
               style={styles.section}
             >
-              <Text size="18" weight="600">
+              <Text variant="subhead" tone="textSecondary" style={styles.sectionTitle}>
                 {section.categoryLabel}
               </Text>
-              <View style={styles.metricsContainer}>
+              <View style={[styles.metricsContainer, { backgroundColor: color("surface") }]}>
                 {section.metrics.map((metric) => {
                   const value =
                     (
@@ -140,7 +145,6 @@ export default function Nutrients({ nutrients, title }: Props) {
                       key={`summary-metric-${metric.label}`}
                       metric={metric}
                       value={value}
-                      themeColor={section.themeColor}
                       progress={progress}
                     />
                   );
@@ -156,35 +160,48 @@ export default function Nutrients({ nutrients, title }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 24,
+    gap: space.xl,
+    paddingBottom: space["2xl"],
   },
   section: {
-    gap: 8,
+    gap: space.sm,
+  },
+  sectionTitle: {
+    paddingHorizontal: space.xs,
   },
   metricsContainer: {
-    gap: 12,
+    borderRadius: radius.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
   },
   metric: {
-    gap: 4,
+    paddingVertical: space.md,
+    gap: space.sm,
   },
-  progressContainer: {
-    height: 16,
-    justifyContent: "center",
-    borderRadius: 999,
+  metricTop: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: space.md,
+  },
+  flex: {
+    flex: 1,
+  },
+  pct: {
+    width: 48,
+    textAlign: "right",
+  },
+  track: {
+    height: 5,
+    borderRadius: radius.full,
     overflow: "hidden",
-    backgroundColor: getColor("secondary"),
   },
-  overlayBar: {
+  band: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+  },
+  bar: {
     height: "100%",
-    opacity: 0.3,
-    width: "35%",
-    right: 0,
-    position: "absolute",
-  },
-  progressBar: {
-    height: 6,
-    width: "75%",
-    position: "absolute",
-    borderRadius: 999,
+    borderRadius: radius.full,
   },
 });
