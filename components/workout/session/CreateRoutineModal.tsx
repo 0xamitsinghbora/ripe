@@ -169,7 +169,7 @@ export default function CreateRoutineModal({
               {COLOR_PRESETS.map((color) => {
                 const isSelected = selectedColor === color;
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity hitSlop={6}
                     key={color}
                     style={[
                       styles.colorCircle,

@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { AlertCircleIcon, UtensilsIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import CalorieIcon from "../icons/macros/CalorieIcon";
 import CarbIcon from "../icons/macros/CarbIcon";
 import FatIcon from "../icons/macros/FatIcon";
@@ -16,6 +16,7 @@ import { Meal } from "@/lib/db/types";
 import { formatTime } from "@/lib/units/temporal";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
 
 const THUMB = 88;
 
@@ -140,7 +141,7 @@ export default function HomeRecentlyLogged({ meals }: Props) {
       ) : (
         <View style={styles.list}>
           {visible.map((meal) => (
-            <Animated.View key={meal.id} entering={FadeIn.duration(200)} layout={LinearTransition.springify().damping(22)}>
+            <Animated.View key={meal.id} entering={listEntering} exiting={listExiting} layout={listLayout}>
               <MealRow meal={meal} />
             </Animated.View>
           ))}

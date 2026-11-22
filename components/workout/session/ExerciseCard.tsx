@@ -16,6 +16,8 @@ import {
   DiscIcon,
   SparklesIcon,
 } from "lucide-react-native";
+import Animated from "react-native-reanimated";
+import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
 import Text from "@/components/ui/Text";
 import Title from "@/components/ui/Title";
 import Card from "@/components/ui/Card";
@@ -124,23 +126,24 @@ export default function ExerciseCard({ exercise, index }: Props) {
         </TouchableOpacity>
       </View>
 
-      {/* Hevy Sets Table Header */}
+      {/* Hevy Sets Table Header — fixed-width columns, so labels don't scale with font size. */}
       <View style={styles.tableHeader}>
-        <Text variant="caption" tone="textSecondary" style={styles.colSet}>
+        <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.colSet}>
           SET
         </Text>
-        <Text variant="caption" tone="textSecondary" style={styles.colPrevious}>
-          PREVIOUS
+        <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.colPrevious} accessibilityLabel="Previous">
+          PREV
         </Text>
-        <Text variant="caption" tone="textSecondary" style={styles.colInput}>
+        <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.colInput, styles.headerCenter]}>
           {weightUnit.toUpperCase()}
         </Text>
-        <Text variant="caption" tone="textSecondary" style={styles.colInput}>
+        <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.colInput, styles.headerCenter]}>
           REPS
         </Text>
-        <Text variant="caption" tone="textSecondary" style={styles.colCheck}>
+        <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.colCheck}>
           ✓
         </Text>
+        <View style={styles.deleteSpacer} />
       </View>
 
       {/* Set Rows */}
@@ -160,8 +163,11 @@ export default function ExerciseCard({ exercise, index }: Props) {
           : "—";
 
         return (
-          <View
+          <Animated.View
             key={set.id}
+            entering={listEntering}
+            exiting={listExiting}
+            layout={listLayout}
             style={[
               styles.setRow,
               set.completed && styles.setRowCompleted,
@@ -171,6 +177,9 @@ export default function ExerciseCard({ exercise, index }: Props) {
             {/* Set Type / Number Button */}
             <TouchableOpacity
               style={[styles.badgeBtn, (isWarmup || isDrop || isFail) && { backgroundColor: `${badgeColor}25` }]}
+              hitSlop={{ top: 10, bottom: 10, left: 8, right: 4 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Set ${setBadgeText}, change set type`}
               onPress={() => setSetTypeTargetSetId(set.id)}
             >
               <Text size="12" weight="700" color={badgeColor}>
@@ -214,6 +223,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
             {/* Checkmark Completion Button */}
             <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: set.completed }} accessibilityLabel={set.completed ? "Mark set not done" : "Complete set"}
               style={[styles.checkBtn, set.completed && styles.checkBtnCompleted]}
+              hitSlop={{ top: 7, bottom: 7, left: 4, right: 2 }}
               onPress={() => {
                 if (!set.completed) haptic.success();
                 else haptic.light();
@@ -226,11 +236,12 @@ export default function ExerciseCard({ exercise, index }: Props) {
             {/* Delete Set */}
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Delete set"
               style={styles.deleteSetBtn}
+              hitSlop={{ top: 11, bottom: 11, left: 0, right: 16 }}
               onPress={() => removeSet(exercise.instanceId, set.id)}
             >
               <Trash2Icon size={14} color={color("mutedForeground")} />
             </TouchableOpacity>
-          </View>
+          </Animated.View>
         );
       })}
 
@@ -409,8 +420,9 @@ const makeStyles = (color: ColorFn) =>
     paddingVertical: 6,
     marginBottom: 2,
   },
+  // Header columns match the row controls: set badge 32, check button 34.
   colSet: {
-    width: 38,
+    width: 32,
     textAlign: "center",
   },
   colPrevious: {
@@ -418,13 +430,20 @@ const makeStyles = (color: ColorFn) =>
     paddingHorizontal: 6,
   },
   colInput: {
-    width: 68,
+    width: 60,
     alignItems: "center",
-    marginHorizontal: 3,
+    marginHorizontal: 2,
   },
   colCheck: {
-    width: 38,
+    width: 34,
     textAlign: "center",
+  },
+  headerCenter: {
+    textAlign: "center",
+  },
+  // Same width as the per-row delete button (icon 14 + padding 18 + margin 2).
+  deleteSpacer: {
+    width: 34,
   },
   setRow: {
     flexDirection: "row",
@@ -445,7 +464,7 @@ const makeStyles = (color: ColorFn) =>
     backgroundColor: color("fill"),
   },
   input: {
-    width: 64,
+    width: "100%",
     height: 36,
     borderRadius: radius.sm,
     backgroundColor: color("fill"),
@@ -474,7 +493,8 @@ const makeStyles = (color: ColorFn) =>
     backgroundColor: color("success"),
   },
   deleteSetBtn: {
-    padding: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 9,
     marginLeft: 2,
   },
   addSetBtn: {

@@ -1,6 +1,7 @@
 import type { ColorName } from "@/lib/ui/getColor";
 import { space, type TypeVariant } from "@/lib/ui/tokens";
 import { StyleSheet, View, type ViewStyle } from "react-native";
+import AnimatedNumber from "./AnimatedNumber";
 import Text from "./Text";
 
 type Props = {
@@ -24,7 +25,7 @@ const unitVariant: Record<NonNullable<Props["size"]>, TypeVariant> = {
 
 /**
  * A number as the hero: big tabular figure, lighter unit, grey label.
- * `1,448 kcal` / `Calories left`.
+ * `1,448 kcal` / `Calories left`. Integer values count to their new value.
  */
 export default function Stat({
   value,
@@ -41,9 +42,13 @@ export default function Stat({
   return (
     <View style={[{ alignItems }, style]}>
       <View style={styles.line}>
-        <Text variant={size} tone={tone} numeric>
-          {formatted}
-        </Text>
+        {typeof value === "number" && Number.isInteger(value) ? (
+          <AnimatedNumber variant={size} tone={tone} value={value} />
+        ) : (
+          <Text variant={size} tone={tone} numeric>
+            {formatted}
+          </Text>
+        )}
         {unit ? (
           <Text variant={unitVariant[size]} tone="textTertiary" numeric style={styles.unit}>
             {unit}

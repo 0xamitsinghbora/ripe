@@ -83,6 +83,8 @@ const styles = StyleSheet.create({
   },
   top: {
     flexDirection: "row",
+    // At large font scales the cost pill drops below the calories.
+    flexWrap: "wrap",
     alignItems: "flex-start",
     justifyContent: "space-between",
     gap: space.md,

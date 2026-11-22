@@ -5,7 +5,8 @@ per-phase status live in [UI-PLAN.md](UI-PLAN.md); visual references are indexed
 in [ui-refs/INDEX.md](ui-refs/INDEX.md).
 
 **State (2026-11-23):** Phases 0–6 done and committed on branch `ui-overhaul`
-(baseline `bbf6960` on `main`). **Phase 7 in progress** (parts 1–2 committed: live theme fix, toast, haptics, a11y labels — see UI-PLAN Phase 7 status for what's left).
+(baseline `bbf6960` on `main`). **Phase 7 done** (parts 1–3) except owner-dependent items: app icon/splash/store
+shots and the final before/after board. See the UI-PLAN Phase 7 status.
 
 ---
 
@@ -27,6 +28,8 @@ in [ui-refs/INDEX.md](ui-refs/INDEX.md).
 | Spacing / radius / type / springs | `lib/ui/tokens.ts`: `space`, `radius` (sm 8, md 14, lg 22, full), `typeScale`, `spring.snappy/smooth`, `pressScale` |
 | Text | `<Text variant="display|title1|title2|headline|body|subhead|caption" tone="textSecondary" numeric>` |
 | Haptics | `haptic.selection/light/medium/success/warning()` from `lib/ui/haptics.ts` |
+| Motion | `AnimatedNumber` / `useCountUp` for changing numbers; `listEntering/listExiting/listLayout` from `lib/ui/motion.ts` on list items |
+| RTL | Wrap directional glyphs in `RTLMirror` (or `Icon flipRTL`). Never put a `transform` style on a lucide icon: it vanishes on Android |
 | Shadows | only `getShadow("floating" \| "overlay")` for things above content |
 | Primitives (`components/ui/`) | `Surface`, `PressableScale`, `ListSection` + `ListRow`, `Stat`, `ProgressRing`, `MacroBar`, `Icon`, `EmptyState`, `SegmentedControl`, `Button` (haptic built in), `AlertDialog` (controlled `open`/`onOpenChange`; pass `portalHost` + render `<PortalHost name>` inside native `Modal`s), `Skeleton` |
 | Dev gallery | `app/app/(settings)/design-system.tsx` → deep link `flow://app/design-system` (light/dark switch) |
@@ -44,8 +47,9 @@ data windows via `lib/workout/chart/rangeSeries.ts`. Sample data in the design-s
 
 ## Open items carried forward
 
-- CreateRoutineModal restyle; switch Phase-0 lint rules from `warn` to `error`.
-- `WeightPicker` still uses `expo-linear-gradient` for its edge fades (lint warning).
+- CreateRoutineModal restyle.
+- Phase 7 owner items: app icon/splash/store shots; before/after board vs `main` baseline.
+- Arabic/Hebrew: many strings untranslated (layout itself mirrors fine).
 - Pre-existing lint errors in `app/app/(tabs)/profile.tsx` (~line 237, unnecessary `??`).
 - Macro trend cards (protein etc.) not added — `TrendCard tone="protein"` once wanted.
 - Servings −/+ on whole meals needs a data-model change → **ask owner first**.

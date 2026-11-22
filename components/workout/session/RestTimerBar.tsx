@@ -59,7 +59,7 @@ export default function RestTimerBar() {
             ["+30", 30, "Add 30 seconds"],
           ] as const
         ).map(([label, delta, a11y]) => (
-          <PressableScale
+          <PressableScale hitSlop={4}
             key={label}
             feedback="selection"
             accessibilityLabel={a11y}
@@ -74,7 +74,7 @@ export default function RestTimerBar() {
           </PressableScale>
         ))}
 
-        <PressableScale
+        <PressableScale hitSlop={4}
           feedback="light"
           accessibilityLabel="Skip rest"
           onPress={skipRestTimer}

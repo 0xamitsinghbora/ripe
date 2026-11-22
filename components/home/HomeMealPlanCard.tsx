@@ -1,5 +1,5 @@
 import React from "react";
-import { I18nManager, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Href, useRouter } from "expo-router";
 import {
   ArrowRightIcon,
@@ -16,6 +16,7 @@ import getColor from "@/lib/ui/getColor";
 import { useMealPlan } from "@/lib/db/hooks";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import RTLMirror from "@/components/ui/RTLMirror";
 
 export default function HomeMealPlanCard() {
   const getColor = useLegacyColor();
@@ -56,11 +57,12 @@ export default function HomeMealPlanCard() {
                   </Text>
                 </View>
               </View>
-              <ChevronRightIcon
-                size={20}
-                color={getColor("mutedForeground")}
-                style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
-              />
+              <RTLMirror>
+                <ChevronRightIcon
+                  size={20}
+                  color={getColor("mutedForeground")}
+                />
+              </RTLMirror>
             </View>
 
             {nextMeal ? (
@@ -106,11 +108,12 @@ export default function HomeMealPlanCard() {
                 Customized for diet, allergies & monthly budget
               </Text>
             </View>
-            <ArrowRightIcon
-              size={18}
-              color={getColor("foreground")}
-              style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
-            />
+            <RTLMirror>
+              <ArrowRightIcon
+                size={18}
+                color={getColor("foreground")}
+              />
+            </RTLMirror>
           </View>
         </Card>
       </Button>

@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { LucideProps } from "lucide-react-native";
 import PressableScale from "../ui/PressableScale";
 import Surface from "../ui/Surface";
+import AnimatedNumber from "../ui/AnimatedNumber";
 import Text from "../ui/Text";
 import WithSkeleton from "../ui/WithSkeleton";
 import { radius, space } from "@/lib/ui/tokens";
@@ -34,9 +35,7 @@ export default function MealSummaryCardBig({ item, loading, onPress }: Props) {
         </Text>
         <WithSkeleton loading={loading} skeletonStyle={{ height: 28, width: 110, borderRadius: radius.sm }}>
           <View style={styles.valueRow}>
-            <Text variant="title1" numeric>
-              {Math.round(item.value).toLocaleString()}
-            </Text>
+            <AnimatedNumber variant="title1" value={Math.round(item.value)} />
             <Text variant="subhead" tone="textTertiary">
               {item.unit}
             </Text>

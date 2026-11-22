@@ -12,6 +12,7 @@ import Button from "@/components/workout/ui/Button";
 import SafeArea from "@/components/workout/ui/SafeArea";
 import Title from "@/components/workout/ui/Title";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import RTLMirror from "@/components/ui/RTLMirror";
 
 export default function WorkoutSettingsScreen() {
   const getColor = useLegacyColor();
@@ -35,7 +36,7 @@ export default function WorkoutSettingsScreen() {
             }
           }}
         >
-          <ChevronLeftIcon color={getColor("foreground")} />
+          <RTLMirror><ChevronLeftIcon color={getColor("foreground")} /></RTLMirror>
         </Button>
         <Title>Workout Settings</Title>
       </View>

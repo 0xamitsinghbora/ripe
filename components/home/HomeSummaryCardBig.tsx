@@ -10,6 +10,7 @@ import {
 import CircularProgress from "../ui/CircularProgress";
 import PressableScale from "../ui/PressableScale";
 import Surface from "../ui/Surface";
+import AnimatedNumber from "../ui/AnimatedNumber";
 import Text from "../ui/Text";
 import calcRatio from "@/lib/utils/calcRatio";
 import { space, spring } from "@/lib/ui/tokens";
@@ -53,9 +54,7 @@ export default function HomeSummaryCardBig({ item, progress, mode = "total", onP
       <Surface style={styles.card}>
         <View style={styles.text}>
           <View style={styles.valueRow}>
-            <Text variant="display" numeric tone={over ? "danger" : "text"}>
-              {hero.toLocaleString()}
-            </Text>
+            <AnimatedNumber variant="display" tone={over ? "danger" : "text"} value={hero} />
             {mode === "total" ? (
               <Text variant="title2" tone="textTertiary" numeric style={styles.target}>
                 / {item.target.toLocaleString()}

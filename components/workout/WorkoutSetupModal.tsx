@@ -165,7 +165,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
                 Personalize your training volume, lifts & recommendations
               </Text>
             </View>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close"
+            <TouchableOpacity hitSlop={8} accessibilityRole="button" accessibilityLabel="Close"
               onPress={onClose}
               style={styles.closeButton}
               activeOpacity={0.7}

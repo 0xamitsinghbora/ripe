@@ -1,9 +1,9 @@
-import getColor from "@/lib/workout/getColor";
 import { ActivityEntry } from "@/lib/workout/hooks/useActivity";
 import { formatLocalDate } from "@/lib/units/temporal";
 import { Dimensions, FlatList, StyleSheet, View } from "react-native";
 import Description from "../ui/Description";
-import Text from "../ui/Text";
+import EmptyState from "@/components/ui/EmptyState";
+import { CalendarXIcon } from "lucide-react-native";
 import ActivityLogItem from "./ActivityLogItem";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 
@@ -27,7 +27,12 @@ export default function ActivityItem({ item }: Props) {
 
       {logs.length === 0 && (
         <View style={styles.noActivityView}>
-          <Text style={styles.noActivityText}>No activity</Text>
+          <EmptyState
+            icon={CalendarXIcon}
+            title="No activity"
+            message="Sets you log on this day show up here."
+            style={styles.empty}
+          />
         </View>
       )}
 
@@ -61,9 +66,7 @@ const makeStyles = () =>
     justifyContent: "center",
     alignItems: "center",
   },
-  noActivityText: {
-    fontSize: 14,
-    color: getColor("mutedForeground"),
+  empty: {
     marginTop: -50,
   },
 });

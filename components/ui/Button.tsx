@@ -1,3 +1,4 @@
+import { minTouch } from "@/lib/ui/tokens";
 import React, { useEffect, useMemo } from "react";
 import useColors from "@/lib/ui/useColors";
 import { haptic } from "@/lib/ui/haptics";
@@ -269,6 +270,8 @@ export default function Button({
 
   return (
     <AnimatedPressable
+      // `sm` is 40dp tall; pad the touch area to the 48dp minimum.
+      hitSlop={size === "sm" ? (minTouch - 40) / 2 : undefined}
       {...restPressable}
       disabled={disabled}
       onPress={handlePress}

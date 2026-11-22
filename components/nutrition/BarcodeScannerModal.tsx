@@ -63,6 +63,7 @@ import FatIcon from "@/components/icons/macros/FatIcon";
 import FiberIcon from "@/components/icons/micros/FiberIcon";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import RTLMirror from "@/components/ui/RTLMirror";
 
 type Props = {
   visible: boolean;
@@ -488,10 +489,12 @@ export default function BarcodeScannerModal({
                       {item.brand ?? "Packaged Item"} &bull; {item.caloriesPer100g} kcal/100g
                     </Text>
                   </View>
-                  <ChevronRightIcon
-                    size={18}
-                    color={getColor("mutedForeground")}
-                  />
+                  <RTLMirror>
+                    <ChevronRightIcon
+                      size={18}
+                      color={getColor("mutedForeground")}
+                    />
+                  </RTLMirror>
                 </Pressable>
               ))}
             </ScrollView>

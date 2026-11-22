@@ -424,7 +424,7 @@ Acceptance: every chart readable in both themes; scrubbing at 60fps on the emula
 - [ ] App icon, splash, and store screenshots refreshed to match the new look.
 - [ ] Final before/after board for every screen.
 
-> **Status (2026-11-23): in progress.**
+> **Status (2026-11-23): done except owner-dependent items (icon/splash/store shots, before/after board).**
 > - Live theme switching fixed app-wide. Three causes: (1) `getColor` is a worklet, so the
 >   worklets transform captured `_scheme` by value at load — it now reads
 >   `globalThis.__flowColorScheme`; (2) `ThemeProvider` set the global scheme in an effect (one
@@ -444,9 +444,38 @@ Acceptance: every chart readable in both themes; scrubbing at 60fps on the emula
 >   checkbox with `checked` state, favorite star, delete, add, regenerate…). Scan script idea:
 >   brace-aware JSX match of `Button|Pressable|PressableScale|TouchableOpacity` whose only child
 >   is an icon.
-> - Remaining: skeletons per async screen, EmptyState everywhere, number transitions, layout
->   animations, touch targets ≥48dp (set-row check/delete look small — add `hitSlop`), font
->   scale 1.3×, RTL pass, app icon/splash/store shots (needs owner input), before/after board.
+> **Part 3 (2026-11-23):**
+> - Number transitions: `useCountUp` (`lib/ui/useCountUp.ts`, 450 ms ease-out, honors reduce
+>   motion, no count-up on mount) + `AnimatedNumber` primitive. Applied to the Today calorie
+>   hero + macro cards, meal result tiles, live workout Volume/Sets, and `Stat` (integer values).
+> - Layout animations: shared `listEntering` / `listExiting` / `listLayout` (`lib/ui/motion.ts`,
+>   `spring.smooth`) on set rows, exercise blocks in the session, routines, history cards, and
+>   Today's meal rows.
+> - Empty states via `EmptyState`: session "Get started", exercise picker + Exercises list
+>   (no matches / none yet), Activity day, exercise detail history.
+> - Skeletons: the app's data is synchronous MMKV, so the only async screens are meal analysis
+>   (`AnalysingStatus` + `WithSkeleton` tiles), meal item, diet/workout plan generation
+>   (staged checklists). All already had layout-matching loading states, so nothing new was needed.
+> - Touch targets: `Button size="sm"` pads its hit area to 48dp; `hitSlop` on the 10 icon
+>   buttons under 44dp (scan in this session) and on the set-row badge/check/delete. Set-type
+>   badge got a screen-reader label. Exercises-list star/trash stay 40dp wide (adjacent, full row height).
+> - Font scale 1.3× (emulator): after a cold start all four tabs hold. Fixed: tab labels
+>   (`maxFontSizeMultiplier` 1.15), Diet cost pill (wraps under calories), set-table header
+>   (fixed-width columns don't scale; aligned with the row controls, incl. a delete-column
+>   spacer; inputs 68→60dp; "PREVIOUS" → "PREV" to fit). Changing font scale *live* leaves stale
+>   text measurements (clipped labels) until restart — an RN/Android artifact, not a layout bug.
+> - Dark mode: four tabs + Nutrients, Exercises, Activity, Units all clean.
+> - RTL (Arabic): layout mirrors correctly (week strip, rings, macro bars, tab order). Fixed:
+>   directional chevrons vanished in RTL — a `transform` style on a lucide SVG doesn't render on
+>   Android. New `RTLMirror` wrapper (and `Icon flipRTL`) now used by `ListRow`, `TrendCard`,
+>   meal-plan card, barcode results, legacy back buttons. Many strings are still untranslated
+>   English in Arabic. That's a translation gap, not a UI one.
+> - Lint guardrails switched from `warn` to `error`. The 3 remaining hits are justified inline
+>   (picker edge fades in `WheelPicker`/`WeightPicker`, tabler avocado `FatIcon`).
+> - Screenshots: `todo/ui-refs/progress/p7-*`.
+> - **Still open (needs owner):** app icon, splash and store screenshots (new artwork, owner's
+>   call). Final before/after board: no systematic "before" captures exist, so it needs the
+>   `main` baseline (`bbf6960`) run side by side (e.g. a worktree + second Metro port).
 
 ---
 

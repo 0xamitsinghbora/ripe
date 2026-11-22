@@ -54,7 +54,7 @@ export default function TrendCard({
           <Text variant="headline">{title}</Text>
           {titleAccessory}
         </View>
-        {onExpand && <Icon icon={ChevronRightIcon} tone="textTertiary" />}
+        {onExpand && <Icon icon={ChevronRightIcon} tone="textTertiary" flipRTL />}
       </PressableScale>
 
       <TrendSummary

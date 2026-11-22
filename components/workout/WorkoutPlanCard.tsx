@@ -378,14 +378,14 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
             </View>
 
             <View style={styles.headerActions}>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Regenerate workout"
+              <TouchableOpacity hitSlop={8} accessibilityRole="button" accessibilityLabel="Regenerate workout"
                 onPress={handleGenerateWorkout}
                 style={styles.iconButton}
                 activeOpacity={0.7}
               >
                 <RefreshCwIcon size={16} color={getColor("foreground")} />
               </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Workout settings"
+              <TouchableOpacity hitSlop={8} accessibilityRole="button" accessibilityLabel="Workout settings"
                 onPress={() => {
                   setModalVisible(true);
                 }}

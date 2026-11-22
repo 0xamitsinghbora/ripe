@@ -9,10 +9,12 @@ import {
 } from "react-native";
 import {
   SearchIcon,
+  SearchXIcon,
   XIcon,
   DumbbellIcon,
   PlusIcon,
 } from "lucide-react-native";
+import EmptyState from "@/components/ui/EmptyState";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
 import useColors from "@/lib/ui/useColors";
@@ -73,7 +75,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
         {/* Header */}
         <View style={styles.header}>
           <Text variant="title2">Add exercise</Text>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.closeBtn}>
+          <TouchableOpacity hitSlop={6} accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.closeBtn}>
             <XIcon size={20} color={color("foreground")} />
           </TouchableOpacity>
         </View>
@@ -156,11 +158,11 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
             </TouchableOpacity>
           )}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text variant="subhead" tone="textSecondary">
-                No exercises match your search.
-              </Text>
-            </View>
+            <EmptyState
+              icon={SearchXIcon}
+              title="No matches"
+              message="No exercises match your search."
+            />
           }
         />
       </View>

@@ -7,6 +7,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+// eslint-disable-next-line no-restricted-imports -- functional edge fade on the wheel, not decoration.
 import { LinearGradient } from "expo-linear-gradient";
 import Text from "./Text";
 import getColor from "@/lib/ui/getColor";

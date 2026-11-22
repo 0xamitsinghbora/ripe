@@ -32,12 +32,13 @@ export default defineConfig(
   {
     // UI overhaul guardrails (todo/UI-PLAN.md, Phase 0). Colors come from
     // lib/ui/getColor tokens; raw literals bring back the "template" look.
-    // Warn for now, switch to error after Phase 5.
+    // Errors since Phase 7. Justified exceptions carry an inline
+    // eslint-disable-next-line with the reason.
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
     ignores: ["components/workout/equipment/PlateVisualizer.tsx"],
     rules: {
       "no-restricted-syntax": [
-        "warn",
+        "error",
         {
           selector: "Literal[value=/^#[0-9a-fA-F]{3,8}$/]",
           message: "Use a color token from lib/ui/getColor instead of a hex literal.",
@@ -48,7 +49,7 @@ export default defineConfig(
         },
       ],
       "no-restricted-imports": [
-        "warn",
+        "error",
         {
           paths: [
             { name: "@tabler/icons-react-native", message: "Use lucide-react-native — one icon set." },

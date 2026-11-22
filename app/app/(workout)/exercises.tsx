@@ -11,6 +11,7 @@ import { Keyboard, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import RTLMirror from "@/components/ui/RTLMirror";
 
 export default function WorkoutExercisesScreen() {
   const getColor = useLegacyColor();
@@ -44,7 +45,7 @@ export default function WorkoutExercisesScreen() {
                 }
               }}
             >
-              <ChevronLeftIcon color={getColor("foreground")} />
+              <RTLMirror><ChevronLeftIcon color={getColor("foreground")} /></RTLMirror>
             </Button>
             <Title>Exercises</Title>
           </View>

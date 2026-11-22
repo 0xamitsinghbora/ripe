@@ -68,7 +68,14 @@ export default function TabBar({ state, descriptors, navigation }: BottomTabBarP
                 style={styles.tab}
               >
                 {options.tabBarIcon?.({ focused, color: tint, size: 22 })}
-                <Text variant="caption" color={tint} numberOfLines={1} style={focused ? styles.activeLabel : null}>
+                {/* Tab labels share a fixed-width pill; cap scaling like native tab bars do. */}
+                <Text
+                  variant="caption"
+                  color={tint}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.15}
+                  style={focused ? styles.activeLabel : null}
+                >
                   {label}
                 </Text>
               </PressableScale>

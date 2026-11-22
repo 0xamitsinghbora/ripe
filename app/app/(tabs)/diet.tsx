@@ -146,7 +146,7 @@ export default function DietTabScreen() {
     <View style={styles.header}>
       <Text variant="title1">Diet</Text>
       <View style={styles.headerActions}>
-        <PressableScale
+        <PressableScale hitSlop={4}
           accessibilityLabel="Scan a barcode"
           onPress={openScanner}
           style={[styles.headerBtn, { backgroundColor: color("surface") }]}
@@ -154,7 +154,7 @@ export default function DietTabScreen() {
           <ScanBarcodeIcon size={20} strokeWidth={1.75} color={color("text")} />
         </PressableScale>
         {plan ? (
-          <PressableScale
+          <PressableScale hitSlop={4}
             accessibilityLabel="Regenerate plan"
             onPress={handleStartGeneration}
             style={[styles.headerBtn, { backgroundColor: color("surface") }]}

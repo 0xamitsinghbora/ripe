@@ -24,6 +24,7 @@ import {
 import getColor from "@/lib/ui/getColor";
 import { haptic } from "@/lib/ui/haptics";
 import { scheduleOnRN } from "react-native-worklets";
+// eslint-disable-next-line no-restricted-imports -- functional edge fade on the ruler, not decoration.
 import { LinearGradient } from "expo-linear-gradient";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";

@@ -2,6 +2,8 @@ import ActivityLogItem from "@/components/workout/activity/ActivityLogItem";
 import ExerciseRenameButton from "@/components/workout/exercises/details/ExerciseRenameButton";
 import ScoreOverview from "@/components/workout/score/ScoreOverview";
 import Text from "@/components/ui/Text";
+import EmptyState from "@/components/ui/EmptyState";
+import { HistoryIcon } from "lucide-react-native";
 import {
   ScreenHeader,
   ScreenHeaderBackButton,
@@ -67,6 +69,13 @@ export default function ExerciseDetailScreen() {
           </View>
         }
         renderItem={({ item }) => <ActivityLogItem log={item} showDate />}
+        ListEmptyComponent={
+          <EmptyState
+            icon={HistoryIcon}
+            title="No history yet"
+            message="Sets you log for this exercise show up here."
+          />
+        }
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

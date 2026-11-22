@@ -3,6 +3,8 @@ import searchItems from "@/lib/workout/utils/searchItems";
 import { FlatList, StyleSheet } from "react-native";
 import { useMemo } from "react";
 import ExerciseListItem from "./ExerciseListItem";
+import EmptyState from "@/components/ui/EmptyState";
+import { DumbbellIcon, SearchXIcon } from "lucide-react-native";
 
 type Props = {
   search: string;
@@ -44,6 +46,13 @@ export default function ExercisesList({ search }: Props) {
       renderItem={({ item }) => (
         <ExerciseListItem item={item} logsCount={logsCountMap[item.id] || 0} />
       )}
+      ListEmptyComponent={
+        search.trim() ? (
+          <EmptyState icon={SearchXIcon} title="No matches" message={`Nothing matches “${search.trim()}”.`} />
+        ) : (
+          <EmptyState icon={DumbbellIcon} title="No exercises yet" message="Add an exercise to start tracking it." />
+        )
+      }
       contentContainerStyle={styles.flatList}
       showsVerticalScrollIndicator={false}
       overScrollMode="never"

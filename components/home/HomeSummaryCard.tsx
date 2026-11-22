@@ -9,6 +9,7 @@ import {
 } from "react-native-reanimated";
 import CircularProgress from "../ui/CircularProgress";
 import Surface from "../ui/Surface";
+import AnimatedNumber from "../ui/AnimatedNumber";
 import Text from "../ui/Text";
 import calcRatio from "@/lib/utils/calcRatio";
 import { space, spring } from "@/lib/ui/tokens";
@@ -44,17 +45,19 @@ export default function HomeSummaryCard({ item, progress, mode = "total" }: Prop
   const unit = item.unit ?? "";
   const remaining = Math.round(item.target - item.value);
   const over = remaining < 0;
-  const hero =
-    mode === "left" ? `${Math.abs(remaining).toLocaleString()}${unit}` : Math.round(item.value).toLocaleString();
+  const hero = mode === "left" ? Math.abs(remaining) : Math.round(item.value);
   const label = mode === "left" ? `${item.name} ${over ? "over" : "left"}` : item.name;
 
   return (
     <Surface padding="md" style={styles.card}>
       <View>
         <View style={styles.valueRow}>
-          <Text variant="headline" numeric tone={over ? "danger" : "text"}>
-            {hero}
-          </Text>
+          <AnimatedNumber
+            variant="headline"
+            tone={over ? "danger" : "text"}
+            value={hero}
+            suffix={mode === "left" ? unit : undefined}
+          />
           {mode === "total" ? (
             <Text variant="caption" tone="textTertiary" numeric>
               {" "}

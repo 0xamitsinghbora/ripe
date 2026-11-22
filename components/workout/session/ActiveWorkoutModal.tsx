@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { Modal, ScrollView, StyleSheet, TextInput as RNTextInput, View } from "react-native";
-import { ChevronDownIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react-native";
+import { ChevronDownIcon, DumbbellIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react-native";
 import { PortalHost } from "@rn-primitives/portal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AlertDialog from "@/components/ui/AlertDialog";
 import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
 import PressableScale from "@/components/ui/PressableScale";
+import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import Text from "@/components/ui/Text";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
@@ -17,6 +19,8 @@ import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import ExerciseCard from "./ExerciseCard";
 import ExercisePickerModal from "./ExercisePickerModal";
 import RestTimerBar from "./RestTimerBar";
+import Animated from "react-native-reanimated";
+import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
 
 /** Dialogs opened inside this native Modal must render into this host. */
 const PORTAL = "workout-modal";
@@ -60,7 +64,7 @@ export default function ActiveWorkoutModal() {
       }
     }
   }
-  const liveVolumeDisplay = Math.round(isImperial ? liveVolumeKg * 2.20462 : liveVolumeKg).toLocaleString();
+  const liveVolume = Math.round(isImperial ? liveVolumeKg * 2.20462 : liveVolumeKg);
 
   const finish = () => {
     haptic.success();
@@ -84,7 +88,7 @@ export default function ActiveWorkoutModal() {
     >
       <View style={[styles.container, { backgroundColor: color("surface"), paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <PressableScale
+          <PressableScale hitSlop={4}
             onPress={minimizeWorkout}
             accessibilityLabel="Minimize"
             style={[styles.headerBtn, { backgroundColor: color("fill") }]}
@@ -129,36 +133,41 @@ export default function ActiveWorkoutModal() {
         </View>
 
         <View style={[styles.stats, { borderColor: color("border") }]}>
-          {(
-            [
-              ["Duration", timerFormatted],
-              ["Volume", `${liveVolumeDisplay} ${unit}`],
-              ["Sets", `${liveCompletedSets}`],
-            ] as const
-          ).map(([label, value]) => (
-            <View key={label} style={styles.stat}>
-              <Text variant="caption" tone="textSecondary">
-                {label}
-              </Text>
-              <Text variant="headline" numeric>
-                {value}
-              </Text>
-            </View>
-          ))}
+          <View style={styles.stat}>
+            <Text variant="caption" tone="textSecondary">
+              Duration
+            </Text>
+            <Text variant="headline" numeric>
+              {timerFormatted}
+            </Text>
+          </View>
+          <View style={styles.stat}>
+            <Text variant="caption" tone="textSecondary">
+              Volume
+            </Text>
+            <AnimatedNumber variant="headline" value={liveVolume} suffix={` ${unit}`} />
+          </View>
+          <View style={styles.stat}>
+            <Text variant="caption" tone="textSecondary">
+              Sets
+            </Text>
+            <AnimatedNumber variant="headline" value={liveCompletedSets} />
+          </View>
         </View>
 
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           {activeSession.exercises.map((exercise, idx) => (
-            <ExerciseCard key={exercise.instanceId} exercise={exercise} index={idx} />
+            <Animated.View key={exercise.instanceId} entering={listEntering} exiting={listExiting} layout={listLayout}>
+              <ExerciseCard exercise={exercise} index={idx} />
+            </Animated.View>
           ))}
 
           {activeSession.exercises.length === 0 ? (
-            <View style={styles.emptyHint}>
-              <Text variant="headline">Get started</Text>
-              <Text variant="subhead" tone="textSecondary" style={styles.center}>
-                Add an exercise to start logging sets.
-              </Text>
-            </View>
+            <EmptyState
+              icon={DumbbellIcon}
+              title="Get started"
+              message="Add an exercise to start logging sets."
+            />
           ) : null}
 
           <Button

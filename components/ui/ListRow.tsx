@@ -1,9 +1,10 @@
 import { minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { ChevronRightIcon, type LucideIcon } from "lucide-react-native";
-import { I18nManager, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import PressableScale from "./PressableScale";
 import Text from "./Text";
+import RTLMirror from "./RTLMirror";
 
 type Props = {
   title: string;
@@ -59,11 +60,12 @@ export default function ListRow({
       ) : null}
       {trailing}
       {showChevron ? (
-        <ChevronRightIcon
-          size={18}
-          color={color("textTertiary")}
-          style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
-        />
+        <RTLMirror>
+          <ChevronRightIcon
+            size={18}
+            color={color("textTertiary")}
+          />
+        </RTLMirror>
       ) : null}
     </View>
   );

@@ -1,3 +1,4 @@
+import Animated from "react-native-reanimated";
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { FolderIcon, HistoryIcon, PlusIcon } from "lucide-react-native";
@@ -18,6 +19,7 @@ import CreateRoutineModal from "@/components/workout/session/CreateRoutineModal"
 import WorkoutPlanCard from "@/components/workout/WorkoutPlanCard";
 import { useTranslation } from "@/lib/i18n";
 import type { WorkoutRoutine, WorkoutSession } from "@/lib/workout/sessionTypes";
+import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
 
 export default function WorkoutScreen() {
   const { t } = useTranslation();
@@ -136,7 +138,9 @@ export default function WorkoutScreen() {
               </Surface>
             ) : (
               routines.map((routine) => (
-                <RoutineCard key={routine.id} routine={routine} onStart={handleStartRoutine} onDelete={deleteRoutine} />
+                <Animated.View key={routine.id} entering={listEntering} exiting={listExiting} layout={listLayout}>
+                  <RoutineCard routine={routine} onStart={handleStartRoutine} onDelete={deleteRoutine} />
+                </Animated.View>
               ))
             )}
           </View>
@@ -147,7 +151,9 @@ export default function WorkoutScreen() {
           <View style={styles.section}>
             {workoutHistory.length > 0 ? (
               workoutHistory.map((session) => (
-                <WorkoutHistoryCard key={session.id} session={session} onRepeat={handleRepeatSession} />
+                <Animated.View key={session.id} entering={listEntering} exiting={listExiting} layout={listLayout}>
+                  <WorkoutHistoryCard session={session} onRepeat={handleRepeatSession} />
+                </Animated.View>
               ))
             ) : (
               <Surface padding="none">

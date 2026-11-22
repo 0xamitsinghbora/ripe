@@ -10,6 +10,7 @@ import { ChevronLeftIcon } from "lucide-react-native";
 import React, { useState } from "react";
 import { Dimensions, FlatList, StyleSheet, View } from "react-native";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import RTLMirror from "@/components/ui/RTLMirror";
 
 export default function WorkoutActivityScreen() {
   const getColor = useLegacyColor();
@@ -38,7 +39,7 @@ export default function WorkoutActivityScreen() {
               }
             }}
           >
-            <ChevronLeftIcon color={getColor("foreground")} />
+            <RTLMirror><ChevronLeftIcon color={getColor("foreground")} /></RTLMirror>
           </Button>
           <Title>Activity</Title>
         </View>
