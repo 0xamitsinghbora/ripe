@@ -177,7 +177,8 @@ export default function WeightPicker({
           end={{ x: 0, y: 0 }}
           pointerEvents="none"
         />
-        <View style={[styles.indicator, { height }]} />
+        {/* Spans the tick area only, so it never cuts through the number labels. */}
+        <View style={[styles.indicator, { height: bigLineHeight + 4, bottom: 0 }]} />
         <AnimateableText
           animatedProps={animatedProps.weightText}
           style={[styles.weightText, { bottom: height + 12 }]}
