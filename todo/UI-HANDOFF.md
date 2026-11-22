@@ -4,8 +4,8 @@ Read this first when resuming the UI overhaul in a fresh session. The plan and
 per-phase status live in [UI-PLAN.md](UI-PLAN.md); visual references are indexed
 in [ui-refs/INDEX.md](ui-refs/INDEX.md).
 
-**State (2026-11-22):** Phases 0–5 done and committed on branch `ui-overhaul`
-(baseline `bbf6960` on `main`). **Next: Phase 6 — charts.**
+**State (2026-11-23):** Phases 0–6 done and committed on branch `ui-overhaul`
+(baseline `bbf6960` on `main`). **Next: Phase 7 — motion, states, polish.**
 
 ---
 
@@ -31,42 +31,24 @@ in [ui-refs/INDEX.md](ui-refs/INDEX.md).
 | Dev gallery | `app/app/(settings)/design-system.tsx` → deep link `flow://app/design-system` (light/dark switch) |
 | Lint guardrails | `eslint.config.mjs` warns on hex/rgba literals, tabler/vector-icons, `expo-linear-gradient` |
 
-## Phase 6 — charts (what to do)
+## Phase 7 — motion, states, polish (what to do)
 
-Spec: UI-PLAN.md §5 Phase 6. Hevy reference: `ui-refs/hevy/07-exercise-detail.png`,
-`08-exercise-detail-2.png`, store shots in `ui-refs/store/hevy-*` (chart screenshots), Cal AI
-progress chart in `ui-refs/store/calai-android/04.png` and video frames listed in INDEX.md.
+Spec: UI-PLAN.md §5 Phase 7. Includes toning down the red-bordered "Workout discarded"
+toast, haptics audit, dark-mode + RTL pass, accessibility (font scale 1.3×, 48dp targets,
+labels on icon buttons), skeletons/empty states on every async screen.
 
-Files:
-- `components/workout/ui/Chart.tsx` (506 lines) and `SimpleChart.tsx` (358) — custom Skia
-  charts. Used by `app/app/(workout)/statistics/bodyweight.tsx`,
-  `components/workout/exercises/bodyweight/BodyweightOverview.tsx`,
-  `components/workout/score/ScoreOverview.tsx`, `components/workout/statistics/ScoreStatistics.tsx`.
-- `components/weight/WeightPicker.tsx` — Skia text with Inter TTF.
-- Screens: `app/app/(workout)/exercise/[id].tsx`, `statistics/*`, `activity.tsx`.
-
-Tasks:
-1. Restyle existing Skia charts to tokens first: no gradients (both charts use
-   `LinearGradient` fills), hairline grid in `border`, one series color (`text`; macros use
-   macro colors), round joins, current-value dot, tabular tooltip text.
-2. Replace Skia's Inter font (`useFonts({ Inter: [Inter_400Regular] })` in Chart/SimpleChart,
-   TTF `require` in WeightPicker) with `matchFont({ fontFamily: Platform.select({ ios:
-   "Helvetica", default: "sans-serif" }), fontSize })`; then remove `@expo-google-fonts/inter`
-   from package.json (check nothing else imports it).
-3. Interactions: press-and-drag scrubber with value tooltip + `haptic.selection()` per data
-   point; range selector (1M / 3M / 1Y / All) via `SegmentedControl`.
-4. Only adopt `victory-native` if it's compatible with `@shopify/react-native-skia` 2.2.12 and
-   clearly replaces enough code — restyling is the default.
-5. Charts must read colors via `useColors()` (theme switch live), 60fps scrubbing on emulator.
-6. Then mark Phase 6 status in UI-PLAN.md, commit (end message with
-   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`).
-
-After Phase 6: Phase 7 (motion, states, polish) — includes toning down the red-bordered
-"Workout discarded" toast, haptics audit, dark-mode + RTL pass, accessibility.
+Charts (Phase 6) for reference: one primitive `components/ui/LineChart.tsx`; cards via
+`components/workout/charts/TrendCard.tsx`, full screens via `TrendStatisticsScreen.tsx`,
+data windows via `lib/workout/chart/rangeSeries.ts`. Sample data in the design-system gallery.
 
 ## Open items carried forward
 
 - CreateRoutineModal restyle; switch Phase-0 lint rules from `warn` to `error`.
+- `WeightPicker` still uses `expo-linear-gradient` for its edge fades (lint warning).
+- Legacy-styled components still on module-scope colors (don't follow a live theme switch):
+  `ActivityLogItem` (exercise History rows), `SimpleDialog` (Score help), rename modal.
+- Pre-existing lint errors in `app/app/(tabs)/profile.tsx` (~line 237, unnecessary `??`).
+- Macro trend cards (protein etc.) not added — `TrendCard tone="protein"` once wanted.
 - Servings −/+ on whole meals needs a data-model change → **ask owner first**.
 - Not yet seen on device: onboarding (redirects once completed — needs data reset; don't
   reset without asking), workout summary card + history cards (need a finished workout,

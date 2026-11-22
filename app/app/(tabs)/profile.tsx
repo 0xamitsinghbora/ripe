@@ -1,6 +1,9 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import SettingsGroup from "@/components/settings/SettingsGroup";
 import SettingsItem from "@/components/settings/SettingsItem";
+import TrendCard from "@/components/workout/charts/TrendCard";
+import useCalorieBuckets from "@/lib/nutrition/useCalorieBuckets";
+import { rangeSeries } from "@/lib/workout/chart/rangeSeries";
 import AlertDialog from "@/components/ui/AlertDialog";
 import ListRow from "@/components/ui/ListRow";
 import Surface from "@/components/ui/Surface";
@@ -52,6 +55,8 @@ const EXP_LABELS: Record<string, string> = {
   intermediate: "Intermediate",
   advanced: "Advanced",
 };
+
+const formatKcal = (v: number) => Math.round(v).toLocaleString();
 
 function ProfileRow({ label, value }: { label: string; value: string }) {
   return <ListRow title={label} value={value} />;
@@ -117,6 +122,9 @@ export default function ProfileScreen() {
 
   const bmi = data ? calculateBmi(data.weight, data.height) : 0;
 
+  const calorieBuckets = useCalorieBuckets();
+  const calorieSeries = useMemo(() => rangeSeries("1M", calorieBuckets), [calorieBuckets]);
+
   return (
     <SafeArea edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.scrollView} showsVerticalScrollIndicator={false}>
@@ -145,6 +153,19 @@ export default function ProfileScreen() {
               <StatTile label="BMI" value={String(bmi)} />
               <StatTile label="Goal weight" value={formatWeight(data.targetWeight, data.measurementSystem)} />
             </View>
+
+            <TrendCard
+              title="Calories"
+              data={calorieSeries}
+              unit="kcal"
+              formatValue={formatKcal}
+              goodDirection="none"
+              summary="average"
+              emptyLabel="Log a meal to see your intake"
+              onExpand={() => {
+                router.navigate("/app/(home)/calories");
+              }}
+            />
 
             <SettingsGroup title={t("profile.sections.body")}>
               <ProfileRow label={t("profile.height")} value={formatHeight(data.height, data.measurementSystem)} />

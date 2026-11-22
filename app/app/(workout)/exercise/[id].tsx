@@ -1,18 +1,26 @@
-import { FlatList, StyleSheet, View } from "react-native";
-
 import ActivityLogItem from "@/components/workout/activity/ActivityLogItem";
-import ExerciseDetailsHeader from "@/components/workout/exercises/details/ExerciseDetailsHeader";
+import ExerciseRenameButton from "@/components/workout/exercises/details/ExerciseRenameButton";
 import ScoreOverview from "@/components/workout/score/ScoreOverview";
-import SafeArea from "@/components/workout/ui/SafeArea";
-import Text from "@/components/workout/ui/Text";
+import Text from "@/components/ui/Text";
+import {
+  ScreenHeader,
+  ScreenHeaderBackButton,
+  ScreenHeaderTitle,
+} from "@/components/ui/screen/ScreenHeader";
+import { ScreenMain, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
 import { useWorkoutContext } from "@/context/WorkoutContext";
+import useScrollY from "@/lib/hooks/reanimated/useScrollY";
+import { gutter, space } from "@/lib/ui/tokens";
 import { lookup } from "@/lib/workout/utils/safeAccess";
 import { useLocalSearchParams } from "expo-router";
 import React, { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 export default function ExerciseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { workoutData } = useWorkoutContext();
+  const { scrollY, onScroll } = useScrollY();
 
   const exercise = lookup(workoutData.exercises, id);
   const logs = useMemo(() => {
@@ -25,33 +33,59 @@ export default function ExerciseDetailScreen() {
 
   if (!exercise) return null;
 
-  return (
-    <SafeArea style={{ paddingHorizontal: 0 }} edges={["top", "left", "right"]}>
-      <ExerciseDetailsHeader exercise={exercise} />
+  const sessions = new Set(logs.map((l) => l.date.toDateString())).size;
 
-      <FlatList
+  return (
+    <ScreenMain edges={[]}>
+      <ScreenHeader scrollY={scrollY}>
+        <ScreenHeaderBackButton />
+        <ScreenHeaderTitle revealOnScroll title={exercise.name} />
+        <ExerciseRenameButton exercise={exercise} />
+      </ScreenHeader>
+
+      <Animated.FlatList
         data={logs}
         keyExtractor={(item) => item.id}
-        ListHeaderComponent={() => (
-          <View style={{ paddingHorizontal: 16 }}>
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <ScreenMainTitle
+              title={exercise.name}
+              description={
+                sessions === 0
+                  ? "Not logged yet"
+                  : `${sessions} ${sessions === 1 ? "session" : "sessions"} · ${logs.length} ${logs.length === 1 ? "set" : "sets"}`
+              }
+            />
             <ScoreOverview exercise={exercise} />
-            <Text style={styles.activityTitle}>Activity</Text>
+            {logs.length > 0 && (
+              <Text variant="title2" style={styles.sectionTitle}>
+                History
+              </Text>
+            )}
           </View>
-        )}
+        }
         renderItem={({ item }) => <ActivityLogItem log={item} showDate />}
-        contentContainerStyle={{ paddingHorizontal: 0, paddingBottom: 24 }}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         overScrollMode="never"
       />
-    </SafeArea>
+    </ScreenMain>
   );
 }
 
 const styles = StyleSheet.create({
-  activityTitle: {
-    fontSize: 24,
-    fontWeight: 600,
-    paddingBottom: 12,
+  header: {
+    paddingHorizontal: gutter,
+    gap: space.lg,
+  },
+  sectionTitle: {
+    paddingTop: space.sm,
+    paddingBottom: space.xs,
+  },
+  content: {
+    paddingBottom: space["2xl"],
   },
 });

@@ -1,0 +1,126 @@
+import LineChart from "@/components/ui/LineChart";
+import SegmentedControl from "@/components/ui/SegmentedControl";
+import Surface from "@/components/ui/Surface";
+import Text from "@/components/ui/Text";
+import {
+  ScreenHeader,
+  ScreenHeaderBackButton,
+  ScreenHeaderTitle,
+} from "@/components/ui/screen/ScreenHeader";
+import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
+import useScrollY from "@/lib/hooks/reanimated/useScrollY";
+import {
+  averageValue,
+  chartRanges,
+  latestValue,
+  rangeSeries,
+  trendPercent,
+  type ChartRange,
+} from "@/lib/workout/chart/rangeSeries";
+import { gutter, space } from "@/lib/ui/tokens";
+import { useMemo, useState, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import TrendSummary from "./TrendSummary";
+
+type Buckets = Parameters<typeof rangeSeries>[1];
+
+type Props = {
+  title: string;
+  buckets: Buckets;
+  unit?: string;
+  formatValue?: (value: number) => string;
+  goodDirection: "up" | "down" | "none";
+  /** Headline number: the latest point, or the mean over the window. */
+  summary?: "latest" | "average";
+  /** Controls above the range selector (e.g. Score / 1RM switch). */
+  controls?: ReactNode;
+  footnote?: string;
+  emptyLabel?: string;
+};
+
+const rangeLabels: Record<ChartRange, string> = {
+  "1M": "Last 30 days",
+  "3M": "Last 3 months",
+  "1Y": "Last 12 months",
+  All: "All time",
+};
+
+/** Full-screen trend: latest value, range selector, scrubbable chart. */
+export default function TrendStatisticsScreen({
+  title,
+  buckets,
+  unit,
+  formatValue,
+  goodDirection,
+  summary = "latest",
+  controls,
+  footnote,
+  emptyLabel,
+}: Props) {
+  const { scrollY, onScroll } = useScrollY();
+  const [range, setRange] = useState<ChartRange>("1M");
+  const data = useMemo(() => rangeSeries(range, buckets), [range, buckets]);
+
+  return (
+    <ScreenMain edges={[]}>
+      <ScreenHeader scrollY={scrollY}>
+        <ScreenHeaderBackButton />
+        <ScreenHeaderTitle title={title} />
+      </ScreenHeader>
+
+      <ScreenMainScrollView
+        scrollViewProps={{ onScroll }}
+        safeAreaProps={{ edges: ["left", "right", "bottom"] }}
+      >
+        <View style={styles.content}>
+          {controls}
+          <Surface style={styles.card}>
+            <TrendSummary
+              value={summary === "average" ? averageValue(data) : latestValue(data)}
+              unit={unit}
+              formatValue={formatValue}
+              trend={trendPercent(data)}
+              goodDirection={goodDirection}
+              periodLabel={
+                summary === "average" ? `Daily average · ${rangeLabels[range]}` : rangeLabels[range]
+              }
+            />
+            <LineChart
+              data={data}
+              height={280}
+              unit={unit}
+              formatValue={formatValue}
+              emptyLabel={emptyLabel}
+            />
+            <SegmentedControl
+              options={[...chartRanges]}
+              selectedOption={range}
+              onChange={(r) => {
+                setRange(r as ChartRange);
+              }}
+            />
+          </Surface>
+          {footnote && (
+            <Text variant="subhead" tone="textSecondary" style={styles.footnote}>
+              {footnote}
+            </Text>
+          )}
+        </View>
+      </ScreenMainScrollView>
+    </ScreenMain>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    paddingHorizontal: gutter,
+    paddingTop: space.lg,
+    gap: space.lg,
+  },
+  card: {
+    gap: space.lg,
+  },
+  footnote: {
+    paddingHorizontal: space.xs,
+  },
+});

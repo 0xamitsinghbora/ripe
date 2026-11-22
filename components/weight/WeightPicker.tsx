@@ -1,6 +1,7 @@
 import AnimateableText from "react-native-animateable-text";
 import {
   PixelRatio,
+  Platform,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -14,15 +15,11 @@ import Animated, {
 import {
   Canvas,
   Group,
-  Paragraph,
+  matchFont,
   Path,
   Skia,
-  SkParagraphStyle,
-  SkTextStyle,
-  TextAlign,
-  useFonts,
+  Text as SkiaText,
 } from "@shopify/react-native-skia";
-import type { DataModule } from "@shopify/react-native-skia";
 import getColor from "@/lib/ui/getColor";
 import { LinearGradient } from "expo-linear-gradient";
 
@@ -112,11 +109,9 @@ export default function WeightPicker({
     onChange?.(weight.value);
   };
 
-  const interRegular =
-    require("@/node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf") as DataModule;
-
-  const fontManager = useFonts({
-    Inter: [interRegular],
+  const labelFont = matchFont({
+    fontFamily: Platform.select({ ios: "Helvetica", default: "sans-serif" }),
+    fontSize: 12,
   });
 
   const animatedProps = {
@@ -193,46 +188,17 @@ export default function WeightPicker({
               strokeWidth={2}
             />
             {Array.from({ length: numBigLines }, (_, i) => {
-              const labelWidth = space * 10;
               const value = startInt + i;
               const label = String(value);
-
-              const paragraph = (() => {
-                if (!fontManager) return null;
-
-                const paragraphStyle: SkParagraphStyle = {
-                  textAlign: TextAlign.Center,
-                };
-
-                // TODO: Check
-                const textStyle: SkTextStyle = {
-                  color: Skia.Color(getColor("mutedForeground")),
-                  fontFamilies: ["Inter"],
-                  fontSize: 12,
-                };
-
-                const paragraph = Skia.ParagraphBuilder.Make(
-                  paragraphStyle,
-                  fontManager
-                )
-                  .pushStyle(textStyle)
-                  .addText(label)
-                  .build();
-
-                paragraph.layout(labelWidth);
-
-                return paragraph;
-              })();
-
-              const paragraphHeight = paragraph?.getHeight() ?? 0;
-
+              const labelWidth = labelFont.measureText(label).width;
               return (
-                <Paragraph
+                <SkiaText
                   key={`label-${i}-${label}`}
-                  paragraph={paragraph}
+                  text={label}
+                  font={labelFont}
+                  color={getColor("mutedForeground")}
                   x={(value - minWeight) * 10 * space - labelWidth / 2}
-                  y={height - bigLineHeight - 12 - paragraphHeight / 2}
-                  width={labelWidth}
+                  y={height - bigLineHeight - 12 + 4}
                 />
               );
             })}

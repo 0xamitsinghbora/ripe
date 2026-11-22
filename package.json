@@ -30,7 +30,6 @@
     "vision:build": "tsx scripts/vision/buildEmbeddings.ts"
   },
   "dependencies": {
-    "@expo-google-fonts/inter": "^0.4.1",
     "@expo/vector-icons": "^15.0.3",
     "@gorhom/bottom-sheet": "^5.2.6",
     "@react-navigation/bottom-tabs": "^7.3.10",

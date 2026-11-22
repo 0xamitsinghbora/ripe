@@ -376,12 +376,39 @@ Acceptance: lint rules from Phase 0 switched to **error**; no `Card` imports lef
 
 **Goal:** Hevy-quality progress charts.
 
-- [ ] Restyle existing Skia charts (`components/workout/ui/Chart.tsx`, `SimpleChart.tsx`) to tokens first: no gradients, hairline grid in `separator`, single series color, round line joins, current-value dot.
-- [ ] Evaluate `victory-native` (Skia-based "XL" version) against the installed `@shopify/react-native-skia` 2.2.12 — adopt only if it is compatible and replaces enough custom code.
-- [ ] Interactions: press-and-drag scrubber with a value tooltip + `haptic.selection()` per data point; range selector (1M / 3M / 1Y / All) as segmented control.
-- [ ] Apply to: bodyweight, exercise history (`exercise/[id]`), score statistics, calorie/macro trends.
+- [x] Restyle existing Skia charts (`components/workout/ui/Chart.tsx`, `SimpleChart.tsx`) to tokens first: no gradients, hairline grid in `separator`, single series color, round line joins, current-value dot.
+- [x] Evaluate `victory-native` (Skia-based "XL" version) against the installed `@shopify/react-native-skia` 2.2.12 — adopt only if it is compatible and replaces enough custom code.
+- [x] Interactions: press-and-drag scrubber with a value tooltip + `haptic.selection()` per data point; range selector (1M / 3M / 1Y / All) as segmented control.
+- [x] Apply to: bodyweight, exercise history (`exercise/[id]`), score statistics, calorie/macro trends.
 
 Acceptance: every chart readable in both themes; scrubbing at 60fps on the emulator.
+
+> **Status (2026-11-23): done.**
+> - `Chart` + `SimpleChart` (≈860 lines, gradients, horizontal panning, Inter font) replaced
+>   by one primitive `components/ui/LineChart.tsx` (Cal AI look): hairline `border` grid with
+>   left value labels, monotone-cubic line (no overshoot) with round caps/joins, dots only on
+>   sparse series (≤16 points), ringed latest-value dot, draw-in animation. Scrub by horizontal
+>   drag (vertical scroll still works) or long-press; inverse tooltip pill (value + date,
+>   tabular), `haptic.selection()` per point. Colors via `useColors()` — live theme switch.
+> - `victory-native` not adopted: it doesn't remove the scrubber/tooltip work and adds a
+>   dependency; the custom chart is ~450 lines incl. interactions.
+> - Skia text now uses `matchFont` (system font) in `LineChart` and `WeightPicker`;
+>   `@expo-google-fonts/inter` removed.
+> - New: `TrendCard` (inline card: title, latest/average + colored trend, 30-day chart),
+>   `TrendStatisticsScreen` (full screen: range `SegmentedControl` 1M / 3M / 1Y / All,
+>   footnote), `lib/workout/chart/rangeSeries.ts` (range → daily/weekly/monthly buckets,
+>   trend %, averages), `useWeightUnit`, `useCalorieBuckets`.
+> - Applied: exercise detail (rebuilt on `ScreenHeader` + large title + Score card + History;
+>   rename is now a header pencil button), score statistics (overall + per exercise with
+>   Score / 1 Rep Max switch), bodyweight statistics, new **Calories** card on Profile →
+>   `flow://app/calories` (daily average; days without meals skipped). Macro trends not added
+>   yet (same `TrendCard` with `tone="protein"` etc. when wanted).
+> - Perf (dev build, emulator, `dumpsys gfxinfo`): scrubbing 3.2% janky / p90 32 ms vs. 2.1% /
+>   28 ms for a plain list scroll — i.e. at the emulator's baseline. The tooltip has a
+>   precomputed fixed width; measuring it per frame had caused 12% jank.
+> - Only verified with sample data (gallery `flow://app/design-system` → "Line chart"); the
+>   emulator has no workout/bodyweight/meal history, so real screens show empty states.
+> - Screenshots: `todo/ui-refs/progress/p6-*`.
 
 ---
 

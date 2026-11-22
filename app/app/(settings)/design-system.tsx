@@ -14,6 +14,7 @@ import {
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icon";
+import LineChart, { type ChartDatum } from "@/components/ui/LineChart";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
 import MacroBar from "@/components/ui/MacroBar";
@@ -40,6 +41,14 @@ import { useTheme } from "@/context/ThemeContext";
  * Hidden dev screen: every token and primitive in one place, used to check the
  * design system in light and dark. Open with `flow://app/design-system`.
  */
+
+/** 30 days of fake bodyweight with a few unlogged days. */
+const SAMPLE_SERIES: ChartDatum[] = Array.from({ length: 30 }, (_, i) => {
+  const day = new Date(2026, 9, 24 + i);
+  const label = day.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const value = i % 4 === 2 ? null : Math.round((78.4 - i * 0.06 + Math.sin(i / 2.2) * 0.5) * 10) / 10;
+  return { label, value };
+});
 
 const SWATCHES: ColorName[] = [
   "bg",
@@ -167,6 +176,16 @@ export default function DesignSystemScreen() {
               <MacroBar label="Protein" value={92} target={140} color={color("protein")} />
               <MacroBar label="Carbs" value={210} target={230} color={color("carbs")} />
               <MacroBar label="Sodium" value={2600} target={2300} unit="mg" status />
+            </Surface>
+          </Section>
+
+          <Section title="Line chart">
+            <Surface style={styles.stack}>
+              <Stat value="76.9" unit="kg" label="Bodyweight · last 30 days" />
+              <LineChart data={SAMPLE_SERIES} height={200} unit="kg" />
+            </Surface>
+            <Surface style={styles.stack}>
+              <LineChart data={SAMPLE_SERIES.slice(0, 10)} height={140} tone="protein" unit="g" />
             </Surface>
           </Section>
 

@@ -3,9 +3,9 @@ import Description from "@/components/workout/ui/Description";
 import TextInput, { TextInputHandle } from "@/components/workout/ui/TextInput";
 import Title from "@/components/workout/ui/Title";
 import { useWorkoutContext } from "@/context/WorkoutContext";
-import getColor from "@/lib/workout/getColor";
 import { Exercise } from "@/zod/schemas/workout/ExerciseSchema";
-import { Edit3Icon } from "lucide-react-native";
+import { PencilIcon } from "lucide-react-native";
+import { ScreenHeaderButton } from "@/components/ui/screen/ScreenHeader";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { z } from "zod";
@@ -16,7 +16,8 @@ type Props = {
   exercise: Exercise;
 }
 
-export default function ExerciseDetailsHeader({ exercise }: Props) {
+/** Header pencil button + full-screen form to rename an exercise. */
+export default function ExerciseRenameButton({ exercise }: Props) {
   const { workoutData, setWorkoutData } = useWorkoutContext();
 
   const [modalVisible, setModalVisible] = useState(false);
@@ -71,17 +72,14 @@ export default function ExerciseDetailsHeader({ exercise }: Props) {
 
   return (
     <>
-      <View style={styles.container}>
-        <Title>{exercise.name}</Title>
-        <Button
-          variant="ghost"
-          containerStyle={styles.buttonContainer}
-          pressableStyle={styles.buttonPressable}
-          onPress={() => { setModalVisible(true); }}
-        >
-          <Edit3Icon color={getColor("foreground")} />
-        </Button>
-      </View>
+      <ScreenHeaderButton
+        Icon={PencilIcon}
+        accessibilityLabel="Rename exercise"
+        onPress={() => {
+          setName(exercise.name);
+          setModalVisible(true);
+        }}
+      />
 
       <FullScreenModal
         modalVisible={modalVisible}
@@ -113,25 +111,6 @@ export default function ExerciseDetailsHeader({ exercise }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    position: "relative",
-    paddingBottom: 20,
-    paddingHorizontal: 16,
-    paddingRight: 56,
-  },
-  buttonContainer: {
-    position: "absolute",
-    top: 0,
-    right: 16,
-    borderRadius: 9999,
-    zIndex: 10,
-  },
-  buttonPressable: {
-    borderRadius: 9999,
-    padding: 10,
-    height: 42,
-    width: 42,
-  },
   modalContainer: {
     flex: 1,
     position: "relative",
