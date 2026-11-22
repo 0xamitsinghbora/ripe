@@ -21,7 +21,6 @@ import {
 import Text from "@/components/ui/Text";
 import Title from "@/components/ui/Title";
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
 import getColor from "@/lib/ui/getColor";
 import { useProfile } from "@/lib/db/hooks";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";

@@ -6,7 +6,7 @@ import {
   SparklesIcon,
 } from "lucide-react-native";
 
-import Card from "@/components/ui/Card";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import Button from "@/components/ui/Button";
 import getColor from "@/lib/ui/getColor";
@@ -63,7 +63,7 @@ export default function WorkoutSetupCard() {
           onPress={() => setModalVisible(true)}
           style={styles.summaryContainer}
         >
-          <Card style={styles.summaryCard}>
+          <Surface style={styles.summaryCard}>
             <View style={styles.summaryRow}>
               <View style={styles.summaryIconCircle}>
                 <DumbbellIcon size={16} color={getColor("primary")} />
@@ -90,11 +90,11 @@ export default function WorkoutSetupCard() {
                 </Text>
               </View>
             </View>
-          </Card>
+          </Surface>
         </TouchableOpacity>
       ) : (
         <View style={styles.bannerContainer}>
-          <Card style={styles.bannerCard}>
+          <Surface style={styles.bannerCard}>
             <View style={styles.bannerContent}>
               <View style={styles.bannerIconCircle}>
                 <SparklesIcon size={20} color={getColor("primary")} />
@@ -121,7 +121,7 @@ export default function WorkoutSetupCard() {
             >
               Set Up Workout Routine
             </Button>
-          </Card>
+          </Surface>
         </View>
       )}
 

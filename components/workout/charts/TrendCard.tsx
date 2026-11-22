@@ -1,5 +1,6 @@
 import Icon from "@/components/ui/Icon";
 import LineChart, { type ChartDatum } from "@/components/ui/LineChart";
+import type { ColorName } from "@/lib/ui/getColor";
 import PressableScale from "@/components/ui/PressableScale";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
@@ -24,6 +25,8 @@ type Props = {
   periodLabel?: string;
   onExpand?: () => void;
   emptyLabel?: string;
+  /** Series color; monochrome by default, macros use their hue (`protein`…). */
+  tone?: ColorName;
 };
 
 /** Cal AI-style progress card: title, latest value + trend, 30-day chart. */
@@ -37,6 +40,7 @@ export default function TrendCard({
   summary = "latest",
   periodLabel = "Last 30 days",
   onExpand,
+  tone,
   emptyLabel,
 }: Props) {
   const value = summary === "average" ? averageValue(data) : latestValue(data);
@@ -72,6 +76,7 @@ export default function TrendCard({
         unit={unit}
         formatValue={formatValue}
         emptyLabel={emptyLabel}
+        tone={tone}
       />
     </Surface>
   );

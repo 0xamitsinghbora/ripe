@@ -41,7 +41,7 @@ import SafeArea from "@/components/ui/SafeArea";
 import Text from "@/components/ui/Text";
 import Title from "@/components/ui/Title";
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
+import Surface from "@/components/ui/Surface";
 import ScannerRect from "@/components/ui/ScannerRect";
 import { Toast } from "@/components/ui/Toast";
 import getColor from "@/lib/ui/getColor";
@@ -682,7 +682,7 @@ export default function BarcodeScannerModal({
               {/* Dynamic Macro & Calorie Grid */}
               <View style={styles.macroGrid}>
                 {/* Calories Card */}
-                <Card style={[styles.macroCard, styles.calorieCard]}>
+                <Surface style={[styles.macroCard, styles.calorieCard]}>
                   <FlameIcon size={18} color={getColor("calorie")} />
                   <Text size="18" weight="800" color={getColor("calorie")}>
                     {computedCalories}
@@ -690,10 +690,10 @@ export default function BarcodeScannerModal({
                   <Text size="12" color={getColor("mutedForeground")}>
                     kcal
                   </Text>
-                </Card>
+                </Surface>
 
                 {/* Protein */}
-                <Card style={styles.macroCard}>
+                <Surface style={styles.macroCard}>
                   <ProteinIcon size={18} />
                   <Text size="16" weight="700">
                     {computedProtein}g
@@ -701,10 +701,10 @@ export default function BarcodeScannerModal({
                   <Text size="12" color={getColor("mutedForeground")}>
                     Protein
                   </Text>
-                </Card>
+                </Surface>
 
                 {/* Carbs */}
-                <Card style={styles.macroCard}>
+                <Surface style={styles.macroCard}>
                   <CarbIcon size={18} />
                   <Text size="16" weight="700">
                     {computedCarbs}g
@@ -712,10 +712,10 @@ export default function BarcodeScannerModal({
                   <Text size="12" color={getColor("mutedForeground")}>
                     Carbs
                   </Text>
-                </Card>
+                </Surface>
 
                 {/* Fat */}
-                <Card style={styles.macroCard}>
+                <Surface style={styles.macroCard}>
                   <FatIcon size={18} />
                   <Text size="16" weight="700">
                     {computedFat}g
@@ -723,11 +723,11 @@ export default function BarcodeScannerModal({
                   <Text size="12" color={getColor("mutedForeground")}>
                     Fat
                   </Text>
-                </Card>
+                </Surface>
 
                 {/* Fiber (if present) */}
                 {computedFiber !== undefined && (
-                  <Card style={styles.macroCard}>
+                  <Surface style={styles.macroCard}>
                     <FiberIcon size={18} />
                     <Text size="16" weight="700">
                       {computedFiber}g
@@ -735,7 +735,7 @@ export default function BarcodeScannerModal({
                     <Text size="12" color={getColor("mutedForeground")}>
                       Fiber
                     </Text>
-                  </Card>
+                  </Surface>
                 )}
               </View>
 

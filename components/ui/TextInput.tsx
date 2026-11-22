@@ -1,3 +1,4 @@
+import Surface from "./Surface";
 import getColor from "@/lib/ui/getColor";
 import React, { useEffect, useImperativeHandle, useRef } from "react";
 import {
@@ -21,12 +22,11 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Text from "./Text";
-import Card from "./Card";
 import Button from "./Button";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 
-const AnimatedCard = Animated.createAnimatedComponent(Card);
+const AnimatedCard = Animated.createAnimatedComponent(Surface);
 const AnimatedText = Animated.createAnimatedComponent(Text);
 
 export type TextInputHandle = {

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CheckIcon } from "lucide-react-native";
 
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
 import {
@@ -90,7 +90,7 @@ export default function ScaleUnitScreen() {
                   setSelected(option.unit);
                 }}
               >
-                <Card style={styles.card}>
+                <Surface style={styles.card}>
                   <View style={styles.cardText}>
                     <Text weight="600">{UNIT_LABEL[option.unit]}</Text>
                     <Text size="14" color={getColor("mutedForeground")}>
@@ -100,7 +100,7 @@ export default function ScaleUnitScreen() {
                   {isSelected && (
                     <CheckIcon size={20} color={getColor("primary")} />
                   )}
-                </Card>
+                </Surface>
               </Button>
             );
           })}

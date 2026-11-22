@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import Button from "../ui/Button";
-import Card from "../ui/Card";
+import Surface from "../ui/Surface";
 import Text from "../ui/Text";
 import type { MealAlternative } from "@/lib/db/types";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
@@ -54,11 +54,11 @@ export default function MealAlternatives({
               onSelect(alternative.label);
             }}
           >
-            <Card style={[styles.chip, disabled && styles.chipDisabled]}>
+            <Surface style={[styles.chip, disabled && styles.chipDisabled]}>
               <Text size="14" weight="500">
                 {titleCase(alternative.label)}
               </Text>
-            </Card>
+            </Surface>
           </Button>
         ))}
       </ScrollView>

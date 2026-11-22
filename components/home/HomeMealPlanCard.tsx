@@ -8,7 +8,7 @@ import {
   UtensilsIcon,
 } from "lucide-react-native";
 
-import Card from "../ui/Card";
+import Surface from "../ui/Surface";
 import Text from "../ui/Text";
 import Button from "../ui/Button";
 import SafeArea from "../ui/SafeArea";
@@ -42,7 +42,7 @@ export default function HomeMealPlanCard() {
             router.push("/app/(tabs)/diet" as Href);
           }}
         >
-          <Card style={styles.activeCard}>
+          <Surface style={styles.activeCard}>
             <View style={styles.cardHeader}>
               <View style={styles.titleRow}>
                 <View style={styles.iconCircle}>
@@ -80,7 +80,7 @@ export default function HomeMealPlanCard() {
                 </Text>
               </View>
             ) : null}
-          </Card>
+          </Surface>
         </Button>
       </SafeArea>
     );
@@ -95,7 +95,7 @@ export default function HomeMealPlanCard() {
           router.push("/app/(tabs)/diet" as Href);
         }}
       >
-        <Card style={styles.bannerCard}>
+        <Surface style={styles.bannerCard}>
           <View style={styles.bannerContent}>
             <View style={styles.bannerIconCircle}>
               <SparklesIcon size={20} color={getColor("primary")} />
@@ -115,7 +115,7 @@ export default function HomeMealPlanCard() {
               />
             </RTLMirror>
           </View>
-        </Card>
+        </Surface>
       </Button>
     </SafeArea>
   );

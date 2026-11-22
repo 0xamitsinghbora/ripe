@@ -34,7 +34,7 @@ import Animated, {
 } from "react-native-reanimated";
 import AnimateableText from "react-native-animateable-text";
 
-import Card from "@/components/ui/Card";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import Title from "@/components/ui/Title";
 import Description from "@/components/ui/Description";
@@ -274,7 +274,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
     return (
       <>
         <View style={styles.container}>
-          <Card style={styles.bannerCard}>
+          <Surface style={styles.bannerCard}>
             <View style={styles.bannerContent}>
               <View style={styles.bannerIconCircle}>
                 <SparklesIcon size={22} color={getColor("primary")} />
@@ -343,7 +343,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
                 <SlidersHorizontalIcon size={16} color={getColor("foreground")} />
               </Button>
             </View>
-          </Card>
+          </Surface>
         </View>
 
         <WorkoutSetupModal
@@ -360,7 +360,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
   return (
     <>
       <View style={styles.container}>
-        <Card style={styles.activePlanCard}>
+        <Surface style={styles.activePlanCard}>
           {/* Header */}
           <View style={styles.planHeader}>
             <View style={{ flex: 1 }}>
@@ -478,7 +478,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
               {plan.notes}
             </Text>
           )}
-        </Card>
+        </Surface>
       </View>
 
       <WorkoutSetupModal

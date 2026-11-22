@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import Card from "./Card";
+import Surface from "./Surface";
 import getShadow from "@/lib/ui/getShadow";
 import * as PopoverPrimitive from "@rn-primitives/popover";
 import Button from "./Button";
@@ -69,7 +69,7 @@ export default function Popover({ trigger, options, width = 160 }: Props) {
             entering={EnterFromTopRight}
             exiting={ExitToTopRight}
           >
-            <Card style={[styles.card, { minWidth: width }]}>
+            <Surface style={[styles.card, { minWidth: width }]}>
               {options.map((option, index) => (
                 <Button
                   variant="base"
@@ -105,7 +105,7 @@ export default function Popover({ trigger, options, width = 160 }: Props) {
                   </View>
                 </Button>
               ))}
-            </Card>
+            </Surface>
           </AnimatedPopoverContent>
         </PopoverPrimitive.Overlay>
       </PopoverPrimitive.Portal>

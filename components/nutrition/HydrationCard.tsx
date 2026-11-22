@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { I18nManager, StyleSheet, View, Pressable } from "react-native";
 import { DropletIcon, RotateCcwIcon, PlusIcon } from "lucide-react-native";
-import Card from "../ui/Card";
+import Surface from "../ui/Surface";
 import Text from "../ui/Text";
 import SafeArea from "../ui/SafeArea";
 import { Toast } from "../ui/Toast";
@@ -83,7 +83,7 @@ export default function HydrationCard() {
 
   return (
     <SafeArea edges={["left", "right"]} style={styles.safeArea}>
-      <Card style={styles.card}>
+      <Surface style={styles.card}>
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.titleRow}>
@@ -146,7 +146,7 @@ export default function HydrationCard() {
             </Pressable>
           ))}
         </View>
-      </Card>
+      </Surface>
     </SafeArea>
   );
 }

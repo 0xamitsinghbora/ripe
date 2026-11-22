@@ -1,33 +1,19 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import {
-  CircleDollarSignIcon,
-  DumbbellIcon,
-  FlameIcon,
-  InfoIcon,
-  RefreshCwIcon,
-  SaladIcon,
-  ScanBarcodeIcon,
-  ShieldCheckIcon,
-  TargetIcon,
-} from "lucide-react-native";
+import { RefreshCwIcon, ScanBarcodeIcon } from "lucide-react-native";
 
 import DietEmpty from "@/components/diet/DietEmpty";
 import DietGenerating from "@/components/diet/DietGenerating";
-import DietMealCard from "@/components/diet/DietMealCard";
-import DietPlanSummary from "@/components/diet/DietPlanSummary";
+import DietPlanView from "@/components/diet/DietPlanView";
 import BarcodeScannerModal from "@/components/nutrition/BarcodeScannerModal";
-import Button from "@/components/ui/Button";
 import PressableScale from "@/components/ui/PressableScale";
 import SafeArea from "@/components/ui/SafeArea";
-import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
 import { useMealPlan, useProfile } from "@/lib/db/hooks";
-import { logDietPlanMeal, saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
+import { saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
 import { generatePersonalizedMealPlan } from "@/lib/mealPlan/generateMealPlan";
 import type { CulinaryPreference, DietaryPreference } from "@/lib/mealPlan/regionalDatabases";
-import type { DietPlanMeal } from "@/lib/server/types";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -58,20 +44,9 @@ export default function DietTabScreen() {
   const currentData = profile.data;
   const { color } = useColors();
 
-  const [loggedMealIds, setLoggedMealIds] = useState<Record<string, boolean>>({});
   const [barcodeScannerVisible, setBarcodeScannerVisible] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [completedCount, setCompletedCount] = useState(0);
-
-  const currentGoal = plan?.goal ?? currentData?.goal ?? "maintain";
-  const targetMacros = plan?.targetMacros ?? profile.targets;
-
-  const goalBadge =
-    currentGoal === "lose"
-      ? { label: "Fat loss", icon: FlameIcon }
-      : currentGoal === "gain"
-        ? { label: "Muscle gain", icon: DumbbellIcon }
-        : { label: "Maintenance", icon: TargetIcon };
 
   const handleStartGeneration = () => {
     setIsGenerating(true);
@@ -114,18 +89,6 @@ export default function DietTabScreen() {
         }
       })();
     }, 450);
-  };
-
-  const handleLogMeal = (meal: DietPlanMeal, index: number) => {
-    const key = meal.id ?? `meal-${index}`;
-    try {
-      logDietPlanMeal(meal);
-      setLoggedMealIds((prev) => ({ ...prev, [key]: true }));
-      haptic.success();
-      Toast.show({ text: `${meal.name} logged to today`, variant: "success" });
-    } catch {
-      Toast.show({ text: "Couldn't log this meal. Try again.", variant: "error" });
-    }
   };
 
   const openScanner = () => {
@@ -191,75 +154,7 @@ export default function DietTabScreen() {
       />
     );
   } else {
-    const dietaryLabel =
-      plan.dietaryPreference === "veg" ? "Vegetarian" : plan.dietaryPreference === "vegan" ? "Vegan" : "Omnivore";
-    const allergiesText =
-      plan.allergies && plan.allergies.length > 0 && !plan.allergies.includes("none")
-        ? `${plan.allergies.map((a) => a.charAt(0).toUpperCase() + a.slice(1)).join(", ")}-free`
-        : "No allergies";
-
-    body = (
-      <>
-        <DietPlanSummary
-          calories={plan.totalCalories}
-          monthlyCost={plan.budgetAnalysis?.estimatedMonthlyTotal}
-          planMacros={plan.totalMacros}
-          targetMacros={targetMacros}
-          notes={plan.notes}
-          tags={[
-            goalBadge,
-            { label: dietaryLabel, icon: SaladIcon },
-            { label: allergiesText, icon: ShieldCheckIcon },
-            {
-              label: plan.budgetAnalysis?.budgetTier ?? plan.monthlyBudget ?? "Budget",
-              icon: CircleDollarSignIcon,
-            },
-          ]}
-        />
-
-        <View style={styles.section}>
-          <Text variant="title2">Today&apos;s meals</Text>
-          {plan.meals.map((meal, index) => {
-            const key = meal.id ?? `meal-${index}`;
-            return (
-              <DietMealCard
-                key={key}
-                meal={meal}
-                index={index}
-                logged={loggedMealIds[key] ?? false}
-                onLog={() => {
-                  handleLogMeal(meal, index);
-                }}
-              />
-            );
-          })}
-        </View>
-
-        {plan.budgetAnalysis?.costSavingTips ? (
-          <Surface style={styles.tips}>
-            <View style={styles.inline}>
-              <InfoIcon size={18} strokeWidth={1.75} color={color("text")} />
-              <Text variant="headline">Budget tips</Text>
-            </View>
-            {plan.budgetAnalysis.costSavingTips.map((tip, idx) => (
-              <View key={`tip-${idx}`} style={styles.tip}>
-                <View style={[styles.bullet, { backgroundColor: color("textTertiary") }]} />
-                <Text variant="subhead" tone="textSecondary" style={styles.flex}>
-                  {tip}
-                </Text>
-              </View>
-            ))}
-          </Surface>
-        ) : null}
-
-        <Button variant="secondary" onPress={handleStartGeneration}>
-          <View style={styles.inline}>
-            <RefreshCwIcon size={16} color={color("text")} />
-            <Text variant="headline">Regenerate plan</Text>
-          </View>
-        </Button>
-      </>
-    );
+    body = <DietPlanView plan={plan} onRegenerate={handleStartGeneration} />;
   }
 
   return (
@@ -299,30 +194,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
-  },
-  section: {
-    gap: space.md,
-  },
-  tips: {
-    gap: space.md,
-  },
-  tip: {
-    flexDirection: "row",
-    gap: space.md,
-    alignItems: "flex-start",
-  },
-  bullet: {
-    width: 5,
-    height: 5,
-    borderRadius: radius.full,
-    marginTop: 8,
-  },
-  inline: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-  },
-  flex: {
-    flex: 1,
   },
 });

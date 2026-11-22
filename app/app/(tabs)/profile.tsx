@@ -3,6 +3,7 @@ import SettingsGroup from "@/components/settings/SettingsGroup";
 import SettingsItem from "@/components/settings/SettingsItem";
 import TrendCard from "@/components/workout/charts/TrendCard";
 import useCalorieBuckets from "@/lib/nutrition/useCalorieBuckets";
+import useMacroBuckets from "@/lib/nutrition/useMacroBuckets";
 import { rangeSeries } from "@/lib/workout/chart/rangeSeries";
 import AlertDialog from "@/components/ui/AlertDialog";
 import ListRow from "@/components/ui/ListRow";
@@ -124,6 +125,8 @@ export default function ProfileScreen() {
 
   const calorieBuckets = useCalorieBuckets();
   const calorieSeries = useMemo(() => rangeSeries("1M", calorieBuckets), [calorieBuckets]);
+  const proteinBuckets = useMacroBuckets("protein");
+  const proteinSeries = useMemo(() => rangeSeries("1M", proteinBuckets), [proteinBuckets]);
 
   return (
     <SafeArea edges={["top", "left", "right"]}>
@@ -164,6 +167,20 @@ export default function ProfileScreen() {
               emptyLabel="Log a meal to see your intake"
               onExpand={() => {
                 router.navigate("/app/(home)/calories");
+              }}
+            />
+
+            <TrendCard
+              title="Protein"
+              data={proteinSeries}
+              unit="g"
+              formatValue={formatKcal}
+              goodDirection="none"
+              summary="average"
+              tone="protein"
+              emptyLabel="Log a meal to see your protein"
+              onExpand={() => {
+                router.navigate("/app/(home)/protein");
               }}
             />
 
@@ -234,8 +251,8 @@ export default function ProfileScreen() {
               Icon={GlobeIcon}
               rightText={
                 preference === "system"
-                  ? (SUPPORTED_LANGUAGES[systemLanguage]?.nativeName ?? "English")
-                  : (SUPPORTED_LANGUAGES[language]?.nativeName ?? "English")
+                  ? SUPPORTED_LANGUAGES[systemLanguage].nativeName
+                  : SUPPORTED_LANGUAGES[language].nativeName
               }
             />
           </Link>

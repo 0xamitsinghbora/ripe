@@ -473,6 +473,20 @@ Acceptance: every chart readable in both themes; scrubbing at 60fps on the emula
 > - Lint guardrails switched from `warn` to `error`. The 3 remaining hits are justified inline
 >   (picker edge fades in `WheelPicker`/`WeightPicker`, tabler avocado `FatIcon`).
 > - Screenshots: `todo/ui-refs/progress/p7-*`.
+> **Earlier-phase leftovers closed (2026-11-23):**
+> - CreateRoutineModal restyled (Hevy editor: name/notes/tag color, exercise blocks with
+>   −/+ sets, reps, rest; disabled Save + inline hint instead of native `Alert`s; stable keys
+>   so removing an exercise no longer shifts the inputs below).
+> - Today: swipe the week strip or meal list horizontally to change day (selection haptic,
+>   RTL-aware). Not on the macro carousel, which scrolls horizontally itself.
+> - `Card` removed: all 17 users now on `Surface` (identical rendering), `components/ui/Card.tsx` deleted.
+> - Screens under ~400 lines: meal plan 583→78 (reuses the Diet tab's view via new
+>   `components/diet/DietPlanView.tsx`, so it got the same look), generate 748→376 (options in
+>   `components/mealPlan/planOptions.ts`, generating state reuses `DietGenerating`), units
+>   567→~160 (`SingleSelectSection` + `CountryPicker` in `components/settings/`).
+>   `manual-meal.tsx` is 401.
+> - Protein trend card on Profile + `(home)/protein` statistics screen (`useMacroBuckets`,
+>   `tone` on `TrendCard`/`TrendStatisticsScreen`). Line color unverified on device (no meal data).
 > - **Still open (needs owner):** app icon, splash and store screenshots (new artwork, owner's
 >   call). Final before/after board: no systematic "before" captures exist, so it needs the
 >   `main` baseline (`bbf6960`) run side by side (e.g. a worktree + second Metro port).

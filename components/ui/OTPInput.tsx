@@ -1,3 +1,4 @@
+import Surface from "./Surface";
 import {
   Keyboard,
   StyleSheet,
@@ -19,11 +20,10 @@ import Animated, {
 } from "react-native-reanimated";
 import getColor from "@/lib/ui/getColor";
 import Button from "./Button";
-import Card from "./Card";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 
-const AnimatedCard = Animated.createAnimatedComponent(Card);
+const AnimatedCard = Animated.createAnimatedComponent(Surface);
 
 type OTPInputBoxProps = {
   char: string;

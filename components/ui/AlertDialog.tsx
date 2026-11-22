@@ -2,7 +2,7 @@ import * as AlertDialogPrimitive from "@rn-primitives/alert-dialog";
 import getColor from "@/lib/ui/getColor";
 import { StyleSheet, View, Pressable, useWindowDimensions } from "react-native";
 import { useState } from "react";
-import Card from "./Card";
+import Surface from "./Surface";
 import Text from "./Text";
 import Button from "./Button";
 import Animated, {
@@ -101,7 +101,7 @@ export default function AlertDialog({
             entering={ZoomIn}
             exiting={ZoomOut}
           >
-            <Card style={{ width: dimensions.width - 32 }}>
+            <Surface style={{ width: dimensions.width - 32 }}>
               <Text variant="title2" style={styles.title}>
                 {title}
               </Text>
@@ -133,7 +133,7 @@ export default function AlertDialog({
                   {confirmText ?? "Confirm"}
                 </Button>
               </View>
-            </Card>
+            </Surface>
           </AnimatedAlertDialogContent>
         </AlertDialogPrimitive.Overlay>
       </AlertDialogPrimitive.Portal>

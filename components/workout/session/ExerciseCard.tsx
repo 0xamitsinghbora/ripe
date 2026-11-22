@@ -20,7 +20,7 @@ import Animated from "react-native-reanimated";
 import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
 import Text from "@/components/ui/Text";
 import Title from "@/components/ui/Title";
-import Card from "@/components/ui/Card";
+import Surface from "@/components/ui/Surface";
 import useColors from "@/lib/ui/useColors";
 import type { ColorName } from "@/lib/ui/getColor";
 import { haptic } from "@/lib/ui/haptics";
@@ -93,7 +93,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
     exercise.exerciseName.toLowerCase().includes("deadlift");
 
   return (
-    <Card style={styles.card}>
+    <Surface style={styles.card}>
       {/* Exercise Header */}
       <View style={styles.header}>
         <View style={styles.titleInfo}>
@@ -365,7 +365,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
           }}
         />
       )}
-    </Card>
+    </Surface>
   );
 }
 

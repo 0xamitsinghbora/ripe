@@ -1,38 +1,22 @@
 import React, { useState } from "react";
-import {
-  StyleSheet,
-  View,
-  ScrollView,
-  TouchableOpacity,
-  Modal,
-  Alert,
-  TextInput as RNTextInput,
-} from "react-native";
-import {
-  XIcon,
-  CheckIcon,
-  PlusIcon,
-  Trash2Icon,
-  ClockIcon,
-  HashIcon,
-} from "lucide-react-native";
-import Text from "@/components/ui/Text";
-import Title from "@/components/ui/Title";
+import { Modal, ScrollView, StyleSheet, TextInput as RNTextInput, View } from "react-native";
+import { CheckIcon, DumbbellIcon, MinusIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react-native";
+import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
-import getColor from "@/lib/ui/getColor";
-import { routineColors } from "@/lib/ui/tokens";
+import EmptyState from "@/components/ui/EmptyState";
+import PressableScale from "@/components/ui/PressableScale";
+import Surface from "@/components/ui/Surface";
+import Text from "@/components/ui/Text";
+import type { ColorName } from "@/lib/ui/getColor";
+import { haptic } from "@/lib/ui/haptics";
+import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
+import { gutter, minTouch, radius, routineColors, space, typeScale } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import uuidv4 from "@/lib/utils/uuidv4";
-import ExercisePickerModal from "./ExercisePickerModal";
-import type {
-  WorkoutRoutine,
-  RoutineExerciseTemplate,
-} from "@/lib/workout/sessionTypes";
+import type { RoutineExerciseTemplate, WorkoutRoutine } from "@/lib/workout/sessionTypes";
 import type { CatalogExercise } from "@/lib/workout/workoutCatalog";
-import useThemedStyles from "@/lib/ui/useThemedStyles";
-import useLegacyColor from "@/lib/ui/useLegacyColor";
-
-const COLOR_PRESETS: readonly string[] = routineColors;
+import ExercisePickerModal from "./ExercisePickerModal";
 
 type Props = {
   visible: boolean;
@@ -41,446 +25,405 @@ type Props = {
   initialRoutine?: WorkoutRoutine | null;
 };
 
-export default function CreateRoutineModal({
-  visible,
-  onClose,
-  onSave,
-  initialRoutine,
-}: Props) {
-  const getColor = useLegacyColor();
-  const styles = useThemedStyles(makeStyles);
+/** A routine exercise plus a stable key, so removing one doesn't shift the inputs below. */
+type Item = { key: string; template: RoutineExerciseTemplate };
+
+type ColorFn = (name: ColorName, opacity?: number) => string;
+
+const COLOR_SIZE = 32;
+
+/** Hevy-style routine editor: name, notes, tag color, then exercise blocks with sets/reps/rest. */
+export default function CreateRoutineModal({ visible, onClose, onSave, initialRoutine }: Props) {
+  const { color } = useColors();
+  const styles = makeStyles(color);
+  const insets = useSafeAreaInsets();
   const [title, setTitle] = useState(initialRoutine?.title ?? "");
   const [description, setDescription] = useState(initialRoutine?.description ?? "");
-  const [selectedColor, setSelectedColor] = useState(
-    initialRoutine?.color ?? COLOR_PRESETS[0]
-  );
-  const [exercises, setExercises] = useState<RoutineExerciseTemplate[]>(
-    initialRoutine?.exercises ?? []
+  const [selectedColor, setSelectedColor] = useState<string>(initialRoutine?.color ?? routineColors[0]);
+  const [items, setItems] = useState<Item[]>(
+    () => initialRoutine?.exercises.map((template) => ({ key: uuidv4(), template })) ?? [],
   );
   const [pickerVisible, setPickerVisible] = useState(false);
 
-  const handleAddExercise = (catalogEx: CatalogExercise) => {
-    const newTemplate: RoutineExerciseTemplate = {
-      exerciseId: catalogEx.id,
-      exerciseName: catalogEx.name,
-      muscleGroup: catalogEx.muscleGroup,
-      equipment: catalogEx.equipment,
-      targetSets: 3,
-      targetReps: "8-12",
-      restTimerSeconds: catalogEx.defaultRestSeconds || 90,
-    };
-    setExercises((prev) => [...prev, newTemplate]);
+  const missing = !title.trim() ? "Name your routine to save it." : items.length === 0 ? "Add at least one exercise." : null;
+
+  const addExercise = (ex: CatalogExercise) => {
+    setItems((prev) => [
+      ...prev,
+      {
+        key: uuidv4(),
+        template: {
+          exerciseId: ex.id,
+          exerciseName: ex.name,
+          muscleGroup: ex.muscleGroup,
+          equipment: ex.equipment,
+          targetSets: 3,
+          targetReps: "8-12",
+          restTimerSeconds: ex.defaultRestSeconds || 90,
+        },
+      },
+    ]);
   };
 
-  const handleRemoveExercise = (idx: number) => {
-    setExercises((prev) => prev.filter((_, i) => i !== idx));
+  const update = (key: string, updates: Partial<RoutineExerciseTemplate>) => {
+    setItems((prev) => prev.map((it) => (it.key === key ? { ...it, template: { ...it.template, ...updates } } : it)));
   };
 
-  const handleUpdateExercise = (
-    idx: number,
-    updates: Partial<RoutineExerciseTemplate>
-  ) => {
-    setExercises((prev) =>
-      prev.map((ex, i) => (i === idx ? { ...ex, ...updates } : ex))
-    );
+  const remove = (key: string) => {
+    haptic.light();
+    setItems((prev) => prev.filter((it) => it.key !== key));
   };
 
-  const handleSave = () => {
-    const trimmedTitle = title.trim();
-    if (!trimmedTitle) {
-      Alert.alert("Routine Title Required", "Please give your routine a name.");
-      return;
-    }
-    if (exercises.length === 0) {
-      Alert.alert("No Exercises", "Please add at least one exercise to your routine.");
-      return;
-    }
-
-    const routine: WorkoutRoutine = {
+  const save = () => {
+    if (missing) return;
+    haptic.success();
+    onSave({
       id: initialRoutine?.id ?? uuidv4(),
-      title: trimmedTitle,
+      title: title.trim(),
       description: description.trim() || undefined,
       color: selectedColor,
-      exercises,
-    };
-
-    onSave(routine);
+      exercises: items.map((it) => it.template),
+    });
     onClose();
   };
 
+  const openPicker = () => {
+    setPickerVisible(true);
+  };
+
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-    >
-      <View style={styles.container}>
-        {/* Top Header */}
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" style={styles.closeBtn} onPress={onClose}>
-            <XIcon size={22} color={getColor("foreground")} />
-          </TouchableOpacity>
-          <Title size="18">
-            {initialRoutine ? "Edit Routine" : "New Routine"}
-          </Title>
-          <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-            <Text size="14" weight="700" color={getColor("onAccent")}>
-              Save
-            </Text>
-          </TouchableOpacity>
+          <PressableScale hitSlop={4} onPress={onClose} accessibilityLabel="Close" style={styles.headerBtn}>
+            <XIcon size={22} color={color("text")} />
+          </PressableScale>
+          <Text variant="headline" style={styles.headerTitle}>
+            {initialRoutine ? "Edit routine" : "New routine"}
+          </Text>
+          <Button size="sm" onPress={save} disabled={!!missing} haptics={false} style={styles.saveBtn}>
+            Save
+          </Button>
         </View>
 
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Routine Title & Description Card */}
-          <Card style={styles.sectionCard}>
-            <Text size="12" weight="700" color={getColor("mutedForeground")} style={styles.inputLabel}>
-              ROUTINE NAME
-            </Text>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Surface style={styles.details}>
             <RNTextInput
-              style={styles.textInput}
-              placeholder="e.g., Push Day (Chest & Shoulders)"
-              placeholderTextColor={getColor("mutedForeground")}
+              style={styles.titleInput}
+              placeholder="Routine name"
+              placeholderTextColor={color("textTertiary")}
               value={title}
               onChangeText={setTitle}
+              accessibilityLabel="Routine name"
             />
-
-            <Text size="12" weight="700" color={getColor("mutedForeground")} style={[styles.inputLabel, { marginTop: 14 }]}>
-              DESCRIPTION / NOTES (OPTIONAL)
-            </Text>
             <RNTextInput
-              style={[styles.textInput, { height: 60, textAlignVertical: "top" }]}
-              placeholder="e.g., Focus on progressive overload on bench press"
-              placeholderTextColor={getColor("mutedForeground")}
+              style={styles.notesInput}
+              placeholder="Notes (optional)"
+              placeholderTextColor={color("textTertiary")}
               value={description}
               onChangeText={setDescription}
               multiline
+              accessibilityLabel="Notes"
             />
-
-            {/* Accent Color Chooser */}
-            <Text size="12" weight="700" color={getColor("mutedForeground")} style={[styles.inputLabel, { marginTop: 14 }]}>
-              ROUTINE COLOR
-            </Text>
             <View style={styles.colorRow}>
-              {COLOR_PRESETS.map((color) => {
-                const isSelected = selectedColor === color;
+              {routineColors.map((c) => {
+                const selected = selectedColor === c;
                 return (
-                  <TouchableOpacity hitSlop={6}
-                    key={color}
-                    style={[
-                      styles.colorCircle,
-                      { backgroundColor: color },
-                      isSelected && styles.colorCircleSelected,
-                    ]}
-                    onPress={() => setSelectedColor(color)}
+                  <PressableScale
+                    key={c}
+                    hitSlop={(minTouch - COLOR_SIZE) / 2}
+                    onPress={() => {
+                      haptic.selection();
+                      setSelectedColor(c);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`Color ${routineColors.indexOf(c) + 1}`}
+                    style={[styles.colorDot, { backgroundColor: c }]}
                   >
-                    {isSelected && <CheckIcon size={16} color={getColor("onColor")} strokeWidth={3} />}
-                  </TouchableOpacity>
+                    {selected ? <CheckIcon size={16} strokeWidth={3} color={color("onColor")} /> : null}
+                  </PressableScale>
                 );
               })}
             </View>
-          </Card>
+          </Surface>
 
-          {/* Exercises Header */}
-          <View style={styles.exercisesHeaderRow}>
-            <Title size="16">Exercises ({exercises.length})</Title>
-            <TouchableOpacity
-              style={styles.addExerciseHeaderBtn}
-              onPress={() => setPickerVisible(true)}
-            >
-              <PlusIcon size={16} color={getColor("primary")} />
-              <Text size="14" weight="700" color={getColor("primary")}>
-                Add Exercise
+          <View style={styles.sectionHeader}>
+            <Text variant="title2">
+              Exercises{" "}
+              <Text variant="title2" tone="textTertiary" numeric>
+                {items.length}
               </Text>
-            </TouchableOpacity>
+            </Text>
           </View>
 
-          {/* Exercises List */}
-          {exercises.map((template, idx) => (
-            <Card key={`routine-ex-${idx}`} style={styles.exerciseCard}>
-              <View style={styles.exerciseCardHeader}>
-                <View style={styles.exerciseIndexBadge}>
-                  <Text size="12" weight="700" color={selectedColor}>
-                    {idx + 1}
-                  </Text>
-                </View>
-                <View style={styles.exerciseTitleInfo}>
-                  <Title size="16">{template.exerciseName}</Title>
-                  <Text size="12" color={getColor("mutedForeground")}>
-                    {template.muscleGroup} • {template.equipment}
-                  </Text>
-                </View>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove exercise"
-                  style={styles.removeExBtn}
-                  onPress={() => handleRemoveExercise(idx)}
-                >
-                  <Trash2Icon size={18} color={getColor("destructive")} />
-                </TouchableOpacity>
-              </View>
+          {items.length === 0 ? (
+            <EmptyState
+              icon={DumbbellIcon}
+              title="No exercises yet"
+              message="Add the exercises this routine starts with."
+            />
+          ) : null}
 
-              <View style={styles.exerciseConfigRow}>
-                {/* Sets Stepper */}
-                <View style={styles.configItem}>
-                  <View style={styles.configLabelRow}>
-                    <HashIcon size={12} color={getColor("mutedForeground")} />
-                    <Text size="12" weight="600" color={getColor("mutedForeground")}>
+          {items.map(({ key, template }, idx) => (
+            <Animated.View key={key} entering={listEntering} exiting={listExiting} layout={listLayout}>
+              <Surface padding="md" style={styles.exercise}>
+                <View style={styles.exerciseHeader}>
+                  <View style={[styles.indexBadge, { backgroundColor: color("fill") }]}>
+                    <Text variant="caption" numeric color={selectedColor}>
+                      {idx + 1}
+                    </Text>
+                  </View>
+                  <View style={styles.flex}>
+                    <Text variant="headline" numberOfLines={1}>
+                      {template.exerciseName}
+                    </Text>
+                    <Text variant="caption" tone="textSecondary">
+                      {template.muscleGroup} · {template.equipment}
+                    </Text>
+                  </View>
+                  <PressableScale
+                    hitSlop={8}
+                    onPress={() => {
+                      remove(key);
+                    }}
+                    accessibilityLabel={`Remove ${template.exerciseName}`}
+                    style={styles.iconBtn}
+                  >
+                    <Trash2Icon size={18} color={color("textSecondary")} />
+                  </PressableScale>
+                </View>
+
+                <View style={[styles.config, { borderTopColor: color("border") }]}>
+                  <View style={styles.configItem}>
+                    <Text variant="caption" tone="textSecondary">
                       Sets
                     </Text>
-                  </View>
-                  <View style={styles.stepperContainer}>
-                    <TouchableOpacity
-                      style={styles.stepperBtn}
-                      onPress={() =>
-                        handleUpdateExercise(idx, {
-                          targetSets: Math.max(1, template.targetSets - 1),
-                        })
-                      }
-                    >
-                      <Text size="14" weight="700">
-                        -
+                    <View style={styles.stepper}>
+                      <PressableScale
+                        hitSlop={6}
+                        onPress={() => {
+                          haptic.selection();
+                          update(key, { targetSets: Math.max(1, template.targetSets - 1) });
+                        }}
+                        accessibilityLabel="Fewer sets"
+                        style={styles.stepperBtn}
+                      >
+                        <MinusIcon size={16} color={color("text")} />
+                      </PressableScale>
+                      <Text variant="headline" numeric style={styles.stepperValue}>
+                        {template.targetSets}
                       </Text>
-                    </TouchableOpacity>
-                    <Text size="14" weight="700" style={styles.stepperValue}>
-                      {template.targetSets}
+                      <PressableScale
+                        hitSlop={6}
+                        onPress={() => {
+                          haptic.selection();
+                          update(key, { targetSets: template.targetSets + 1 });
+                        }}
+                        accessibilityLabel="More sets"
+                        style={styles.stepperBtn}
+                      >
+                        <PlusIcon size={16} color={color("text")} />
+                      </PressableScale>
+                    </View>
+                  </View>
+
+                  <View style={styles.configItem}>
+                    <Text variant="caption" tone="textSecondary">
+                      Reps
                     </Text>
-                    <TouchableOpacity
-                      style={styles.stepperBtn}
-                      onPress={() =>
-                        handleUpdateExercise(idx, {
-                          targetSets: template.targetSets + 1,
-                        })
-                      }
-                    >
-                      <Text size="14" weight="700">
-                        +
-                      </Text>
-                    </TouchableOpacity>
+                    <RNTextInput
+                      style={styles.smallInput}
+                      defaultValue={template.targetReps}
+                      placeholder="8-12"
+                      placeholderTextColor={color("textTertiary")}
+                      accessibilityLabel="Target reps"
+                      onChangeText={(val) => {
+                        update(key, { targetReps: val });
+                      }}
+                    />
+                  </View>
+
+                  <View style={styles.configItem}>
+                    <Text variant="caption" tone="textSecondary">
+                      Rest (s)
+                    </Text>
+                    <RNTextInput
+                      style={styles.smallInput}
+                      defaultValue={String(template.restTimerSeconds || 90)}
+                      keyboardType="number-pad"
+                      placeholder="90"
+                      placeholderTextColor={color("textTertiary")}
+                      accessibilityLabel="Rest seconds"
+                      onChangeText={(val) => {
+                        update(key, { restTimerSeconds: parseInt(val, 10) || 90 });
+                      }}
+                    />
                   </View>
                 </View>
-
-                {/* Target Reps */}
-                <View style={styles.configItem}>
-                  <Text size="12" weight="600" color={getColor("mutedForeground")}>
-                    Target Reps
-                  </Text>
-                  <RNTextInput
-                    style={styles.smallInput}
-                    defaultValue={template.targetReps}
-                    placeholder="8-12"
-                    placeholderTextColor={getColor("mutedForeground")}
-                    onChangeText={(val) =>
-                      handleUpdateExercise(idx, { targetReps: val })
-                    }
-                  />
-                </View>
-
-                {/* Rest Seconds */}
-                <View style={styles.configItem}>
-                  <View style={styles.configLabelRow}>
-                    <ClockIcon size={12} color={getColor("mutedForeground")} />
-                    <Text size="12" weight="600" color={getColor("mutedForeground")}>
-                      Rest
-                    </Text>
-                  </View>
-                  <RNTextInput
-                    style={styles.smallInput}
-                    defaultValue={String(template.restTimerSeconds || 90)}
-                    keyboardType="number-pad"
-                    placeholder="90"
-                    placeholderTextColor={getColor("mutedForeground")}
-                    onChangeText={(val) =>
-                      handleUpdateExercise(idx, {
-                        restTimerSeconds: parseInt(val, 10) || 90,
-                      })
-                    }
-                  />
-                </View>
-              </View>
-            </Card>
+              </Surface>
+            </Animated.View>
           ))}
 
-          {/* Big Add Exercise Button */}
-          <TouchableOpacity
-            style={styles.bigAddBtn}
-            activeOpacity={0.85}
-            onPress={() => setPickerVisible(true)}
-          >
-            <PlusIcon size={20} color={getColor("onAccent")} strokeWidth={2.5} />
-            <Text size="16" weight="700" color={getColor("onAccent")}>
-              Add Exercise to Routine
+          <Button onPress={openPicker}>
+            <View style={styles.inline}>
+              <PlusIcon size={20} color={color("onAccent")} />
+              <Text variant="headline" tone="onAccent">
+                Add exercise
+              </Text>
+            </View>
+          </Button>
+
+          {missing ? (
+            <Text variant="subhead" tone="textSecondary" style={styles.hint}>
+              {missing}
             </Text>
-          </TouchableOpacity>
+          ) : null}
         </ScrollView>
 
-        {/* Exercise Picker Modal */}
         <ExercisePickerModal
           visible={pickerVisible}
-          onClose={() => setPickerVisible(false)}
-          onSelect={handleAddExercise}
+          onClose={() => {
+            setPickerVisible(false);
+          }}
+          onSelect={addExercise}
         />
       </View>
     </Modal>
   );
 }
 
-const makeStyles = () =>
+const makeStyles = (color: ColorFn) =>
   StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: getColor("background"),
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: getColor("secondary"),
-  },
-  closeBtn: {
-    padding: 6,
-  },
-  saveBtn: {
-    backgroundColor: getColor("primary"),
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  sectionCard: {
-    padding: 16,
-    borderRadius: 16,
-    marginBottom: 20,
-    backgroundColor: getColor("base"),
-  },
-  inputLabel: {
-    marginBottom: 6,
-    letterSpacing: 0.5,
-  },
-  textInput: {
-    backgroundColor: getColor("secondary"),
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: getColor("foreground"),
-  },
-  colorRow: {
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 6,
-  },
-  colorCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  colorCircleSelected: {
-    borderWidth: 3,
-    borderColor: getColor("onColor"),
-  },
-  exercisesHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  addExerciseHeaderBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  exerciseCard: {
-    padding: 14,
-    borderRadius: 16,
-    marginBottom: 12,
-    backgroundColor: getColor("base"),
-  },
-  exerciseCardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  exerciseIndexBadge: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: getColor("secondary"),
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 10,
-  },
-  exerciseTitleInfo: {
-    flex: 1,
-  },
-  removeExBtn: {
-    padding: 6,
-  },
-  exerciseConfigRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: getColor("secondary"),
-  },
-  configItem: {
-    flex: 1,
-    gap: 4,
-  },
-  configLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  stepperContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: getColor("secondary"),
-    borderRadius: 8,
-    justifyContent: "space-between",
-    paddingHorizontal: 4,
-    height: 36,
-  },
-  stepperBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  stepperValue: {
-    minWidth: 20,
-    textAlign: "center",
-  },
-  smallInput: {
-    backgroundColor: getColor("secondary"),
-    borderRadius: 8,
-    height: 36,
-    paddingHorizontal: 8,
-    textAlign: "center",
-    fontSize: 14,
-    color: getColor("foreground"),
-  },
-  bigAddBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: getColor("primary"),
-    paddingVertical: 14,
-    borderRadius: 16,
-    marginTop: 8,
-  },
-});
+    container: {
+      flex: 1,
+      backgroundColor: color("bg"),
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.md,
+      paddingHorizontal: gutter,
+      paddingVertical: space.sm,
+    },
+    headerBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.full,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: color("fill"),
+    },
+    headerTitle: {
+      flex: 1,
+      textAlign: "center",
+    },
+    saveBtn: {
+      paddingHorizontal: space.lg,
+    },
+    content: {
+      padding: gutter,
+      paddingBottom: space["3xl"],
+      gap: space.md,
+    },
+    details: {
+      gap: space.md,
+    },
+    titleInput: {
+      ...typeScale.title2,
+      color: color("text"),
+      paddingVertical: space.xs,
+    },
+    notesInput: {
+      ...typeScale.body,
+      color: color("text"),
+      minHeight: 44,
+      textAlignVertical: "top",
+      paddingVertical: space.xs,
+    },
+    colorRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: space.md,
+      paddingTop: space.xs,
+    },
+    colorDot: {
+      width: COLOR_SIZE,
+      height: COLOR_SIZE,
+      borderRadius: radius.full,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sectionHeader: {
+      paddingTop: space.md,
+    },
+    exercise: {
+      gap: space.md,
+    },
+    exerciseHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.md,
+    },
+    indexBadge: {
+      width: 28,
+      height: 28,
+      borderRadius: radius.full,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    flex: {
+      flex: 1,
+    },
+    iconBtn: {
+      width: 32,
+      height: 32,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    config: {
+      flexDirection: "row",
+      gap: space.md,
+      paddingTop: space.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+    },
+    configItem: {
+      flex: 1,
+      gap: space.xs,
+    },
+    stepper: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      height: 36,
+      borderRadius: radius.sm,
+      backgroundColor: color("fill"),
+    },
+    stepperBtn: {
+      width: 36,
+      height: 36,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    stepperValue: {
+      textAlign: "center",
+      minWidth: 20,
+    },
+    smallInput: {
+      ...typeScale.headline,
+      height: 36,
+      borderRadius: radius.sm,
+      backgroundColor: color("fill"),
+      color: color("text"),
+      textAlign: "center",
+      paddingVertical: 0,
+    },
+    inline: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+    },
+    hint: {
+      textAlign: "center",
+    },
+  });

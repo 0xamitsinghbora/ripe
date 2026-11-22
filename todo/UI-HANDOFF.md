@@ -31,6 +31,7 @@ shots and the final before/after board. See the UI-PLAN Phase 7 status.
 | Motion | `AnimatedNumber` / `useCountUp` for changing numbers; `listEntering/listExiting/listLayout` from `lib/ui/motion.ts` on list items |
 | RTL | Wrap directional glyphs in `RTLMirror` (or `Icon flipRTL`). Never put a `transform` style on a lucide icon: it vanishes on Android |
 | Shadows | only `getShadow("floating" \| "overlay")` for things above content |
+| Settings lists | `SingleSelectSection` (checkmark list), `CountryPicker` in `components/settings/` |
 | Primitives (`components/ui/`) | `Surface`, `PressableScale`, `ListSection` + `ListRow`, `Stat`, `ProgressRing`, `MacroBar`, `Icon`, `EmptyState`, `SegmentedControl`, `Button` (haptic built in), `AlertDialog` (controlled `open`/`onOpenChange`; pass `portalHost` + render `<PortalHost name>` inside native `Modal`s), `Skeleton` |
 | Dev gallery | `app/app/(settings)/design-system.tsx` → deep link `flow://app/design-system` (light/dark switch) |
 | Lint guardrails | `eslint.config.mjs` warns on hex/rgba literals, tabler/vector-icons, `expo-linear-gradient` |
@@ -47,11 +48,8 @@ data windows via `lib/workout/chart/rangeSeries.ts`. Sample data in the design-s
 
 ## Open items carried forward
 
-- CreateRoutineModal restyle.
 - Phase 7 owner items: app icon/splash/store shots; before/after board vs `main` baseline.
 - Arabic/Hebrew: many strings untranslated (layout itself mirrors fine).
-- Pre-existing lint errors in `app/app/(tabs)/profile.tsx` (~line 237, unnecessary `??`).
-- Macro trend cards (protein etc.) not added — `TrendCard tone="protein"` once wanted.
 - Servings −/+ on whole meals needs a data-model change → **ask owner first**.
 - Not yet seen on device: onboarding (redirects once completed — needs data reset; don't
   reset without asking), workout summary card + history cards (need a finished workout,

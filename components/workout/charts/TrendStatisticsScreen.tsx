@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/screen/ScreenHeader";
 import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
+import type { ColorName } from "@/lib/ui/getColor";
 import {
   averageValue,
   chartRanges,
@@ -36,6 +37,8 @@ type Props = {
   controls?: ReactNode;
   footnote?: string;
   emptyLabel?: string;
+  /** Series color; see `TrendCard`. */
+  tone?: ColorName;
 };
 
 const rangeLabels: Record<ChartRange, string> = {
@@ -56,6 +59,7 @@ export default function TrendStatisticsScreen({
   controls,
   footnote,
   emptyLabel,
+  tone,
 }: Props) {
   const { scrollY, onScroll } = useScrollY();
   const [range, setRange] = useState<ChartRange>("1M");
@@ -91,6 +95,7 @@ export default function TrendStatisticsScreen({
               unit={unit}
               formatValue={formatValue}
               emptyLabel={emptyLabel}
+              tone={tone}
             />
             <SegmentedControl
               options={[...chartRanges]}

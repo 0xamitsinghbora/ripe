@@ -13,7 +13,9 @@ import { space } from "@/lib/ui/tokens";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
 import { getDay } from "date-fns";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { I18nManager, ScrollView, StyleSheet, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { haptic } from "@/lib/ui/haptics";
 
 export default function HomeScreen() {
   const weekStartsOn = getFirstDayOfWeek();
@@ -37,6 +39,32 @@ export default function HomeScreen() {
 
   const dayTotals = calculateDayTotals(dayMeals);
 
+  /** Step the selected day; swipe left = next day (mirrored in RTL). */
+  const stepDay = (dir: 1 | -1) => {
+    setSelectedDay((d) => {
+      const next = Math.min(6, Math.max(0, d + dir));
+      if (next !== d) haptic.selection();
+      return next;
+    });
+  };
+
+  // Horizontal swipe on the week strip and meal list changes day. Not on the
+  // macro carousel, which scrolls horizontally itself. Vertical scroll wins
+  // as soon as the finger moves up/down.
+  // A gesture instance can attach to one detector only, hence the factory.
+  const makeDaySwipe = () =>
+    Gesture.Pan()
+      .runOnJS(true)
+      .activeOffsetX([-24, 24])
+      .failOffsetY([-12, 12])
+      .onEnd((e) => {
+        if (Math.abs(e.translationX) < 60 && Math.abs(e.velocityX) < 500) return;
+        const left = e.translationX < 0;
+        stepDay(left !== I18nManager.isRTL ? 1 : -1);
+      });
+  const stripSwipe = makeDaySwipe();
+  const listSwipe = makeDaySwipe();
+
   return (
     <SafeArea edges={["top"]}>
       <HomeHeader />
@@ -44,11 +72,15 @@ export default function HomeScreen() {
         contentContainerStyle={styles.scrollView}
         showsVerticalScrollIndicator={false}
       >
-        <HomeDaySelector
-          selectedDay={selectedDay}
-          setSelectedDay={setSelectedDay}
-          weekTotalMacros={weekTotalMacros}
-        />
+        <GestureDetector gesture={stripSwipe}>
+          <View collapsable={false}>
+            <HomeDaySelector
+              selectedDay={selectedDay}
+              setSelectedDay={setSelectedDay}
+              weekTotalMacros={weekTotalMacros}
+            />
+          </View>
+        </GestureDetector>
         <Carousel showIndicators>
           <HomeMacroSummary totalMacros={dayTotals.macros} />
           <HomeMicroSummary
@@ -56,7 +88,11 @@ export default function HomeScreen() {
             dayIndex={selectedDay}
           />
         </Carousel>
-        <HomeRecentlyLogged meals={dayMeals} />
+        <GestureDetector gesture={listSwipe}>
+          <View collapsable={false}>
+            <HomeRecentlyLogged meals={dayMeals} />
+          </View>
+        </GestureDetector>
         <View style={styles.extras}>
           <HomeMealPlanCard />
           <HydrationCard />

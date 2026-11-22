@@ -7,7 +7,7 @@ import {
 } from "react-native";
 import { CheckIcon, SparklesIcon } from "lucide-react-native";
 
-import Card from "@/components/ui/Card";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import Title from "@/components/ui/Title";
 import Description from "@/components/ui/Description";
@@ -103,7 +103,7 @@ export default function OnboardingCountry() {
         </Description>
 
         {/* Selected Country Hero Preview */}
-        <Card style={styles.selectedCard}>
+        <Surface style={styles.selectedCard}>
           <View style={styles.selectedHeader}>
             <Text size="32" style={styles.flagEmoji}>
               {selectedCountry.flag}
@@ -153,7 +153,7 @@ export default function OnboardingCountry() {
               </Text>
             </View>
           </View>
-        </Card>
+        </Surface>
 
         {/* Search Bar */}
         <View style={styles.searchContainer}>
