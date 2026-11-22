@@ -1,6 +1,7 @@
 import { LayoutChangeEvent, StyleSheet, View } from "react-native";
 import Button from "./Button";
-import getColor from "@/lib/ui/getColor";
+import useColors from "@/lib/ui/useColors";
+import { haptic } from "@/lib/ui/haptics";
 import Text from "./Text";
 import { useEffect, useRef, useState } from "react";
 import Animated, {
@@ -22,12 +23,17 @@ type Props = {
 export default function SegmentedControl({
   options,
   selectedOption,
-  onChange,
+  onChange: onChangeProp,
 }: Props) {
+  const onChange = (option: string) => {
+    if (option !== selectedOption) haptic.selection();
+    onChangeProp(option);
+  };
   const [optionsWidths, setOptionsWidths] = useState<number[]>(
     options.map(() => 0)
   );
 
+  const { color } = useColors();
   const indicatorInitializedRef = useRef(false);
 
   const indicatorLeft = useSharedValue(0);
@@ -84,10 +90,10 @@ export default function SegmentedControl({
 
   return (
     <View style={styles.container}>
-      <View style={styles.buttonsContainer}>
+      <View style={[styles.buttonsContainer, { backgroundColor: color("fill") }]}>
         <Animated.View
           pointerEvents="none"
-          style={[styles.indicator, indicatorStyle]}
+          style={[styles.indicator, { backgroundColor: color("accent") }, indicatorStyle]}
         />
         {options.map((option, index) => (
           <Button
@@ -105,6 +111,8 @@ export default function SegmentedControl({
               label={option}
               index={index}
               selectedIndexSV={selectedIndexSV}
+              idleColor={color("textSecondary")}
+              activeColor={color("onAccent")}
             />
           </Button>
         ))}
@@ -119,9 +127,11 @@ type OptionLabelProps = {
   label: string;
   index: number;
   selectedIndexSV: SharedValue<number>;
+  idleColor: string;
+  activeColor: string;
 };
 
-function OptionLabel({ label, index, selectedIndexSV }: OptionLabelProps) {
+function OptionLabel({ label, index, selectedIndexSV, idleColor, activeColor }: OptionLabelProps) {
   const progress = useDerivedValue(() =>
     withTiming(selectedIndexSV.value === index ? 1 : 0, { duration: 180 })
   );
@@ -130,7 +140,7 @@ function OptionLabel({ label, index, selectedIndexSV }: OptionLabelProps) {
     const color = interpolateColor(
       progress.value,
       [0, 1],
-      [getColor("foreground"), getColor("background")]
+      [idleColor, activeColor]
     );
     return { color };
   });
@@ -150,7 +160,6 @@ const styles = StyleSheet.create({
   buttonsContainer: {
     flexDirection: "row",
     height: 40,
-    backgroundColor: getColor("secondary"),
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 999,
@@ -158,7 +167,6 @@ const styles = StyleSheet.create({
   indicator: {
     height: 40,
     position: "absolute",
-    backgroundColor: getColor("foreground"),
     borderRadius: 999,
   },
   optionText: {

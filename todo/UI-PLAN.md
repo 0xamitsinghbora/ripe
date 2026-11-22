@@ -242,6 +242,19 @@ Acceptance
 - Design-system screen shows all variants.
 - `Card` has no remaining consumers that rely on its border/shadow.
 
+> **Status (2026-11-22): done.** New: `PressableScale`, `Surface`, `ListSection`, `ListRow`,
+> `Stat`, `ProgressRing`, `MacroBar`, `Icon`, `EmptyState`. `Text` has `variant` / `tone` /
+> `numeric`; `Button` fires a light haptic; `Card` now renders `Surface`; `Skeleton` is a flat
+> pulse (no gradient); `SegmentedControl` fires a selection haptic; Toast/BottomSheet on tokens.
+> Dev screen: `app/app/(settings)/design-system.tsx` → `flow://app/design-system`.
+> Not done: `ScreenHeader` large-title collapse (moved to Phase 3), RTL visual pass (Phase 7).
+>
+> **Known issue (pre-existing, app-wide):** most screens read colors in module-scope
+> `StyleSheet.create` / worklets, so they freeze to the scheme active at module load —
+> switching theme at runtime only fully applies after an app restart. Everything rebuilt in
+> Phases 3–5 must read colors via `useColors()` at render time (all new primitives do), which
+> retires this screen by screen.
+
 ---
 
 ### Phase 3 — App shell & navigation · S–M

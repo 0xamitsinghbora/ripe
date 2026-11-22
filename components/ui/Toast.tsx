@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "./Text";
 import uuidv4 from "@/lib/utils/uuidv4";
 import getColor from "@/lib/ui/getColor";
+import { radius } from "@/lib/ui/tokens";
 import getShadow from "@/lib/ui/getShadow";
 import { scheduleOnRN } from "react-native-worklets";
 
@@ -151,10 +152,10 @@ const styles = StyleSheet.create({
   toast: {
     width: Dimensions.get("window").width - 32,
     padding: 12,
-    backgroundColor: getColor("base"),
-    borderRadius: 12,
-    borderWidth: 1,
-    ...getShadow("md"),
+    backgroundColor: getColor("surfaceRaised"),
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    ...getShadow("overlay"),
   },
   text: {
     textAlign: "center",

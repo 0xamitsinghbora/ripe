@@ -1,4 +1,5 @@
 import React, { useCallback, useRef } from "react";
+import { radius } from "@/lib/ui/tokens";
 import { View, StyleSheet } from "react-native";
 import {
   BottomSheetModal,
@@ -47,20 +48,20 @@ export default function BottomSheet({ Trigger, children, ref }: Props) {
         handleComponent={() => (
           <View style={styles.handleContainer}>
             <View
-              style={[styles.handle, { backgroundColor: color("secondary") }]}
+              style={[styles.handle, { backgroundColor: color("border") }]}
             />
           </View>
         )}
         backgroundStyle={{
-          borderRadius: 30,
-          backgroundColor: color("base"),
+          borderRadius: radius.lg,
+          backgroundColor: color("surface"),
         }}
         style={styles.bottomSheet}
       >
         <BottomSheetView>
           <SafeArea
             edges={["bottom", "left", "right"]}
-            style={{ backgroundColor: color("base") }}
+            style={{ backgroundColor: color("surface") }}
           >
             {children}
           </SafeArea>
@@ -77,12 +78,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   handle: {
-    width: 40,
-    height: 3,
+    width: 36,
+    height: 4,
     borderRadius: 999,
   },
   bottomSheet: {
-    borderRadius: 25,
-    ...getShadow("lg", { inverted: true, opacity: 0.025 }),
+    borderRadius: radius.lg,
+    ...getShadow("overlay", { inverted: true, opacity: 0.06 }),
   },
 });

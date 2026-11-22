@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import useColors from "@/lib/ui/useColors";
+import { haptic } from "@/lib/ui/haptics";
 import {
   Pressable,
   PressableProps,
@@ -30,6 +31,8 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type Props = {
   variant?: Variant;
+  /** Light haptic on press. Defaults on for primary/secondary/outline/destructive. */
+  haptics?: boolean;
   size?: Size;
   textProps?: Omit<TextProps, "children">;
   children?:
@@ -40,6 +43,7 @@ type Props = {
 export default function Button({
   variant = "primary",
   size = "md",
+  haptics,
   children,
   textProps,
   style: incomingStyle,
@@ -81,7 +85,7 @@ export default function Button({
       },
       secondary: {
         container: {
-          backgroundColor: color("secondary"),
+          backgroundColor: color("fill"),
         },
         text: {
           color: color("foreground"),
@@ -239,8 +243,12 @@ export default function Button({
     scheduleReleaseAnimation(elapsed);
   };
 
+  const wantsHaptics =
+    haptics ?? ["primary", "secondary", "outline", "destructive"].includes(variant);
+
   const handlePress: NonNullable<PressableProps["onPress"]> = (e) => {
     if (disabled) return;
+    if (wantsHaptics) haptic.light();
     onPress?.(e);
     const now = Date.now();
     const elapsed = pressStartRef.current

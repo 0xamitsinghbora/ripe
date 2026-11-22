@@ -1,36 +1,14 @@
-import useColors from "@/lib/ui/useColors";
-import getShadow from "@/lib/ui/getShadow";
-import { StyleSheet, View, ViewProps } from "react-native";
+import Surface from "./Surface";
+import type { ViewProps } from "react-native";
 
 type Props = {
   children: React.ReactNode;
 } & ViewProps;
 
-export default function Card({ children, style, ...props }: Props) {
-  const { color } = useColors();
-
-  return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: color("base"),
-          borderColor: color("secondary"),
-        },
-        style,
-      ]}
-      {...props}
-    >
-      {children}
-    </View>
-  );
+/**
+ * Legacy: kept so existing screens keep working. Renders a `Surface`
+ * (no border, no shadow). Use `Surface` directly in new code.
+ */
+export default function Card({ children, ...props }: Props) {
+  return <Surface {...props}>{children}</Surface>;
 }
-
-const styles = StyleSheet.create({
-  card: {
-    padding: 20,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    ...getShadow("sm"),
-  },
-});

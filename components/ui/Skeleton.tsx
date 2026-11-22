@@ -1,86 +1,50 @@
-import React, { useEffect, useState } from "react";
-import {
-  View,
-  StyleSheet,
-  StyleProp,
-  ViewStyle,
-  LayoutChangeEvent,
-} from "react-native";
+import { useEffect } from "react";
+import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
+  cancelAnimation,
+  Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
-  cancelAnimation,
 } from "react-native-reanimated";
-import { LinearGradient } from "expo-linear-gradient";
-import getColor from "@/lib/ui/getColor";
+import useColors from "@/lib/ui/useColors";
+import { radius } from "@/lib/ui/tokens";
 
 type Props = {
   style?: StyleProp<ViewStyle>;
-}
+};
 
-const duration = 2000;
-const bandFraction = 1;
-
+/**
+ * Loading placeholder: a flat block on `fill` that gently pulses. No gradient
+ * shimmer — matches the layout it stands in for.
+ */
 export default function Skeleton({ style }: Props) {
-  const [width, setWidth] = useState(0);
-  const translateX = useSharedValue(0);
-
-  const onLayout = (e: LayoutChangeEvent) => {
-    setWidth(e.nativeEvent.layout.width);
-  };
+  const { color } = useColors();
+  const reduceMotion = useReducedMotion();
+  const opacity = useSharedValue(1);
 
   useEffect(() => {
-    if (!width) return;
-    const bandW = Math.max(48, width * bandFraction);
-    translateX.value = -bandW;
-    translateX.value = withRepeat(withTiming(width, { duration }), -1, false);
-    return () => { cancelAnimation(translateX); };
-  }, [width, translateX]);
+    if (reduceMotion) return;
+    opacity.value = withRepeat(
+      withTiming(0.45, { duration: 900, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true,
+    );
+    return () => {
+      cancelAnimation(opacity);
+    };
+  }, [opacity, reduceMotion]);
 
-  const bandW = Math.max(48, width * bandFraction);
+  const pulse = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
-  const shimmerStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
-  }));
-
-  const baseColor = getColor("secondary");
-  const highlightColor = getColor("muted");
-
-  return (
-    <View
-      onLayout={onLayout}
-      style={[styles.base, { backgroundColor: baseColor }, style]}
-    >
-      {width > 0 && (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.shimmer, { width: bandW }, shimmerStyle]}
-        >
-          <LinearGradient
-            colors={[baseColor, highlightColor, baseColor]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.gradient}
-          />
-        </Animated.View>
-      )}
-    </View>
-  );
+  return <Animated.View style={[styles.base, { backgroundColor: color("fill") }, pulse, style]} />;
 }
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: 8,
+    borderRadius: radius.sm,
     overflow: "hidden",
-  },
-  shimmer: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-  },
-  gradient: {
-    ...StyleSheet.absoluteFillObject,
   },
 });
