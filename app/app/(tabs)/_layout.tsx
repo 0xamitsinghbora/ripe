@@ -1,96 +1,38 @@
-import Button from "@/components/ui/Button";
-import useColors from "@/lib/ui/useColors";
+import TabBar from "@/components/tabs/TabBar";
 import { useTranslation } from "@/lib/i18n";
-import { Tabs, useRouter } from "expo-router";
+import { Tabs } from "expo-router";
 import {
   CircleUserRoundIcon,
   DumbbellIcon,
   HomeIcon,
   UtensilsIcon,
+  type LucideIcon,
 } from "lucide-react-native";
-import { PressableProps, View } from "react-native";
-import TabsAddButton from "@/components/tabs/TabsAddButton";
-import ActiveWorkoutMiniBar from "@/components/workout/session/ActiveWorkoutMiniBar";
 
-function TabBarButton(props: PressableProps) {
-  return <Button {...props} />;
+function tabIcon(Icon: LucideIcon) {
+  function TabIcon({ color, size, focused }: { color: string; size: number; focused: boolean }) {
+    return <Icon color={color} size={size} strokeWidth={focused ? 2.25 : 1.75} />;
+  }
+  return TabIcon;
 }
-TabBarButton.displayName = "TabBarButton";
 
 export default function TabLayout() {
-  const router = useRouter();
-  const { color } = useColors();
   const { t } = useTranslation();
 
   return (
-    <View style={{ flex: 1 }}>
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: color("foreground"),
-          tabBarInactiveTintColor: color("mutedForeground", 0.5),
-          animation: "shift",
-          tabBarStyle: {
-            backgroundColor: color("background"),
-            borderColor: color("secondary"),
-            borderTopWidth: 1,
-            paddingHorizontal: 16,
-          },
-          tabBarButton: (props) => <TabBarButton {...props} />,
-        }}
-      >
-        <Tabs.Screen
-          name="index"
-          options={{
-            tabBarLabel: t("tabs.today"),
-            tabBarIcon: ({ color, size }) => (
-              <HomeIcon color={color} strokeWidth={1.75} size={size} />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="diet"
-          options={{
-            tabBarLabel: t("tabs.diet"),
-            tabBarIcon: ({ color, size }) => (
-              <UtensilsIcon color={color} strokeWidth={1.75} size={size} />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="add"
-          options={{
-            tabBarLabel: "",
-            tabBarIcon: () => null,
-            tabBarButton: () => (
-              <TabsAddButton
-                onPress={() => {
-                  router.push("/app/(add)/camera");
-                }}
-              />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="workout"
-          options={{
-            tabBarLabel: t("tabs.workout"),
-            tabBarIcon: ({ color, size }) => (
-              <DumbbellIcon color={color} strokeWidth={1.75} size={size} />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="profile"
-          options={{
-            tabBarLabel: t("tabs.profile"),
-            tabBarIcon: ({ color, size }) => (
-              <CircleUserRoundIcon color={color} strokeWidth={1.75} size={size} />
-            ),
-          }}
-        />
-      </Tabs>
-      <ActiveWorkoutMiniBar />
-    </View>
+    <Tabs
+      tabBar={(props) => <TabBar {...props} />}
+      screenOptions={{ headerShown: false, animation: "shift" }}
+    >
+      <Tabs.Screen name="index" options={{ tabBarLabel: t("tabs.today"), tabBarIcon: tabIcon(HomeIcon) }} />
+      <Tabs.Screen name="diet" options={{ tabBarLabel: t("tabs.diet"), tabBarIcon: tabIcon(UtensilsIcon) }} />
+      {/* Kept as a route for deep links; the + button replaces it in the bar. */}
+      <Tabs.Screen name="add" options={{ href: null }} />
+      <Tabs.Screen name="workout" options={{ tabBarLabel: t("tabs.workout"), tabBarIcon: tabIcon(DumbbellIcon) }} />
+      <Tabs.Screen
+        name="profile"
+        options={{ tabBarLabel: t("tabs.profile"), tabBarIcon: tabIcon(CircleUserRoundIcon) }}
+      />
+    </Tabs>
   );
 }

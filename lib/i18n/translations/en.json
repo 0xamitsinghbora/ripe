@@ -23,7 +23,8 @@
     "home": "Home",
     "diet": "Diet",
     "workout": "Workout",
-    "profile": "Profile"
+    "profile": "Profile",
+    "add": "Add"
   },
   "onboarding": {
     "quickSetup": "Quick Setup",
@@ -149,5 +150,18 @@
     "network": "Network connection issue. Operating offline.",
     "notFound": "Item not found.",
     "saveFailed": "Failed to save settings."
+  },
+  "addMenu": {
+    "scanFood": "Scan food",
+    "describeMeal": "Describe meal",
+    "startWorkout": "Start workout",
+    "resumeWorkout": "Resume workout",
+    "mealPlan": "Meal plan",
+    "close": "Close"
+  },
+  "workoutPill": {
+    "resume": "Resume",
+    "unfinished": "Unfinished workout",
+    "exercises": "{count} exercises"
   }
 }

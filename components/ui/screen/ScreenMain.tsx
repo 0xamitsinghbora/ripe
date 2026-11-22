@@ -10,7 +10,6 @@ import {
 } from "react-native";
 import WithSkeleton from "../WithSkeleton";
 import Text from "../Text";
-import getColor from "@/lib/ui/getColor";
 
 export function ScreenMain(props: ComponentProps<typeof SafeArea>) {
   return <SafeArea {...props} />;
@@ -59,17 +58,15 @@ export function ScreenMainTitle({
       <WithSkeleton
         loading={loading}
         skeletonStyle={{
-          height: 22,
+          height: 28,
           width: "75%",
           borderRadius: 8,
         }}
       >
-        <Text weight="600" style={styles.title}>
-          {title}
-        </Text>
+        <Text variant="title1">{title}</Text>
       </WithSkeleton>
       {description && (
-        <Text size="14" color={getColor("mutedForeground")}>
+        <Text variant="subhead" tone="textSecondary">
           {description}
         </Text>
       )}
@@ -85,8 +82,5 @@ const styles = StyleSheet.create({
   titleContainer: {
     paddingBottom: 16,
     gap: 4,
-  },
-  title: {
-    fontSize: 22,
   },
 });

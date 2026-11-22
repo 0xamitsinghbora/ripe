@@ -23,6 +23,7 @@ import Title from "@/components/ui/Title";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import getColor from "@/lib/ui/getColor";
+import formatElapsed from "@/lib/workout/utils/formatElapsed";
 import { useProfile } from "@/lib/db/hooks";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
@@ -55,13 +56,7 @@ export default function ActiveWorkoutModal() {
   if (!activeSession) return null;
 
   // Format elapsed time ticker
-  const hrs = Math.floor(activeSession.durationSeconds / 3600);
-  const mins = Math.floor((activeSession.durationSeconds % 3600) / 60);
-  const secs = activeSession.durationSeconds % 60;
-  const timerFormatted =
-    hrs > 0
-      ? `${hrs}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
-      : `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  const timerFormatted = formatElapsed(activeSession.durationSeconds);
 
   // Live total volume & sets
   let liveVolumeKg = 0;

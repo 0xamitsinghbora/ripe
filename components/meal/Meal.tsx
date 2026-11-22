@@ -85,7 +85,7 @@ export default function Meal({
     <ScreenMain edges={[]}>
       <ScreenHeader scrollY={scrollY}>
         <ScreenHeaderBackButton />
-        <ScreenHeaderTitle title="Meal" />
+        <ScreenHeaderTitle revealOnScroll title="Meal" />
         <ScreenHeaderActions
           options={[
             {

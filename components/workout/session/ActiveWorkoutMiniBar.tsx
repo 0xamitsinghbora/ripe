@@ -1,100 +1,109 @@
-import React from "react";
-import { StyleSheet, View, TouchableOpacity } from "react-native";
-import { PlayIcon, TimerIcon, ChevronUpIcon } from "lucide-react-native";
+import { ChevronUpIcon } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
+import Animated, {
+  FadeInDown,
+  FadeOutDown,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
+import { useEffect } from "react";
+import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
-import getColor from "@/lib/ui/getColor";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
+import { useTranslation } from "@/lib/i18n";
+import getShadow from "@/lib/ui/getShadow";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
+import formatElapsed, { STALE_SESSION_SECONDS } from "@/lib/workout/utils/formatElapsed";
 
+/**
+ * Hevy-style floating pill for a workout in progress. Rendered by the tab bar,
+ * directly above it, so it never covers screen content.
+ */
 export default function ActiveWorkoutMiniBar() {
   const { activeSession, resumeWorkout, isWorkoutModalVisible } = useWorkoutSession();
+  const { color } = useColors();
+  const { t } = useTranslation();
 
-  // If no workout in progress or modal is already visible full screen, hide mini bar
-  if (!activeSession || isWorkoutModalVisible) {
-    return null;
-  }
+  if (!activeSession || isWorkoutModalVisible) return null;
 
-  const mins = Math.floor(activeSession.durationSeconds / 60);
-  const secs = activeSession.durationSeconds % 60;
-  const timeFormatted = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  const stale = activeSession.durationSeconds > STALE_SESSION_SECONDS;
+  const subtitle = stale
+    ? t("workoutPill.unfinished")
+    : `${formatElapsed(activeSession.durationSeconds)} · ${t("workoutPill.exercises", {
+        count: activeSession.exercises.length,
+      })}`;
 
   return (
-    <View style={styles.wrapper}>
-      <TouchableOpacity style={styles.bar} activeOpacity={0.9} onPress={resumeWorkout}>
-        <View style={styles.left}>
-          <View style={styles.pulseDot} />
-          <View>
-            <Text size="14" weight="700" numberOfLines={1}>
-              {activeSession.title}
-            </Text>
-            <View style={styles.timeRow}>
-              <TimerIcon size={12} color={getColor("success")} />
-              <Text size="12" weight="600" color={getColor("success")}>
-                {timeFormatted} • {activeSession.exercises.length} exercises
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.resumeBtn}>
-          <Text size="14" weight="700" color={getColor("onColor")}>
-            Resume
+    <Animated.View entering={FadeInDown.duration(220)} exiting={FadeOutDown.duration(160)}>
+      <PressableScale
+        feedback="light"
+        onPress={resumeWorkout}
+        accessibilityRole="button"
+        accessibilityLabel={`${t("workoutPill.resume")} ${activeSession.title}`}
+        style={[styles.pill, { backgroundColor: color("accent") }, getShadow("floating")]}
+      >
+        <LiveDot color={stale ? color("warning") : color("success")} animate={!stale} />
+        <View style={styles.text}>
+          <Text variant="subhead" tone="onAccent" style={styles.title} numberOfLines={1}>
+            {activeSession.title}
           </Text>
-          <ChevronUpIcon size={16} color={getColor("onColor")} />
+          <Text variant="caption" color={color("onAccent", 0.65)} numeric numberOfLines={1}>
+            {subtitle}
+          </Text>
         </View>
-      </TouchableOpacity>
-    </View>
+        <View style={[styles.resume, { backgroundColor: color("onAccent", 0.14) }]}>
+          <Text variant="caption" tone="onAccent">
+            {t("workoutPill.resume")}
+          </Text>
+          <ChevronUpIcon size={14} color={color("onAccent")} />
+        </View>
+      </PressableScale>
+    </Animated.View>
   );
 }
 
+function LiveDot({ color, animate }: { color: string; animate: boolean }) {
+  const reduceMotion = useReducedMotion();
+  const opacity = useSharedValue(1);
+  useEffect(() => {
+    if (!animate || reduceMotion) return;
+    opacity.value = withRepeat(withTiming(0.35, { duration: 900 }), -1, true);
+  }, [animate, reduceMotion, opacity]);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  return <Animated.View style={[styles.dot, { backgroundColor: color }, style]} />;
+}
+
 const styles = StyleSheet.create({
-  wrapper: {
-    position: "absolute",
-    bottom: 60, // Above bottom tab bar
-    left: 12,
-    right: 12,
-    zIndex: 999,
-  },
-  bar: {
+  pill: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: getColor("base"),
-    borderWidth: 1.5,
-    borderColor: getColor("success"),
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    shadowColor: getColor("black"),
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 8,
+    gap: space.md,
+    paddingStart: space.lg,
+    paddingEnd: space.sm,
+    paddingVertical: space.sm,
+    borderRadius: radius.full,
   },
-  left: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  text: {
     flex: 1,
   },
-  pulseDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: getColor("success"),
+  title: {
+    fontWeight: "600",
   },
-  timeRow: {
+  resume: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    marginTop: 2,
-  },
-  resumeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: getColor("success"),
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
+    gap: 2,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.full,
   },
 });

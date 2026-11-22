@@ -46,7 +46,7 @@ export default function FixMealScreen() {
       >
         <ScreenHeader>
           <ScreenHeaderBackButton />
-          <ScreenHeaderTitle title="Fix Meal" />
+          <ScreenHeaderTitle revealOnScroll title="Fix Meal" />
         </ScreenHeader>
 
         <SafeArea edges={["left", "right"]}>

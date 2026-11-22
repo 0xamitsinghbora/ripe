@@ -24,6 +24,7 @@ import Title from "@/components/ui/Title";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import getColor from "@/lib/ui/getColor";
+import formatElapsed from "@/lib/workout/utils/formatElapsed";
 import SafeArea from "@/components/workout/ui/SafeArea";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import RoutineCard from "@/components/workout/session/RoutineCard";
@@ -50,9 +51,7 @@ export default function WorkoutScreen() {
   const [isCreateRoutineVisible, setIsCreateRoutineVisible] = useState(false);
 
   // Format active workout time
-  const mins = activeSession ? Math.floor(activeSession.durationSeconds / 60) : 0;
-  const secs = activeSession ? activeSession.durationSeconds % 60 : 0;
-  const activeTimeStr = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  const activeTimeStr = formatElapsed(activeSession?.durationSeconds ?? 0);
 
   const handleStartEmpty = () => {
     startWorkout(undefined, "Quick Workout");

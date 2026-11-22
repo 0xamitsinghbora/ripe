@@ -164,7 +164,7 @@ export default function UnitsScreen() {
     <ScreenMain edges={[]}>
       <ScreenHeader scrollY={scrollY}>
         <ScreenHeaderBackButton />
-        <ScreenHeaderTitle title="Units & Region" />
+        <ScreenHeaderTitle revealOnScroll title="Units & Region" />
       </ScreenHeader>
 
       <ScreenMainScrollView

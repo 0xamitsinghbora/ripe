@@ -271,6 +271,20 @@ Tasks
 
 Acceptance: tab switching has haptic + no layout jump; + button reachable one-handed; mini bar never overlaps content.
 
+> **Status (2026-11-22): done.**
+> - D4 resolved: **custom JS tab bar** (`components/tabs/TabBar.tsx`) instead of native tabs —
+>   the Cal AI layout (tab pill + separate floating +) and the workout pill above it can't be
+>   expressed with `unstable-native-tabs`. No spike needed.
+> - Floating + opens `components/tabs/AddMenu.tsx` (Scan food · Describe meal ·
+>   Start/Resume workout · Meal plan). Barcode stays inside Diet until Phase 4/5 lifts it out.
+> - `ActiveWorkoutMiniBar` is now a black Hevy-style pill rendered *inside* the tab bar, so it
+>   never covers content. Timer bug fixed: `lib/workout/utils/formatElapsed` (h:mm:ss) and
+>   sessions older than 12 h show "Unfinished workout".
+> - `ScreenHeaderTitle revealOnScroll` fades the compact title in once the large
+>   `ScreenMainTitle` (now `title1`) scrolls away; scroll shadow replaced by a hairline.
+> - Follow-up for Phase 5: the discard-workout confirm is a native `Alert` (teal Material
+>   buttons) — switch to the app's `AlertDialog`.
+
 ---
 
 ### Phase 4 — Hero flows: Today + meal logging · L

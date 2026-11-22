@@ -38,7 +38,7 @@ export default function ThemeScreen() {
     <ScreenMain edges={[]}>
       <ScreenHeader scrollY={scrollY}>
         <ScreenHeaderBackButton />
-        <ScreenHeaderTitle title="Appearance" />
+        <ScreenHeaderTitle revealOnScroll title="Appearance" />
       </ScreenHeader>
 
       <ScreenMainScrollView

@@ -48,7 +48,7 @@ export default function LanguageScreen() {
     <ScreenMain edges={[]}>
       <ScreenHeader scrollY={scrollY}>
         <ScreenHeaderBackButton />
-        <ScreenHeaderTitle title={t("settings.language")} />
+        <ScreenHeaderTitle revealOnScroll title={t("settings.language")} />
       </ScreenHeader>
 
       <ScreenMainScrollView

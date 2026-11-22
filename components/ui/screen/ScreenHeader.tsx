@@ -8,16 +8,19 @@ import {
   LucideIcon,
 } from "lucide-react-native";
 import Text from "../Text";
-import getShadow from "@/lib/ui/getShadow";
+import useColors from "@/lib/ui/useColors";
 import { Href, useRouter } from "expo-router";
 import Popover, { PopoverOption } from "../Popover";
-import { ComponentProps } from "react";
+import { ComponentProps, createContext, useContext } from "react";
 import Animated, {
   Extrapolation,
   interpolate,
   SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
+
+/** Lets header children (the title) react to the screen's scroll position. */
+const ScrollYContext = createContext<SharedValue<number> | undefined>(undefined);
 
 export function ScreenHeader({
   children,
@@ -28,13 +31,10 @@ export function ScreenHeader({
   scrollY?: SharedValue<number>;
   safeAreaStyle?: ViewStyle;
 }) {
-  const shadowStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      scrollY?.value ?? 0,
-      [0, 24],
-      [0, 1],
-      Extrapolation.CLAMP
-    ),
+  const { color } = useColors();
+  // A hairline (not a shadow) appears once content scrolls under the header.
+  const dividerStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY?.value ?? 0, [0, 16], [0, 1], Extrapolation.CLAMP),
   }));
 
   return (
@@ -42,11 +42,13 @@ export function ScreenHeader({
       edges={["top", "left", "right"]}
       style={[styles.safeArea, safeAreaStyle]}
     >
+      <View style={styles.container}>
+        <ScrollYContext.Provider value={scrollY}>{children}</ScrollYContext.Provider>
+      </View>
       <Animated.View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFillObject, styles.shadow, shadowStyle]}
+        style={[styles.divider, { backgroundColor: color("border") }, dividerStyle]}
       />
-      <View style={styles.container}>{children}</View>
     </SafeArea>
   );
 }
@@ -69,13 +71,35 @@ export function ScreenHeaderButton({
   );
 }
 
-export function ScreenHeaderTitle({ title }: { title: string }) {
+/**
+ * Centered compact title. With `revealOnScroll`, it stays hidden while the
+ * screen's large `ScreenMainTitle` is visible and fades in once that scrolls
+ * away (iOS large-title behavior).
+ */
+export function ScreenHeaderTitle({
+  title,
+  revealOnScroll = false,
+}: {
+  title: string;
+  revealOnScroll?: boolean;
+}) {
+  const scrollY = useContext(ScrollYContext);
+  const reveal = revealOnScroll && scrollY !== undefined;
+  const animatedStyle = useAnimatedStyle(() => {
+    if (!reveal) return { opacity: 1, transform: [{ translateY: 0 }] };
+    const y = scrollY.value;
+    return {
+      opacity: interpolate(y, [24, 48], [0, 1], Extrapolation.CLAMP),
+      transform: [{ translateY: interpolate(y, [24, 48], [6, 0], Extrapolation.CLAMP) }],
+    };
+  });
+
   return (
-    <View style={styles.title}>
-      <Text size="18" weight="600">
+    <Animated.View pointerEvents="none" style={[styles.title, animatedStyle]}>
+      <Text variant="headline" numberOfLines={1}>
         {title}
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -119,7 +143,7 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 0,
     zIndex: 10,
-    paddingBottom: 16,
+    paddingBottom: 12,
   },
   container: {
     flexDirection: "row",
@@ -135,7 +159,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  shadow: {
-    ...getShadow("lg"),
+  divider: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: StyleSheet.hairlineWidth,
   },
 });

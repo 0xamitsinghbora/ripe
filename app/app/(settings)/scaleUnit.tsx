@@ -65,7 +65,7 @@ export default function ScaleUnitScreen() {
     <ScreenMain edges={[]}>
       <ScreenHeader scrollY={scrollY}>
         <ScreenHeaderBackButton />
-        <ScreenHeaderTitle title="Scale Unit" />
+        <ScreenHeaderTitle revealOnScroll title="Scale Unit" />
       </ScreenHeader>
 
       <ScreenMainScrollView

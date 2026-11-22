@@ -122,7 +122,7 @@ export default function ManualMealScreen() {
       >
         <ScreenHeader>
           <ScreenHeaderBackButton />
-          <ScreenHeaderTitle title="Add Meal" />
+          <ScreenHeaderTitle revealOnScroll title="Add Meal" />
         </ScreenHeader>
 
         <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
