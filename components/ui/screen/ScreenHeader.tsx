@@ -123,7 +123,7 @@ export function ScreenHeaderBackButton({
   };
 
   return (
-    <ScreenHeaderButton
+    <ScreenHeaderButton accessibilityLabel="Go back"
       Icon={I18nManager.isRTL ? ArrowRightIcon : ArrowLeftIcon}
       onPress={handlePress}
     />
@@ -133,7 +133,7 @@ export function ScreenHeaderBackButton({
 export function ScreenHeaderActions({ options }: { options: PopoverOption[] }) {
   return (
     <Popover
-      trigger={<ScreenHeaderButton Icon={EllipsisVerticalIcon} />}
+      trigger={<ScreenHeaderButton accessibilityLabel="More options" Icon={EllipsisVerticalIcon} />}
       options={options}
     />
   );

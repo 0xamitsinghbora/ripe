@@ -11,6 +11,7 @@ import {
   ViewStyle,
   Platform,
 } from "react-native";
+import { haptic } from "@/lib/ui/haptics";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 
@@ -37,6 +38,7 @@ export default function Button({
   pressableStyle,
   textStyle,
   text = true,
+  onPress,
   ...props
 }: ButtonProps) {
   const getColor = useLegacyColor();
@@ -60,6 +62,13 @@ export default function Button({
           pressableStyle,
         ]}
         android_ripple={{ color: rippleColor }}
+        onPress={
+          onPress &&
+          ((e) => {
+            if (variant === "primary") haptic.light();
+            onPress(e);
+          })
+        }
         {...props}
       >
         {text ? (

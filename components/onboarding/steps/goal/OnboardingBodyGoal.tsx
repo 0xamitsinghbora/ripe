@@ -205,7 +205,7 @@ export default function OnboardingBodyGoal() {
             )}
 
             <View style={styles.goalNavHeader}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Previous goal"
                 style={styles.chevronButton}
                 onPress={handlePrevGoal}
                 activeOpacity={0.7}
@@ -220,7 +220,7 @@ export default function OnboardingBodyGoal() {
                 </Text>
               </View>
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next goal"
                 style={styles.chevronButton}
                 onPress={handleNextGoal}
                 activeOpacity={0.7}

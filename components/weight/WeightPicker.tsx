@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import Animated, {
   useAnimatedProps,
+  useAnimatedReaction,
   useAnimatedScrollHandler,
   useDerivedValue,
   useSharedValue,
@@ -21,6 +22,8 @@ import {
   Text as SkiaText,
 } from "@shopify/react-native-skia";
 import getColor from "@/lib/ui/getColor";
+import { haptic } from "@/lib/ui/haptics";
+import { scheduleOnRN } from "react-native-worklets";
 import { LinearGradient } from "expo-linear-gradient";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
@@ -104,6 +107,14 @@ export default function WeightPicker({
     highlightedLinePath.moveTo(xPos, height);
     highlightedLinePath.lineTo(xPos, height - lineHeight);
   }
+
+  // Selection tick on each whole kg/lb, not every 0.1 (that would buzz).
+  useAnimatedReaction(
+    () => Math.floor(weight.value),
+    (curr, prev) => {
+      if (prev !== null && curr !== prev) scheduleOnRN(haptic.selection);
+    },
+  );
 
   const handleScroll = useAnimatedScrollHandler((event) => {
     panX.value = -event.contentOffset.x + center;

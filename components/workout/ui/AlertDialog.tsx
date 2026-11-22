@@ -3,6 +3,7 @@ import Text from "@/components/workout/ui/Text";
 import getColor from "@/lib/workout/getColor";
 import React from "react";
 import { Dimensions, Modal, Pressable, StyleSheet, View } from "react-native";
+import { haptic } from "@/lib/ui/haptics";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 
 type Props = {
@@ -49,7 +50,10 @@ export default function AlertDialog({
             <Button
               variant={buttonVariant}
               pressableStyle={styles.pressable}
-              onPress={onConfirm}
+              onPress={() => {
+                if (buttonVariant === "destructive") haptic.warning();
+                onConfirm();
+              }}
             >
               {confirmText}
             </Button>

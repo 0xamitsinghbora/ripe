@@ -296,7 +296,7 @@ export default function BarcodeScannerModal({
         {/* Top Controls Overlay */}
         <SafeArea edges={["top", "left", "right"]} style={styles.topOverlay}>
           <View style={styles.headerRow}>
-            <Button
+            <Button accessibilityLabel="Close"
               size="sm"
               style={styles.iconCircleButton}
               onPress={onClose}
@@ -327,7 +327,7 @@ export default function BarcodeScannerModal({
               </Button>
 
               {recentProducts.length > 0 && (
-                <Button
+                <Button accessibilityLabel="Recent scans"
                   size="sm"
                   style={[
                     styles.iconCircleButton,
@@ -445,7 +445,7 @@ export default function BarcodeScannerModal({
                   Instant offline re-access
                 </Text>
               </View>
-              <Button
+              <Button accessibilityLabel="Close"
                 size="sm"
                 variant="ghost"
                 onPress={() => {

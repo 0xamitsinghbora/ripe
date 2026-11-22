@@ -11,6 +11,7 @@ import Animated, {
   FadeOut,
   Keyframe,
 } from "react-native-reanimated";
+import { haptic } from "@/lib/ui/haptics";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -122,7 +123,9 @@ export default function AlertDialog({
                   variant={destructive ? "destructive" : "primary"}
                   size="sm"
                   style={styles.button}
+                  haptics={!destructive}
                   onPress={() => {
+                    if (destructive) haptic.warning();
                     setOpen(false);
                     onConfirm();
                   }}

@@ -154,7 +154,7 @@ export default function ComboBox({
         submitBehavior={inputProps?.submitBehavior ?? "submit"}
       />
       {clearable && searchText ? (
-        <Pressable style={styles.clearIconContainer} onPress={handleClear}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Clear" style={styles.clearIconContainer} onPress={handleClear}>
           <XIcon color={getColor("mutedForeground")} size={18} />
         </Pressable>
       ) : null}

@@ -436,6 +436,17 @@ Acceptance: every chart readable in both themes; scrubbing at 60fps on the emula
 > - Toast: inverse pill (accent bg), status icon only for success/error, no border (the old
 >   border used CSS color *names* like `"red"`), warning haptic on errors, `alert` role.
 >   "Workout discarded" is now a neutral toast. Toast triggers in the design-system gallery.
+> - Haptics audit vs §3.4: tab switch `light` (was `selection`); `WheelPicker` ticks per item;
+>   `WeightPicker` ticks per whole kg/lb; destructive confirms `warning` (both AlertDialogs);
+>   legacy workout `Button` primary presses `light`. Meal logged / set done / workout finished
+>   already fired `success`.
+> - Screen-reader labels on 29 icon-only buttons (header back/more, close X's, set
+>   checkbox with `checked` state, favorite star, delete, add, regenerate…). Scan script idea:
+>   brace-aware JSX match of `Button|Pressable|PressableScale|TouchableOpacity` whose only child
+>   is an icon.
+> - Remaining: skeletons per async screen, EmptyState everywhere, number transitions, layout
+>   animations, touch targets ≥48dp (set-row check/delete look small — add `hitSlop`), font
+>   scale 1.3×, RTL pass, app icon/splash/store shots (needs owner input), before/after board.
 
 ---
 

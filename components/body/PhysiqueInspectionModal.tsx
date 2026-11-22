@@ -139,7 +139,7 @@ export default function PhysiqueInspectionModal({
                 Personalized Physiological Twin • Tap measurements to toggle
               </Text>
             </View>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close"
               onPress={onClose}
               style={styles.closeButton}
               activeOpacity={0.7}

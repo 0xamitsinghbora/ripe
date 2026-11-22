@@ -11,7 +11,7 @@ export default function PlanInfoSheet() {
   return (
     <BottomSheet
       Trigger={
-        <Button
+        <Button accessibilityLabel="How this plan works"
           variant="base"
           size="base"
           style={{ position: "absolute", right: 0 }}

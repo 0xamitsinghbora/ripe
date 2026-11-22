@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
   FlatList,
   NativeScrollEvent,
@@ -9,6 +10,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import Text from "./Text";
 import getColor from "@/lib/ui/getColor";
+import { haptic } from "@/lib/ui/haptics";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 
@@ -41,6 +43,15 @@ export default function WheelPicker({
   const initialScrollIndex = initialValue ? data.indexOf(initialValue) : 0;
   const safeInitialScrollIndex =
     initialScrollIndex > -1 ? initialScrollIndex : 0;
+
+  const lastTick = useRef(-1);
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const index = Math.round(event.nativeEvent.contentOffset.y / itemHeight);
+    if (index !== lastTick.current) {
+      if (lastTick.current !== -1) haptic.selection();
+      lastTick.current = index;
+    }
+  };
 
   const handleMomentumScrollEnd = (
     event: NativeSyntheticEvent<NativeScrollEvent>
@@ -83,6 +94,7 @@ export default function WheelPicker({
           snapToInterval={itemHeight}
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={16}
+          onScroll={handleScroll}
           onMomentumScrollEnd={handleMomentumScrollEnd}
           initialScrollIndex={safeInitialScrollIndex}
           getItemLayout={(_, index) => ({

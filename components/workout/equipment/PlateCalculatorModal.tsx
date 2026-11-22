@@ -108,7 +108,7 @@ export default function PlateCalculatorModal({
             <DumbbellIcon size={22} color={getColor("primary")} />
             <Title>Plate Calculator</Title>
           </View>
-          <Pressable onPress={onClose} style={styles.closeButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.closeButton}>
             <XIcon size={20} color={getColor("mutedForeground")} />
           </Pressable>
         </View>

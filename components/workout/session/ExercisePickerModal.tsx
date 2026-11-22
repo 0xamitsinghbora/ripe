@@ -73,7 +73,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
         {/* Header */}
         <View style={styles.header}>
           <Text variant="title2">Add exercise</Text>
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.closeBtn}>
             <XIcon size={20} color={color("foreground")} />
           </TouchableOpacity>
         </View>

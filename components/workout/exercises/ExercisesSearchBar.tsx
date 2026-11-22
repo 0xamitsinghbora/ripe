@@ -22,7 +22,7 @@ export default function ExercisesSearchBar({ search, setSearch }: Props) {
         <SearchIcon color={getColor("mutedForeground")} size={18} />
       </View>
       {search && (
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityLabel="Clear search"
           style={styles.clearIconContainer}
           onPress={() => { setSearch(""); }}
         >

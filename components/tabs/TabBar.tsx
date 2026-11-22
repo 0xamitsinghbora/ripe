@@ -51,7 +51,7 @@ export default function TabBar({ state, descriptors, navigation }: BottomTabBarP
             const onPress = () => {
               const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
               if (!focused && !event.defaultPrevented) {
-                haptic.selection();
+                haptic.light();
                 navigation.navigate(route.name, route.params);
               }
             };

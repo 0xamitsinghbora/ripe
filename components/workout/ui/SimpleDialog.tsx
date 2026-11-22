@@ -35,7 +35,7 @@ export default function SimpleDialog({
         <View style={styles.dialog} onStartShouldSetResponder={() => true}>
           <Text style={styles.title}>{title}</Text>
           <Text>{content}</Text>
-          <Button
+          <Button accessibilityLabel="Close"
             variant="ghost"
             containerStyle={styles.closeButtonContainer}
             pressableStyle={styles.closeButton}

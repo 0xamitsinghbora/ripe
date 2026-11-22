@@ -26,7 +26,7 @@ export default function OnboardingSectionLayout({
       <SafeArea edges={[]}>{children}</SafeArea>
       <ScreenFooter style={{ boxShadow: [] }}>
         {!hideBack && (
-          <Button
+          <Button accessibilityLabel="Go back"
             variant="secondary"
             size="md"
             style={styles.backButton}

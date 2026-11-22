@@ -141,7 +141,7 @@ export default function MealPlanScreen() {
           }}
         />
         <ScreenHeaderTitle title="Daily Meal Plan" />
-        <ScreenHeaderButton
+        <ScreenHeaderButton accessibilityLabel="Regenerate plan"
           Icon={RefreshCwIcon}
           onPress={() => {
             router.push("/app/(mealPlan)/generate" as Href);

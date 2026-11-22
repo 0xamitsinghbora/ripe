@@ -333,7 +333,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
                   Generate Routine
                 </Text>
               </Button>
-              <Button
+              <Button accessibilityLabel="Workout settings"
                 variant="secondary"
                 size="md"
                 onPress={() => {
@@ -378,14 +378,14 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
             </View>
 
             <View style={styles.headerActions}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Regenerate workout"
                 onPress={handleGenerateWorkout}
                 style={styles.iconButton}
                 activeOpacity={0.7}
               >
                 <RefreshCwIcon size={16} color={getColor("foreground")} />
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Workout settings"
                 onPress={() => {
                   setModalVisible(true);
                 }}

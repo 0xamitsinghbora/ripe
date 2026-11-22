@@ -118,7 +118,7 @@ export default function CreateRoutineModal({
       <View style={styles.container}>
         {/* Top Header */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" style={styles.closeBtn} onPress={onClose}>
             <XIcon size={22} color={getColor("foreground")} />
           </TouchableOpacity>
           <Title size="18">
@@ -214,7 +214,7 @@ export default function CreateRoutineModal({
                     {template.muscleGroup} • {template.equipment}
                   </Text>
                 </View>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove exercise"
                   style={styles.removeExBtn}
                   onPress={() => handleRemoveExercise(idx)}
                 >

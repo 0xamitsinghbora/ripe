@@ -12,7 +12,7 @@ export default function ExercisesAddButton() {
 
   return (
     <>
-      <Button
+      <Button accessibilityLabel="New exercise"
         variant="ghost"
         containerStyle={styles.buttonContainer}
         pressableStyle={styles.buttonPressable}

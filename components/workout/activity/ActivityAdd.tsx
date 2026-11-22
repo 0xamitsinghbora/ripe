@@ -18,7 +18,7 @@ export default function ActivityAdd({ date }: Props) {
 
   return (
     <>
-      <Button
+      <Button accessibilityLabel="Log activity"
         variant="ghost"
         containerStyle={styles.buttonContainer}
         pressableStyle={styles.buttonPressable}

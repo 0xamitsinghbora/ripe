@@ -5,7 +5,7 @@ per-phase status live in [UI-PLAN.md](UI-PLAN.md); visual references are indexed
 in [ui-refs/INDEX.md](ui-refs/INDEX.md).
 
 **State (2026-11-23):** Phases 0–6 done and committed on branch `ui-overhaul`
-(baseline `bbf6960` on `main`). **Next: Phase 7 — motion, states, polish.**
+(baseline `bbf6960` on `main`). **Phase 7 in progress** (parts 1–2 committed: live theme fix, toast, haptics, a11y labels — see UI-PLAN Phase 7 status for what's left).
 
 ---
 

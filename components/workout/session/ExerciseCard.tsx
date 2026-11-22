@@ -119,7 +119,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
           </View>
         </View>
 
-        <TouchableOpacity style={styles.moreBtn} onPress={() => setMenuVisible(true)}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Exercise options" style={styles.moreBtn} onPress={() => setMenuVisible(true)}>
           <MoreVerticalIcon size={18} color={color("mutedForeground")} />
         </TouchableOpacity>
       </View>
@@ -212,7 +212,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
             </View>
 
             {/* Checkmark Completion Button */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: set.completed }} accessibilityLabel={set.completed ? "Mark set not done" : "Complete set"}
               style={[styles.checkBtn, set.completed && styles.checkBtnCompleted]}
               onPress={() => {
                 if (!set.completed) haptic.success();
@@ -224,7 +224,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
             </TouchableOpacity>
 
             {/* Delete Set */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Delete set"
               style={styles.deleteSetBtn}
               onPress={() => removeSet(exercise.instanceId, set.id)}
             >
