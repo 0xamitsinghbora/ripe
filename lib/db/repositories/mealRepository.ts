@@ -217,6 +217,31 @@ export function updateMealItemGrams(itemId: string, grams: number): void {
   recomputeMealTotals(mealId);
 }
 
+export const MIN_SERVINGS = 0.5;
+export const MAX_SERVINGS = 20;
+
+/**
+ * Sets how many servings of a meal were eaten. Every item's grams scale by
+ * new / old servings, then totals are recomputed, so day totals and nutrient
+ * screens need no servings awareness.
+ */
+export function setMealServings(mealId: string, servings: number): void {
+  const next = Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, Math.round(servings * 2) / 2));
+  const meal = getMeal(mealId);
+  if (!meal) return;
+  const current = meal.servings ?? 1;
+  if (next === current) return;
+
+  const factor = next / current;
+  writeMealItems(
+    readMealItems().map((item) =>
+      item.mealId === mealId ? { ...item, grams: Math.round(item.grams * factor * 10) / 10 } : item,
+    ),
+  );
+  updateMeal(mealId, { servings: next });
+  recomputeMealTotals(mealId);
+}
+
 export function deleteMealItem(itemId: string): void {
   const items = readMealItems();
   const item = items.find((i) => i.id === itemId);

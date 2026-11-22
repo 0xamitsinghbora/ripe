@@ -127,6 +127,7 @@ export default function MealScreen() {
       totalMicros={meal?.totalMicros}
       mealItems={items}
       alternatives={meal?.alternatives}
+      servings={meal?.servings}
     />
   );
 }

@@ -185,6 +185,11 @@ export type Meal = {
   totalMacros?: Macros;
   totalMicros?: Micros;
   totalNutrients?: Nutrients;
+  /**
+   * How many servings were eaten (default 1). Item grams and the totals above
+   * already include it: changing servings rescales every item.
+   */
+  servings?: number;
   /** Epoch millis; used for day/week grouping and streaks. */
   createdAt: number;
   updatedAt: number;

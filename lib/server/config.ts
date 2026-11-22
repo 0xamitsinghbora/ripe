@@ -15,6 +15,8 @@ export const serverConfig = {
   apiKey: extra.serverApiKey ?? "flow",
   timeoutMs: 30_000,
   planTimeoutMs: 60_000,
-  uploadTimeoutMs: 45_000,
+  // Photo identification runs a local vision model; on CPU it can exceed a
+  // minute. The analysing screen runs in the background, so waiting is cheap.
+  uploadTimeoutMs: 120_000,
   preferServerOverLocal: true,
 };

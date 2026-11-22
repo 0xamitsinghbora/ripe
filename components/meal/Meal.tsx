@@ -17,6 +17,7 @@ import MealItems from "./MealItems";
 import MealMicros from "./MealMicros";
 import MealAlternatives from "./MealAlternatives";
 import AnalysingStatus from "./AnalysingStatus";
+import ServingsStepper from "./ServingsStepper";
 import Carousel from "../ui/Carousel";
 import Popover from "../ui/Popover";
 import PressableScale from "../ui/PressableScale";
@@ -36,7 +37,7 @@ import {
 } from "../ui/screen/ScreenFooter";
 import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "../ui/screen/ScreenMain";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
-import { updateMeal } from "@/lib/db/repositories/mealRepository";
+import { setMealServings, updateMeal } from "@/lib/db/repositories/mealRepository";
 import { MacrosType, MealAlternative, MealType, MicrosType } from "@/lib/db/types";
 import { reidentifyMeal } from "@/lib/meal/analyzeMeal";
 import { mealTypeLabel } from "@/lib/meal/mealTypes";
@@ -56,6 +57,8 @@ type Props = {
   totalMicros?: MicrosType;
   mealItems?: React.ComponentProps<typeof MealItems>["items"];
   alternatives?: MealAlternative[];
+  /** Servings eaten (default 1); items and totals already include it. */
+  servings?: number;
 };
 
 const HERO_HEIGHT = 340;
@@ -70,6 +73,7 @@ export default function Meal({
   totalMicros,
   mealItems,
   alternatives,
+  servings = 1,
 }: Props) {
   const router = useRouter();
   const { color } = useColors();
@@ -126,6 +130,16 @@ export default function Meal({
         ) : (
           <ScreenMainTitle title={name} description={mealType ? mealTypeLabel(mealType) : undefined} />
         )}
+        {!loading && mealId ? (
+          <View style={styles.servings}>
+            <ServingsStepper
+              value={servings}
+              onChange={(next) => {
+                setMealServings(mealId, next);
+              }}
+            />
+          </View>
+        ) : null}
       </SafeArea>
       <Carousel showIndicators style={{ paddingBottom: space.xl }}>
         <MealMacros macros={totalMacros} loading={loading} />
@@ -281,6 +295,9 @@ function PhotoLayout({
 }
 
 const styles = StyleSheet.create({
+  servings: {
+    paddingBottom: space.lg,
+  },
   flex0: {
     flex: 0,
   },
