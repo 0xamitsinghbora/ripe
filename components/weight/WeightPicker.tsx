@@ -22,6 +22,8 @@ import {
 } from "@shopify/react-native-skia";
 import getColor from "@/lib/ui/getColor";
 import { LinearGradient } from "expo-linear-gradient";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   minWeight: number;
@@ -42,6 +44,8 @@ export default function WeightPicker({
   formatWeight,
   onChange,
 }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const dimensions = useWindowDimensions();
 
   const height = 75;
@@ -209,7 +213,8 @@ export default function WeightPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",

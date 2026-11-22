@@ -18,8 +18,12 @@ import {
   getHydrationPresets,
   formatFluid,
 } from "@/lib/nutrition/hydration";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export default function HydrationCard() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const profile = useProfile();
   const isImperial =
     (profile.data?.measurementSystem ?? getUserLocaleInfo().measurementSystem) ===
@@ -147,7 +151,8 @@ export default function HydrationCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   safeArea: {
     marginVertical: 6,
   },

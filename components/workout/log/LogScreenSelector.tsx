@@ -8,6 +8,8 @@ import Animated, {
   useAnimatedStyle,
 } from "react-native-reanimated";
 import Button from "../ui/Button";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   scrollViewRef: React.RefObject<Animated.ScrollView | null>;
@@ -15,6 +17,8 @@ type Props = {
 }
 
 export default function LogScreenSelector({ scrollViewRef, scrollX }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const screenWidth = Dimensions.get("screen").width;
   const primaryColor = getColor("primary");
   const mutedForegroundColor = getColor("mutedForeground");
@@ -72,7 +76,8 @@ export default function LogScreenSelector({ scrollViewRef, scrollX }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     flexDirection: "row",
     height: 64,

@@ -4,6 +4,8 @@ import getColor from "@/lib/workout/getColor";
 import { XIcon } from "lucide-react-native";
 import React from "react";
 import { Dimensions, Modal, Pressable, StyleSheet, View } from "react-native";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   visible: boolean;
@@ -18,6 +20,8 @@ export default function SimpleDialog({
   content,
   onClose,
 }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   return (
     <Modal
       transparent={true}
@@ -45,7 +49,8 @@ export default function SimpleDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: getColor("black", 0.5),

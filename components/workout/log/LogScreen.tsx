@@ -5,6 +5,7 @@ import LogScreenMain from "./LogScreenMain";
 import LogScreenSelector from "./LogScreenSelector";
 import getColor from "@/lib/workout/getColor";
 import SafeArea from "../ui/SafeArea";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
 
 type Props = {
   onClose: () => void;
@@ -23,6 +24,7 @@ export default function LogScreen({
   logBodyweightDescription,
   logDate,
 }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const scrollViewRef = React.useRef<Animated.ScrollView>(null);
   const scrollX = useSharedValue(0);
 
@@ -43,7 +45,8 @@ export default function LogScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   safeArea: {
     justifyContent: "space-between",
     flex: 1,

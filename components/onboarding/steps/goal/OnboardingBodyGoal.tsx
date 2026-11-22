@@ -33,6 +33,8 @@ import OnboardingStep from "../../OnboardingStep";
 import BodyFigure from "./BodyFigure";
 import PhysiqueInspectionModal from "@/components/body/PhysiqueInspectionModal";
 import kgToLbs from "@/lib/units/kgToLbs";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const GOAL_KEYS: BodyGoal[] = ["lean", "fit", "average"];
 
@@ -49,6 +51,8 @@ const goalLabels: Record<string, string> = {
 };
 
 export default function OnboardingBodyGoal() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const { data, setData } = useOnboardingContext();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -448,7 +452,8 @@ function buildTimeline(
   return { label: `~${months} months` };
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     gap: 8,
     flex: 1,

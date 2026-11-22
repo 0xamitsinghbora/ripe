@@ -61,6 +61,8 @@ import CarbIcon from "@/components/icons/macros/CarbIcon";
 import ProteinIcon from "@/components/icons/macros/ProteinIcon";
 import FatIcon from "@/components/icons/macros/FatIcon";
 import FiberIcon from "@/components/icons/micros/FiberIcon";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   visible: boolean;
@@ -75,6 +77,8 @@ export default function BarcodeScannerModal({
   onClose,
   onMealLogged,
 }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
 
@@ -766,7 +770,8 @@ export default function BarcodeScannerModal({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: getColor("black"),

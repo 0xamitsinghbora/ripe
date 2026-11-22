@@ -25,6 +25,7 @@ import Skeleton from "@/components/ui/Skeleton";
 import Stat from "@/components/ui/Stat";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
+import { Toast } from "@/components/ui/Toast";
 import {
   ScreenHeader,
   ScreenHeaderBackButton,
@@ -177,6 +178,20 @@ export default function DesignSystemScreen() {
               <MacroBar label="Carbs" value={210} target={230} color={color("carbs")} />
               <MacroBar label="Sodium" value={2600} target={2300} unit="mg" status />
             </Surface>
+          </Section>
+
+          <Section title="Toast">
+            <View style={styles.row}>
+              <Button variant="secondary" style={styles.flex} onPress={() => { Toast.show({ text: "Workout discarded" }); }}>
+                Default
+              </Button>
+              <Button variant="secondary" style={styles.flex} onPress={() => { Toast.show({ text: "Meal logged to today", variant: "success" }); }}>
+                Success
+              </Button>
+              <Button variant="secondary" style={styles.flex} onPress={() => { Toast.show({ text: "Couldn't log this meal. Try again.", variant: "error" }); }}>
+                Error
+              </Button>
+            </View>
           </Section>
 
           <Section title="Line chart">

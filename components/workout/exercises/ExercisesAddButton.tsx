@@ -1,12 +1,13 @@
 import { PlusIcon } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
-import getColor from "@/lib/workout/getColor";
 import Button from "../ui/Button";
 import AddExerciseModal from "./AddExerciseModal";
 import FullScreenModal from "../ui/FullScreenModal";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export default function ExercisesAddButton() {
+  const getColor = useLegacyColor();
   const [logScreenVisible, setLogScreenVisible] = useState(false);
 
   return (

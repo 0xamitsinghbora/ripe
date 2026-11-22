@@ -263,7 +263,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
     setActiveSession(null);
     setIsWorkoutModalVisible(false);
     setRestTimer({ active: false, remainingSeconds: 0, totalSeconds: 0 });
-    Toast.show({ text: "Workout discarded", variant: "error" });
+    Toast.show({ text: "Workout discarded" });
   }, []);
 
   // Finish Workout

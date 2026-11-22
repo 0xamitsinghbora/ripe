@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Dimensions, StyleSheet } from "react-native";
+import { Dimensions, StyleSheet, View } from "react-native";
 import {
   Gesture,
   GestureDetector,
@@ -17,8 +17,10 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "./Text";
 import uuidv4 from "@/lib/utils/uuidv4";
-import getColor from "@/lib/ui/getColor";
-import { radius } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
+import { haptic } from "@/lib/ui/haptics";
+import { radius, space } from "@/lib/ui/tokens";
+import { CircleAlertIcon, CircleCheckIcon } from "lucide-react-native";
 import getShadow from "@/lib/ui/getShadow";
 import { scheduleOnRN } from "react-native-worklets";
 
@@ -64,6 +66,7 @@ export default function ToastProvider() {
 
   useEffect(() => {
     const unsubscribe = emitter.on((options: ToastOptions) => {
+      if (options.variant === "error") haptic.warning();
       const id = uuidv4();
       const toast: ToastItemType = { id, ...options };
       setToasts((current) => [...current, toast]);
@@ -97,11 +100,9 @@ function ToastItem({
   variant = "default",
   onDismiss,
 }: ToastItemType & { onDismiss: () => void }) {
-  const colorMap = {
-    default: "secondary",
-    success: "green",
-    error: "red",
-  } as const;
+  const { color } = useColors();
+  const StatusIcon =
+    variant === "success" ? CircleCheckIcon : variant === "error" ? CircleAlertIcon : null;
 
   const translateY = useSharedValue(0);
   const panGesture = Gesture.Pan()
@@ -126,15 +127,22 @@ function ToastItem({
         entering={SlideInUp.springify()}
         exiting={SlideOutUp.springify()}
         layout={LinearTransition.springify()}
-        style={[
-          styles.toast,
-          { borderColor: colorMap[variant] },
-          animatedStyle,
-        ]}
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+        style={[styles.toast, { backgroundColor: color("accent") }, animatedStyle]}
       >
-        <Text size="16" style={styles.text}>
-          {text}
-        </Text>
+        <View style={styles.row}>
+          {StatusIcon && (
+            <StatusIcon
+              size={18}
+              strokeWidth={2}
+              color={color(variant === "success" ? "success" : "danger")}
+            />
+          )}
+          <Text variant="subhead" color={color("onAccent")} style={styles.text} numberOfLines={2}>
+            {text}
+          </Text>
+        </View>
       </Animated.View>
     </GestureDetector>
   );
@@ -150,14 +158,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   toast: {
-    width: Dimensions.get("window").width - 32,
-    padding: 12,
-    backgroundColor: getColor("surfaceRaised"),
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    maxWidth: Dimensions.get("window").width - space["2xl"],
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.full,
     ...getShadow("overlay"),
   },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+  },
   text: {
-    textAlign: "center",
+    flexShrink: 1,
+    fontWeight: "500",
   },
 });

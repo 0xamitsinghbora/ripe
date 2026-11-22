@@ -11,9 +11,10 @@ import WorkoutSetupModal from "@/components/workout/WorkoutSetupModal";
 import Button from "@/components/workout/ui/Button";
 import SafeArea from "@/components/workout/ui/SafeArea";
 import Title from "@/components/workout/ui/Title";
-import getColor from "@/lib/workout/getColor";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export default function WorkoutSettingsScreen() {
+  const getColor = useLegacyColor();
   const router = useRouter();
   const [setupModalVisible, setSetupModalVisible] = useState(false);
 

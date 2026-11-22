@@ -4,14 +4,15 @@ import SafeArea from "@/components/workout/ui/SafeArea";
 import Title from "@/components/workout/ui/Title";
 import Button from "@/components/workout/ui/Button";
 import { useActivity } from "@/lib/workout/hooks/useActivity";
-import getColor from "@/lib/workout/getColor";
 import { at } from "@/lib/workout/utils/safeAccess";
 import { Href, useRouter } from "expo-router";
 import { ChevronLeftIcon } from "lucide-react-native";
 import React, { useState } from "react";
 import { Dimensions, FlatList, StyleSheet, View } from "react-native";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export default function WorkoutActivityScreen() {
+  const getColor = useLegacyColor();
   const data = useActivity();
   const [currentIndex, setCurrentIndex] = useState(data.length - 1);
   const router = useRouter();

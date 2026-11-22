@@ -9,6 +9,7 @@ import {
 import { useMemo, useState } from "react";
 import { I18nManager, LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { SharedValue, useDerivedValue } from "react-native-reanimated";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type ProgressValue = number | SharedValue<number>;
 
@@ -65,6 +66,7 @@ export default function CircularProgress({
   color = getColor("foreground"),
   trackColor = getColor("secondary"),
 }: Props) {
+  const getColor = useLegacyColor();
   const [measured, setMeasured] = useState(0);
   const resolvedSize = size ?? measured;
 

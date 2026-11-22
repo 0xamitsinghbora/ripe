@@ -2,6 +2,7 @@ import React from "react";
 import getColor from "@/lib/workout/getColor";
 import { StyleSheet, View } from "react-native";
 import type { SettingsItemProps } from "./SettingsItem";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
 
 type Props = {
   children?:
@@ -10,6 +11,7 @@ type Props = {
 }
 
 export default function SettingsGroup({ children }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const items = React.Children.toArray(
     children
   ) as React.ReactElement<SettingsItemProps>[];
@@ -25,7 +27,8 @@ export default function SettingsGroup({ children }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     borderWidth: 1,
     borderColor: getColor("border"),

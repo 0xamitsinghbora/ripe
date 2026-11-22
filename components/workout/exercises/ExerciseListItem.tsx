@@ -1,5 +1,4 @@
 import { useWorkoutContext } from "@/context/WorkoutContext";
-import getColor from "@/lib/workout/getColor";
 import { Exercise } from "@/zod/schemas/workout/ExerciseSchema";
 import { useRouter } from "expo-router";
 import { StarIcon, TrashIcon } from "lucide-react-native";
@@ -9,6 +8,7 @@ import AlertDialog from "../ui/AlertDialog";
 import Text from "../ui/Text";
 import { Toast } from "@/components/ui/Toast";
 import Button from "../ui/Button";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   item: Exercise;
@@ -16,6 +16,7 @@ type Props = {
 }
 
 export default function ExerciseListItem({ item, logsCount }: Props) {
+  const getColor = useLegacyColor();
   const router = useRouter();
   const { setWorkoutData } = useWorkoutContext();
   const [dialogVisible, setDialogVisible] = useState(false);

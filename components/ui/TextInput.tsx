@@ -23,6 +23,8 @@ import Animated, {
 import Text from "./Text";
 import Card from "./Card";
 import Button from "./Button";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const AnimatedCard = Animated.createAnimatedComponent(Card);
 const AnimatedText = Animated.createAnimatedComponent(Text);
@@ -49,6 +51,8 @@ export default function TextInput({
   pointerEvents,
   ...props
 }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const textInputRef = useRef<RNTextInput>(null);
   const focused = useSharedValue(0);
   const shake = useSharedValue(0);
@@ -165,7 +169,8 @@ export default function TextInput({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   card: {
     paddingVertical: 12,
     paddingHorizontal: 16,

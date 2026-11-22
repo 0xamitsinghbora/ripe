@@ -1,11 +1,11 @@
 import { PressableProps, StyleSheet, ViewStyle } from "react-native";
 import Button from "../Button";
 import SafeArea from "../SafeArea";
-import getColor from "@/lib/ui/getColor";
 import getShadow from "@/lib/ui/getShadow";
 import { ComponentProps } from "react";
 import Text from "../Text";
 import { LucideIcon, LucideProps } from "lucide-react-native";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export function ScreenFooter({
   children,
@@ -49,6 +49,7 @@ export function ScreenFooterButtonIcon({
 }: {
   Icon: LucideIcon;
 } & LucideProps) {
+  const getColor = useLegacyColor();
   return <Icon size={16} color={getColor("foreground")} {...props} />;
 }
 

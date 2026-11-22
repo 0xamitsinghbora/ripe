@@ -29,6 +29,8 @@ import type {
   RoutineExerciseTemplate,
 } from "@/lib/workout/sessionTypes";
 import type { CatalogExercise } from "@/lib/workout/workoutCatalog";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const COLOR_PRESETS: readonly string[] = routineColors;
 
@@ -45,6 +47,8 @@ export default function CreateRoutineModal({
   onSave,
   initialRoutine,
 }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const [title, setTitle] = useState(initialRoutine?.title ?? "");
   const [description, setDescription] = useState(initialRoutine?.description ?? "");
   const [selectedColor, setSelectedColor] = useState(
@@ -323,7 +327,8 @@ export default function CreateRoutineModal({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: getColor("background"),

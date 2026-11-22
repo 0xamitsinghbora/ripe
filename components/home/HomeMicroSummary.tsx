@@ -1,7 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { type ComponentType } from "react";
 import { type LucideProps } from "lucide-react-native";
-import getColor from "@/lib/ui/getColor";
 import HomeSummaryCard from "./HomeSummaryCard";
 import HomeSummaryCardBig from "./HomeSummaryCardBig";
 import FiberIcon from "../icons/micros/FiberIcon";
@@ -12,6 +11,7 @@ import { Link } from "expo-router";
 import { MicrosType } from "@/lib/db/types";
 import { getTargets } from "@/config/nutrientsConfig";
 import useProgress from "@/lib/hooks/reanimated/useProgress";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Micro = {
   name: string;
@@ -28,6 +28,7 @@ type Props = {
 };
 
 export default function HomeMicroSummary({ totalMicros, dayIndex }: Props) {
+  const getColor = useLegacyColor();
   const targets = {
     score: 100,
     fiber: getTargets("carbs", "fiber")[1],

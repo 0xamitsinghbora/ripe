@@ -6,8 +6,12 @@ import LogScreen from "./log/LogScreen";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Button from "@/components/workout/ui/Button";
 import FullScreenModal from "./ui/FullScreenModal";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export default function TabsAddButton() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const [modalVisible, setModalVisible] = useState(false);
 
   const { bottom: bottomInset } = useSafeAreaInsets();
@@ -56,7 +60,8 @@ export default function TabsAddButton() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   floatingButtonContainer: {
     position: "absolute",
     left: "50%",

@@ -2,11 +2,12 @@ import React from "react";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Button from "@/components/ui/Button";
 import { CircleQuestionMarkIcon } from "lucide-react-native";
-import getColor from "@/lib/ui/getColor";
 import Text from "@/components/ui/Text";
 import { View, Linking } from "react-native";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export default function PlanInfoSheet() {
+  const getColor = useLegacyColor();
   return (
     <BottomSheet
       Trigger={

@@ -22,6 +22,8 @@ import {
   type CountryInfo,
 } from "@/lib/units/countries";
 import OnboardingStep from "../../OnboardingStep";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const POPULAR_COUNTRY_CODES = [
   "US",
@@ -38,6 +40,8 @@ const POPULAR_COUNTRY_CODES = [
 ];
 
 export default function OnboardingCountry() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const { data, setData } = useOnboardingContext();
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
@@ -256,7 +260,8 @@ export default function OnboardingCountry() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     gap: 16,
     flex: 1,

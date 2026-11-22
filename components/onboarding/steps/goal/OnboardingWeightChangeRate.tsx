@@ -17,6 +17,8 @@ import {
   useAnimatedStyle,
 } from "react-native-reanimated";
 import OnboardingStep from "../../OnboardingStep";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const minKg = 0.1;
 const minLbs = 0.2;
@@ -28,6 +30,8 @@ const recommendedKg = [0.25, 0.75] as [number, number];
 const recommendedLbs = [0.65, 1.75] as [number, number];
 
 export default function OnboardingWeightChangeRate() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const { data, setData } = useOnboardingContext();
 
   const isMetric = data.measurementSystem !== "imperial";
@@ -145,6 +149,8 @@ type WeightChangeRowProps = {
 };
 
 function WeightChangeRow({ sign, amount, period, unit }: WeightChangeRowProps) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const animatedProps = {
     amount: useAnimatedProps(() => ({
       text: String(amount.value),
@@ -172,7 +178,8 @@ function WeightChangeRow({ sign, amount, period, unit }: WeightChangeRowProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",

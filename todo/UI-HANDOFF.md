@@ -22,6 +22,7 @@ in [ui-refs/INDEX.md](ui-refs/INDEX.md).
 
 | Need | Use |
 |---|---|
+| Legacy colors | Old files use `useThemedStyles(makeStyles)` + `const getColor = useLegacyColor()` so live theme switches work (React Compiler + worklet capture — see UI-PLAN Phase 7 status). Don't add new `getColor` calls. |
 | Colors | `useColors()` → `color("text")` etc. at **render time** (`lib/ui/getColor.ts`). Legacy names (`foreground`, `primary`, …) are aliases — don't use in new code. Module-scope `StyleSheet` colors freeze to the startup theme → build color styles in render or `useMemo(() => makeStyles(color), [color])`. |
 | Spacing / radius / type / springs | `lib/ui/tokens.ts`: `space`, `radius` (sm 8, md 14, lg 22, full), `typeScale`, `spring.snappy/smooth`, `pressScale` |
 | Text | `<Text variant="display|title1|title2|headline|body|subhead|caption" tone="textSecondary" numeric>` |
@@ -45,8 +46,6 @@ data windows via `lib/workout/chart/rangeSeries.ts`. Sample data in the design-s
 
 - CreateRoutineModal restyle; switch Phase-0 lint rules from `warn` to `error`.
 - `WeightPicker` still uses `expo-linear-gradient` for its edge fades (lint warning).
-- Legacy-styled components still on module-scope colors (don't follow a live theme switch):
-  `ActivityLogItem` (exercise History rows), `SimpleDialog` (Score help), rename modal.
 - Pre-existing lint errors in `app/app/(tabs)/profile.tsx` (~line 237, unnecessary `??`).
 - Macro trend cards (protein etc.) not added — `TrendCard tone="protein"` once wanted.
 - Servings −/+ on whole meals needs a data-model change → **ask owner first**.

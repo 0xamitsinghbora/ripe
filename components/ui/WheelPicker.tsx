@@ -9,6 +9,8 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import Text from "./Text";
 import getColor from "@/lib/ui/getColor";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   data: string[];
@@ -25,6 +27,8 @@ export default function WheelPicker({
   itemStyle,
   ref,
 }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const numVisibleItems = 5;
   const itemHeight = 40;
   const containerHeight = itemHeight * numVisibleItems;
@@ -97,7 +101,8 @@ export default function WheelPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",

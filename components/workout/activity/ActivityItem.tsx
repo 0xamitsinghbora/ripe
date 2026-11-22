@@ -5,12 +5,14 @@ import { Dimensions, FlatList, StyleSheet, View } from "react-native";
 import Description from "../ui/Description";
 import Text from "../ui/Text";
 import ActivityLogItem from "./ActivityLogItem";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
 
 type Props = {
   item: ActivityEntry;
 };
 
 export default function ActivityItem({ item }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const { logs, date } = item;
 
   return (
@@ -44,7 +46,8 @@ export default function ActivityItem({ item }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     width: Dimensions.get("window").width,
   },

@@ -7,8 +7,8 @@ import { useRef } from "react";
 import { TriggerRef } from "@rn-primitives/popover";
 import Animated, { Easing, Keyframe } from "react-native-reanimated";
 import { LucideIcon } from "lucide-react-native";
-import getColor from "@/lib/ui/getColor";
 import Text from "./Text";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const AnimatedPopoverContent = Animated.createAnimatedComponent(
   PopoverPrimitive.Content
@@ -52,6 +52,7 @@ type Props = {
 };
 
 export default function Popover({ trigger, options, width = 160 }: Props) {
+  const getColor = useLegacyColor();
   const popoverTriggerRef = useRef<TriggerRef>(null);
 
   return (

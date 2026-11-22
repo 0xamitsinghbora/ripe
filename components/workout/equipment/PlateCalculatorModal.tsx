@@ -21,6 +21,8 @@ import {
   calculatePlateLoad,
   getDefaultBarbell,
 } from "@/lib/workout/equipment";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type PlateCalculatorModalProps = {
   visible: boolean;
@@ -37,6 +39,8 @@ export default function PlateCalculatorModal({
   unit,
   onApplyWeight,
 }: PlateCalculatorModalProps) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const barbells = unit === "lbs" ? STANDARD_BARBELLS_IMPERIAL : STANDARD_BARBELLS_METRIC;
   const [selectedBarbell, setSelectedBarbell] = useState<BarbellSpec>(() =>
     getDefaultBarbell(unit)
@@ -201,7 +205,8 @@ export default function PlateCalculatorModal({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   scrollContent: {
     padding: 20,
     paddingBottom: 40,

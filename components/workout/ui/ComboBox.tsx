@@ -17,6 +17,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import TextInput, { TextInputHandle } from "./TextInput";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type ComboBoxProps = {
   options: string[];
@@ -45,6 +47,8 @@ export default function ComboBox({
   favorites = [],
   clearable = false,
 }: ComboBoxProps) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const [searchText, setSearchText] = useState(value);
   const [filteredOptions, setFilteredOptions] = useState<string[]>(options);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -199,7 +203,8 @@ export default function ComboBox({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     position: "relative",
   },

@@ -13,6 +13,8 @@ import PlateCalculatorModal from "../equipment/PlateCalculatorModal";
 import getColor from "@/lib/workout/getColor";
 import { useProfile } from "@/lib/db/hooks";
 import { getUserLocaleInfo } from "@/lib/units/localization";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type LogLiftProps = {
   onInputFocus?: () => void;
@@ -47,6 +49,8 @@ export default function LogLift({
   title = "Log Lift",
   description,
 }: LogLiftProps) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const { workoutData } = useWorkoutContext();
   const profile = useProfile();
   const isImperial =
@@ -223,7 +227,8 @@ export default function LogLift({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   inputsContainer: {
     gap: 16,
   },

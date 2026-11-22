@@ -11,6 +11,7 @@ import Animated, {
   FadeOut,
   Keyframe,
 } from "react-native-reanimated";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const AnimatedAlertDialogContent = Animated.createAnimatedComponent(
@@ -72,6 +73,7 @@ export default function AlertDialog({
   onOpenChange,
   portalHost,
 }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const dimensions = useWindowDimensions();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = controlledOpen ?? uncontrolledOpen;
@@ -136,7 +138,8 @@ export default function AlertDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",

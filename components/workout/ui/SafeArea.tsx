@@ -1,10 +1,11 @@
-import getColor from "@/lib/workout/getColor";
 import {
   SafeAreaView,
   SafeAreaViewProps,
 } from "react-native-safe-area-context";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export default function SafeArea({ style, ...props }: SafeAreaViewProps) {
+  const getColor = useLegacyColor();
   return (
     <SafeAreaView
       style={[

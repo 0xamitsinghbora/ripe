@@ -26,8 +26,8 @@ import { logManualMeal } from "@/lib/meal/logManualMeal";
 import { logDescriptionMeal } from "@/lib/meal/logDescriptionMeal";
 import { MEAL_TYPE_OPTIONS } from "@/lib/meal/mealTypes";
 import type { MealType } from "@/lib/db/types";
-import getColor from "@/lib/ui/getColor";
 import logError from "@/lib/utils/logError";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type EntryMode = "describe" | "nutrition";
 
@@ -38,6 +38,7 @@ function parseNumber(value: string): number {
 }
 
 export default function ManualMealScreen() {
+  const getColor = useLegacyColor();
   const router = useRouter();
   const insets = useSafeArea();
 

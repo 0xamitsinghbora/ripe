@@ -9,6 +9,8 @@ import ActivityEditModal from "./ActivityEditModal";
 import Button from "../ui/Button";
 import { useProfile } from "@/lib/db/hooks";
 import { getUserLocaleInfo } from "@/lib/units/localization";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   log: LogType;
@@ -16,6 +18,8 @@ type Props = {
 }
 
 export default function ActivityLogItem({ log, showDate = false }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const profile = useProfile();
   const isImperial =
     (profile.data?.measurementSystem ?? getUserLocaleInfo().measurementSystem) ===
@@ -63,7 +67,8 @@ export default function ActivityLogItem({ log, showDate = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     overflow: "hidden",
     borderRadius: 8,

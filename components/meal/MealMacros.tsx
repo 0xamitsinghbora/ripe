@@ -1,5 +1,4 @@
 import { StyleSheet, View } from "react-native";
-import getColor from "@/lib/ui/getColor";
 import { FlameIcon } from "lucide-react-native";
 import CarbIcon from "../icons/macros/CarbIcon";
 import ProteinIcon from "../icons/macros/ProteinIcon";
@@ -7,6 +6,7 @@ import FatIcon from "../icons/macros/FatIcon";
 import MealSummaryCard from "./MealSummaryCard";
 import MealSummaryCardBig from "./MealSummaryCardBig";
 import { MacrosType } from "@/lib/db/types";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   loading: boolean;
@@ -14,6 +14,7 @@ type Props = {
 };
 
 export default function MealMacros({ loading, macros }: Props) {
+  const getColor = useLegacyColor();
   const displayMacros = [
     {
       label: "Carbs",

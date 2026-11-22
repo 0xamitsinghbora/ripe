@@ -32,6 +32,8 @@ import {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Macro = {
   name: string;
@@ -43,6 +45,8 @@ type Macro = {
 };
 
 export default function AdjustMacroTargetsScreen() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const targets = useProfile().targets;
 
   const router = useRouter();
@@ -207,7 +211,8 @@ export default function AdjustMacroTargetsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     gap: 16,
   },

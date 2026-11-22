@@ -5,6 +5,8 @@ import Text from "@/components/ui/Text";
 import { SCALE_ROI } from "@/lib/scale/roi";
 import { UNIT_LABEL } from "@/lib/scale/units";
 import type { StabilizerState } from "@/lib/scale/stabilizer";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   /** Both OCR models loaded and ready. */
@@ -34,6 +36,8 @@ export default function ScaleOverlay({
   isScanning,
   state,
 }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const { reading, streak, required, isStable } = state;
 
   const status = (() => {
@@ -84,7 +88,8 @@ export default function ScaleOverlay({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
   },

@@ -16,6 +16,8 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const AnimatedTextInput = Animated.createAnimatedComponent(RNTextInput);
 
@@ -31,6 +33,8 @@ export default function TextInput({
   ref,
   ...props
 }: TextInputProps & { ref?: React.Ref<TextInputHandle> }) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const [isFocused, setIsFocused] = useState(false);
   const internalRef = useRef<RNTextInput>(null);
 
@@ -101,7 +105,7 @@ export default function TextInput({
     );
 
     return { borderColor, transform: [{ translateX: shake.value }] };
-  }, [isFocused]);
+  }, [isFocused, primaryColor, defaultColor, errorColor]);
 
   return (
     <AnimatedTextInput
@@ -116,7 +120,8 @@ export default function TextInput({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   textInput: {
     borderWidth: 1,
     borderColor: getColor("border"),

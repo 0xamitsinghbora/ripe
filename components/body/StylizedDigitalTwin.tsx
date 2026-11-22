@@ -14,6 +14,8 @@ import type { BodyGoal } from "@/lib/nutrition/bodyGoal";
 import inToFtIn from "@/lib/units/inToFtIn";
 import mToIn from "@/lib/units/mToIn";
 import kgToLbs from "@/lib/units/kgToLbs";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export const DIGITAL_TWIN_ASSETS = {
   male: {
@@ -158,6 +160,8 @@ export default function StylizedDigitalTwin({
   animated = true,
   measurementSystem = "metric",
 }: StylizedTwinProps) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const isImperial = measurementSystem === "imperial";
   const formatCaliper = (cm: number) =>
     isImperial ? `${Math.round(cm / 2.54)} in` : `${cm} cm`;
@@ -338,7 +342,8 @@ export default function StylizedDigitalTwin({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     alignItems: "center",
     justifyContent: "center",

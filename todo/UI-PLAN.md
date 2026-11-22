@@ -424,6 +424,19 @@ Acceptance: every chart readable in both themes; scrubbing at 60fps on the emula
 - [ ] App icon, splash, and store screenshots refreshed to match the new look.
 - [ ] Final before/after board for every screen.
 
+> **Status (2026-11-23): in progress.**
+> - Live theme switching fixed app-wide. Three causes: (1) `getColor` is a worklet, so the
+>   worklets transform captured `_scheme` by value at load — it now reads
+>   `globalThis.__flowColorScheme`; (2) `ThemeProvider` set the global scheme in an effect (one
+>   render late) — now synchronous; (3) the React Compiler memoized `getColor("x")` calls
+>   (constant args). Codemods: 43 module-scope `StyleSheet`s with colors → `makeStyles` +
+>   `useThemedStyles(makeStyles)`; 58 components that call `getColor` while rendering now
+>   shadow it with `const getColor = useLegacyColor()` (scheme-bound, worklet-safe). Verified by
+>   switching live on legacy screens (Exercises, Activity, Units, exercise detail).
+> - Toast: inverse pill (accent bg), status icon only for success/error, no border (the old
+>   border used CSS color *names* like `"red"`), warning haptic on errors, `alert` role.
+>   "Workout discarded" is now a neutral toast. Toast triggers in the design-system gallery.
+
 ---
 
 ## 6. How to execute with agents

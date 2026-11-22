@@ -61,6 +61,8 @@ import {
   getLocalizedBudgetOptions,
   getUserLocaleInfo,
 } from "@/lib/units/localization";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const dietaryOptions: SelectOption[] = [
   {
@@ -199,6 +201,8 @@ function LucideSpinner({ color, size = 18 }: { color: string; size?: number }) {
 }
 
 export default function GenerateMealPlanScreen() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const profile = useProfile();
   const currentData = profile.data;
@@ -668,7 +672,8 @@ export default function GenerateMealPlanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   customAllergyWrapper: {
     marginTop: 20,
     gap: 8,

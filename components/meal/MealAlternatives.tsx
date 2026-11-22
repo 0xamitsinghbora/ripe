@@ -3,8 +3,8 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
 import Text from "../ui/Text";
-import getColor from "@/lib/ui/getColor";
 import type { MealAlternative } from "@/lib/db/types";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   alternatives?: MealAlternative[];
@@ -31,6 +31,7 @@ export default function MealAlternatives({
   onSelect,
   disabled = false,
 }: Props) {
+  const getColor = useLegacyColor();
   if (!alternatives || alternatives.length === 0) return null;
 
   return (

@@ -9,8 +9,12 @@ import CircularProgress from "@/components/ui/CircularProgress";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import OnboardingStep from "../../OnboardingStep";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export default function OnboardingGoalSection() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const { data } = useOnboardingContext();
 
   const sex = data.sex ?? "male";
@@ -80,6 +84,8 @@ export default function OnboardingGoalSection() {
 }
 
 function StatRow({ label, value }: { label: string; value: string }) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.statRow}>
       <Text size="12" color={getColor("mutedForeground")}>
@@ -92,7 +98,8 @@ function StatRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     gap: 16,
   },

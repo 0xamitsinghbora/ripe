@@ -29,6 +29,8 @@ import {
   evaluateWaistRisk,
   evaluateWaistToHeightRatio,
 } from "@/lib/units/healthStandards";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   visible: boolean;
@@ -73,6 +75,8 @@ export default function PhysiqueInspectionModal({
   country,
   measurementSystem,
 }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<"goal" | "current">("goal");
   const [showMeasurements, setShowMeasurements] = useState(true);
@@ -443,7 +447,8 @@ export default function PhysiqueInspectionModal({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: getColor("black", 0.75),

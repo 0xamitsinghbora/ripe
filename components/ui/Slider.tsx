@@ -9,6 +9,8 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   minValue: number;
@@ -27,6 +29,8 @@ export default function Slider({
   highlightedRange,
   onSlidingComplete,
 }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const dimensions = useWindowDimensions();
 
   const dotSize = 24;
@@ -138,7 +142,8 @@ export default function Slider({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     width: "100%",
     justifyContent: "center",

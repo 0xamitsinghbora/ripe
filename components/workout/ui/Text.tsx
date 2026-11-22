@@ -1,4 +1,3 @@
-import getColor from "@/lib/workout/getColor";
 import resolveFontFamily from "@/lib/ui/resolveFontFamily";
 import React from "react";
 import {
@@ -8,6 +7,7 @@ import {
   TextProps,
   TextStyle,
 } from "react-native";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 /**
  * Text primitive for the workout screens. Unlike the app-wide `ui/Text`, weight
@@ -16,6 +16,7 @@ import {
  * explicit families only for RTL scripts).
  */
 export default function Text({ style, ...props }: TextProps) {
+  const getColor = useLegacyColor();
   // Wrapping in an array matters: `flatten` returns undefined for a nullish
   // argument, but always returns an object for an array.
   const flat = StyleSheet.flatten<TextStyle>([style]);

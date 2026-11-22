@@ -12,8 +12,12 @@ import Button from "@/components/ui/Button";
 import getColor from "@/lib/ui/getColor";
 import { useProfile } from "@/lib/db/hooks";
 import WorkoutSetupModal from "./WorkoutSetupModal";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export default function WorkoutSetupCard() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const profile = useProfile();
   const data = profile.data;
   const [modalVisible, setModalVisible] = useState(false);
@@ -129,7 +133,8 @@ export default function WorkoutSetupCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   summaryContainer: {
     paddingHorizontal: 0,
     marginBottom: 16,

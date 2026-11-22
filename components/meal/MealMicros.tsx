@@ -1,5 +1,4 @@
 import { StyleSheet, View } from "react-native";
-import getColor from "@/lib/ui/getColor";
 import MealSummaryCard from "./MealSummaryCard";
 import MealSummaryCardBig from "./MealSummaryCardBig";
 import FiberIcon from "../icons/micros/FiberIcon";
@@ -8,6 +7,7 @@ import SodiumIcon from "../icons/micros/SodiumIcon";
 import HealthIcon from "../icons/micros/HealthIcon";
 import { Link } from "expo-router";
 import { MicrosType } from "@/lib/db/types";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type SourceType =
   | { source: "meal"; id?: string }
@@ -19,6 +19,7 @@ type Props = {
 } & SourceType;
 
 export default function MealMicros({ source, id, loading, micros }: Props) {
+  const getColor = useLegacyColor();
   const displayMicros = [
     {
       label: "Fiber",

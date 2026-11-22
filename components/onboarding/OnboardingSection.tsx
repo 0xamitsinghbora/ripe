@@ -3,10 +3,10 @@ import Header from "@/components/ui/Header";
 import Title from "@/components/ui/Title";
 import { LayoutChangeEvent, StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
-import getColor from "@/lib/ui/getColor";
 import { CheckIcon } from "lucide-react-native";
 import { useState } from "react";
 import SafeArea from "../ui/SafeArea";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const sections = [
   {
@@ -31,6 +31,7 @@ type Props = {
 };
 
 export default function OnboardingSection({ section: sectionNumber }: Props) {
+  const getColor = useLegacyColor();
   const [positions, setPositions] = useState<{ x: number; y: number }[]>([]);
 
   const handleRowLayout = (index: number, event: LayoutChangeEvent) => {

@@ -12,6 +12,8 @@ import calcRatio from "@/lib/utils/calcRatio";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import PlanInfoSheet from "./PlanInfoSheet";
 import useProgress from "@/lib/hooks/reanimated/useProgress";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type MacroCardProps = {
   name: string;
@@ -28,6 +30,7 @@ function MacroCard({
   formatAmount,
   color,
 }: MacroCardProps) {
+  const styles = useThemedStyles(makeStyles);
   const progress = useProgress();
   const progressRatio = useDerivedValue(() => ratio * progress.value);
 
@@ -54,6 +57,8 @@ function MacroCard({
 }
 
 export default function OnboardingPlan() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const { targets } = useOnboardingContext();
   const { calories, carbs, protein, fat } = targets;
 
@@ -100,7 +105,7 @@ export default function OnboardingPlan() {
         },
       },
     ],
-    [calories, carbs, protein, fat]
+    [calories, carbs, protein, fat, getColor]
   );
 
   return (
@@ -136,7 +141,8 @@ export default function OnboardingPlan() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",

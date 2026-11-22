@@ -11,6 +11,8 @@ import {
   ViewStyle,
   Platform,
 } from "react-native";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type ButtonVariant =
   | "primary"
@@ -37,6 +39,8 @@ export default function Button({
   text = true,
   ...props
 }: ButtonProps) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const rippleColor =
     variant === "primary"
       ? getColor("background", 0.25)
@@ -70,7 +74,8 @@ export default function Button({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   wrapperView: {
     overflow: "hidden",
     borderRadius: 8,

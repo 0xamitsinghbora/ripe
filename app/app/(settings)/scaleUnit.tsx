@@ -22,12 +22,12 @@ import {
   ScreenFooterButton,
 } from "@/components/ui/screen/ScreenFooter";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
-import getColor from "@/lib/ui/getColor";
 import {
   getScaleUnit,
   setScaleUnit,
 } from "@/lib/db/repositories/settingsRepository";
 import { UNIT_LABEL, type ScaleUnit } from "@/lib/scale/units";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 /**
  * Picks the unit the user's kitchen scale is set to.
@@ -47,6 +47,7 @@ const OPTIONS: { unit: ScaleUnit; description: string }[] = [
 ];
 
 export default function ScaleUnitScreen() {
+  const getColor = useLegacyColor();
   const router = useRouter();
   const { scrollY, onScroll } = useScrollY();
   const [selected, setSelected] = useState<ScaleUnit>(getScaleUnit);

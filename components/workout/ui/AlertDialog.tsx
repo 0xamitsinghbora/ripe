@@ -3,6 +3,7 @@ import Text from "@/components/workout/ui/Text";
 import getColor from "@/lib/workout/getColor";
 import React from "react";
 import { Dimensions, Modal, Pressable, StyleSheet, View } from "react-native";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
 
 type Props = {
   visible: boolean;
@@ -23,6 +24,7 @@ export default function AlertDialog({
   onCancel,
   onConfirm,
 }: Props) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Modal
       statusBarTranslucent={true}
@@ -58,7 +60,8 @@ export default function AlertDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: getColor("black", 0.5),

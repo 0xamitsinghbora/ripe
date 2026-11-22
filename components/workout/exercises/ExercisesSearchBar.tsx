@@ -1,7 +1,7 @@
 import TextInput from "@/components/workout/ui/TextInput";
-import getColor from "@/lib/workout/getColor";
 import { SearchIcon, XIcon } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   search: string;
@@ -9,6 +9,7 @@ type Props = {
 }
 
 export default function ExercisesSearchBar({ search, setSearch }: Props) {
+  const getColor = useLegacyColor();
   return (
     <View style={styles.textInputContainer}>
       <TextInput

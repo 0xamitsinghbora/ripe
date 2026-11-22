@@ -15,7 +15,6 @@ import Animated, {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
-import getColor from "@/lib/ui/getColor";
 import React, {
   useCallback,
   useEffect,
@@ -27,6 +26,7 @@ import Button from "./Button";
 import getShadow from "@/lib/ui/getShadow";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react-native";
 import { useSafeArea } from "./SafeArea";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -49,6 +49,7 @@ export default function Carousel({
   autoScroll = false,
   autoScrollIntervalMs = 3000,
 }: Props) {
+  const getColor = useLegacyColor();
   const dimensions = useWindowDimensions();
   const scrollX = useSharedValue(0);
   const scrollViewRef = useRef<Animated.ScrollView>(null);
@@ -336,6 +337,7 @@ function CarouselDot({
   useActiveIndex,
   onPress,
 }: DotProps) {
+  const getColor = useLegacyColor();
   const activeColor = getColor("mutedForeground");
   const inactiveColor = getColor("secondary");
 

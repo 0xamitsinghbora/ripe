@@ -2,6 +2,7 @@ import { StyleSheet } from "react-native";
 import Text from "../ui/Text";
 import getColor from "@/lib/workout/getColor";
 import Button from "../ui/Button";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
 
 export type SettingsItemProps = {
   text: string;
@@ -16,6 +17,7 @@ export default function SettingsItem({
   isFirst,
   isLast,
 }: SettingsItemProps) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Button
       variant="ghost"
@@ -32,7 +34,8 @@ export default function SettingsItem({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     borderRadius: 0,
     borderBottomWidth: 1,

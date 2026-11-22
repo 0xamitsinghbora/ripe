@@ -26,6 +26,8 @@ import getColor from "@/lib/ui/getColor";
 import { useProfile } from "@/lib/db/hooks";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
 import type { ProfileData } from "@/lib/db/types";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   visible: boolean;
@@ -112,6 +114,8 @@ const FOCUS_OPTIONS: {
 ];
 
 export default function WorkoutSetupModal({ visible, onClose }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const profile = useProfile();
   const data = profile.data;
@@ -363,7 +367,8 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: getColor("black", 0.7),

@@ -26,6 +26,8 @@ import {
 } from "@/context/OnboardingContext";
 import OnboardingPlan from "./OnboardingPlan";
 import computeNutritionTargets, { NutritionInputs } from "@/lib/nutrition/computeNutritionTargets";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const dailyRecommendations = [
   "Calories",
@@ -92,6 +94,8 @@ function LucideSpinner({ color, size = 18 }: LucideSpinnerProps) {
 }
 
 export default function OnboardingCreatingPlan() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const { data, setData, setTargets, hasCreatedPlan, setHasCreatedPlan } =
     useOnboardingContext();
 
@@ -326,7 +330,8 @@ function buildNutritionArgs(data: NutritionReadyData): NutritionInputs {
   };
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "center",

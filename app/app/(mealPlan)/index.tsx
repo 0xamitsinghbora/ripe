@@ -39,8 +39,12 @@ import {
   getCulinaryMeta,
   CulinaryPreference,
 } from "@/lib/mealPlan/regionalDatabases";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export default function MealPlanScreen() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const plan = useMealPlan();
   const profile = useProfile();
@@ -401,7 +405,8 @@ export default function MealPlanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: getColor("background"),

@@ -49,6 +49,8 @@ import {
   resolveFirstDayOfWeek,
   resolveTimeFormat,
 } from "@/lib/units/temporal";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type MeasurementOption = {
   system: "metric" | "imperial";
@@ -87,6 +89,8 @@ const POPULAR_CODES = [
 ];
 
 export default function UnitsScreen() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const profile = useProfile();
   const { scrollY, onScroll } = useScrollY();
@@ -470,7 +474,8 @@ export default function UnitsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   section: {
     gap: 12,
   },

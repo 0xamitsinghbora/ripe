@@ -14,8 +14,12 @@ import Button from "../ui/Button";
 import SafeArea from "../ui/SafeArea";
 import getColor from "@/lib/ui/getColor";
 import { useMealPlan } from "@/lib/db/hooks";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export default function HomeMealPlanCard() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const plan = useMealPlan();
 
@@ -114,7 +118,8 @@ export default function HomeMealPlanCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   safeArea: {
     flex: 0,
     backgroundColor: "transparent",

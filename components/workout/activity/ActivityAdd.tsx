@@ -1,4 +1,3 @@
-import getColor from "@/lib/workout/getColor";
 import { formatLocalDate } from "@/lib/units/temporal";
 import { PlusIcon } from "lucide-react-native";
 import { useState } from "react";
@@ -6,12 +5,14 @@ import { StyleSheet } from "react-native";
 import LogScreen from "../log/LogScreen";
 import Button from "../ui/Button";
 import FullScreenModal from "../ui/FullScreenModal";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type Props = {
   date: Date;
 }
 
 export default function ActivityAdd({ date }: Props) {
+  const getColor = useLegacyColor();
   const [modalVisible, setModalVisible] = useState(false);
   const formattedDate = formatLocalDate(date, { month: "long", day: "2-digit", year: "numeric" });
 

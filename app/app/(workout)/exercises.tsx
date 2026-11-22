@@ -9,8 +9,12 @@ import { ChevronLeftIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 export default function WorkoutExercisesScreen() {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const [search, setSearch] = useState("");
   const router = useRouter();
 
@@ -54,7 +58,8 @@ export default function WorkoutExercisesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   safeAreaView: {
     paddingTop: 8,
     backgroundColor: getColor("background"),

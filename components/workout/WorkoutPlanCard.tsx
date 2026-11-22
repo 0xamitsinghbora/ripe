@@ -44,6 +44,8 @@ import { useProfile, useWorkoutPlan } from "@/lib/db/hooks";
 import { saveActiveWorkoutPlan } from "@/lib/db/repositories/workoutPlanRepository";
 import { generatePersonalizedWorkoutPlan } from "@/lib/workout/generateWorkoutPlan";
 import WorkoutSetupModal from "./WorkoutSetupModal";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const AnimatedLoaderIcon = Animated.createAnimatedComponent(Loader2Icon);
 
@@ -97,6 +99,8 @@ type Props = {
 };
 
 export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const profile = useProfile();
   const data = profile.data;
   const plan = useWorkoutPlan();
@@ -487,7 +491,8 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     marginBottom: 16,
   },

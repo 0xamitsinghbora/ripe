@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, useEffect } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { useColorScheme } from "react-native";
 import { storage } from "@/lib/storage/mmkv";
 import { setGlobalScheme, type ColorScheme } from "@/lib/ui/getColor";
@@ -31,9 +31,9 @@ export default function ThemeProvider({ children }: Props) {
   const scheme: ColorScheme =
     preference === "system" ? (systemScheme ?? "light") : preference;
 
-  useEffect(() => {
-    setGlobalScheme(scheme);
-  }, [scheme]);
+  // Synchronously, before children render: legacy render-time `getColor()`
+  // calls read this global, and an effect would run one render too late.
+  setGlobalScheme(scheme);
 
   const setPreference = (pref: ThemePreference) => {
     storage.set(STORAGE_KEY, pref);

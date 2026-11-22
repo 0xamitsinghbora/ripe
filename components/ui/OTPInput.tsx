@@ -20,6 +20,8 @@ import Animated, {
 import getColor from "@/lib/ui/getColor";
 import Button from "./Button";
 import Card from "./Card";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
+import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 const AnimatedCard = Animated.createAnimatedComponent(Card);
 
@@ -42,6 +44,8 @@ function OTPInputBox({
   caretOpacity,
   onPress,
 }: OTPInputBoxProps) {
+  const getColor = useLegacyColor();
+  const styles = useThemedStyles(makeStyles);
   const animatedStyles = {
     card: useAnimatedStyle(() => {
       const initialBorderColor = isFocused
@@ -92,6 +96,7 @@ export default function OTPInput({
   ref,
   ...props
 }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const [text, setText] = useState("");
   const [isFocused, setIsFocused] = useState(props.autoFocus ?? false);
 
@@ -215,7 +220,8 @@ export default function OTPInput({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     flexDirection: "row",
     gap: 16,

@@ -8,6 +8,7 @@ import {
 } from "@/lib/workout/equipment";
 import getColor from "@/lib/workout/getColor";
 import Text from "../ui/Text";
+import useThemedStyles from "@/lib/ui/useThemedStyles";
 
 type PlateVisualizerProps = {
   barbell: BarbellSpec;
@@ -26,6 +27,7 @@ export default function PlateVisualizer({
   remainder,
   unit,
 }: PlateVisualizerProps) {
+  const styles = useThemedStyles(makeStyles);
   // Expand each loaded plate group into individual plates for visual rendering
   const individualPlates: { weight: number; color: string; textColor: string; width: number; height: number }[] = [];
   platesPerSide.forEach((p) => {
@@ -148,7 +150,8 @@ export default function PlateVisualizer({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = () =>
+  StyleSheet.create({
   container: {
     borderRadius: 16,
     backgroundColor: getColor("card"),
