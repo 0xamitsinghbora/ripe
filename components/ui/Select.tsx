@@ -1,6 +1,8 @@
 import Button from "@/components/ui/Button";
 import Text from "@/components/ui/Text";
-import getColor from "@/lib/ui/getColor";
+import useColors from "@/lib/ui/useColors";
+import { haptic } from "@/lib/ui/haptics";
+import { radius, space } from "@/lib/ui/tokens";
 import { StyleSheet, View } from "react-native";
 import React, { ComponentType, useEffect } from "react";
 import Animated, {
@@ -42,6 +44,7 @@ function OptionItem({
   animationDelay = 0,
   index,
 }: OptionItemProps) {
+  const { color } = useColors();
   const progress = useSharedValue(isSelected ? 1 : 0);
   const appearance = useSharedValue(animated ? 0 : 1);
 
@@ -67,12 +70,16 @@ function OptionItem({
     );
   }, [animated, animationDelay, appearance, index]);
 
+  // Read at render so a theme change applies immediately (worklets copy these).
+  const idleBg = color("surface");
+  const activeBg = color("accent");
+  const idleText = color("text");
+  const activeText = color("onAccent");
+  const idleSub = color("textSecondary");
+  const activeSub = color("onAccent", 0.7);
+
   const animatedContainerStyle = useAnimatedStyle(() => {
-    const backgroundColor = interpolateColor(
-      progress.value,
-      [0, 1],
-      [getColor("secondary"), getColor("foreground")]
-    );
+    const backgroundColor = interpolateColor(progress.value, [0, 1], [idleBg, activeBg]);
     return { backgroundColor };
   });
 
@@ -80,7 +87,7 @@ function OptionItem({
     const color = interpolateColor(
       progress.value,
       [0, 1],
-      [getColor("foreground"), getColor("background")]
+      [idleText, activeText]
     );
     return { color };
   });
@@ -88,7 +95,7 @@ function OptionItem({
     const color = interpolateColor(
       progress.value,
       [0, 1],
-      [getColor("foreground", 0.6), getColor("background", 0.75)]
+      [idleSub, activeSub]
     );
     return { color };
   });
@@ -104,13 +111,17 @@ function OptionItem({
     <Animated.View style={[styles.optionWrapper, animatedAppearanceStyle]}>
       <Button
         style={[styles.optionButton, animatedContainerStyle]}
-        onPress={onPress}
+        haptics={false}
+        onPress={() => {
+          haptic.selection();
+          onPress?.();
+        }}
       >
-        <View style={styles.iconContainer}>
+        <View style={[styles.iconContainer, { backgroundColor: color("fill") }]}>
           {React.isValidElement(Icon)
             ? Icon
             : React.createElement(Icon, {
-                color: getColor("foreground"),
+                color: color("text"),
               })}
         </View>
 
@@ -178,7 +189,7 @@ export default function Select({
 
 const styles = StyleSheet.create({
   container: {
-    gap: 16,
+    gap: space.md,
   },
   optionWrapper: {
     width: "100%",
@@ -186,18 +197,17 @@ const styles = StyleSheet.create({
   optionButton: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 80,
+    minHeight: 68,
     height: "auto",
     width: "100%",
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    gap: 12,
+    borderRadius: radius.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    gap: space.md,
   },
   iconContainer: {
-    backgroundColor: getColor("background"),
-    height: 48,
-    width: 48,
+    height: 44,
+    width: 44,
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",

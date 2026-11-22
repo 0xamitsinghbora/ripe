@@ -19,6 +19,10 @@ import Carousel from "../ui/Carousel";
 import MealMicros from "../meal/MealMicros";
 import scaleMicrosPer100g from "@/lib/utils/nutrition/scaleMicrosPer100g";
 import TextInput from "../ui/TextInput";
+import PressableScale from "../ui/PressableScale";
+import { MinusIcon, PlusIcon } from "lucide-react-native";
+import useColors from "@/lib/ui/useColors";
+import { radius, space } from "@/lib/ui/tokens";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ScreenFooter, ScreenFooterButton } from "../ui/screen/ScreenFooter";
@@ -38,6 +42,7 @@ export default function MealItem({
 }: Props) {
   const { scrollY, onScroll } = useScrollY();
   const router = useRouter();
+  const { color } = useColors();
   const [grams, setGrams] = useState<number | undefined>(
     Math.round(mealItem?.grams ?? 100)
   );
@@ -82,12 +87,19 @@ export default function MealItem({
         safeAreaProps={{ edges: [] }}
       >
         <SafeArea edges={["left", "right"]} style={styles.safeArea}>
-          <View style={styles.headerContainer}>
-            <ScreenMainTitle
-              title={name}
-              loading={loading}
-              style={styles.title}
-            />
+          <ScreenMainTitle title={name} loading={loading} style={styles.title} />
+          <View style={styles.stepper}>
+            <PressableScale
+              accessibilityLabel="Decrease by 10 grams"
+              feedback="selection"
+              disabled={loading}
+              onPress={() => {
+                setGrams(Math.max(0, (grams ?? 0) - 10));
+              }}
+              style={[styles.stepBtn, { backgroundColor: color("fill") }]}
+            >
+              <MinusIcon size={20} color={color("text")} />
+            </PressableScale>
             <TextInput
               value={String(grams ?? "")}
               onChangeText={(text) => {
@@ -101,6 +113,17 @@ export default function MealItem({
               cardStyle={styles.textInputCard}
               style={{ textAlign: "center" }}
             />
+            <PressableScale
+              accessibilityLabel="Increase by 10 grams"
+              feedback="selection"
+              disabled={loading}
+              onPress={() => {
+                setGrams(Math.min(9999, (grams ?? 0) + 10));
+              }}
+              style={[styles.stepBtn, { backgroundColor: color("fill") }]}
+            >
+              <PlusIcon size={20} color={color("text")} />
+            </PressableScale>
           </View>
         </SafeArea>
         <Carousel showIndicators style={styles.carousel}>
@@ -134,21 +157,27 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 0,
   },
-  headerContainer: {
-    flexDirection: "row",
-    gap: 12,
-    paddingBottom: 16,
-    alignItems: "center",
-  },
   title: {
-    flex: 1,
-    paddingBottom: 0,
+    paddingBottom: space.lg,
+  },
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingBottom: space.xl,
+  },
+  stepBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
   textInputCard: {
-    borderRadius: 999,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    minWidth: 80,
+    flex: 1,
+    borderRadius: radius.full,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
   },
   carousel: {
     paddingBottom: 32,

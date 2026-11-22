@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
-import Title from "../ui/Title";
-import Description from "../ui/Description";
+import Text from "../ui/Text";
+import { space } from "@/lib/ui/tokens";
 
 type Props = {
   children: React.ReactNode;
@@ -8,11 +8,18 @@ type Props = {
   description?: string;
 };
 
+/** One onboarding question: big title, grey subtitle, then the input. */
 export default function OnboardingStep({ children, title, description }: Props) {
   return (
     <View style={styles.container}>
-      <Title size="24">{title}</Title>
-      {description && <Description>{description}</Description>}
+      <View style={styles.heading}>
+        <Text variant="title1">{title}</Text>
+        {description ? (
+          <Text variant="body" tone="textSecondary">
+            {description}
+          </Text>
+        ) : null}
+      </View>
       <View style={styles.content}>{children}</View>
     </View>
   );
@@ -21,7 +28,10 @@ export default function OnboardingStep({ children, title, description }: Props) 
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    gap: 24,
+    gap: space.xl,
+  },
+  heading: {
+    gap: space.sm,
   },
   content: {
     flexGrow: 1,

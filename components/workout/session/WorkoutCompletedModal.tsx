@@ -89,7 +89,7 @@ export default function WorkoutCompletedModal() {
                   icon={TrophyIcon}
                   title={pr.exerciseName}
                   subtitle={pr.previousValue ? `Previous ${pr.previousValue}` : undefined}
-                  value={String(pr.value)}
+                  value={pr.value}
                 />
               ))}
             </ListSection>

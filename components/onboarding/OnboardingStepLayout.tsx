@@ -1,12 +1,8 @@
 import { StyleSheet, View } from "react-native";
-import Animated, {
-  interpolateColor,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
-import Title from "../ui/Title";
-import getColor from "@/lib/ui/getColor";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Text from "../ui/Text";
+import useColors from "@/lib/ui/useColors";
+import { radius, space, spring } from "@/lib/ui/tokens";
 import { Edge } from "react-native-safe-area-context";
 import { ScreenHeader } from "../ui/screen/ScreenHeader";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
@@ -14,28 +10,22 @@ import { ScreenMainScrollView } from "../ui/screen/ScreenMain";
 import SafeArea from "../ui/SafeArea";
 import { useEffect } from "react";
 
-type ProgressStepProps = {
-  isActive: boolean;
-};
-
-function ProgressStep({ isActive }: ProgressStepProps) {
-  const progress = useSharedValue(isActive ? 1 : 0);
+/** Thin continuous bar (Cal AI) that springs to the current step. */
+function ProgressBar({ value }: { value: number }) {
+  const { color } = useColors();
+  const width = useSharedValue(value);
 
   useEffect(() => {
-    progress.value = withTiming(isActive ? 1 : 0);
-  }, [isActive, progress]);
+    width.value = withSpring(value, spring.smooth);
+  }, [value, width]);
 
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      backgroundColor: interpolateColor(
-        progress.value,
-        [0, 1],
-        [getColor("secondary"), getColor("foreground")]
-      ),
-    };
-  });
+  const fillStyle = useAnimatedStyle(() => ({ width: `${width.value * 100}%` }));
 
-  return <Animated.View style={[styles.progressStep, animatedStyle]} />;
+  return (
+    <View style={[styles.track, { backgroundColor: color("fill") }]}>
+      <Animated.View style={[styles.fill, { backgroundColor: color("accent") }, fillStyle]} />
+    </View>
+  );
 }
 
 type Props = {
@@ -65,14 +55,10 @@ export default function OnboardingStepLayout({
       {showHeader && (
         <ScreenHeader scrollY={scrollY} safeAreaStyle={styles.headerSafeArea}>
           <View style={styles.headerContainer}>
-            <Title size="18">{sectionName}</Title>
-            <View style={styles.progressContainer}>
-              {Array(numSteps)
-                .fill(0)
-                .map((_, index) => (
-                  <ProgressStep key={index} isActive={index <= currentStep} />
-                ))}
-            </View>
+            <Text variant="caption" tone="textSecondary">
+              {sectionName.toUpperCase()}
+            </Text>
+            <ProgressBar value={numSteps > 0 ? (currentStep + 1) / numSteps : 0} />
           </View>
         </ScreenHeader>
       )}
@@ -97,22 +83,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerSafeArea: {
-    paddingBottom: 24,
+    paddingBottom: space.lg,
   },
   headerContainer: {
     flex: 1,
-    alignItems: "center",
-    gap: 12,
+    gap: space.sm,
   },
-  progressContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
+  track: {
+    height: 4,
+    borderRadius: radius.full,
+    overflow: "hidden",
   },
-  progressStep: {
-    flex: 1,
-    height: 5,
-    borderRadius: 999,
-    backgroundColor: getColor("secondary"),
+  fill: {
+    height: "100%",
+    borderRadius: radius.full,
   },
 });

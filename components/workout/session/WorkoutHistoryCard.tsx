@@ -70,7 +70,7 @@ export default function WorkoutHistoryCard({ session, onRepeat }: Props) {
       <View style={[styles.exercises, { borderColor: color("border") }]}>
         {session.exercises.map((ex, idx) => {
           const done = ex.sets.filter((s) => s.completed);
-          const best = [...done].sort((a, b) => b.weight - a.weight)[0];
+          const best = [...done].sort((a, b) => b.weight - a.weight).at(0);
           return (
             <View key={`hist-ex-${idx}`} style={styles.exRow}>
               <Text variant="subhead" style={styles.flex} numberOfLines={1}>

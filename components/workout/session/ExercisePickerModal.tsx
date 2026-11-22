@@ -14,14 +14,11 @@ import {
   PlusIcon,
 } from "lucide-react-native";
 import Text from "@/components/ui/Text";
-import Title from "@/components/ui/Title";
 import TextInput from "@/components/ui/TextInput";
-import Card from "@/components/ui/Card";
 import useColors from "@/lib/ui/useColors";
 import type { ColorName } from "@/lib/ui/getColor";
 import { radius, space } from "@/lib/ui/tokens";
 
-type ColorFn = (name: ColorName, opacity?: number) => string;
 import {
   EXERCISE_CATALOG,
   MUSCLE_GROUPS,
@@ -31,6 +28,8 @@ import {
   type EquipmentType,
 } from "@/lib/workout/workoutCatalog";
 
+
+type ColorFn = (name: ColorName, opacity?: number) => string;
 type Props = {
   visible: boolean;
   onClose: () => void;
@@ -99,7 +98,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
                 <TouchableOpacity
                   key={`mg-${mg}`}
                   style={[styles.filterChip, active && styles.filterChipActive]}
-                  onPress={() => setSelectedMuscle(mg)}
+                  onPress={() => { setSelectedMuscle(mg); }}
                 >
                   <Text size="12" weight={active ? "600" : "500"} color={active ? color("onAccent") : color("foreground")}>
                     {mg}
@@ -119,7 +118,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
                 <TouchableOpacity
                   key={`eq-${eq}`}
                   style={[styles.filterChip, active && styles.filterChipActiveSecondary]}
-                  onPress={() => setSelectedEquipment(eq)}
+                  onPress={() => { setSelectedEquipment(eq); }}
                 >
                   <Text size="12" weight={active ? "600" : "500"} color={active ? color("onAccent") : color("textSecondary")}>
                     {eq}
@@ -137,7 +136,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.listContainer}
           renderItem={({ item }) => (
-            <TouchableOpacity style={styles.exerciseItem} onPress={() => handleSelect(item)}>
+            <TouchableOpacity style={styles.exerciseItem} onPress={() => { handleSelect(item); }}>
               <View style={styles.exerciseIconContainer}>
                 <DumbbellIcon size={20} strokeWidth={1.75} color={color("textSecondary")} />
               </View>

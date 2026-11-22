@@ -46,16 +46,16 @@ export default function FixMealScreen() {
       >
         <ScreenHeader>
           <ScreenHeaderBackButton />
-          <ScreenHeaderTitle revealOnScroll title="Fix Meal" />
+          <ScreenHeaderTitle revealOnScroll title="Fix results" />
         </ScreenHeader>
 
         <SafeArea edges={["left", "right"]}>
           <ScreenMainTitle
-            title="What would you like to fix?"
-            description="Describe the changes to fix the meal"
+            title="What's wrong?"
+            description="Describe the fix in plain words — Flow re-analyses the meal."
           />
           <TextInput
-            placeholder="e.g. It's not chicken, it's tofu"
+            placeholder={'e.g. "It\'s tofu, not chicken" or "rice is 200 g"'}
             value={correction}
             onChangeText={setCorrection}
             multiline
@@ -69,7 +69,7 @@ export default function FixMealScreen() {
             onPress={handleCorrect}
             disabled={!correction.trim()}
           >
-            Fix
+            Update
           </ScreenFooterButton>
         </ScreenFooter>
       </KeyboardAvoidingView>

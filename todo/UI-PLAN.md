@@ -356,9 +356,19 @@ Acceptance: lint rules from Phase 0 switched to **error**; no `Card` imports lef
 >   chips, completed set tints green with success haptic, rest timer as black pill with
 >   progress line + buzz at zero. Native `Alert`s replaced by `AlertDialog` (new controlled
 >   mode + `portalHost` so it renders inside native Modals).
-> - **Remaining (part 2):** Diet tab split + restyle, nutrient tables (Cronometer),
->   WorkoutHistoryCard, WorkoutCompletedModal share card, ExercisePickerModal,
->   CreateRoutineModal, settings sub-screens, onboarding, Fix-meal, MealItem portion sheet.
+> **Part 2 done (2026-11-22):**
+> - Diet: 1,028 → ~330 lines; pieces in `components/diet/`; large title + actions, plan hero
+>   with macro bars, meal cards, toasts instead of alerts. Verified on device.
+> - Nutrients: Cronometer tables (amount, % of target, shaded target band, status colors).
+> - Workout: Hevy share-card summary, history cards, exercise picker. Summary card not
+>   seen on device (needs a finished workout, which would write to history).
+> - Appearance + Language: grouped single-select lists. Units / Scale unit keep their
+>   layout (already on Surface + tokens).
+> - Onboarding: continuous progress bar, `title1` questions, restyled `Select` with haptics.
+>   Not seen on device — onboarding redirects once completed; check after a data reset.
+> - Fix-meal copy; ingredient screen gets a −/+ portion stepper (field was read-only).
+> - **Still open:** CreateRoutineModal restyle, switching Phase-0 lint rules to `error`,
+>   servings stepper on whole meals (needs a data-model change).
 
 ---
 
