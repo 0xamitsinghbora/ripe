@@ -1,0 +1,153 @@
+{
+  "common": {
+    "next": "Suivant",
+    "back": "Retour",
+    "continue": "Continuer",
+    "skip": "Passer",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "done": "Terminé",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "reset": "Réinitialiser",
+    "search": "Rechercher",
+    "searchPlaceholder": "Rechercher...",
+    "loading": "Chargement...",
+    "error": "Erreur",
+    "confirm": "Confirmer",
+    "close": "Fermer",
+    "yearsOld": "{count} ans"
+  },
+  "tabs": {
+    "today": "Aujourd'hui",
+    "home": "Accueil",
+    "diet": "Alimentation",
+    "workout": "Entraînement",
+    "profile": "Profil"
+  },
+  "onboarding": {
+    "quickSetup": "Configuration Rapide",
+    "getStarted": "Commencer",
+    "continue": "Continuer",
+    "country": {
+      "title": "Où vous situez-vous ?",
+      "description": "Nous adapterons vos unités par défaut (kg vs lb, cm vs pi/po), les unités de balance et les normes de santé à votre région.",
+      "searchPlaceholder": "Rechercher des pays, régions...",
+      "currentRegion": "Région actuelle",
+      "popularCountries": "Pays populaires",
+      "allCountries": "Tous les pays et régions",
+      "noCountriesFound": "Aucun pays trouvé"
+    },
+    "sex": {
+      "title": "Quel est votre sexe ?",
+      "male": "Homme",
+      "female": "Femme"
+    },
+    "birthDate": {
+      "title": "Quand êtes-vous né(e) ?"
+    },
+    "height": {
+      "title": "Combien mesurez-vous ?",
+      "centimeters": "Centimètres",
+      "feetInches": "Pieds et Pouces",
+      "cm": "cm",
+      "ft": "pi",
+      "in": "po"
+    },
+    "weight": {
+      "title": "Combien pesez-vous ?",
+      "kilograms": "Kilogrammes",
+      "pounds": "Livres",
+      "kg": "kg",
+      "lbs": "lb"
+    },
+    "activityLevel": {
+      "title": "Quel est votre niveau d'activité ?",
+      "sedentary": "Sédentaire",
+      "sedentaryDesc": "Peu ou pas d'activité physique",
+      "lightlyActive": "Légèrement actif",
+      "lightlyActiveDesc": "Exercice léger 1 à 3 jours par semaine",
+      "moderatelyActive": "Modérément actif",
+      "moderatelyActiveDesc": "Exercice modéré 3 à 5 jours par semaine",
+      "veryActive": "Très actif",
+      "veryActiveDesc": "Exercice intense ou entraînement physique régulier"
+    },
+    "goals": {
+      "title": "Quel est votre objectif principal ?",
+      "lose": "Perdre du gras",
+      "loseDesc": "Brûler les graisses, s'affiner et préserver le muscle",
+      "maintain": "Maintenir son poids",
+      "maintainDesc": "Maintenir le poids actuel et optimiser l'énergie et la santé",
+      "gain": "Prendre du muscle",
+      "gainDesc": "Développer la masse musculaire et augmenter la force"
+    }
+  },
+  "settings": {
+    "title": "Paramètres",
+    "language": "Langue",
+    "languageSubtitle": "Sélectionnez votre langue préférée",
+    "systemDefault": "Défaut du système",
+    "systemDefaultWithLang": "Défaut du système ({name})",
+    "unitsAndRegion": "Unités et Région",
+    "scaleUnit": "Unité de balance",
+    "appearance": "Apparence",
+    "adjustMacros": "Ajuster les macros",
+    "workoutRoutine": "Programme et expérience d'entraînement",
+    "physique": "Physique 3D et mensurations",
+    "mealPlanDiet": "Plan de repas IA et alimentation",
+    "resetData": "Réinitialiser les données",
+    "resetDataTitle": "Réinitialiser les données",
+    "resetDataDescription": "Cela supprimera votre profil et tous les repas enregistrés sur cet appareil. Cette action est irréversible.",
+    "metricOption": "Métrique (kg, cm)",
+    "imperialOption": "Impérial (lb, pi)",
+    "measurementSystem": "Système de mesure"
+  },
+  "profile": {
+    "title": "Profil",
+    "sex": "Sexe",
+    "age": "Âge",
+    "height": "Taille",
+    "weight": "Poids",
+    "region": "Région",
+    "activityLevel": "Niveau d'activité",
+    "goal": "Objectif",
+    "workoutLevel": "Niveau d'entraînement",
+    "diet": "Alimentation",
+    "waist": "Tour de taille",
+    "male": "Homme",
+    "female": "Femme",
+    "fatLoss": "Perte de gras",
+    "maintenance": "Maintien",
+    "muscleGain": "Prise de muscle"
+  },
+  "workout": {
+    "title": "Entraînement",
+    "activity": "Activité",
+    "exercises": "Exercices",
+    "workoutSettings": "Paramètres d'entraînement",
+    "score": "Score",
+    "bodyweight": "Poids de corps",
+    "startWorkout": "Démarrer l'entraînement",
+    "logExercise": "Enregistrer un exercice",
+    "history": "Historique",
+    "noWorkouts": "Aucun entraînement enregistré pour l'instant"
+  },
+  "diet": {
+    "title": "Alimentation",
+    "mealPlan": "Plan de repas IA",
+    "generateMealPlan": "Générer un plan de repas",
+    "loggedMeals": "Repas enregistrés",
+    "noMeals": "Aucun repas enregistré aujourd'hui",
+    "calories": "Calories",
+    "protein": "Protéines",
+    "carbs": "Glucides",
+    "fat": "Lipides",
+    "streak": "Série de {count} jours"
+  },
+  "errors": {
+    "generic": "Une erreur s'est produite. Veuillez réessayer.",
+    "network": "Problème de connexion réseau. Mode hors ligne activé.",
+    "notFound": "Élément introuvable.",
+    "saveFailed": "Échec de l'enregistrement des paramètres."
+  }
+}

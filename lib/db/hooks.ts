@@ -1,0 +1,121 @@
+import { useMemo } from "react";
+import { useMMKVString } from "react-native-mmkv";
+import { addDays, startOfDay, startOfWeek } from "date-fns";
+import { storage } from "../storage/mmkv";
+import { defaultProfile } from "./repositories/profileRepository";
+import { getFirstDayOfWeek } from "./repositories/settingsRepository";
+import type { Meal, MealItem, MealWithItems, Profile } from "./types";
+import type { DietPlan, WorkoutPlan } from "../server/types";
+
+/**
+ * Reactive read hooks over the MMKV-backed local stores. These re-render
+ * automatically when the underlying keys change (writes go through the
+ * repositories), replacing Convex's reactive `useQuery`.
+ *
+ * Keys must match the repository constants:
+ *   profile -> "profile", meals -> "meals", meal items -> "meal_items".
+ */
+
+function parse<T>(raw: string | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function useProfile(): Profile {
+  const [raw] = useMMKVString("profile", storage);
+  return useMemo(() => parse<Profile>(raw, defaultProfile), [raw]);
+}
+
+export function useAllMeals(): Meal[] {
+  const [raw] = useMMKVString("meals", storage);
+  return useMemo(() => parse<Meal[]>(raw, []), [raw]);
+}
+
+export function useAllMealItems(): MealItem[] {
+  const [raw] = useMMKVString("meal_items", storage);
+  return useMemo(() => parse<MealItem[]>(raw, []), [raw]);
+}
+
+export function useMeal(mealId: string | undefined): Meal | null {
+  const meals = useAllMeals();
+  return useMemo(
+    () => (mealId ? (meals.find((m) => m.id === mealId) ?? null) : null),
+    [meals, mealId]
+  );
+}
+
+export function useMealItems(mealId: string | undefined): MealItem[] {
+  const items = useAllMealItems();
+  return useMemo(
+    () => (mealId ? items.filter((i) => i.mealId === mealId) : []),
+    [items, mealId]
+  );
+}
+
+export function useMealWithItems(
+  mealId: string | undefined
+): MealWithItems | null {
+  const meal = useMeal(mealId);
+  const mealItems = useMealItems(mealId);
+  return useMemo(
+    () => (meal ? { meal, mealItems } : null),
+    [meal, mealItems]
+  );
+}
+
+export function useMealItem(itemId: string | undefined): MealItem | null {
+  const items = useAllMealItems();
+  return useMemo(
+    () => (itemId ? (items.find((i) => i.id === itemId) ?? null) : null),
+    [items, itemId]
+  );
+}
+
+/**
+ * Groups the current week's non-deleted meals into 7 buckets, starting from
+ * the user's localized first day of the week (Sunday, Monday, or Saturday).
+ * Mirrors the former getWeekMeals server query used by the home screen.
+ */
+export function useWeekMeals(): Meal[][] {
+  const meals = useAllMeals();
+  const weekStartsOn = getFirstDayOfWeek();
+  return useMemo(() => {
+    const weekStart = startOfWeek(new Date(), { weekStartsOn });
+    const buckets: Meal[][] = Array.from({ length: 7 }, () => []);
+    for (const meal of meals) {
+      if (meal.status !== "done") continue;
+      for (let i = 0; i < 7; i++) {
+        const dayStart = startOfDay(addDays(weekStart, i)).getTime();
+        const nextDayStart = startOfDay(addDays(weekStart, i + 1)).getTime();
+        if (meal.createdAt >= dayStart && meal.createdAt < nextDayStart) {
+          buckets[i].push(meal);
+          break;
+        }
+      }
+    }
+    for (const bucket of buckets) {
+      bucket.sort((a, b) => a.createdAt - b.createdAt);
+    }
+    return buckets;
+  }, [meals, weekStartsOn]);
+}
+
+/** The meals for a single day of the current week (0 = Monday). */
+export function useDayMeals(dayIndex: number): Meal[] {
+  const week = useWeekMeals();
+  return useMemo(() => week[dayIndex] ?? [], [week, dayIndex]);
+}
+
+export function useMealPlan(): DietPlan | null {
+  const [raw] = useMMKVString("active_meal_plan", storage);
+  return useMemo(() => parse<DietPlan | null>(raw, null), [raw]);
+}
+
+export function useWorkoutPlan(): WorkoutPlan | null {
+  const [raw] = useMMKVString("active_workout_plan", storage);
+  return useMemo(() => parse<WorkoutPlan | null>(raw, null), [raw]);
+}

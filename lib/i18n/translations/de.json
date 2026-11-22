@@ -1,0 +1,153 @@
+{
+  "common": {
+    "next": "Weiter",
+    "back": "Zurück",
+    "continue": "Fortfahren",
+    "skip": "Überspringen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "done": "Fertig",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "reset": "Zurücksetzen",
+    "search": "Suchen",
+    "searchPlaceholder": "Suchen...",
+    "loading": "Wird geladen...",
+    "error": "Fehler",
+    "confirm": "Bestätigen",
+    "close": "Schließen",
+    "yearsOld": "{count} Jahre alt"
+  },
+  "tabs": {
+    "today": "Heute",
+    "home": "Start",
+    "diet": "Ernährung",
+    "workout": "Training",
+    "profile": "Profil"
+  },
+  "onboarding": {
+    "quickSetup": "Schnellstart",
+    "getStarted": "Loslegen",
+    "continue": "Fortfahren",
+    "country": {
+      "title": "Wo befindest du dich?",
+      "description": "Wir passen deine Standard-Einheiten (kg vs. lbs, cm vs. ft/in), Küchenwaagen-Einheiten und Gesundheitsstandards an deine Region an.",
+      "searchPlaceholder": "Länder, Regionen suchen...",
+      "currentRegion": "Aktuelle Region",
+      "popularCountries": "Beliebte Länder",
+      "allCountries": "Alle Länder & Regionen",
+      "noCountriesFound": "Keine Länder gefunden"
+    },
+    "sex": {
+      "title": "Was ist dein biologisches Geschlecht?",
+      "male": "Männlich",
+      "female": "Weiblich"
+    },
+    "birthDate": {
+      "title": "Wann bist du geboren?"
+    },
+    "height": {
+      "title": "Wie groß bist du?",
+      "centimeters": "Zentimeter",
+      "feetInches": "Fuß & Zoll",
+      "cm": "cm",
+      "ft": "ft",
+      "in": "in"
+    },
+    "weight": {
+      "title": "Wie viel wiegst du?",
+      "kilograms": "Kilogramm",
+      "pounds": "Pfund",
+      "kg": "kg",
+      "lbs": "lbs"
+    },
+    "activityLevel": {
+      "title": "Wie hoch ist dein Aktivitätslevel?",
+      "sedentary": "Sitzend",
+      "sedentaryDesc": "Wenig oder keine körperliche Aktivität",
+      "lightlyActive": "Leicht aktiv",
+      "lightlyActiveDesc": "Leichte Bewegung 1–3 Tage/Woche",
+      "moderatelyActive": "Mäßig aktiv",
+      "moderatelyActiveDesc": "Mäßiges Training 3–5 Tage/Woche",
+      "veryActive": "Sehr aktiv",
+      "veryActiveDesc": "Hartes Training oder regelmäßiger Leistungssport"
+    },
+    "goals": {
+      "title": "Was ist dein Hauptziel?",
+      "lose": "Fett verlieren",
+      "loseDesc": "Körperfett verbrennen, definieren und Muskeln schützen",
+      "maintain": "Gewicht halten",
+      "maintainDesc": "Aktuelles Gewicht halten, Energie und Gesundheit optimieren",
+      "gain": "Muskeln aufbauen",
+      "gainDesc": "Reine Muskelmasse aufbauen und Kraft steigern"
+    }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "language": "Sprache",
+    "languageSubtitle": "Wähle deine bevorzugte Sprache",
+    "systemDefault": "Systemstandard",
+    "systemDefaultWithLang": "Systemstandard ({name})",
+    "unitsAndRegion": "Einheiten & Region",
+    "scaleUnit": "Küchenwaagen-Einheit",
+    "appearance": "Erscheinungsbild",
+    "adjustMacros": "Makros anpassen",
+    "workoutRoutine": "Trainingsroutine & Erfahrung",
+    "physique": "3D-Körper & Maße",
+    "mealPlanDiet": "KI-Ernährungsplan & Diät",
+    "resetData": "Daten zurücksetzen",
+    "resetDataTitle": "Daten zurücksetzen",
+    "resetDataDescription": "Dadurch werden dein Profil und alle erfassten Mahlzeiten auf diesem Gerät gelöscht. Dies kann nicht rückgängig gemacht werden.",
+    "metricOption": "Metrisch (kg, cm)",
+    "imperialOption": "Imperial (lbs, ft)",
+    "measurementSystem": "Maßsystem"
+  },
+  "profile": {
+    "title": "Profil",
+    "sex": "Geschlecht",
+    "age": "Alter",
+    "height": "Größe",
+    "weight": "Gewicht",
+    "region": "Region",
+    "activityLevel": "Aktivitätslevel",
+    "goal": "Ziel",
+    "workoutLevel": "Trainingslevel",
+    "diet": "Ernährung",
+    "waist": "Taille",
+    "male": "Männlich",
+    "female": "Weiblich",
+    "fatLoss": "Fettabbau",
+    "maintenance": "Erhalt",
+    "muscleGain": "Muskelaufbau"
+  },
+  "workout": {
+    "title": "Training",
+    "activity": "Aktivität",
+    "exercises": "Übungen",
+    "workoutSettings": "Trainingseinstellungen",
+    "score": "Punktzahl",
+    "bodyweight": "Körpergewicht",
+    "startWorkout": "Training starten",
+    "logExercise": "Übung erfassen",
+    "history": "Verlauf",
+    "noWorkouts": "Noch keine Trainingseinheiten erfasst"
+  },
+  "diet": {
+    "title": "Ernährung",
+    "mealPlan": "KI-Ernährungsplan",
+    "generateMealPlan": "Ernährungsplan erstellen",
+    "loggedMeals": "Erfasste Mahlzeiten",
+    "noMeals": "Heute noch keine Mahlzeiten erfasst",
+    "calories": "Kalorien",
+    "protein": "Protein",
+    "carbs": "Kohlenhydrate",
+    "fat": "Fett",
+    "streak": "{count}-Tage-Serie"
+  },
+  "errors": {
+    "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "network": "Netzwerkverbindungsfehler. Offline-Betrieb aktiv.",
+    "notFound": "Eintrag nicht gefunden.",
+    "saveFailed": "Einstellungen konnten nicht gespeichert werden."
+  }
+}

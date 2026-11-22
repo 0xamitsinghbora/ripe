@@ -1,0 +1,153 @@
+{
+  "common": {
+    "next": "Avançar",
+    "back": "Voltar",
+    "continue": "Continuar",
+    "skip": "Pular",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "done": "Concluído",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "reset": "Redefinir",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar...",
+    "loading": "Carregando...",
+    "error": "Erro",
+    "confirm": "Confirmar",
+    "close": "Fechar",
+    "yearsOld": "{count} anos"
+  },
+  "tabs": {
+    "today": "Hoje",
+    "home": "Início",
+    "diet": "Dieta",
+    "workout": "Treino",
+    "profile": "Perfil"
+  },
+  "onboarding": {
+    "quickSetup": "Configuração Rápida",
+    "getStarted": "Começar",
+    "continue": "Continuar",
+    "country": {
+      "title": "Onde você está localizado?",
+      "description": "Adaptaremos suas unidades padrão (kg vs lbs, cm vs pés/pol), unidades de balança e padrões de saúde para a sua região.",
+      "searchPlaceholder": "Buscar países, regiões...",
+      "currentRegion": "Região Atual",
+      "popularCountries": "Países Populares",
+      "allCountries": "Todos os Países e Regiões",
+      "noCountriesFound": "Nenhum país encontrado"
+    },
+    "sex": {
+      "title": "Qual é o seu sexo biológico?",
+      "male": "Masculino",
+      "female": "Feminino"
+    },
+    "birthDate": {
+      "title": "Quando você nasceu?"
+    },
+    "height": {
+      "title": "Qual é a sua altura?",
+      "centimeters": "Centímetros",
+      "feetInches": "Pés e Polegadas",
+      "cm": "cm",
+      "ft": "ft",
+      "in": "in"
+    },
+    "weight": {
+      "title": "Quanto você pesa?",
+      "kilograms": "Quilogramas",
+      "pounds": "Libras",
+      "kg": "kg",
+      "lbs": "lbs"
+    },
+    "activityLevel": {
+      "title": "Qual é o seu nível de atividade?",
+      "sedentary": "Sedentário",
+      "sedentaryDesc": "Pouca ou nenhuma atividade física",
+      "lightlyActive": "Levemente Ativo",
+      "lightlyActiveDesc": "Exercício leve 1 a 3 dias/semana",
+      "moderatelyActive": "Moderadamente Ativo",
+      "moderatelyActiveDesc": "Exercício moderado 3 a 5 dias/semana",
+      "veryActive": "Muito Ativo",
+      "veryActiveDesc": "Exercício intenso ou treino físico regular"
+    },
+    "goals": {
+      "title": "Qual é o seu objetivo principal?",
+      "lose": "Perder Gordura",
+      "loseDesc": "Queimar gordura corporal, secar e preservar massa muscular",
+      "maintain": "Manter Peso",
+      "maintainDesc": "Manter o peso atual e otimizar energia e saúde",
+      "gain": "Ganhar Músculo",
+      "gainDesc": "Construir massa muscular magra e aumentar a força"
+    }
+  },
+  "settings": {
+    "title": "Configurações",
+    "language": "Idioma",
+    "languageSubtitle": "Selecione o seu idioma de preferência",
+    "systemDefault": "Padrão do Sistema",
+    "systemDefaultWithLang": "Padrão do Sistema ({name})",
+    "unitsAndRegion": "Unidades e Região",
+    "scaleUnit": "Unidade da Balança",
+    "appearance": "Aparência",
+    "adjustMacros": "Ajustar Macros",
+    "workoutRoutine": "Rotina e Experiência de Treino",
+    "physique": "Físico 3D e Medidas",
+    "mealPlanDiet": "Plano de Refeições IA e Dieta",
+    "resetData": "Redefinir Dados",
+    "resetDataTitle": "Redefinir Dados",
+    "resetDataDescription": "Isso excluirá seu perfil e todas as refeições registradas neste dispositivo. Esta ação não pode ser desfeita.",
+    "metricOption": "Métrico (kg, cm)",
+    "imperialOption": "Imperial (lbs, ft)",
+    "measurementSystem": "Sistema de Medição"
+  },
+  "profile": {
+    "title": "Perfil",
+    "sex": "Sexo",
+    "age": "Idade",
+    "height": "Altura",
+    "weight": "Peso",
+    "region": "Região",
+    "activityLevel": "Nível de Atividade",
+    "goal": "Objetivo",
+    "workoutLevel": "Nível de Treino",
+    "diet": "Dieta",
+    "waist": "Cintura",
+    "male": "Masculino",
+    "female": "Feminino",
+    "fatLoss": "Perda de Gordura",
+    "maintenance": "Manutenção",
+    "muscleGain": "Ganho Muscular"
+  },
+  "workout": {
+    "title": "Treino",
+    "activity": "Atividade",
+    "exercises": "Exercícios",
+    "workoutSettings": "Configurações de treino",
+    "score": "Pontuação",
+    "bodyweight": "Peso corporal",
+    "startWorkout": "Iniciar Treino",
+    "logExercise": "Registrar Exercício",
+    "history": "Histórico",
+    "noWorkouts": "Nenhum treino registrado ainda"
+  },
+  "diet": {
+    "title": "Dieta",
+    "mealPlan": "Plano de Refeições IA",
+    "generateMealPlan": "Gerar Plano de Refeições",
+    "loggedMeals": "Refeições Registradas",
+    "noMeals": "Nenhuma refeição registrada hoje",
+    "calories": "Calorias",
+    "protein": "Proteínas",
+    "carbs": "Carboidratos",
+    "fat": "Gorduras",
+    "streak": "{count} dias de sequência"
+  },
+  "errors": {
+    "generic": "Algo deu errado. Por favor, tente novamente.",
+    "network": "Erro de conexão de rede. Operando offline.",
+    "notFound": "Item não encontrado.",
+    "saveFailed": "Falha ao salvar as configurações."
+  }
+}

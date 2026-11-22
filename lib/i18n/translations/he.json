@@ -1,0 +1,153 @@
+{
+  "common": {
+    "next": "הבא",
+    "back": "חזרה",
+    "continue": "המשך",
+    "skip": "דלג",
+    "cancel": "ביטול",
+    "save": "שמירה",
+    "done": "סיום",
+    "edit": "עריכה",
+    "delete": "מחיקה",
+    "reset": "איפוס",
+    "search": "חיפוש",
+    "searchPlaceholder": "חיפוש...",
+    "loading": "טוען...",
+    "error": "שגיאה",
+    "confirm": "אישור",
+    "close": "סגירה",
+    "yearsOld": "בן {count}"
+  },
+  "tabs": {
+    "today": "היום",
+    "home": "בית",
+    "diet": "תזונה",
+    "workout": "אימון",
+    "profile": "פרופיל"
+  },
+  "onboarding": {
+    "quickSetup": "הגדרה מהירה",
+    "getStarted": "מתחילים",
+    "continue": "המשך",
+    "country": {
+      "title": "היכן אתה נמצא?",
+      "description": "נתאים את יחידות המידה (ק״ג מול ליברות, ס״מ מול רגל/אינץ׳) ותקני הבריאות לאזור שלך.",
+      "searchPlaceholder": "חיפוש מדינות, אזורים...",
+      "currentRegion": "אזור נוכחי",
+      "popularCountries": "מדינות פופולריות",
+      "allCountries": "כל המדינות והאזורים",
+      "noCountriesFound": "לא נמצאו מדינות תואמות"
+    },
+    "sex": {
+      "title": "מה המין שלך?",
+      "male": "זכר",
+      "female": "נקבה"
+    },
+    "birthDate": {
+      "title": "מה תאריך הלידה שלך?"
+    },
+    "height": {
+      "title": "מה הגובה שלך?",
+      "centimeters": "סנטימטרים",
+      "feetInches": "רגל ואינץ׳",
+      "cm": "ס״מ",
+      "ft": "רגל",
+      "in": "אינץ׳"
+    },
+    "weight": {
+      "title": "מה המשקל שלך?",
+      "kilograms": "קילוגרמים",
+      "pounds": "ליברות",
+      "kg": "ק״ג",
+      "lbs": "ליברות"
+    },
+    "activityLevel": {
+      "title": "מהי רמת הפעילות שלך?",
+      "sedentary": "יושבני",
+      "sedentaryDesc": "פעילות גופנית מועטה או ללא פעילות",
+      "lightlyActive": "פעיל קלות",
+      "lightlyActiveDesc": "פעילות קלה 1-3 ימים בשבוע",
+      "moderatelyActive": "פעיל במידה בינונית",
+      "moderatelyActiveDesc": "פעילות בינונית 3-5 ימים בשבוע",
+      "veryActive": "פעיל מאוד",
+      "veryActiveDesc": "אימונים מאומצים או פעילות אינטנסיבית"
+    },
+    "goals": {
+      "title": "מה המטרה העיקרית שלך?",
+      "lose": "ירידה בשומן",
+      "loseDesc": "שריפת שומן גוף, חיטוב ושימור מסת שריר",
+      "maintain": "שמירה על משקל",
+      "maintainDesc": "שמירה על המשקל הנוכחי ומיטוב בריאות ואנרגיה",
+      "gain": "בניית שריר",
+      "gainDesc": "העלאת מסת שריר ושיפור כוח"
+    }
+  },
+  "settings": {
+    "title": "הגדרות",
+    "language": "שפה",
+    "languageSubtitle": "בחר את שפת האפליקציה המועדפת עליך",
+    "systemDefault": "ברירת מחדל של המערכת",
+    "systemDefaultWithLang": "ברירת מחדל ({name})",
+    "unitsAndRegion": "יחידות ואזור",
+    "scaleUnit": "יחידת משקל",
+    "appearance": "מראה",
+    "adjustMacros": "התאמת מאקרו",
+    "workoutRoutine": "שגרת אימונים וניסיון",
+    "physique": "מבנה גוף תלת-ממדי ומדידות",
+    "mealPlanDiet": "תפריט תזונה מותאם",
+    "resetData": "איפוס נתונים",
+    "resetDataTitle": "איפוס נתונים",
+    "resetDataDescription": "פעולה זו תמחק את הפרופיל שלך ואת כל הארוחות שנרשמו במכשיר זה. לא ניתן לבטל פעולה זו.",
+    "metricOption": "מטרי (ק״ג, ס״מ)",
+    "imperialOption": "אימפריאלי (ליברות, רגל)",
+    "measurementSystem": "מערכת מידות"
+  },
+  "profile": {
+    "title": "פרופיל",
+    "sex": "מין",
+    "age": "גיל",
+    "height": "גובה",
+    "weight": "משקל",
+    "region": "אזור",
+    "activityLevel": "רמת פעילות",
+    "goal": "מטרה",
+    "workoutLevel": "רמת אימון",
+    "diet": "תזונה",
+    "waist": "היקף מותניים",
+    "male": "זכר",
+    "female": "נקבה",
+    "fatLoss": "חיטוב",
+    "maintenance": "שמירה",
+    "muscleGain": "מסה"
+  },
+  "workout": {
+    "title": "אימון",
+    "activity": "פעילות",
+    "exercises": "תרגילים",
+    "workoutSettings": "הגדרות אימון",
+    "score": "ציון",
+    "bodyweight": "משקל גוף",
+    "startWorkout": "התחל אימון",
+    "logExercise": "תיעוד תרגיל",
+    "history": "היסטוריה",
+    "noWorkouts": "אין אימונים מתועדים עדיין"
+  },
+  "diet": {
+    "title": "תזונה",
+    "mealPlan": "תוכנית תזונה חכמה",
+    "generateMealPlan": "יצירת תפריט",
+    "loggedMeals": "ארוחות מתועדות",
+    "noMeals": "לא תועדו ארוחות היום",
+    "calories": "קלוריות",
+    "protein": "חלבון",
+    "carbs": "פחמימות",
+    "fat": "שומן",
+    "streak": "רצף של {count} ימים"
+  },
+  "errors": {
+    "generic": "משהו השתבש. אנא נסה שוב.",
+    "network": "בעיית חיבור לרשת. עובד במצב לא מקוון.",
+    "notFound": "הפריט לא נמצא.",
+    "saveFailed": "שמירת ההגדרות נכשלה."
+  }
+}

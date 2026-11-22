@@ -1,0 +1,153 @@
+{
+  "common": {
+    "next": "आगे",
+    "back": "पीछे",
+    "continue": "जारी रखें",
+    "skip": "छोड़ें",
+    "cancel": "रद्द करें",
+    "save": "सहेजें",
+    "done": "पूर्ण",
+    "edit": "संपादित करें",
+    "delete": "हटाएं",
+    "reset": "रीसेट करें",
+    "search": "खोजें",
+    "searchPlaceholder": "खोजें...",
+    "loading": "लोड हो रहा है...",
+    "error": "त्रुटि",
+    "confirm": "पुष्टि करें",
+    "close": "बंद करें",
+    "yearsOld": "{count} वर्ष"
+  },
+  "tabs": {
+    "today": "आज",
+    "home": "होम",
+    "diet": "आहार",
+    "workout": "कसरत",
+    "profile": "प्रोफ़ाइल"
+  },
+  "onboarding": {
+    "quickSetup": "त्वरित सेटअप",
+    "getStarted": "शुरू करें",
+    "continue": "जारी रखें",
+    "country": {
+      "title": "आप कहाँ स्थित हैं?",
+      "description": "हम आपकी डिफ़ॉल्ट इकाइयों (किग्रा बनाम पाउंड, सेमी बनाम फीट/इंच), स्केल इकाइयों और स्वास्थ्य मानकों को आपके क्षेत्र के अनुसार अनुकूलित करेंगे।",
+      "searchPlaceholder": "देश, क्षेत्र खोजें...",
+      "currentRegion": "वर्तमान क्षेत्र",
+      "popularCountries": "लोकप्रिय देश",
+      "allCountries": "सभी देश और क्षेत्र",
+      "noCountriesFound": "कोई देश नहीं मिला"
+    },
+    "sex": {
+      "title": "आपका लिंग क्या है?",
+      "male": "पुरुष",
+      "female": "महिला"
+    },
+    "birthDate": {
+      "title": "आपका जन्म कब हुआ था?"
+    },
+    "height": {
+      "title": "आपकी लंबाई कितनी है?",
+      "centimeters": "सेंटीमीटर",
+      "feetInches": "फीट और इंच",
+      "cm": "सेमी",
+      "ft": "फीट",
+      "in": "इंच"
+    },
+    "weight": {
+      "title": "आपका वजन कितना है?",
+      "kilograms": "किलोग्राम",
+      "pounds": "पाउंड",
+      "kg": "किग्रा",
+      "lbs": "पाउंड"
+    },
+    "activityLevel": {
+      "title": "आपकी गतिविधि का स्तर क्या है?",
+      "sedentary": "गतिहीन",
+      "sedentaryDesc": "बहुत कम या कोई शारीरिक गतिविधि नहीं",
+      "lightlyActive": "हल्की सक्रियता",
+      "lightlyActiveDesc": "सप्ताह में 1-3 दिन हल्का व्यायाम",
+      "moderatelyActive": "मध्यम सक्रिय",
+      "moderatelyActiveDesc": "सप्ताह में 3-5 दिन मध्यम व्यायाम",
+      "veryActive": "अत्यधिक सक्रिय",
+      "veryActiveDesc": "कठिन व्यायाम या नियमित शारीरिक प्रशिक्षण"
+    },
+    "goals": {
+      "title": "आपका मुख्य लक्ष्य क्या है?",
+      "lose": "चर्बी घटाएं",
+      "loseDesc": "शरीर की चर्बी कम करें और मांसपेशियों को बनाए रखें",
+      "maintain": "वजन बनाए रखें",
+      "maintainDesc": "वर्तमान वजन बनाए रखें और ऊर्जा व स्वास्थ्य में सुधार करें",
+      "gain": "मांसपेशियां बनाएं",
+      "gainDesc": "मांसपेशियों का निर्माण करें और शक्ति बढ़ाएं"
+    }
+  },
+  "settings": {
+    "title": "सेटिंग्स",
+    "language": "भाषा",
+    "languageSubtitle": "अपनी पसंदीदा भाषा चुनें",
+    "systemDefault": "सिस्टम डिफ़ॉल्ट",
+    "systemDefaultWithLang": "सिस्टम डिफ़ॉल्ट ({name})",
+    "unitsAndRegion": "इकाइयां और क्षेत्र",
+    "scaleUnit": "स्केल इकाई",
+    "appearance": "रंगरूप",
+    "adjustMacros": "मैक्रोज़ समायोजित करें",
+    "workoutRoutine": "कसरत दिनचर्या और अनुभव",
+    "physique": "3D शरीर और माप",
+    "mealPlanDiet": "एआई भोजन योजना और आहार",
+    "resetData": "डेटा रीसेट करें",
+    "resetDataTitle": "डेटा रीसेट करें",
+    "resetDataDescription": "यह आपके डिवाइस से आपकी प्रोफ़ाइल और सभी दर्ज भोजन को हटा देगा। इसे पूर्ववत नहीं किया जा सकता।",
+    "metricOption": "मीट्रिक (किग्रा, सेमी)",
+    "imperialOption": "इंपीरियल (पाउंड, फीट)",
+    "measurementSystem": "माप प्रणाली"
+  },
+  "profile": {
+    "title": "प्रोफ़ाइल",
+    "sex": "लिंग",
+    "age": "आयु",
+    "height": "लंबाई",
+    "weight": "वजन",
+    "region": "क्षेत्र",
+    "activityLevel": "गतिविधि स्तर",
+    "goal": "लक्ष्य",
+    "workoutLevel": "कसरत स्तर",
+    "diet": "आहार",
+    "waist": "कमर",
+    "male": "पुरुष",
+    "female": "महिला",
+    "fatLoss": "चर्बी घटाना",
+    "maintenance": "वजन बनाए रखना",
+    "muscleGain": "मांसपेशियों की वृद्धि"
+  },
+  "workout": {
+    "title": "कसरत",
+    "activity": "गतिविधि",
+    "exercises": "व्यायाम",
+    "workoutSettings": "कसरत सेटिंग्स",
+    "score": "स्कोर",
+    "bodyweight": "शरीर का वजन",
+    "startWorkout": "कसरत शुरू करें",
+    "logExercise": "व्यायाम दर्ज करें",
+    "history": "इतिहास",
+    "noWorkouts": "अभी तक कोई कसरत दर्ज नहीं है"
+  },
+  "diet": {
+    "title": "आहार",
+    "mealPlan": "एआई भोजन योजना",
+    "generateMealPlan": "भोजन योजना बनाएं",
+    "loggedMeals": "दर्ज भोजन",
+    "noMeals": "आज अभी तक कोई भोजन दर्ज नहीं किया गया",
+    "calories": "कैलोरी",
+    "protein": "प्रोटीन",
+    "carbs": "कार्ब्स",
+    "fat": "वसा",
+    "streak": "{count} दिन का सिलसिला"
+  },
+  "errors": {
+    "generic": "कुछ गलत हो गया। कृपया पुन: प्रयास करें।",
+    "network": "नेटवर्क कनेक्शन समस्या। ऑफ़लाइन काम कर रहा है।",
+    "notFound": "आइटम नहीं मिला।",
+    "saveFailed": "सेटिंग्स सहेजने में विफल।"
+  }
+}

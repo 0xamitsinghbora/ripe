@@ -1,0 +1,153 @@
+{
+  "common": {
+    "next": "Next",
+    "back": "Back",
+    "continue": "Continue",
+    "skip": "Skip",
+    "cancel": "Cancel",
+    "save": "Save",
+    "done": "Done",
+    "edit": "Edit",
+    "delete": "Delete",
+    "reset": "Reset",
+    "search": "Search",
+    "searchPlaceholder": "Search...",
+    "loading": "Loading...",
+    "error": "Error",
+    "confirm": "Confirm",
+    "close": "Close",
+    "yearsOld": "{count} years old"
+  },
+  "tabs": {
+    "today": "Today",
+    "home": "Home",
+    "diet": "Diet",
+    "workout": "Workout",
+    "profile": "Profile"
+  },
+  "onboarding": {
+    "quickSetup": "Quick Setup",
+    "getStarted": "Get Started",
+    "continue": "Continue",
+    "country": {
+      "title": "Where are you located?",
+      "description": "We'll tailor your default units (kg vs lbs, cm vs ft/in), scale units, and personalized health standards to your region.",
+      "searchPlaceholder": "Search countries, regions...",
+      "currentRegion": "Current Region",
+      "popularCountries": "Popular Countries",
+      "allCountries": "All Countries & Regions",
+      "noCountriesFound": "No countries match your search"
+    },
+    "sex": {
+      "title": "What's your sex?",
+      "male": "Male",
+      "female": "Female"
+    },
+    "birthDate": {
+      "title": "When were you born?"
+    },
+    "height": {
+      "title": "How tall are you?",
+      "centimeters": "Centimeters",
+      "feetInches": "Feet & Inches",
+      "cm": "cm",
+      "ft": "ft",
+      "in": "in"
+    },
+    "weight": {
+      "title": "How much do you weigh?",
+      "kilograms": "Kilograms",
+      "pounds": "Pounds",
+      "kg": "kg",
+      "lbs": "lbs"
+    },
+    "activityLevel": {
+      "title": "What's your activity level?",
+      "sedentary": "Sedentary",
+      "sedentaryDesc": "Little or no physical activity",
+      "lightlyActive": "Lightly Active",
+      "lightlyActiveDesc": "Light exercise 1-3 days/week",
+      "moderatelyActive": "Moderately Active",
+      "moderatelyActiveDesc": "Moderate exercise 3-5 days/week",
+      "veryActive": "Very Active",
+      "veryActiveDesc": "Hard exercise or physical training"
+    },
+    "goals": {
+      "title": "What's your primary goal?",
+      "lose": "Lose Fat",
+      "loseDesc": "Burn body fat, get lean, and preserve muscle",
+      "maintain": "Maintain Weight",
+      "maintainDesc": "Maintain current weight and optimize energy & health",
+      "gain": "Build Muscle",
+      "gainDesc": "Build lean muscle mass and increase strength"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "languageSubtitle": "Select your preferred app language",
+    "systemDefault": "System Default",
+    "systemDefaultWithLang": "System Default ({name})",
+    "unitsAndRegion": "Units & Region",
+    "scaleUnit": "Scale Unit",
+    "appearance": "Appearance",
+    "adjustMacros": "Adjust Macros",
+    "workoutRoutine": "Workout Routine & Experience",
+    "physique": "3D Physique & Measurements",
+    "mealPlanDiet": "AI Meal Plan & Diet",
+    "resetData": "Reset Data",
+    "resetDataTitle": "Reset Data",
+    "resetDataDescription": "This will delete your profile and all logged meals on this device. This action cannot be undone.",
+    "metricOption": "Metric (kg, cm)",
+    "imperialOption": "Imperial (lbs, ft)",
+    "measurementSystem": "Measurement System"
+  },
+  "profile": {
+    "title": "Profile",
+    "sex": "Sex",
+    "age": "Age",
+    "height": "Height",
+    "weight": "Weight",
+    "region": "Region",
+    "activityLevel": "Activity Level",
+    "goal": "Goal",
+    "workoutLevel": "Workout Level",
+    "diet": "Diet",
+    "waist": "Waist",
+    "male": "Male",
+    "female": "Female",
+    "fatLoss": "Fat Loss",
+    "maintenance": "Maintenance",
+    "muscleGain": "Muscle Gain"
+  },
+  "workout": {
+    "title": "Workout",
+    "activity": "Activity",
+    "exercises": "Exercises",
+    "workoutSettings": "Workout settings",
+    "score": "Score",
+    "bodyweight": "Bodyweight",
+    "startWorkout": "Start Workout",
+    "logExercise": "Log Exercise",
+    "history": "History",
+    "noWorkouts": "No workouts logged yet"
+  },
+  "diet": {
+    "title": "Diet",
+    "mealPlan": "AI Meal Plan",
+    "generateMealPlan": "Generate Meal Plan",
+    "loggedMeals": "Logged Meals",
+    "noMeals": "No meals logged yet today",
+    "calories": "Calories",
+    "protein": "Protein",
+    "carbs": "Carbs",
+    "fat": "Fat",
+    "streak": "{count} day streak"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Network connection issue. Operating offline.",
+    "notFound": "Item not found.",
+    "saveFailed": "Failed to save settings."
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "common": {
+    "next": "次へ",
+    "back": "戻る",
+    "continue": "続ける",
+    "skip": "スキップ",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "done": "完了",
+    "edit": "編集",
+    "delete": "削除",
+    "reset": "リセット",
+    "search": "検索",
+    "searchPlaceholder": "検索...",
+    "loading": "読み込み中...",
+    "error": "エラー",
+    "confirm": "確認",
+    "close": "閉じる",
+    "yearsOld": "{count}歳"
+  },
+  "tabs": {
+    "today": "今日",
+    "home": "ホーム",
+    "diet": "食事",
+    "workout": "ワークアウト",
+    "profile": "プロフィール"
+  },
+  "onboarding": {
+    "quickSetup": "クイックセットアップ",
+    "getStarted": "始める",
+    "continue": "次へ進む",
+    "country": {
+      "title": "お住まいの地域はどちらですか？",
+      "description": "お住まいの地域に合わせて、測定単位（kg/lbs、cm/ft）、計量器の単位、健康基準を最適化します。",
+      "searchPlaceholder": "国や地域を検索...",
+      "currentRegion": "現在の地域",
+      "popularCountries": "人気の国",
+      "allCountries": "すべての国と地域",
+      "noCountriesFound": "国が見つかりません"
+    },
+    "sex": {
+      "title": "性別を選択してください",
+      "male": "男性",
+      "female": "女性"
+    },
+    "birthDate": {
+      "title": "生年月日を選択してください"
+    },
+    "height": {
+      "title": "身長を教えてください",
+      "centimeters": "センチメートル",
+      "feetInches": "フィート＆インチ",
+      "cm": "cm",
+      "ft": "ft",
+      "in": "in"
+    },
+    "weight": {
+      "title": "現在の体重を教えてください",
+      "kilograms": "キログラム",
+      "pounds": "ポンド",
+      "kg": "kg",
+      "lbs": "lbs"
+    },
+    "activityLevel": {
+      "title": "日常の活動レベルは？",
+      "sedentary": "運動不足・座り仕事",
+      "sedentaryDesc": "運動をほとんどしない",
+      "lightlyActive": "軽い活動",
+      "lightlyActiveDesc": "週に1〜3日の軽い運動",
+      "moderatelyActive": "適度な活動",
+      "moderatelyActiveDesc": "週に3〜5日の適度な運動",
+      "veryActive": "非常に活発",
+      "veryActiveDesc": "高強度の運動や激しい身体活動"
+    },
+    "goals": {
+      "title": "主な目標は何ですか？",
+      "lose": "脂肪燃焼",
+      "loseDesc": "筋肉を維持しながら体脂肪を減らし引き締める",
+      "maintain": "体重維持",
+      "maintainDesc": "現在の体重を維持し活力と健康を保つ",
+      "gain": "筋肉増量",
+      "gainDesc": "除脂肪筋肉量を増やし筋力を高める"
+    }
+  },
+  "settings": {
+    "title": "設定",
+    "language": "言語",
+    "languageSubtitle": "希望の言語を選択してください",
+    "systemDefault": "端末の言語設定",
+    "systemDefaultWithLang": "端末の言語設定 ({name})",
+    "unitsAndRegion": "単位と地域",
+    "scaleUnit": "スケール単位",
+    "appearance": "外観テーマ",
+    "adjustMacros": "マクロ栄養素の調整",
+    "workoutRoutine": "ワークアウトルーティンと経験",
+    "physique": "3D体型と身体測定",
+    "mealPlanDiet": "AI食事プランとダイエット",
+    "resetData": "データをリセット",
+    "resetDataTitle": "データをリセット",
+    "resetDataDescription": "この端末上のプロフィールとすべての記録された食事が削除されます。この操作は取り消せません。",
+    "metricOption": "メートル法 (kg, cm)",
+    "imperialOption": "ヤード・ポンド法 (lbs, ft)",
+    "measurementSystem": "測定単位系"
+  },
+  "profile": {
+    "title": "プロフィール",
+    "sex": "性別",
+    "age": "年齢",
+    "height": "身長",
+    "weight": "体重",
+    "region": "地域",
+    "activityLevel": "活動レベル",
+    "goal": "目標",
+    "workoutLevel": "ワークアウトレベル",
+    "diet": "食事",
+    "waist": "ウエスト",
+    "male": "男性",
+    "female": "女性",
+    "fatLoss": "脂肪燃焼",
+    "maintenance": "現状維持",
+    "muscleGain": "筋肥大"
+  },
+  "workout": {
+    "title": "ワークアウト",
+    "activity": "アクティビティ",
+    "exercises": "種目",
+    "workoutSettings": "ワークアウト設定",
+    "score": "スコア",
+    "bodyweight": "体重",
+    "startWorkout": "ワークアウト開始",
+    "logExercise": "種目を記録",
+    "history": "履歴",
+    "noWorkouts": "ワークアウトの記録がありません"
+  },
+  "diet": {
+    "title": "食事",
+    "mealPlan": "AI食事プラン",
+    "generateMealPlan": "食事プランを生成",
+    "loggedMeals": "記録した食事",
+    "noMeals": "今日の食事はまだ記録されていません",
+    "calories": "カロリー",
+    "protein": "タンパク質",
+    "carbs": "炭水化物",
+    "fat": "脂質",
+    "streak": "{count}日連続"
+  },
+  "errors": {
+    "generic": "問題が発生しました。もう一度お試しください。",
+    "network": "ネットワーク接続エラー。オフラインで動作しています。",
+    "notFound": "アイテムが見つかりません。",
+    "saveFailed": "設定の保存に失敗しました。"
+  }
+}

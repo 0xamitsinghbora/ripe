@@ -1,0 +1,22 @@
+{
+  "formatVersion": 1,
+  "builtAt": "2026-07-29T15:49:59.878Z",
+  "releases": {
+    "Foundation Foods": "2026-04-30",
+    "SR Legacy": "2018-04",
+    "FNDDS (Survey)": "2024-10-31"
+  },
+  "foodCount": 13692,
+  "byDataType": {
+    "Foundation": 468,
+    "Legacy": 7793,
+    "Survey": 5431
+  },
+  "nutrientColumnCount": 37,
+  "categoryCount": 25,
+  "tokenCount": 3256,
+  "assetBytes": {
+    "fdc-nutrients.bin": 2094900,
+    "fdc-index.bin": 1180966
+  }
+}

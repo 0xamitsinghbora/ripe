@@ -1,0 +1,137 @@
+import { StyleSheet, View } from "react-native";
+import {
+  FlashlightIcon,
+  FlashlightOffIcon,
+  ImageIcon,
+  ScaleIcon,
+} from "lucide-react-native";
+import Button from "@/components/ui/Button";
+
+type Props = {
+  enableTorch: boolean;
+  scaleActive: boolean;
+  onToggleTorch: () => void;
+  onToggleScale: () => void;
+  onTakePhoto: () => void;
+  onUpload: () => void;
+  onToggleScaleScan?: () => void;
+  isScanningScale?: boolean;
+  scaleDisabled?: boolean;
+};
+
+export default function CameraControls({
+  enableTorch,
+  scaleActive,
+  onToggleTorch,
+  onToggleScale,
+  onTakePhoto,
+  onUpload,
+  onToggleScaleScan,
+  isScanningScale = false,
+  scaleDisabled = false,
+}: Props) {
+  const handleShutter = scaleActive && !scaleDisabled ? onToggleScaleScan : onTakePhoto;
+
+  return (
+    <View style={styles.controlsContainer}>
+      <View style={styles.sideGroup}>
+        <Button
+          variant="base"
+          size="base"
+          style={styles.controlButton}
+          onPress={onUpload}
+        >
+          <ImageIcon color="white" />
+        </Button>
+      </View>
+
+      <View style={styles.shutterOuter}>
+        <Button
+          variant="base"
+          size="base"
+          style={[
+            styles.shutterInner,
+            scaleActive && isScanningScale && styles.shutterScanning,
+            scaleActive && scaleDisabled && styles.shutterDisabled,
+          ]}
+          onPress={handleShutter}
+        />
+      </View>
+
+      <View style={styles.sideGroup}>
+        <Button
+          variant="base"
+          size="base"
+          style={[
+            styles.controlButton,
+            scaleActive && styles.controlButtonActive,
+          ]}
+          onPress={onToggleScale}
+        >
+          <ScaleIcon color="white" />
+        </Button>
+
+        <Button
+          variant="base"
+          size="base"
+          style={[
+            styles.controlButton,
+            enableTorch && styles.controlButtonActive,
+          ]}
+          onPress={onToggleTorch}
+        >
+          {enableTorch ? (
+            <FlashlightOffIcon color="white" />
+          ) : (
+            <FlashlightIcon color="white" />
+          )}
+        </Button>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  controlsContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 24,
+  },
+  sideGroup: {
+    flexDirection: "row",
+    gap: 12,
+    minWidth: 56,
+  },
+  controlButton: {
+    height: 48,
+    width: 48,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+  },
+  controlButtonActive: {
+    backgroundColor: "rgba(255, 255, 255, 0.3)",
+  },
+  shutterOuter: {
+    height: 72,
+    width: 72,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
+    padding: 4,
+  },
+  shutterInner: {
+    flex: 1,
+    borderRadius: 999,
+    backgroundColor: "#FFFFFF",
+  },
+  shutterScanning: {
+    backgroundColor: "#22C55E",
+  },
+  shutterDisabled: {
+    backgroundColor: "rgba(255, 255, 255, 0.4)",
+  },
+});

@@ -1,0 +1,153 @@
+{
+  "common": {
+    "next": "التالي",
+    "back": "رجوع",
+    "continue": "متابعة",
+    "skip": "تخطي",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "done": "تم",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "reset": "إعادة ضبط",
+    "search": "بحث",
+    "searchPlaceholder": "بحث...",
+    "loading": "جارٍ التحميل...",
+    "error": "خطأ",
+    "confirm": "تأكيد",
+    "close": "إغلاق",
+    "yearsOld": "{count} سنة"
+  },
+  "tabs": {
+    "today": "اليوم",
+    "home": "الرئيسية",
+    "diet": "التغذية",
+    "workout": "التمارين",
+    "profile": "الملف الشخصي"
+  },
+  "onboarding": {
+    "quickSetup": "إعداد سريع",
+    "getStarted": "ابدأ الآن",
+    "continue": "متابعة",
+    "country": {
+      "title": "أين تقيم؟",
+      "description": "سنخصص وحدات القياس (كجم مقابل رطل، سم مقابل أقدام/بوصة) والمعايير الصحية بما يناسب منطقتك.",
+      "searchPlaceholder": "ابحث عن الدول والمناطق...",
+      "currentRegion": "المنطقة الحالية",
+      "popularCountries": "الدول الشائعة",
+      "allCountries": "جميع الدول والمناطق",
+      "noCountriesFound": "لم يتم العثور على نتائج"
+    },
+    "sex": {
+      "title": "ما هو جنسك؟",
+      "male": "ذكر",
+      "female": "أنثى"
+    },
+    "birthDate": {
+      "title": "ما هو تاريخ ميلادك؟"
+    },
+    "height": {
+      "title": "كم يبلغ طولك؟",
+      "centimeters": "سنتيمتر",
+      "feetInches": "أقدام وبوصات",
+      "cm": "سم",
+      "ft": "قدم",
+      "in": "بوصة"
+    },
+    "weight": {
+      "title": "كم يبلغ وزنك؟",
+      "kilograms": "كيلوجرام",
+      "pounds": "رطل",
+      "kg": "كجم",
+      "lbs": "رطل"
+    },
+    "activityLevel": {
+      "title": "ما هو مستوى نشاطك البدني؟",
+      "sedentary": "خامل",
+      "sedentaryDesc": "نشاط بدني قليل أو منعدم",
+      "lightlyActive": "نشاط خفيف",
+      "lightlyActiveDesc": "تمارين خفيفة 1-3 أيام/أسبوع",
+      "moderatelyActive": "نشاط متوسط",
+      "moderatelyActiveDesc": "تمارين متوسطة 3-5 أيام/أسبوع",
+      "veryActive": "نشط جداً",
+      "veryActiveDesc": "تمارين شاقة أو تدريب مكثف"
+    },
+    "goals": {
+      "title": "ما هو هدفك الأساسي؟",
+      "lose": "خسارة الدهون",
+      "loseDesc": "حرق دهون الجسم مع الحفاظ على الكتلة العضلية",
+      "maintain": "تثبيت الوزن",
+      "maintainDesc": "الحفاظ على الوزن الحالي وتحسين الطاقة والصحة",
+      "gain": "بناء العضلات",
+      "gainDesc": "زيادة الكتلة العضلية الصافية والقوة"
+    }
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "language": "اللغة",
+    "languageSubtitle": "اختر لغة التطبيق المفضلة لديك",
+    "systemDefault": "لغة النظام الافتراضية",
+    "systemDefaultWithLang": "لغة النظام ({name})",
+    "unitsAndRegion": "الوحدات والمنطقة",
+    "scaleUnit": "وحدة الميزان",
+    "appearance": "المظهر",
+    "adjustMacros": "تعديل الماكروز",
+    "workoutRoutine": "روتين التمارين والخبرة",
+    "physique": "البنية ثلاثية الأبعاد والقياسات",
+    "mealPlanDiet": "خطة الوجبات والنظام الغذائي",
+    "resetData": "إعادة ضبط البيانات",
+    "resetDataTitle": "إعادة ضبط البيانات",
+    "resetDataDescription": "سيؤدي هذا إلى حذف ملفك الشخصي وجميع الوجبات المسجلة على هذا الجهاز. لا يمكن التراجع عن هذا الإجراء.",
+    "metricOption": "متري (كجم، سم)",
+    "imperialOption": "إمبراطوري (رطل، قدم)",
+    "measurementSystem": "نظام القياس"
+  },
+  "profile": {
+    "title": "الملف الشخصي",
+    "sex": "الجنس",
+    "age": "العمر",
+    "height": "الطول",
+    "weight": "الوزن",
+    "region": "المنطقة",
+    "activityLevel": "مستوى النشاط",
+    "goal": "الهدف",
+    "workoutLevel": "مستوى التمارين",
+    "diet": "النظام الغذائي",
+    "waist": "محيط الخصر",
+    "male": "ذكر",
+    "female": "أنثى",
+    "fatLoss": "خسارة دهون",
+    "maintenance": "تثبيت وزن",
+    "muscleGain": "بناء عضلات"
+  },
+  "workout": {
+    "title": "التمارين",
+    "activity": "النشاط",
+    "exercises": "التمارين",
+    "workoutSettings": "إعدادات التمارين",
+    "score": "النتيجة",
+    "bodyweight": "وزن الجسم",
+    "startWorkout": "بدء التمرين",
+    "logExercise": "تسجيل تمرين",
+    "history": "السجل",
+    "noWorkouts": "لا توجد تمارين مسجلة حتى الآن"
+  },
+  "diet": {
+    "title": "التغذية",
+    "mealPlan": "خطة وجبات ذكية",
+    "generateMealPlan": "إنشاء خطة وجبات",
+    "loggedMeals": "الوجبات المسجلة",
+    "noMeals": "لم تسجل أي وجبات اليوم بعد",
+    "calories": "سعرات حرارية",
+    "protein": "بروتين",
+    "carbs": "كربوهيدرات",
+    "fat": "دهون",
+    "streak": "سلسلة لمدة {count} يوم"
+  },
+  "errors": {
+    "generic": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+    "network": "مشكلة في الاتصال بالشبكة. التطبيق يعمل في وضع عدم الاتصال.",
+    "notFound": "العنصر غير موجود.",
+    "saveFailed": "فشل حفظ الإعدادات."
+  }
+}

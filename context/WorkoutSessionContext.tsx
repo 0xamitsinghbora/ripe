@@ -1,0 +1,657 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { storage } from "@/lib/storage/mmkv";
+import uuidv4 from "@/lib/utils/uuidv4";
+import { useWorkoutContext } from "@/context/WorkoutContext";
+import type { LiftLog } from "@/zod/schemas/workout/LiftLogSchema";
+import { Toast } from "@/components/ui/Toast";
+import type {
+  WorkoutSession,
+  WorkoutSessionExercise,
+  WorkoutSet,
+  WorkoutSetType,
+  WorkoutRoutine,
+  RestTimerState,
+  PersonalRecord,
+} from "@/lib/workout/sessionTypes";
+import {
+  DEFAULT_HEVY_ROUTINES,
+  type CatalogExercise,
+} from "@/lib/workout/workoutCatalog";
+
+const ACTIVE_SESSION_KEY = "hevy_active_workout_session";
+const WORKOUT_HISTORY_KEY = "hevy_workout_history";
+const WORKOUT_ROUTINES_KEY = "hevy_workout_routines";
+
+type WorkoutSessionContextValue = {
+  activeSession: WorkoutSession | null;
+  workoutHistory: WorkoutSession[];
+  routines: WorkoutRoutine[];
+  restTimer: RestTimerState;
+  isWorkoutModalVisible: boolean;
+  completedCelebration: WorkoutSession | null;
+  setIsWorkoutModalVisible: (visible: boolean) => void;
+  setCompletedCelebration: (session: WorkoutSession | null) => void;
+
+  // Session Lifecycle
+  startWorkout: (routine?: WorkoutRoutine, customTitle?: string) => void;
+  finishWorkout: () => void;
+  cancelWorkout: () => void;
+  minimizeWorkout: () => void;
+  resumeWorkout: () => void;
+
+  // Live Workout Modifications
+  updateTitle: (title: string) => void;
+  updateNotes: (notes: string) => void;
+  addExercise: (exercise: CatalogExercise) => void;
+  removeExercise: (instanceId: string) => void;
+  reorderExercises: (fromIndex: number, toIndex: number) => void;
+  addSet: (instanceId: string) => void;
+  removeSet: (instanceId: string, setId: string) => void;
+  toggleSetCompleted: (instanceId: string, setId: string) => void;
+  updateSet: (instanceId: string, setId: string, updates: Partial<WorkoutSet>) => void;
+  updateSetType: (instanceId: string, setId: string, type: WorkoutSetType) => void;
+
+  // Rest Timer Controls
+  startRestTimer: (seconds: number, exerciseName?: string) => void;
+  adjustRestTimer: (deltaSeconds: number) => void;
+  skipRestTimer: () => void;
+
+  // Routine Management
+  saveRoutine: (routine: WorkoutRoutine) => void;
+  deleteRoutine: (id: string) => void;
+
+  // Helper
+  getLastPerformance: (exerciseName: string) => { weight: number; reps: number } | undefined;
+};
+
+const WorkoutSessionContext = createContext<WorkoutSessionContextValue | undefined>(undefined);
+
+export default function WorkoutSessionProvider({ children }: { children: React.ReactNode }) {
+  const { setWorkoutData } = useWorkoutContext();
+
+  // 1. Active Session State
+  const [activeSession, setActiveSession] = useState<WorkoutSession | null>(() => {
+    const raw = storage.getString(ACTIVE_SESSION_KEY);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as WorkoutSession;
+    } catch {
+      return null;
+    }
+  });
+
+  // 2. Workout History
+  const [workoutHistory, setWorkoutHistory] = useState<WorkoutSession[]>(() => {
+    const raw = storage.getString(WORKOUT_HISTORY_KEY);
+    if (!raw) return [];
+    try {
+      return JSON.parse(raw) as WorkoutSession[];
+    } catch {
+      return [];
+    }
+  });
+
+  // 3. Workout Routines
+  const [routines, setRoutines] = useState<WorkoutRoutine[]>(() => {
+    const raw = storage.getString(WORKOUT_ROUTINES_KEY);
+    if (!raw) return DEFAULT_HEVY_ROUTINES;
+    try {
+      const parsed = JSON.parse(raw) as WorkoutRoutine[];
+      return parsed.length > 0 ? parsed : DEFAULT_HEVY_ROUTINES;
+    } catch {
+      return DEFAULT_HEVY_ROUTINES;
+    }
+  });
+
+  // 4. UI Modals
+  const [isWorkoutModalVisible, setIsWorkoutModalVisible] = useState(false);
+  const [completedCelebration, setCompletedCelebration] = useState<WorkoutSession | null>(null);
+
+  // 5. Rest Timer State
+  const [restTimer, setRestTimer] = useState<RestTimerState>({
+    active: false,
+    remainingSeconds: 0,
+    totalSeconds: 0,
+  });
+
+  // Sync state to MMKV
+  useEffect(() => {
+    if (activeSession) {
+      storage.set(ACTIVE_SESSION_KEY, JSON.stringify(activeSession));
+    } else {
+      storage.delete(ACTIVE_SESSION_KEY);
+    }
+  }, [activeSession]);
+
+  useEffect(() => {
+    storage.set(WORKOUT_HISTORY_KEY, JSON.stringify(workoutHistory));
+  }, [workoutHistory]);
+
+  useEffect(() => {
+    storage.set(WORKOUT_ROUTINES_KEY, JSON.stringify(routines));
+  }, [routines]);
+
+  // Live Timer ticker for Active Workout duration
+  useEffect(() => {
+    if (!activeSession) return;
+    const interval = setInterval(() => {
+      setActiveSession((prev) => {
+        if (!prev) return null;
+        const now = Date.now();
+        const durationSeconds = Math.max(0, Math.floor((now - prev.startTime) / 1000));
+        return { ...prev, durationSeconds };
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [activeSession?.startTime]);
+
+  // Rest Timer ticker
+  useEffect(() => {
+    if (!restTimer.active || restTimer.remainingSeconds <= 0) return;
+
+    const interval = setInterval(() => {
+      setRestTimer((prev) => {
+        if (!prev.active) return prev;
+        const next = prev.remainingSeconds - 1;
+        if (next <= 0) {
+          Toast.show({
+            text: `⏱️ Rest time is up! Ready for next set.`,
+            variant: "success",
+          });
+          return { ...prev, active: false, remainingSeconds: 0 };
+        }
+        return { ...prev, remainingSeconds: next };
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [restTimer.active, restTimer.remainingSeconds]);
+
+  // Helper to look up previous performance from history
+  const getLastPerformance = useCallback(
+    (exerciseName: string) => {
+      for (const session of workoutHistory) {
+        const found = session.exercises.find(
+          (e) => e.exerciseName.toLowerCase() === exerciseName.toLowerCase()
+        );
+        if (found) {
+          const completedSet = [...found.sets].reverse().find((s) => s.completed && s.weight > 0 && s.reps > 0);
+          if (completedSet) {
+            return { weight: completedSet.weight, reps: completedSet.reps };
+          }
+        }
+      }
+      return undefined;
+    },
+    [workoutHistory]
+  );
+
+  // Start Workout
+  const startWorkout = useCallback(
+    (routine?: WorkoutRoutine, customTitle?: string) => {
+      const now = Date.now();
+      const title =
+        customTitle ??
+        routine?.title ??
+        `Workout (${new Date().toLocaleDateString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })})`;
+
+      const exercises: WorkoutSessionExercise[] = routine
+        ? routine.exercises.map((template) => {
+            const prev = getLastPerformance(template.exerciseName);
+            const sets: WorkoutSet[] = Array.from({ length: template.targetSets || 3 }, (_, i) => ({
+              id: uuidv4(),
+              type: i === 0 ? "normal" : "normal",
+              setNumber: i + 1,
+              weight: prev?.weight ?? 0,
+              reps: prev?.reps ?? 10,
+              completed: false,
+              previous: prev,
+            }));
+
+            return {
+              instanceId: uuidv4(),
+              exerciseId: template.exerciseId,
+              exerciseName: template.exerciseName,
+              muscleGroup: template.muscleGroup,
+              equipment: template.equipment,
+              restTimerSeconds: template.restTimerSeconds || 90,
+              notes: template.notes,
+              sets,
+            };
+          })
+        : [];
+
+      const newSession: WorkoutSession = {
+        id: uuidv4(),
+        title,
+        startTime: now,
+        durationSeconds: 0,
+        exercises,
+        volumeKg: 0,
+        totalSets: 0,
+        totalReps: 0,
+        routineId: routine?.id,
+        routineTitle: routine?.title,
+      };
+
+      setActiveSession(newSession);
+      setIsWorkoutModalVisible(true);
+      Toast.show({ text: `⚡ Started: ${title}`, variant: "success" });
+    },
+    [getLastPerformance]
+  );
+
+  const minimizeWorkout = useCallback(() => {
+    setIsWorkoutModalVisible(false);
+  }, []);
+
+  const resumeWorkout = useCallback(() => {
+    if (activeSession) {
+      setIsWorkoutModalVisible(true);
+    }
+  }, [activeSession]);
+
+  const cancelWorkout = useCallback(() => {
+    setActiveSession(null);
+    setIsWorkoutModalVisible(false);
+    setRestTimer({ active: false, remainingSeconds: 0, totalSeconds: 0 });
+    Toast.show({ text: "Workout discarded", variant: "error" });
+  }, []);
+
+  // Finish Workout
+  const finishWorkout = useCallback(() => {
+    if (!activeSession) return;
+
+    const endTime = Date.now();
+    const durationSeconds = Math.max(1, Math.floor((endTime - activeSession.startTime) / 1000));
+
+    let totalVolume = 0;
+    let totalSets = 0;
+    let totalReps = 0;
+    const prs: PersonalRecord[] = [];
+
+    // Calculate totals & detect PRs
+    for (const ex of activeSession.exercises) {
+      let maxWeightInSession = 0;
+      for (const s of ex.sets) {
+        if (s.completed && s.weight > 0 && s.reps > 0) {
+          totalVolume += s.weight * s.reps;
+          totalSets += 1;
+          totalReps += s.reps;
+          if (s.weight > maxWeightInSession) {
+            maxWeightInSession = s.weight;
+          }
+        }
+      }
+
+      // Check against history for PR
+      if (maxWeightInSession > 0) {
+        let historicalMaxWeight = 0;
+        for (const past of workoutHistory) {
+          const pastEx = past.exercises.find((e) => e.exerciseName === ex.exerciseName);
+          if (pastEx) {
+            for (const pastSet of pastEx.sets) {
+              if (pastSet.completed && pastSet.weight > historicalMaxWeight) {
+                historicalMaxWeight = pastSet.weight;
+              }
+            }
+          }
+        }
+
+        if (maxWeightInSession > historicalMaxWeight && historicalMaxWeight > 0) {
+          prs.push({
+            exerciseName: ex.exerciseName,
+            type: "max_weight",
+            value: `${maxWeightInSession} kg`,
+            previousValue: `${historicalMaxWeight} kg`,
+          });
+        }
+      }
+    }
+
+    const completedSession: WorkoutSession = {
+      ...activeSession,
+      endTime,
+      durationSeconds,
+      volumeKg: Math.round(totalVolume * 10) / 10,
+      totalSets,
+      totalReps,
+      prs,
+    };
+
+    // Update history
+    setWorkoutHistory((prev) => [completedSession, ...prev]);
+
+    // Backwards compatibility: push completed sets into liftLogs so charts & 1RM auto-update!
+    const newLiftLogs: LiftLog[] = [];
+    for (const ex of completedSession.exercises) {
+      for (const s of ex.sets) {
+        if (s.completed && s.weight > 0 && s.reps > 0) {
+          newLiftLogs.push({
+            id: uuidv4(),
+            date: new Date(endTime),
+            exercise: {
+              id: ex.exerciseId,
+              name: ex.exerciseName,
+              isFavorite: false,
+            },
+            weight: s.weight,
+            reps: s.reps,
+          });
+        }
+      }
+    }
+
+    if (newLiftLogs.length > 0) {
+      setWorkoutData((prev) => ({
+        ...prev,
+        liftLogs: [...prev.liftLogs, ...newLiftLogs],
+      }));
+    }
+
+    // Update routine last performed
+    if (completedSession.routineId) {
+      setRoutines((prev) =>
+        prev.map((r) => (r.id === completedSession.routineId ? { ...r, lastPerformed: endTime } : r))
+      );
+    }
+
+    // Clean active session & show celebration modal
+    setActiveSession(null);
+    setIsWorkoutModalVisible(false);
+    setRestTimer({ active: false, remainingSeconds: 0, totalSeconds: 0 });
+    setCompletedCelebration(completedSession);
+  }, [activeSession, workoutHistory, setWorkoutData]);
+
+  // Modifications
+  const updateTitle = useCallback((title: string) => {
+    setActiveSession((prev) => (prev ? { ...prev, title } : null));
+  }, []);
+
+  const updateNotes = useCallback((notes: string) => {
+    setActiveSession((prev) => (prev ? { ...prev, notes } : null));
+  }, []);
+
+  const addExercise = useCallback(
+    (exercise: CatalogExercise) => {
+      setActiveSession((prev) => {
+        if (!prev) return null;
+        const prevPerf = getLastPerformance(exercise.name);
+        const newEx: WorkoutSessionExercise = {
+          instanceId: uuidv4(),
+          exerciseId: exercise.id,
+          exerciseName: exercise.name,
+          muscleGroup: exercise.muscleGroup,
+          equipment: exercise.equipment,
+          restTimerSeconds: exercise.defaultRestSeconds || 90,
+          sets: [
+            {
+              id: uuidv4(),
+              type: "normal",
+              setNumber: 1,
+              weight: prevPerf?.weight ?? 0,
+              reps: prevPerf?.reps ?? 10,
+              completed: false,
+              previous: prevPerf,
+            },
+          ],
+        };
+        return {
+          ...prev,
+          exercises: [...prev.exercises, newEx],
+        };
+      });
+      Toast.show({ text: `Added ${exercise.name}`, variant: "success" });
+    },
+    [getLastPerformance]
+  );
+
+  const removeExercise = useCallback((instanceId: string) => {
+    setActiveSession((prev) => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        exercises: prev.exercises.filter((e) => e.instanceId !== instanceId),
+      };
+    });
+  }, []);
+
+  const reorderExercises = useCallback((fromIndex: number, toIndex: number) => {
+    setActiveSession((prev) => {
+      if (!prev) return null;
+      const copy = [...prev.exercises];
+      const [moved] = copy.splice(fromIndex, 1);
+      copy.splice(toIndex, 0, moved);
+      return { ...prev, exercises: copy };
+    });
+  }, []);
+
+  const addSet = useCallback(
+    (instanceId: string) => {
+      setActiveSession((prev) => {
+        if (!prev) return null;
+        return {
+          ...prev,
+          exercises: prev.exercises.map((ex) => {
+            if (ex.instanceId !== instanceId) return ex;
+            const lastSet = ex.sets[ex.sets.length - 1];
+            const newSet: WorkoutSet = {
+              id: uuidv4(),
+              type: "normal",
+              setNumber: ex.sets.length + 1,
+              weight: lastSet ? lastSet.weight : 0,
+              reps: lastSet ? lastSet.reps : 10,
+              completed: false,
+              previous: lastSet?.previous,
+            };
+            return { ...ex, sets: [...ex.sets, newSet] };
+          }),
+        };
+      });
+    },
+    []
+  );
+
+  const removeSet = useCallback((instanceId: string, setId: string) => {
+    setActiveSession((prev) => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        exercises: prev.exercises.map((ex) => {
+          if (ex.instanceId !== instanceId) return ex;
+          const filtered = ex.sets.filter((s) => s.id !== setId);
+          const renumbered = filtered.map((s, idx) => ({ ...s, setNumber: idx + 1 }));
+          return { ...ex, sets: renumbered };
+        }),
+      };
+    });
+  }, []);
+
+  // Rest Timer Controls
+  const startRestTimer = useCallback((seconds: number, exerciseName?: string) => {
+    setRestTimer({
+      active: true,
+      remainingSeconds: seconds,
+      totalSeconds: seconds,
+      exerciseName,
+    });
+  }, []);
+
+  const adjustRestTimer = useCallback((deltaSeconds: number) => {
+    setRestTimer((prev) => {
+      if (!prev.active) return prev;
+      const next = Math.max(0, prev.remainingSeconds + deltaSeconds);
+      return { ...prev, remainingSeconds: next };
+    });
+  }, []);
+
+  const skipRestTimer = useCallback(() => {
+    setRestTimer({ active: false, remainingSeconds: 0, totalSeconds: 0 });
+  }, []);
+
+  // Toggle set completed with auto-rest timer trigger
+  const toggleSetCompleted = useCallback(
+    (instanceId: string, setId: string) => {
+      setActiveSession((prev) => {
+        if (!prev) return null;
+        let shouldStartTimer = false;
+        let timerSeconds = 90;
+        let exerciseName = "";
+
+        const updated = prev.exercises.map((ex) => {
+          if (ex.instanceId !== instanceId) return ex;
+          return {
+            ...ex,
+            sets: ex.sets.map((s) => {
+              if (s.id !== setId) return s;
+              const nextCompleted = !s.completed;
+              if (nextCompleted) {
+                shouldStartTimer = true;
+                timerSeconds = ex.restTimerSeconds || 90;
+                exerciseName = ex.exerciseName;
+              }
+              return { ...s, completed: nextCompleted };
+            }),
+          };
+        });
+
+        if (shouldStartTimer) {
+          startRestTimer(timerSeconds, exerciseName);
+        }
+
+        return { ...prev, exercises: updated };
+      });
+    },
+    [startRestTimer]
+  );
+
+  const updateSet = useCallback(
+    (instanceId: string, setId: string, updates: Partial<WorkoutSet>) => {
+      setActiveSession((prev) => {
+        if (!prev) return null;
+        return {
+          ...prev,
+          exercises: prev.exercises.map((ex) => {
+            if (ex.instanceId !== instanceId) return ex;
+            return {
+              ...ex,
+              sets: ex.sets.map((s) => (s.id === setId ? { ...s, ...updates } : s)),
+            };
+          }),
+        };
+      });
+    },
+    []
+  );
+
+  const updateSetType = useCallback(
+    (instanceId: string, setId: string, type: WorkoutSetType) => {
+      updateSet(instanceId, setId, { type });
+    },
+    [updateSet]
+  );
+
+  // Routine Management
+  const saveRoutine = useCallback((routine: WorkoutRoutine) => {
+    setRoutines((prev) => {
+      const idx = prev.findIndex((r) => r.id === routine.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = routine;
+        return copy;
+      }
+      return [routine, ...prev];
+    });
+    Toast.show({ text: `Saved routine: ${routine.title}`, variant: "success" });
+  }, []);
+
+  const deleteRoutine = useCallback((id: string) => {
+    setRoutines((prev) => prev.filter((r) => r.id !== id));
+    Toast.show({ text: "Routine deleted", variant: "error" });
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      activeSession,
+      workoutHistory,
+      routines,
+      restTimer,
+      isWorkoutModalVisible,
+      completedCelebration,
+      setIsWorkoutModalVisible,
+      setCompletedCelebration,
+      startWorkout,
+      finishWorkout,
+      cancelWorkout,
+      minimizeWorkout,
+      resumeWorkout,
+      updateTitle,
+      updateNotes,
+      addExercise,
+      removeExercise,
+      reorderExercises,
+      addSet,
+      removeSet,
+      toggleSetCompleted,
+      updateSet,
+      updateSetType,
+      startRestTimer,
+      adjustRestTimer,
+      skipRestTimer,
+      saveRoutine,
+      deleteRoutine,
+      getLastPerformance,
+    }),
+    [
+      activeSession,
+      workoutHistory,
+      routines,
+      restTimer,
+      isWorkoutModalVisible,
+      completedCelebration,
+      startWorkout,
+      finishWorkout,
+      cancelWorkout,
+      minimizeWorkout,
+      resumeWorkout,
+      updateTitle,
+      updateNotes,
+      addExercise,
+      removeExercise,
+      reorderExercises,
+      addSet,
+      removeSet,
+      toggleSetCompleted,
+      updateSet,
+      updateSetType,
+      startRestTimer,
+      adjustRestTimer,
+      skipRestTimer,
+      saveRoutine,
+      deleteRoutine,
+      getLastPerformance,
+    ]
+  );
+
+  return (
+    <WorkoutSessionContext.Provider value={value}>
+      {children}
+    </WorkoutSessionContext.Provider>
+  );
+}
+
+export function useWorkoutSession() {
+  const context = useContext(WorkoutSessionContext);
+  if (!context) {
+    throw new Error("useWorkoutSession must be used within a WorkoutSessionProvider");
+  }
+  return context;
+}

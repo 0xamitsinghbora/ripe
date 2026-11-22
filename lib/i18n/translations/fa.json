@@ -1,0 +1,153 @@
+{
+  "common": {
+    "next": "بعدی",
+    "back": "بازگشت",
+    "continue": "ادامه",
+    "skip": "رد کردن",
+    "cancel": "لغو",
+    "save": "ذخیره",
+    "done": "انجام شد",
+    "edit": "ویرایش",
+    "delete": "حذف",
+    "reset": "بازنشانی",
+    "search": "جستجو",
+    "searchPlaceholder": "جستجو...",
+    "loading": "در حال بارگذاری...",
+    "error": "خطا",
+    "confirm": "تأیید",
+    "close": "بستن",
+    "yearsOld": "{count} سال"
+  },
+  "tabs": {
+    "today": "امروز",
+    "home": "خانه",
+    "diet": "تغذیه",
+    "workout": "تمرین",
+    "profile": "پروفایل"
+  },
+  "onboarding": {
+    "quickSetup": "راه‌اندازی سریع",
+    "getStarted": "شروع کنید",
+    "continue": "ادامه",
+    "country": {
+      "title": "در کدام کشور هستید؟",
+      "description": "واحدهای پیش‌فرض (کیلوگرم در برابر پوند، سانتی‌متر در برابر فوت/اینچ) و استانداردهای سلامت را برای منطقه شما تنظیم می‌کنیم.",
+      "searchPlaceholder": "جستجوی کشورها و مناطق...",
+      "currentRegion": "منطقه فعلی",
+      "popularCountries": "کشورهای محبوب",
+      "allCountries": "همه کشورها و مناطق",
+      "noCountriesFound": "کشوری یافت نشد"
+    },
+    "sex": {
+      "title": "جنسیت شما چیست؟",
+      "male": "مرد",
+      "female": "زن"
+    },
+    "birthDate": {
+      "title": "تاریخ تولد شما چه زمانی است؟"
+    },
+    "height": {
+      "title": "قد شما چقدر است؟",
+      "centimeters": "سانتی‌متر",
+      "feetInches": "فوت و اینچ",
+      "cm": "سانتی‌متر",
+      "ft": "فوت",
+      "in": "اینچ"
+    },
+    "weight": {
+      "title": "وزن شما چقدر است؟",
+      "kilograms": "کیلوگرم",
+      "pounds": "پوند",
+      "kg": "کیلوگرم",
+      "lbs": "پوند"
+    },
+    "activityLevel": {
+      "title": "سطح فعالیت بدنی شما چقدر است؟",
+      "sedentary": "کم‌تحرک",
+      "sedentaryDesc": "فعالیت بدنی کم یا بدون فعالیت",
+      "lightlyActive": "فعالیت سبک",
+      "lightlyActiveDesc": "ورزش سبک ۱ تا ۳ روز در هفته",
+      "moderatelyActive": "فعالیت متوسط",
+      "moderatelyActiveDesc": "ورزش متوسط ۳ تا ۵ روز در هفته",
+      "veryActive": "بسیار فعال",
+      "veryActiveDesc": "تمرینات سخت یا ورزش شدید"
+    },
+    "goals": {
+      "title": "هدف اصلی شما چیست؟",
+      "lose": "کاهش چربی",
+      "loseDesc": "سوزاندن چربی و حفظ توده عضلانی",
+      "maintain": "تثبیت وزن",
+      "maintainDesc": "حفظ وزن فعلی و بهینه‌سازی سلامت و انرژی",
+      "gain": "عضله‌سازی",
+      "gainDesc": "افزایش توده عضلانی خالص و قدرت"
+    }
+  },
+  "settings": {
+    "title": "تنظیمات",
+    "language": "زبان",
+    "languageSubtitle": "زبان مورد نظر خود را انتخاب کنید",
+    "systemDefault": "پیش‌فرض سیستم",
+    "systemDefaultWithLang": "پیش‌فرض سیستم ({name})",
+    "unitsAndRegion": "واحدها و منطقه",
+    "scaleUnit": "واحد ترازو",
+    "appearance": "ظاهر",
+    "adjustMacros": "تنظیم درشت‌مغذی‌ها",
+    "workoutRoutine": "برنامه تمرینی و تجربه",
+    "physique": "مدل بدنی سه‌بعدی و اندازه‌گیری‌ها",
+    "mealPlanDiet": "برنامه غذایی هوشمند",
+    "resetData": "بازنشانی داده‌ها",
+    "resetDataTitle": "بازنشانی داده‌ها",
+    "resetDataDescription": "این اقدام پروفایل و تمامی وعده‌های ثبت‌شده در این دستگاه را پاک می‌کند. این عمل قابل بازگشت نیست.",
+    "metricOption": "متریک (کیلوگرم، سانتی‌متر)",
+    "imperialOption": "امپریال (پوند، فوت)",
+    "measurementSystem": "سیستم اندازه‌گیری"
+  },
+  "profile": {
+    "title": "پروفایل",
+    "sex": "جنسیت",
+    "age": "سن",
+    "height": "قد",
+    "weight": "وزن",
+    "region": "منطقه",
+    "activityLevel": "سطح فعالیت",
+    "goal": "هدف",
+    "workoutLevel": "سطح تمرین",
+    "diet": "رژیم غذایی",
+    "waist": "دور کمر",
+    "male": "مرد",
+    "female": "زن",
+    "fatLoss": "چربی‌سوزی",
+    "maintenance": "تثبیت",
+    "muscleGain": "افزایش حجم"
+  },
+  "workout": {
+    "title": "تمرین",
+    "activity": "فعالیت",
+    "exercises": "حرکات تمرینی",
+    "workoutSettings": "تنظیمات تمرین",
+    "score": "امتیاز",
+    "bodyweight": "وزن بدن",
+    "startWorkout": "شروع تمرین",
+    "logExercise": "ثبت حرکت",
+    "history": "تاریخچه",
+    "noWorkouts": "هنوز تمرینی ثبت نشده است"
+  },
+  "diet": {
+    "title": "تغذیه",
+    "mealPlan": "برنامه غذایی هوشمند",
+    "generateMealPlan": "تولید برنامه غذایی",
+    "loggedMeals": "وعده‌های ثبت‌شده",
+    "noMeals": "امروز وعده‌ای ثبت نشده است",
+    "calories": "کالری",
+    "protein": "پروتئین",
+    "carbs": "کربوهیدرات",
+    "fat": "چربی",
+    "streak": "{count} روز پیاپی"
+  },
+  "errors": {
+    "generic": "خطایی رخ داد. لطفاً دوباره امتحان کنید.",
+    "network": "خطای اتصال به شبکه. حالت آفلاین فعال است.",
+    "notFound": "مورد یافت نشد.",
+    "saveFailed": "ذخیره تنظیمات انجام نشد."
+  }
+}

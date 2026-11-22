@@ -1,0 +1,639 @@
+import React, { useState } from "react";
+import {
+  Modal,
+  View,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  Pressable,
+  Platform,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
+import getColor from "@/lib/ui/getColor";
+import StylizedDigitalTwin from "./StylizedDigitalTwin";
+import {
+  type BodyGoal,
+  type BodyProportions,
+  PHYSIQUE_ARCHETYPES,
+  type PhysiqueArchetypeKey,
+  getBfCategory,
+} from "@/lib/nutrition/bodyGoal";
+import { XIcon, RulerIcon, ActivityIcon, ShieldCheckIcon } from "lucide-react-native";
+import kgToLbs from "@/lib/units/kgToLbs";
+import { getUserLocaleInfo } from "@/lib/units/localization";
+import {
+  calculateBmi,
+  getBmiClassification,
+  evaluateWaistRisk,
+  evaluateWaistToHeightRatio,
+} from "@/lib/units/healthStandards";
+
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  sex: "male" | "female";
+  currentGoal?: BodyGoal;
+  currentBf: number;
+  targetBf: number;
+  currentProportions?: BodyProportions;
+  targetProportions?: BodyProportions;
+  targetWeight?: number;
+  currentWeight?: number;
+  resistanceTrainingExperience?:
+    | "none"
+    | "beginner"
+    | "intermediate"
+    | "advanced";
+  age?: number;
+  height?: number;
+  waist?: number;
+  hip?: number;
+  neck?: number;
+  country?: string;
+  measurementSystem?: "metric" | "imperial";
+};
+
+export default function PhysiqueInspectionModal({
+  visible,
+  onClose,
+  sex,
+  currentGoal,
+  currentBf,
+  targetBf,
+  targetWeight,
+  currentWeight,
+  resistanceTrainingExperience = "beginner",
+  age,
+  height,
+  waist,
+  hip,
+  neck,
+  country,
+  measurementSystem,
+}: Props) {
+  const insets = useSafeAreaInsets();
+  const [activeTab, setActiveTab] = useState<"goal" | "current">("goal");
+  const [showMeasurements, setShowMeasurements] = useState(true);
+
+  const isGoal = activeTab === "goal";
+  const heightCm = height ? Math.round(height * (height < 3 ? 100 : 1)) : 175;
+  const isImperial =
+    (measurementSystem ?? getUserLocaleInfo().measurementSystem) === "imperial";
+
+  const currentCategory = getBfCategory(currentBf, sex).toLowerCase() as PhysiqueArchetypeKey;
+  const targetCategory = (
+    currentGoal === "lean" || currentGoal === "slim"
+      ? "lean"
+      : currentGoal === "fit" || currentGoal === "athletic" || currentGoal === "bulky"
+      ? "fit"
+      : currentGoal === "average" || currentGoal === "curvy"
+      ? "average"
+      : getBfCategory(targetBf, sex).toLowerCase()
+  ) as PhysiqueArchetypeKey;
+
+  const activeArchetypeKey = isGoal ? targetCategory : currentCategory;
+  const archetypeInfo =
+    PHYSIQUE_ARCHETYPES[activeArchetypeKey] ?? PHYSIQUE_ARCHETYPES.fit;
+
+  const activeWeightKg =
+    isGoal && targetWeight ? targetWeight : (currentWeight ?? 75);
+  const currentBmi = calculateBmi(activeWeightKg, heightCm);
+  const bmiClassification = getBmiClassification(currentBmi, {
+    countryCode: country,
+  });
+
+  const activeWaistCm = isGoal
+    ? Math.round((waist ?? 85) * 0.91)
+    : (waist ?? 85);
+  const waistRisk = waist ? evaluateWaistRisk(activeWaistCm, sex, country) : null;
+  const whtr = waist ? evaluateWaistToHeightRatio(activeWaistCm, heightCm) : null;
+
+  return (
+    <Modal
+      visible={visible}
+      animationType={Platform.OS === "android" ? "fade" : "slide"}
+      transparent={true}
+      onRequestClose={onClose}
+    >
+      <View style={styles.backdrop}>
+        <Pressable style={styles.backdropPressable} onPress={onClose} />
+        <View
+          style={[
+            styles.sheetContainer,
+            { paddingBottom: Math.max(insets.bottom + 16, 24) },
+          ]}
+        >
+          {/* Header */}
+          <View style={styles.headerRow}>
+            <View style={styles.titleWrapper}>
+              <Title size="18" style={styles.titleText}>
+                Stylized Digital Twin Studio
+              </Title>
+              <Text size="12" color={getColor("mutedForeground")}>
+                Personalized Physiological Twin • Tap measurements to toggle
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={onClose}
+              style={styles.closeButton}
+              activeOpacity={0.7}
+            >
+              <XIcon size={18} color={getColor("foreground")} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Mode Switcher Tabs */}
+          <View style={styles.tabBar}>
+            <TouchableOpacity
+              style={[
+                styles.tabButton,
+                activeTab === "goal" && styles.tabButtonActive,
+              ]}
+              onPress={() => {
+                setActiveTab("goal");
+              }}
+              activeOpacity={0.8}
+            >
+              <Text
+                size="12"
+                weight={activeTab === "goal" ? "600" : "400"}
+                color={
+                  activeTab === "goal"
+                    ? getColor("primary")
+                    : getColor("mutedForeground")
+                }
+              >
+                Target Physique ({targetBf.toFixed(0)}% Fat)
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.tabButton,
+                activeTab === "current" && styles.tabButtonActive,
+              ]}
+              onPress={() => {
+                setActiveTab("current");
+              }}
+              activeOpacity={0.8}
+            >
+              <Text
+                size="12"
+                weight={activeTab === "current" ? "600" : "400"}
+                color={
+                  activeTab === "current"
+                    ? getColor("foreground")
+                    : getColor("mutedForeground")
+                }
+              >
+                As You Are Now ({currentBf.toFixed(0)}% Fat)
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollContent}
+          >
+            {/* Body Visualizer Studio Card */}
+            <View style={styles.viewerCard}>
+              <StylizedDigitalTwin
+                sex={sex}
+                goal={isGoal ? currentGoal : undefined}
+                bodyFatPercent={isGoal ? targetBf : currentBf}
+                trainingExperience={resistanceTrainingExperience}
+                width={290}
+                height={380}
+                showMeasurements={showMeasurements}
+                showBioCard={true}
+                age={age ?? 24}
+                heightCm={heightCm}
+                weightKg={
+                  isGoal && targetWeight ? targetWeight : (currentWeight ?? 80)
+                }
+                waistCm={
+                  isGoal ? Math.round((waist ?? 85) * 0.91) : (waist ?? 85)
+                }
+                hipCm={isGoal ? Math.round((hip ?? 95) * 0.95) : (hip ?? 95)}
+                neckCm={neck ?? 39}
+                animated={true}
+                measurementSystem={isImperial ? "imperial" : "metric"}
+              />
+
+              {/* Caliper Measurement Toggle */}
+              <TouchableOpacity
+                style={[
+                  styles.measureToggleBtn,
+                  showMeasurements && styles.measureToggleBtnActive,
+                ]}
+                onPress={() => {
+                  setShowMeasurements(!showMeasurements);
+                }}
+                activeOpacity={0.75}
+              >
+                <RulerIcon
+                  size={13}
+                  color={
+                    showMeasurements
+                      ? getColor("primary")
+                      : getColor("mutedForeground")
+                  }
+                />
+                <Text
+                  size="10"
+                  weight={showMeasurements ? "600" : "400"}
+                  color={
+                    showMeasurements
+                      ? getColor("primary")
+                      : getColor("mutedForeground")
+                  }
+                >
+                  {showMeasurements ? "Measurements Active" : "Show Measurements"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Stats Bar */}
+            <View style={styles.statsRow}>
+              <View style={styles.statBox}>
+                <Text size="10" color={getColor("mutedForeground")}>
+                  {isGoal ? "Target Weight" : "Current Weight"}
+                </Text>
+                <Title size="16" style={styles.statValue}>
+                  {(() => {
+                    const wt = isGoal && targetWeight ? targetWeight : currentWeight;
+                    if (!wt) return "--";
+                    return isImperial
+                      ? `${Math.round(kgToLbs(wt))} lbs`
+                      : `${Math.round(wt)} kg`;
+                  })()}
+                </Title>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statBox}>
+                <Text size="10" color={getColor("mutedForeground")}>
+                  Est. Body Fat
+                </Text>
+                <Title size="16" style={styles.statValue}>
+                  {isGoal
+                    ? `${targetBf.toFixed(1)}%`
+                    : `${currentBf.toFixed(1)}%`}
+                </Title>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statBox}>
+                <Text size="10" color={getColor("mutedForeground")}>
+                  Physique Archetype
+                </Text>
+                <Title size="16" style={styles.statValue}>
+                  {archetypeInfo.label.toUpperCase()}
+                </Title>
+              </View>
+            </View>
+
+            {/* Population-Specific Health Criteria & Standards Card */}
+            <View style={styles.healthStandardsCard}>
+              <View style={styles.standardsHeader}>
+                <View style={styles.standardsTitleRow}>
+                  <ActivityIcon size={15} color={getColor("primary")} />
+                  <Text size="12" weight="700" color={getColor("foreground")}>
+                    HEALTH CRITERIA & STANDARDS
+                  </Text>
+                </View>
+                <View style={styles.criteriaTypeBadge}>
+                  <Text size="10" weight="600" color={getColor("primary")}>
+                    {bmiClassification.criteriaName}
+                  </Text>
+                </View>
+              </View>
+
+              {/* BMI Diagnostics */}
+              <View style={styles.metricItem}>
+                <View style={styles.metricItemHeader}>
+                  <View style={styles.metricLabelRow}>
+                    <Text size="14" weight="700">
+                      BMI {bmiClassification.bmi}
+                    </Text>
+                    <View
+                      style={[
+                        styles.contextualBadge,
+                        {
+                          backgroundColor:
+                            bmiClassification.riskLevel === "standard"
+                              ? "rgba(34, 197, 94, 0.15)"
+                              : bmiClassification.riskLevel === "increased"
+                              ? "rgba(245, 158, 11, 0.15)"
+                              : "rgba(239, 68, 68, 0.15)",
+                        },
+                      ]}
+                    >
+                      <Text
+                        size="10"
+                        weight="700"
+                        color={
+                          bmiClassification.riskLevel === "standard"
+                            ? "#22c55e"
+                            : bmiClassification.riskLevel === "increased"
+                            ? "#f59e0b"
+                            : "#ef4444"
+                        }
+                      >
+                        {bmiClassification.badgeText}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text size="10" color={getColor("mutedForeground")}>
+                    Healthy Target: {bmiClassification.healthyRangeText}
+                  </Text>
+                </View>
+                <Text size="12" color={getColor("mutedForeground")}>
+                  {bmiClassification.description}
+                </Text>
+              </View>
+
+              {/* Central Adiposity & Waist Risk (if waist available) */}
+              {waistRisk && whtr && (
+                <View style={styles.waistMetricItem}>
+                  <View style={styles.metricItemHeader}>
+                    <View style={styles.metricLabelRow}>
+                      <Text size="14" weight="700">
+                        Waist {activeWaistCm} cm
+                      </Text>
+                      <View
+                        style={[
+                          styles.contextualBadge,
+                          {
+                            backgroundColor:
+                              waistRisk.status === "healthy"
+                                ? "rgba(34, 197, 94, 0.15)"
+                                : "rgba(245, 158, 11, 0.15)",
+                          },
+                        ]}
+                      >
+                        <Text
+                          size="10"
+                          weight="700"
+                          color={
+                            waistRisk.status === "healthy"
+                              ? "#22c55e"
+                              : "#f59e0b"
+                          }
+                        >
+                          {waistRisk.badgeText}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text size="10" color={getColor("mutedForeground")}>
+                      WHtR: {whtr.ratio} ({whtr.badgeText})
+                    </Text>
+                  </View>
+                  <Text size="12" color={getColor("mutedForeground")}>
+                    {waistRisk.description}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* Archetype Pros & Cons Card */}
+            <View style={styles.archetypeCard}>
+              <View style={styles.archetypeHeader}>
+                <View style={styles.archetypeBadge}>
+                  <Text size="10" weight="700" color={getColor("primary")}>
+                    {archetypeInfo.label.toUpperCase()} ARCHETYPE
+                  </Text>
+                </View>
+                <Text size="12" color={getColor("mutedForeground")}>
+                  {sex === "female"
+                    ? archetypeInfo.bfRangeFemale
+                    : archetypeInfo.bfRangeMale}{" "}
+                  BF • {archetypeInfo.appearance}
+                </Text>
+              </View>
+
+              <View style={styles.prosConsGrid}>
+                <View style={styles.prosCol}>
+                  <Text size="10" weight="700" color="#22c55e" style={styles.colHeader}>
+                    PROS
+                  </Text>
+                  {archetypeInfo.pros.map((pro, i) => (
+                    <Text key={i} size="12" color={getColor("foreground")}>
+                      ✓ {pro}
+                    </Text>
+                  ))}
+                </View>
+
+                <View style={styles.consCol}>
+                  <Text size="10" weight="700" color="#ef4444" style={styles.colHeader}>
+                    CONS
+                  </Text>
+                  {archetypeInfo.cons.map((con, i) => (
+                    <Text key={i} size="12" color={getColor("mutedForeground")}>
+                      ✕ {con}
+                    </Text>
+                  ))}
+                </View>
+              </View>
+            </View>
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.75)",
+    justifyContent: "flex-end",
+  },
+  backdropPressable: {
+    flex: 1,
+  },
+  sheetContainer: {
+    backgroundColor: getColor("background"),
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: 22,
+    paddingHorizontal: 20,
+    gap: 12,
+    maxHeight: "94%",
+  },
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+  },
+  titleWrapper: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  titleText: {
+    letterSpacing: -0.3,
+  },
+  closeButton: {
+    padding: 7,
+    backgroundColor: getColor("muted"),
+    borderRadius: 999,
+    marginTop: 2,
+  },
+  tabBar: {
+    flexDirection: "row",
+    backgroundColor: getColor("muted"),
+    borderRadius: 12,
+    padding: 4,
+    gap: 4,
+  },
+  tabButton: {
+    flex: 1,
+    paddingVertical: 7,
+    alignItems: "center",
+    borderRadius: 8,
+  },
+  tabButtonActive: {
+    backgroundColor: getColor("background"),
+  },
+  viewerCard: {
+    backgroundColor: getColor("muted"),
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    position: "relative",
+    height: 380,
+  },
+  measureToggleBtn: {
+    position: "absolute",
+    bottom: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.12)",
+  },
+  measureToggleBtnActive: {
+    borderColor: "rgba(59, 130, 246, 0.4)",
+  },
+  statsRow: {
+    flexDirection: "row",
+    backgroundColor: getColor("muted"),
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    alignItems: "center",
+    justifyContent: "space-around",
+  },
+  statBox: {
+    alignItems: "center",
+    gap: 2,
+    flex: 1,
+  },
+  statValue: {
+    letterSpacing: -0.2,
+  },
+  statDivider: {
+    width: 1,
+    height: 24,
+    backgroundColor: getColor("mutedForeground"),
+    opacity: 0.2,
+  },
+  scrollContent: {
+    gap: 12,
+    paddingBottom: 8,
+  },
+  archetypeCard: {
+    backgroundColor: getColor("muted"),
+    borderRadius: 16,
+    padding: 14,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.06)",
+  },
+  archetypeHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexWrap: "wrap",
+  },
+  archetypeBadge: {
+    backgroundColor: "rgba(59, 130, 246, 0.12)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  prosConsGrid: {
+    flexDirection: "row",
+    gap: 12,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.06)",
+    paddingTop: 10,
+  },
+  prosCol: {
+    flex: 1,
+    gap: 4,
+  },
+  consCol: {
+    flex: 1,
+    gap: 4,
+  },
+  colHeader: {
+    marginBottom: 2,
+    letterSpacing: 0.5,
+  },
+  healthStandardsCard: {
+    backgroundColor: getColor("muted"),
+    borderRadius: 16,
+    padding: 14,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.06)",
+  },
+  standardsHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  standardsTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  criteriaTypeBadge: {
+    backgroundColor: "rgba(59, 130, 246, 0.12)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  metricItem: {
+    gap: 4,
+  },
+  metricItemHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  metricLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  contextualBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  waistMetricItem: {
+    gap: 4,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.06)",
+    paddingTop: 10,
+  },
+});

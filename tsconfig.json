@@ -1,0 +1,28 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": { "@/*": ["./*"] },
+    "allowJs": true,
+    "checkJs": true,
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "eslint.config.mjs",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+  ],
+  // Build-time scripts target Node, not React Native. They are checked
+  // separately via `npm run tsc:scripts` (see scripts/tsconfig.json).
+  "exclude": ["node_modules", "scripts"],
+  "ts-node": {
+    "compilerOptions": {
+      "module": "commonjs",
+      "moduleResolution": "node16",
+      "preserveValueImports": false
+    }
+  }
+}

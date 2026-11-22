@@ -1,0 +1,115 @@
+import WheelPicker from "@/components/ui/WheelPicker";
+import Description from "@/components/ui/Description";
+import SegmentedControl from "@/components/ui/SegmentedControl";
+import { useOnboardingContext } from "@/context/OnboardingContext";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import OnboardingStep from "../../OnboardingStep";
+
+const minCm = 50;
+const maxCm = 180;
+const defaultCm = 85;
+
+const minIn = 20;
+const maxIn = 70;
+
+export default function OnboardingWaist() {
+  const dimensions = useWindowDimensions();
+  const { data, setData } = useOnboardingContext();
+  const isMetric = data.measurementSystem !== "imperial";
+
+  const initialCm = Math.min(
+    Math.max(Math.round(data.waist ?? defaultCm), minCm),
+    maxCm
+  );
+
+  const initialIn = Math.min(
+    Math.max(
+      Math.round((data.waist ?? defaultCm) / 2.54),
+      minIn
+    ),
+    maxIn
+  );
+
+  const metricData = Array.from(
+    { length: maxCm - minCm + 1 },
+    (_, i) => `${minCm + i} cm`
+  );
+
+  const imperialData = Array.from(
+    { length: maxIn - minIn + 1 },
+    (_, i) => `${minIn + i} in`
+  );
+
+  const handleMetricChange = (value: string) => {
+    const digits = /^(\d+)\s*cm$/.exec(value)?.[1];
+    if (digits === undefined) return;
+    setData((prev) => ({ ...prev, waist: parseInt(digits, 10) }));
+  };
+
+  const handleImperialChange = (value: string) => {
+    const digits = /^(\d+)\s*in$/.exec(value)?.[1];
+    if (digits === undefined) return;
+    const inches = parseInt(digits, 10);
+    setData((prev) => ({ ...prev, waist: Math.round(inches * 2.54) }));
+  };
+
+  const handleMeasurementSystemChange = (system: string) => {
+    if (system !== "Centimeters" && system !== "Inches") return;
+    setData((prev) => ({
+      ...prev,
+      measurementSystem: system === "Centimeters" ? "metric" : "imperial",
+    }));
+  };
+
+  const description =
+    data.sex === "female"
+      ? "Measure horizontally at the narrowest point"
+      : "Measure horizontally directly over the navel";
+
+  return (
+    <OnboardingStep title="What's your waist circumference?">
+      <Description style={styles.description}>{description}</Description>
+      <View style={[styles.pickerContainer, { width: dimensions.width }]}>
+        <View style={styles.segmentControlContainer}>
+          <SegmentedControl
+            options={["Centimeters", "Inches"]}
+            selectedOption={isMetric ? "Centimeters" : "Inches"}
+            onChange={handleMeasurementSystemChange}
+          />
+        </View>
+
+        {isMetric ? (
+          <WheelPicker
+            key="metric-waist"
+            data={metricData}
+            initialValue={`${initialCm} cm`}
+            onValueChange={handleMetricChange}
+          />
+        ) : (
+          <WheelPicker
+            key="imperial-waist"
+            data={imperialData}
+            initialValue={`${initialIn} in`}
+            onValueChange={handleImperialChange}
+          />
+        )}
+      </View>
+    </OnboardingStep>
+  );
+}
+
+const styles = StyleSheet.create({
+  description: {
+    marginTop: -16,
+  },
+  segmentControlContainer: {
+    position: "absolute",
+    left: "50%",
+    transform: [{ translateX: "-50%" }],
+    zIndex: 2,
+  },
+  pickerContainer: {
+    marginLeft: -16,
+    flex: 1,
+  },
+});

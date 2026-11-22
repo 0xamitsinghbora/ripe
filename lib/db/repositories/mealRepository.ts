@@ -1,0 +1,252 @@
+import { storage } from "../../storage/mmkv";
+import generateId from "../id";
+import type {
+  Macros,
+  Meal,
+  MealItem,
+  MealStatus,
+  MealType,
+  MealWithItems,
+  Micros,
+  Nutrients,
+} from "../types";
+
+/**
+ * MMKV-backed persistence for the user's meal log.
+ *
+ * Meals and meal items are stored as two JSON arrays. At personal scale
+ * (hundreds of entries) this is fast and simple; each write reparses/reserializes
+ * the relevant array. Meal totals are recomputed from items on every change.
+ */
+
+const MEALS_KEY = "meals";
+const MEAL_ITEMS_KEY = "meal_items";
+
+// --- Raw array helpers ------------------------------------------------------
+
+function readArray<T>(key: string): T[] {
+  const raw = storage.getString(key);
+  if (!raw) return [];
+  try {
+    return JSON.parse(raw) as T[];
+  } catch {
+    return [];
+  }
+}
+
+function writeArray(key: string, value: unknown[]): void {
+  storage.set(key, JSON.stringify(value));
+}
+
+function readMeals(): Meal[] {
+  return readArray<Meal>(MEALS_KEY);
+}
+
+function writeMeals(meals: Meal[]): void {
+  writeArray(MEALS_KEY, meals);
+}
+
+function readMealItems(): MealItem[] {
+  return readArray<MealItem>(MEAL_ITEMS_KEY);
+}
+
+function writeMealItems(items: MealItem[]): void {
+  writeArray(MEAL_ITEMS_KEY, items);
+}
+
+// --- Totals -----------------------------------------------------------------
+
+const emptyMacros: Macros = { calories: 0, protein: 0, fat: 0, carbs: 0 };
+const emptyMicros: Micros = { score: 0, fiber: 0, sugar: 0, sodium: 0 };
+const emptyNutrients: Nutrients = {
+  carbs: { total: 0, net: 0, fiber: 0, sugar: 0 },
+  fats: {
+    total: 0,
+    saturated: 0,
+    monounsaturated: 0,
+    polyunsaturated: 0,
+    trans: 0,
+    cholesterol: 0,
+  },
+  protein: { total: 0, leucine: 0, isoleucine: 0, valine: 0, tryptophan: 0 },
+  vitamins: { a: 0, b12: 0, b9: 0, c: 0, d: 0, e: 0, k: 0 },
+  minerals: { sodium: 0, potassium: 0, magnesium: 0, calcium: 0, iron: 0, zinc: 0 },
+  other: { water: 0, caffeine: 0, alcohol: 0 },
+};
+
+/** Deep-adds `value * factor` into `acc` for any nested numeric structure. */
+function addScaled<T>(acc: T, value: T, factor: number): T {
+  if (typeof acc === "number" && typeof value === "number") {
+    return (acc + value * factor) as T;
+  }
+  const result: Record<string, unknown> = {
+    ...(acc as Record<string, unknown>),
+  };
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    result[key] = addScaled(
+      (acc as Record<string, unknown>)[key],
+      (value as Record<string, unknown>)[key],
+      factor
+    );
+  }
+  return result as T;
+}
+
+/** Clones a plain object/number structure to avoid shared references. */
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function computeTotals(items: MealItem[]): {
+  totalMacros: Macros;
+  totalMicros: Micros;
+  totalNutrients: Nutrients;
+} {
+  let totalMacros = clone(emptyMacros);
+  let totalMicros = clone(emptyMicros);
+  let totalNutrients = clone(emptyNutrients);
+
+  for (const item of items) {
+    const factor = item.grams / 100;
+    totalMacros = addScaled(totalMacros, item.macrosPer100g, factor);
+    totalMicros = addScaled(totalMicros, item.microsPer100g, factor);
+    totalNutrients = addScaled(totalNutrients, item.nutrientsPer100g, factor);
+  }
+
+  return { totalMacros, totalMicros, totalNutrients };
+}
+
+function recomputeMealTotals(mealId: string): void {
+  const meals = readMeals();
+  const index = meals.findIndex((m) => m.id === mealId);
+  if (index === -1) return;
+
+  const items = readMealItems().filter((i) => i.mealId === mealId);
+  const { totalMacros, totalMicros, totalNutrients } = computeTotals(items);
+
+  meals[index] = {
+    ...meals[index],
+    totalMacros,
+    totalMicros,
+    totalNutrients,
+    updatedAt: Date.now(),
+  };
+  writeMeals(meals);
+}
+
+// --- Meal CRUD --------------------------------------------------------------
+
+export function createMeal(params: {
+  status: MealStatus;
+  name?: string;
+  photoUri?: string;
+  mealType?: MealType;
+}): Meal {
+  const now = Date.now();
+  const meal: Meal = {
+    id: generateId(),
+    status: params.status,
+    name: params.name,
+    photoUri: params.photoUri,
+    mealType: params.mealType,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const meals = readMeals();
+  meals.push(meal);
+  writeMeals(meals);
+  return meal;
+}
+
+export function getMeal(mealId: string): Meal | null {
+  return readMeals().find((m) => m.id === mealId) ?? null;
+}
+
+export function getMealWithItems(mealId: string): MealWithItems | null {
+  const meal = getMeal(mealId);
+  if (!meal) return null;
+  const mealItems = readMealItems().filter((i) => i.mealId === mealId);
+  return { meal, mealItems };
+}
+
+export function updateMeal(
+  mealId: string,
+  patch: Partial<Omit<Meal, "id" | "createdAt">>
+): void {
+  const meals = readMeals();
+  const index = meals.findIndex((m) => m.id === mealId);
+  if (index === -1) return;
+  meals[index] = { ...meals[index], ...patch, updatedAt: Date.now() };
+  writeMeals(meals);
+}
+
+export function deleteMeal(mealId: string): void {
+  writeMeals(readMeals().filter((m) => m.id !== mealId));
+  writeMealItems(readMealItems().filter((i) => i.mealId !== mealId));
+}
+
+// --- Meal item operations ---------------------------------------------------
+
+export type MealItemInput = Omit<MealItem, "id" | "mealId">;
+
+export function replaceMealItems(
+  mealId: string,
+  itemInputs: MealItemInput[]
+): void {
+  const others = readMealItems().filter((i) => i.mealId !== mealId);
+  const newItems: MealItem[] = itemInputs.map((input) => ({
+    ...input,
+    id: generateId(),
+    mealId,
+  }));
+  writeMealItems([...others, ...newItems]);
+  recomputeMealTotals(mealId);
+}
+
+export function getMealItem(itemId: string): MealItem | null {
+  return readMealItems().find((i) => i.id === itemId) ?? null;
+}
+
+export function updateMealItemGrams(itemId: string, grams: number): void {
+  const items = readMealItems();
+  const index = items.findIndex((i) => i.id === itemId);
+  if (index === -1) return;
+  const mealId = items[index].mealId;
+  items[index] = { ...items[index], grams };
+  writeMealItems(items);
+  recomputeMealTotals(mealId);
+}
+
+export function deleteMealItem(itemId: string): void {
+  const items = readMealItems();
+  const item = items.find((i) => i.id === itemId);
+  if (!item) return;
+  writeMealItems(items.filter((i) => i.id !== itemId));
+  recomputeMealTotals(item.mealId);
+}
+
+// --- Queries ----------------------------------------------------------------
+
+/** Returns non-deleted meals created within [startMs, endMs). */
+export function getMealsBetween(startMs: number, endMs: number): Meal[] {
+  return readMeals()
+    .filter(
+      (m) =>
+        m.status !== "deleted" &&
+        m.createdAt >= startMs &&
+        m.createdAt < endMs
+    )
+    .sort((a, b) => a.createdAt - b.createdAt);
+}
+
+/** Returns all non-deleted meals, newest first. */
+export function getAllMeals(): Meal[] {
+  return readMeals()
+    .filter((m) => m.status !== "deleted")
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export function resetMeals(): void {
+  storage.delete(MEALS_KEY);
+  storage.delete(MEAL_ITEMS_KEY);
+}

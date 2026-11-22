@@ -1,0 +1,3236 @@
+{
+  "chicken breast, raw": {
+    "name": "Chicken, breast, boneless, skinless, raw",
+    "macroNutrients": {
+      "protein": 22.524999618530273,
+      "fat": 1.934000015258789,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 107.5059986114502,
+      "protein": 22.524999618530273,
+      "totalLipidFat": 1.934000015258789,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "chicken thigh, raw": {
+    "name": "Chicken, thigh, meat and skin, raw",
+    "macroNutrients": {
+      "protein": 17.106250762939453,
+      "fat": 13.350000381469727,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 188.57500648498535,
+      "protein": 17.106250762939453,
+      "totalLipidFat": 13.350000381469727,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "egg, whole, raw": {
+    "name": "Egg, whole, raw, frozen, pasteurized",
+    "macroNutrients": {
+      "protein": 12.300000190734863,
+      "fat": 10.300000190734863,
+      "carbs": 0.9100000262260437
+    },
+    "nutrients": {
+      "energy": 145.5400025844574,
+      "protein": 12.300000190734863,
+      "totalLipidFat": 10.300000190734863,
+      "carbohydrateByDifference": 0.9100000262260437
+    }
+  },
+  "ground beef, raw": {
+    "name": "Beef, ground, raw",
+    "macroNutrients": {
+      "protein": 18.440000534057617,
+      "fat": 14.880000114440918,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 207.68000316619873,
+      "protein": 18.440000534057617,
+      "totalLipidFat": 14.880000114440918,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "beef steak, raw": {
+    "name": "Beef, tenderloin steak, raw",
+    "macroNutrients": {
+      "protein": 21.09375,
+      "fat": 6.455999851226807,
+      "carbs": 0.18025000393390656
+    },
+    "nutrients": {
+      "energy": 143.1999986767769,
+      "protein": 21.09375,
+      "totalLipidFat": 6.455999851226807,
+      "carbohydrateByDifference": 0.18025000393390656
+    }
+  },
+  "salmon, raw": {
+    "name": "Salmonberries, raw (Alaska Native)",
+    "macroNutrients": {
+      "protein": 0.8500000238418579,
+      "fat": 0.33000001311302185,
+      "carbs": 10.050000190734863
+    },
+    "nutrients": {
+      "energy": 46.57000097632408,
+      "protein": 0.8500000238418579,
+      "totalLipidFat": 0.33000001311302185,
+      "carbohydrateByDifference": 10.050000190734863
+    }
+  },
+  "fish fillet, raw": {
+    "name": "Fish, haddock, raw",
+    "macroNutrients": {
+      "protein": 16.299999237060547,
+      "fat": 0.44999998807907104,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 69.24999684095383,
+      "protein": 16.299999237060547,
+      "totalLipidFat": 0.44999998807907104,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "shrimp, raw": {
+    "name": "Crustaceans, shrimp, raw",
+    "macroNutrients": {
+      "protein": 20.100000381469727,
+      "fat": 0.5099999904632568,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 84.99000144004822,
+      "protein": 20.100000381469727,
+      "totalLipidFat": 0.5099999904632568,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "pork chop, raw": {
+    "name": "Pork, chop, center cut, raw",
+    "macroNutrients": {
+      "protein": 22.8125,
+      "fat": 5.474999904632568,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 140.52499914169312,
+      "protein": 22.8125,
+      "totalLipidFat": 5.474999904632568,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "rice, white, raw": {
+    "name": "Rice, white, long grain, unenriched, raw",
+    "macroNutrients": {
+      "protein": 7.038849830627441,
+      "fat": 1.0329999923706055,
+      "carbs": 80.31314849853516
+    },
+    "nutrients": {
+      "energy": 358.70499324798584,
+      "protein": 7.038849830627441,
+      "totalLipidFat": 1.0329999923706055,
+      "carbohydrateByDifference": 80.31314849853516
+    }
+  },
+  "pasta, dry, enriched": {
+    "name": "Pasta, dry, enriched",
+    "macroNutrients": {
+      "protein": 13.039999961853027,
+      "fat": 1.5099999904632568,
+      "carbs": 74.66999816894531
+    },
+    "nutrients": {
+      "energy": 364.42999243736267,
+      "protein": 13.039999961853027,
+      "totalLipidFat": 1.5099999904632568,
+      "carbohydrateByDifference": 74.66999816894531
+    }
+  },
+  "potato, raw": {
+    "name": "Potatoes, russet, without skin, raw",
+    "macroNutrients": {
+      "protein": 2.273750066757202,
+      "fat": 0.36000001430511475,
+      "carbs": 17.771249771118164
+    },
+    "nutrients": {
+      "energy": 83.4199994802475,
+      "protein": 2.273750066757202,
+      "totalLipidFat": 0.36000001430511475,
+      "carbohydrateByDifference": 17.771249771118164
+    }
+  },
+  "oats, raw": {
+    "name": "Oats, raw",
+    "macroNutrients": {
+      "protein": 13.149999618530273,
+      "fat": 6.519999980926514,
+      "carbs": 67.69999694824219
+    },
+    "nutrients": {
+      "energy": 382.07998609542847,
+      "protein": 13.149999618530273,
+      "totalLipidFat": 6.519999980926514,
+      "carbohydrateByDifference": 67.69999694824219
+    }
+  },
+  "lentils, raw": {
+    "name": "Lentils, raw",
+    "macroNutrients": {
+      "protein": 24.6299991607666,
+      "fat": 1.059999942779541,
+      "carbs": 63.349998474121094
+    },
+    "nutrients": {
+      "energy": 361.45999002456665,
+      "protein": 24.6299991607666,
+      "totalLipidFat": 1.059999942779541,
+      "carbohydrateByDifference": 63.349998474121094
+    }
+  },
+  "egg, fried": {
+    "name": "Fried eggplant",
+    "macroNutrients": {
+      "protein": 3.6600000858306885,
+      "fat": 12.819999694824219,
+      "carbs": 22.329999923706055
+    },
+    "nutrients": {
+      "energy": 219.33999729156494,
+      "protein": 3.6600000858306885,
+      "totalLipidFat": 12.819999694824219,
+      "carbohydrateByDifference": 22.329999923706055
+    }
+  },
+  "egg, scrambled": {
+    "name": "Egg, whole, cooked, scrambled",
+    "macroNutrients": {
+      "protein": 9.989999771118164,
+      "fat": 10.979999542236328,
+      "carbs": 1.6100000143051147
+    },
+    "nutrients": {
+      "energy": 145.21999502182007,
+      "protein": 9.989999771118164,
+      "totalLipidFat": 10.979999542236328,
+      "carbohydrateByDifference": 1.6100000143051147
+    }
+  },
+  "egg, hard boiled": {
+    "name": "Egg, whole, cooked, hard-boiled",
+    "macroNutrients": {
+      "protein": 12.579999923706055,
+      "fat": 10.609999656677246,
+      "carbs": 1.1200000047683716
+    },
+    "nutrients": {
+      "energy": 150.28999662399292,
+      "protein": 12.579999923706055,
+      "totalLipidFat": 10.609999656677246,
+      "carbohydrateByDifference": 1.1200000047683716
+    }
+  },
+  "egg, poached": {
+    "name": "Egg, whole, cooked, poached",
+    "macroNutrients": {
+      "protein": 12.510000228881836,
+      "fat": 9.470000267028809,
+      "carbs": 0.7099999785423279
+    },
+    "nutrients": {
+      "energy": 138.11000323295593,
+      "protein": 12.510000228881836,
+      "totalLipidFat": 9.470000267028809,
+      "carbohydrateByDifference": 0.7099999785423279
+    }
+  },
+  "butter, salted": {
+    "name": "Butter, salted",
+    "macroNutrients": {
+      "protein": 0.8500000238418579,
+      "fat": 81.11000061035156,
+      "carbs": 0.05999999865889549
+    },
+    "nutrients": {
+      "energy": 733.6300055831671,
+      "protein": 0.8500000238418579,
+      "totalLipidFat": 81.11000061035156,
+      "carbohydrateByDifference": 0.05999999865889549
+    }
+  },
+  "cheese, cheddar": {
+    "name": "Cheese, cheddar",
+    "macroNutrients": {
+      "protein": 23.299999237060547,
+      "fat": 34,
+      "carbs": 2.440000057220459
+    },
+    "nutrients": {
+      "energy": 408.959997177124,
+      "protein": 23.299999237060547,
+      "totalLipidFat": 34,
+      "carbohydrateByDifference": 2.440000057220459
+    }
+  },
+  "pancakes, plain": {
+    "name": "Pancakes, plain",
+    "macroNutrients": {
+      "protein": 7.409999847412109,
+      "fat": 12.069999694824219,
+      "carbs": 35.31999969482422
+    },
+    "nutrients": {
+      "energy": 279.5499954223633,
+      "protein": 7.409999847412109,
+      "totalLipidFat": 12.069999694824219,
+      "carbohydrateByDifference": 35.31999969482422
+    }
+  },
+  "waffle, plain": {
+    "name": "Waffle, plain",
+    "macroNutrients": {
+      "protein": 8.699999809265137,
+      "fat": 18.81999969482422,
+      "carbs": 41.5
+    },
+    "nutrients": {
+      "energy": 370.1799964904785,
+      "protein": 8.699999809265137,
+      "totalLipidFat": 18.81999969482422,
+      "carbohydrateByDifference": 41.5
+    }
+  },
+  "french toast": {
+    "name": "French toast, NFS",
+    "macroNutrients": {
+      "protein": 10.359999656677246,
+      "fat": 11.380000114440918,
+      "carbs": 32.34000015258789
+    },
+    "nutrients": {
+      "energy": 273.2200002670288,
+      "protein": 10.359999656677246,
+      "totalLipidFat": 11.380000114440918,
+      "carbohydrateByDifference": 32.34000015258789
+    }
+  },
+  "oatmeal, cooked": {
+    "name": "Oat bran, cooked",
+    "macroNutrients": {
+      "protein": 3.2100000381469727,
+      "fat": 0.8600000143051147,
+      "carbs": 11.4399995803833
+    },
+    "nutrients": {
+      "energy": 66.33999860286713,
+      "protein": 3.2100000381469727,
+      "totalLipidFat": 0.8600000143051147,
+      "carbohydrateByDifference": 11.4399995803833
+    }
+  },
+  "cereal, ready to eat": {
+    "name": "Cereal, ready-to-eat, NFS",
+    "macroNutrients": {
+      "protein": 7.739999771118164,
+      "fat": 4.010000228881836,
+      "carbs": 77.70999908447266
+    },
+    "nutrients": {
+      "energy": 377.8899974822998,
+      "protein": 7.739999771118164,
+      "totalLipidFat": 4.010000228881836,
+      "carbohydrateByDifference": 77.70999908447266
+    }
+  },
+  "granola": {
+    "name": "Cereal, granola",
+    "macroNutrients": {
+      "protein": 9.819999694824219,
+      "fat": 13.010000228881836,
+      "carbs": 67.3499984741211
+    },
+    "nutrients": {
+      "energy": 425.7699947357178,
+      "protein": 9.819999694824219,
+      "totalLipidFat": 13.010000228881836,
+      "carbohydrateByDifference": 67.3499984741211
+    }
+  },
+  "yogurt, plain, whole milk": {
+    "name": "Yogurt, plain, whole milk",
+    "macroNutrients": {
+      "protein": 3.824172019958496,
+      "fat": 4.484000205993652,
+      "carbs": 5.574927806854248
+    },
+    "nutrients": {
+      "energy": 77.95240116119385,
+      "protein": 3.824172019958496,
+      "totalLipidFat": 4.484000205993652,
+      "carbohydrateByDifference": 5.574927806854248
+    }
+  },
+  "bacon, cooked": {
+    "name": "Bacon, NS as to type of meat, cooked",
+    "macroNutrients": {
+      "protein": 37.40999984741211,
+      "fat": 35.79999923706055,
+      "carbs": 1.899999976158142
+    },
+    "nutrients": {
+      "energy": 479.4399924278259,
+      "protein": 37.40999984741211,
+      "totalLipidFat": 35.79999923706055,
+      "carbohydrateByDifference": 1.899999976158142
+    }
+  },
+  "sausage, pork, cooked": {
+    "name": "Sausage, Italian, pork, mild, cooked, pan-fried",
+    "macroNutrients": {
+      "protein": 18.200000762939453,
+      "fat": 26.200000762939453,
+      "carbs": 2.1500000953674316
+    },
+    "nutrients": {
+      "energy": 317.2000102996826,
+      "protein": 18.200000762939453,
+      "totalLipidFat": 26.200000762939453,
+      "carbohydrateByDifference": 2.1500000953674316
+    }
+  },
+  "potatoes, hash brown": {
+    "name": "Potato, hash brown, NFS",
+    "macroNutrients": {
+      "protein": 2.619999885559082,
+      "fat": 11.479999542236328,
+      "carbs": 28.229999542236328
+    },
+    "nutrients": {
+      "energy": 226.7199935913086,
+      "protein": 2.619999885559082,
+      "totalLipidFat": 11.479999542236328,
+      "carbohydrateByDifference": 28.229999542236328
+    }
+  },
+  "bread, white": {
+    "name": "Bread, white, commercially prepared",
+    "macroNutrients": {
+      "protein": 9.430000305175781,
+      "fat": 3.5899999141693115,
+      "carbs": 49.20000076293945
+    },
+    "nutrients": {
+      "energy": 266.83000349998474,
+      "protein": 9.430000305175781,
+      "totalLipidFat": 3.5899999141693115,
+      "carbohydrateByDifference": 49.20000076293945
+    }
+  },
+  "bread, whole wheat": {
+    "name": "Bread, whole-wheat, commercially prepared",
+    "macroNutrients": {
+      "protein": 12.300000190734863,
+      "fat": 3.549999952316284,
+      "carbs": 43.099998474121094
+    },
+    "nutrients": {
+      "energy": 253.54999423027039,
+      "protein": 12.300000190734863,
+      "totalLipidFat": 3.549999952316284,
+      "carbohydrateByDifference": 43.099998474121094
+    }
+  },
+  "bread, white, toasted": {
+    "name": "Bread, white, commercially prepared, toasted",
+    "macroNutrients": {
+      "protein": 9,
+      "fat": 4,
+      "carbs": 54.5
+    },
+    "nutrients": {
+      "energy": 290,
+      "protein": 9,
+      "totalLipidFat": 4,
+      "carbohydrateByDifference": 54.5
+    }
+  },
+  "bread, sourdough": {
+    "name": "Bread, french or vienna (includes sourdough)",
+    "macroNutrients": {
+      "protein": 10.75,
+      "fat": 2.4200000762939453,
+      "carbs": 51.880001068115234
+    },
+    "nutrients": {
+      "energy": 272.30000495910645,
+      "protein": 10.75,
+      "totalLipidFat": 2.4200000762939453,
+      "carbohydrateByDifference": 51.880001068115234
+    }
+  },
+  "bread, french": {
+    "name": "Bread, french or vienna (includes sourdough)",
+    "macroNutrients": {
+      "protein": 10.75,
+      "fat": 2.4200000762939453,
+      "carbs": 51.880001068115234
+    },
+    "nutrients": {
+      "energy": 272.30000495910645,
+      "protein": 10.75,
+      "totalLipidFat": 2.4200000762939453,
+      "carbohydrateByDifference": 51.880001068115234
+    }
+  },
+  "bagel, plain": {
+    "name": "Bagels, plain, enriched, with calcium propionate (includes onion, poppy, sesame)",
+    "macroNutrients": {
+      "protein": 10.5600004196167,
+      "fat": 1.3200000524520874,
+      "carbs": 52.380001068115234
+    },
+    "nutrients": {
+      "energy": 263.6400064229965,
+      "protein": 10.5600004196167,
+      "totalLipidFat": 1.3200000524520874,
+      "carbohydrateByDifference": 52.380001068115234
+    }
+  },
+  "english muffin": {
+    "name": "Muffin, English",
+    "macroNutrients": {
+      "protein": 8.869999885559082,
+      "fat": 1.690000057220459,
+      "carbs": 44.16999816894531
+    },
+    "nutrients": {
+      "energy": 227.3699927330017,
+      "protein": 8.869999885559082,
+      "totalLipidFat": 1.690000057220459,
+      "carbohydrateByDifference": 44.16999816894531
+    }
+  },
+  "croissant, butter": {
+    "name": "Croissants, butter",
+    "macroNutrients": {
+      "protein": 8.199999809265137,
+      "fat": 21,
+      "carbs": 45.79999923706055
+    },
+    "nutrients": {
+      "energy": 404.99999618530273,
+      "protein": 8.199999809265137,
+      "totalLipidFat": 21,
+      "carbohydrateByDifference": 45.79999923706055
+    }
+  },
+  "roll, dinner": {
+    "name": "Rolls, dinner, sweet",
+    "macroNutrients": {
+      "protein": 10.039999961853027,
+      "fat": 7.369999885559082,
+      "carbs": 53.58000183105469
+    },
+    "nutrients": {
+      "energy": 320.8100061416626,
+      "protein": 10.039999961853027,
+      "totalLipidFat": 7.369999885559082,
+      "carbohydrateByDifference": 53.58000183105469
+    }
+  },
+  "bread, pita": {
+    "name": "Bread, pita",
+    "macroNutrients": {
+      "protein": 9.100000381469727,
+      "fat": 1.2000000476837158,
+      "carbs": 55.70000076293945
+    },
+    "nutrients": {
+      "energy": 270.00000500679016,
+      "protein": 9.100000381469727,
+      "totalLipidFat": 1.2000000476837158,
+      "carbohydrateByDifference": 55.70000076293945
+    }
+  },
+  "bread, naan": {
+    "name": "Bread, naan",
+    "macroNutrients": {
+      "protein": 11.09000015258789,
+      "fat": 7.28000020980835,
+      "carbs": 50.22999954223633
+    },
+    "nutrients": {
+      "energy": 310.800000667572,
+      "protein": 11.09000015258789,
+      "totalLipidFat": 7.28000020980835,
+      "carbohydrateByDifference": 50.22999954223633
+    }
+  },
+  "tortilla, flour": {
+    "name": "Tortilla, flour",
+    "macroNutrients": {
+      "protein": 8.199999809265137,
+      "fat": 7.989999771118164,
+      "carbs": 49.380001068115234
+    },
+    "nutrients": {
+      "energy": 302.23000144958496,
+      "protein": 8.199999809265137,
+      "totalLipidFat": 7.989999771118164,
+      "carbohydrateByDifference": 49.380001068115234
+    }
+  },
+  "tortilla, corn": {
+    "name": "Tortilla, corn",
+    "macroNutrients": {
+      "protein": 5.699999809265137,
+      "fat": 2.8499999046325684,
+      "carbs": 44.63999938964844
+    },
+    "nutrients": {
+      "energy": 227.0099959373474,
+      "protein": 5.699999809265137,
+      "totalLipidFat": 2.8499999046325684,
+      "carbohydrateByDifference": 44.63999938964844
+    }
+  },
+  "crackers, saltine": {
+    "name": "Crackers, saltine",
+    "macroNutrients": {
+      "protein": 9.460000038146973,
+      "fat": 8.640000343322754,
+      "carbs": 74.05000305175781
+    },
+    "nutrients": {
+      "energy": 411.8000154495239,
+      "protein": 9.460000038146973,
+      "totalLipidFat": 8.640000343322754,
+      "carbohydrateByDifference": 74.05000305175781
+    }
+  },
+  "pretzels, hard": {
+    "name": "Pretzels, hard, NFS",
+    "macroNutrients": {
+      "protein": 10.039999961853027,
+      "fat": 2.930000066757202,
+      "carbs": 80.38999938964844
+    },
+    "nutrients": {
+      "energy": 388.0899980068207,
+      "protein": 10.039999961853027,
+      "totalLipidFat": 2.930000066757202,
+      "carbohydrateByDifference": 80.38999938964844
+    }
+  },
+  "rice, white, cooked": {
+    "name": "Rice, white, glutinous, unenriched, cooked",
+    "macroNutrients": {
+      "protein": 2.0199999809265137,
+      "fat": 0.1899999976158142,
+      "carbs": 21.09000015258789
+    },
+    "nutrients": {
+      "energy": 94.15000051259995,
+      "protein": 2.0199999809265137,
+      "totalLipidFat": 0.1899999976158142,
+      "carbohydrateByDifference": 21.09000015258789
+    }
+  },
+  "rice, brown, cooked": {
+    "name": "Rice, brown, parboiled, cooked, UNCLE BENS",
+    "macroNutrients": {
+      "protein": 3.0899999141693115,
+      "fat": 0.8500000238418579,
+      "carbs": 31.329999923706055
+    },
+    "nutrients": {
+      "energy": 145.3299995660782,
+      "protein": 3.0899999141693115,
+      "totalLipidFat": 0.8500000238418579,
+      "carbohydrateByDifference": 31.329999923706055
+    }
+  },
+  "oil, vegetable": {
+    "name": "Vegetable oil, NFS",
+    "macroNutrients": {
+      "protein": 0,
+      "fat": 100,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 900,
+      "protein": 0,
+      "totalLipidFat": 100,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "onions, raw": {
+    "name": "Onions, raw",
+    "macroNutrients": {
+      "protein": 1.100000023841858,
+      "fat": 0.10000000149011612,
+      "carbs": 9.34000015258789
+    },
+    "nutrients": {
+      "energy": 42.66000071913004,
+      "protein": 1.100000023841858,
+      "totalLipidFat": 0.10000000149011612,
+      "carbohydrateByDifference": 9.34000015258789
+    }
+  },
+  "peas, green, raw": {
+    "name": "Peas, green, raw",
+    "macroNutrients": {
+      "protein": 5.420000076293945,
+      "fat": 0.4000000059604645,
+      "carbs": 14.449999809265137
+    },
+    "nutrients": {
+      "energy": 83.07999959588051,
+      "protein": 5.420000076293945,
+      "totalLipidFat": 0.4000000059604645,
+      "carbohydrateByDifference": 14.449999809265137
+    }
+  },
+  "sauce, tomato, canned": {
+    "name": "Tomato, sauce, canned, with salt added",
+    "macroNutrients": {
+      "protein": 1.3518749475479126,
+      "fat": 0.3824999928474426,
+      "carbs": 6.331624984741211
+    },
+    "nutrients": {
+      "energy": 34.17649966478348,
+      "protein": 1.3518749475479126,
+      "totalLipidFat": 0.3824999928474426,
+      "carbohydrateByDifference": 6.331624984741211
+    }
+  },
+  "oil, olive": {
+    "name": "Oil, olive, extra virgin",
+    "macroNutrients": {
+      "protein": 0,
+      "fat": 93.69999694824219,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 843.2999725341797,
+      "protein": 0,
+      "totalLipidFat": 93.69999694824219,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "cheese, parmesan": {
+    "name": "Cheese, parmesan, grated",
+    "macroNutrients": {
+      "protein": 29.600000381469727,
+      "fat": 28,
+      "carbs": 12.399999618530273
+    },
+    "nutrients": {
+      "energy": 420,
+      "protein": 29.600000381469727,
+      "totalLipidFat": 28,
+      "carbohydrateByDifference": 12.399999618530273
+    }
+  },
+  "pasta, cooked": {
+    "name": "Pasta, cooked",
+    "macroNutrients": {
+      "protein": 5.760000228881836,
+      "fat": 0.9200000166893005,
+      "carbs": 30.68000030517578
+    },
+    "nutrients": {
+      "energy": 154.04000228643417,
+      "protein": 5.760000228881836,
+      "totalLipidFat": 0.9200000166893005,
+      "carbohydrateByDifference": 30.68000030517578
+    }
+  },
+  "milk, whole": {
+    "name": "Milk, whole",
+    "macroNutrients": {
+      "protein": 3.2699999809265137,
+      "fat": 3.200000047683716,
+      "carbs": 4.630000114440918
+    },
+    "nutrients": {
+      "energy": 60.40000081062317,
+      "protein": 3.2699999809265137,
+      "totalLipidFat": 3.200000047683716,
+      "carbohydrateByDifference": 4.630000114440918
+    }
+  },
+  "tomatoes, red, raw": {
+    "name": "Tomatoes, red, ripe, raw, year round average",
+    "macroNutrients": {
+      "protein": 0.8799999952316284,
+      "fat": 0.20000000298023224,
+      "carbs": 3.890000104904175
+    },
+    "nutrients": {
+      "energy": 20.880000427365303,
+      "protein": 0.8799999952316284,
+      "totalLipidFat": 0.20000000298023224,
+      "carbohydrateByDifference": 3.890000104904175
+    }
+  },
+  "cheese, mozzarella": {
+    "name": "Cheese, Mozzarella, NFS",
+    "macroNutrients": {
+      "protein": 23.700000762939453,
+      "fat": 20.399999618530273,
+      "carbs": 4.440000057220459
+    },
+    "nutrients": {
+      "energy": 296.1599998474121,
+      "protein": 23.700000762939453,
+      "totalLipidFat": 20.399999618530273,
+      "carbohydrateByDifference": 4.440000057220459
+    }
+  },
+  "cheese, ricotta": {
+    "name": "Cheese, ricotta, whole milk",
+    "macroNutrients": {
+      "protein": 7.809999942779541,
+      "fat": 11,
+      "carbs": 6.860000133514404
+    },
+    "nutrients": {
+      "energy": 157.68000030517578,
+      "protein": 7.809999942779541,
+      "totalLipidFat": 11,
+      "carbohydrateByDifference": 6.860000133514404
+    }
+  },
+  "noodles, cooked": {
+    "name": "Noodles, cooked",
+    "macroNutrients": {
+      "protein": 4.510000228881836,
+      "fat": 2.059999942779541,
+      "carbs": 25.010000228881836
+    },
+    "nutrients": {
+      "energy": 136.62000131607056,
+      "protein": 4.510000228881836,
+      "totalLipidFat": 2.059999942779541,
+      "carbohydrateByDifference": 25.010000228881836
+    }
+  },
+  "ramen noodle soup": {
+    "name": "Soup, ramen noodle, any flavor, dry",
+    "macroNutrients": {
+      "protein": 10.170000076293945,
+      "fat": 17.59000015258789,
+      "carbs": 60.2599983215332
+    },
+    "nutrients": {
+      "energy": 440.0299949645996,
+      "protein": 10.170000076293945,
+      "totalLipidFat": 17.59000015258789,
+      "carbohydrateByDifference": 60.2599983215332
+    }
+  },
+  "couscous, cooked": {
+    "name": "Couscous, cooked",
+    "macroNutrients": {
+      "protein": 3.7899999618530273,
+      "fat": 0.1599999964237213,
+      "carbs": 23.219999313354492
+    },
+    "nutrients": {
+      "energy": 109.47999706864357,
+      "protein": 3.7899999618530273,
+      "totalLipidFat": 0.1599999964237213,
+      "carbohydrateByDifference": 23.219999313354492
+    }
+  },
+  "quinoa, cooked": {
+    "name": "Quinoa, cooked",
+    "macroNutrients": {
+      "protein": 4.400000095367432,
+      "fat": 1.9199999570846558,
+      "carbs": 21.299999237060547
+    },
+    "nutrients": {
+      "energy": 120.07999694347382,
+      "protein": 4.400000095367432,
+      "totalLipidFat": 1.9199999570846558,
+      "carbohydrateByDifference": 21.299999237060547
+    }
+  },
+  "chicken breast, grilled": {
+    "name": "Chicken breast, grilled without sauce, skin eaten",
+    "macroNutrients": {
+      "protein": 25.719999313354492,
+      "fat": 10.619999885559082,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 198.4599962234497,
+      "protein": 25.719999313354492,
+      "totalLipidFat": 10.619999885559082,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "chicken, roasted": {
+    "name": "Chicken, roasting, meat only, cooked, roasted",
+    "macroNutrients": {
+      "protein": 25.010000228881836,
+      "fat": 6.630000114440918,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 159.7100019454956,
+      "protein": 25.010000228881836,
+      "totalLipidFat": 6.630000114440918,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "chicken, fried, breaded": {
+    "name": "Chicken, meatless, breaded, fried",
+    "macroNutrients": {
+      "protein": 21.280000686645508,
+      "fat": 12.770000457763672,
+      "carbs": 8.510000228881836
+    },
+    "nutrients": {
+      "energy": 234.09000778198242,
+      "protein": 21.280000686645508,
+      "totalLipidFat": 12.770000457763672,
+      "carbohydrateByDifference": 8.510000228881836
+    }
+  },
+  "chicken wings": {
+    "name": "Chicken, wing, meat and skin, raw",
+    "macroNutrients": {
+      "protein": 18.40625,
+      "fat": 10.640000343322754,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 169.38500308990479,
+      "protein": 18.40625,
+      "totalLipidFat": 10.640000343322754,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "chicken drumstick, roasted": {
+    "name": "Chicken, skin (drumsticks and thighs), cooked, roasted",
+    "macroNutrients": {
+      "protein": 16.56999969482422,
+      "fat": 43.9900016784668,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 462.19001388549805,
+      "protein": 16.56999969482422,
+      "totalLipidFat": 43.9900016784668,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "chicken nuggets": {
+    "name": "Chicken nuggets, NFS",
+    "macroNutrients": {
+      "protein": 15.920000076293945,
+      "fat": 20.360000610351562,
+      "carbs": 14.930000305175781
+    },
+    "nutrients": {
+      "energy": 306.64000701904297,
+      "protein": 15.920000076293945,
+      "totalLipidFat": 20.360000610351562,
+      "carbohydrateByDifference": 14.930000305175781
+    }
+  },
+  "beef steak, grilled": {
+    "name": "Beef, short loin, t-bone steak, bone-in, separable lean only, trimmed to 1/8\" fat, choice, cooked, grilled",
+    "macroNutrients": {
+      "protein": 27.299999237060547,
+      "fat": 11.399999618530273,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 211.79999351501465,
+      "protein": 27.299999237060547,
+      "totalLipidFat": 11.399999618530273,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "beef, roasted": {
+    "name": "Beef, loin, tenderloin roast, separable lean only, boneless, trimmed to 0\" fat, select, cooked, roasted",
+    "macroNutrients": {
+      "protein": 27.700000762939453,
+      "fat": 6.360000133514404,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 168.04000425338745,
+      "protein": 27.700000762939453,
+      "totalLipidFat": 6.360000133514404,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "ground beef, cooked": {
+    "name": "Beef, ground, patties, frozen, cooked, broiled",
+    "macroNutrients": {
+      "protein": 23.049999237060547,
+      "fat": 21.829999923706055,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 288.6699962615967,
+      "protein": 23.049999237060547,
+      "totalLipidFat": 21.829999923706055,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "lettuce, raw": {
+    "name": "Lettuce, iceberg, raw",
+    "macroNutrients": {
+      "protein": 0.7425000071525574,
+      "fat": 0.07374999672174454,
+      "carbs": 3.3687500953674316
+    },
+    "nutrients": {
+      "energy": 17.108750380575657,
+      "protein": 0.7425000071525574,
+      "totalLipidFat": 0.07374999672174454,
+      "carbohydrateByDifference": 3.3687500953674316
+    }
+  },
+  "meatballs, beef": {
+    "name": "Meatballs, frozen, Italian style",
+    "macroNutrients": {
+      "protein": 14.399999618530273,
+      "fat": 22.209999084472656,
+      "carbs": 8.0600004196167
+    },
+    "nutrients": {
+      "energy": 289.7299919128418,
+      "protein": 14.399999618530273,
+      "totalLipidFat": 22.209999084472656,
+      "carbohydrateByDifference": 8.0600004196167
+    }
+  },
+  "pork chop, cooked": {
+    "name": "Pork, fresh, blade, (chops), boneless, separable lean and fat, cooked, broiled",
+    "macroNutrients": {
+      "protein": 24.729999542236328,
+      "fat": 11.130000114440918,
+      "carbs": 0.8299999833106995
+    },
+    "nutrients": {
+      "energy": 202.40999913215637,
+      "protein": 24.729999542236328,
+      "totalLipidFat": 11.130000114440918,
+      "carbohydrateByDifference": 0.8299999833106995
+    }
+  },
+  "pork, shredded, cooked": {
+    "name": "Pork, fresh, shoulder, whole, separable lean only, cooked, roasted",
+    "macroNutrients": {
+      "protein": 25.329999923706055,
+      "fat": 13.539999961853027,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 223.17999935150146,
+      "protein": 25.329999923706055,
+      "totalLipidFat": 13.539999961853027,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "ham, sliced": {
+    "name": "Ham, sliced, restaurant",
+    "macroNutrients": {
+      "protein": 19.600000381469727,
+      "fat": 3.680000066757202,
+      "carbs": 2.359999895095825
+    },
+    "nutrients": {
+      "energy": 120.96000170707703,
+      "protein": 19.600000381469727,
+      "totalLipidFat": 3.680000066757202,
+      "carbohydrateByDifference": 2.359999895095825
+    }
+  },
+  "sausage, cooked": {
+    "name": "Sausage, turkey, fresh, cooked",
+    "macroNutrients": {
+      "protein": 23.889999389648438,
+      "fat": 10.4399995803833,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 189.51999378204346,
+      "protein": 23.889999389648438,
+      "totalLipidFat": 10.4399995803833,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "frankfurter sandwich, plain": {
+    "name": "Tortilla, includes plain and from mutton sandwich (Navajo)",
+    "macroNutrients": {
+      "protein": 7.28000020980835,
+      "fat": 0.949999988079071,
+      "carbs": 49.939998626708984
+    },
+    "nutrients": {
+      "energy": 237.42999523878098,
+      "protein": 7.28000020980835,
+      "totalLipidFat": 0.949999988079071,
+      "carbohydrateByDifference": 49.939998626708984
+    }
+  },
+  "lamb chop, cooked": {
+    "name": "Lamb, New Zealand, imported, neck chops, separable lean only, cooked, braised",
+    "macroNutrients": {
+      "protein": 31.399999618530273,
+      "fat": 15.359999656677246,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 263.8399953842163,
+      "protein": 31.399999618530273,
+      "totalLipidFat": 15.359999656677246,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "salmon, cooked": {
+    "name": "Fish, salmon, chinook, cooked, dry heat",
+    "macroNutrients": {
+      "protein": 25.719999313354492,
+      "fat": 13.380000114440918,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 223.29999828338623,
+      "protein": 25.719999313354492,
+      "totalLipidFat": 13.380000114440918,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "tuna, cooked": {
+    "name": "Fish, tuna, cooked",
+    "macroNutrients": {
+      "protein": 30.309999465942383,
+      "fat": 5.139999866485596,
+      "carbs": 0.009999999776482582
+    },
+    "nutrients": {
+      "energy": 167.53999666124582,
+      "protein": 30.309999465942383,
+      "totalLipidFat": 5.139999866485596,
+      "carbohydrateByDifference": 0.009999999776482582
+    }
+  },
+  "fish fillet, cooked": {
+    "name": "Fish, pollock, Alaska, cooked",
+    "macroNutrients": {
+      "protein": 19.420000076293945,
+      "fat": 0.9945999979972839,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 86.63140028715134,
+      "protein": 19.420000076293945,
+      "totalLipidFat": 0.9945999979972839,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "wheat flour, white": {
+    "name": "Wheat flour, white, bread, enriched",
+    "macroNutrients": {
+      "protein": 11.979999542236328,
+      "fat": 1.659999966621399,
+      "carbs": 72.52999877929688
+    },
+    "nutrients": {
+      "energy": 352.9799929857254,
+      "protein": 11.979999542236328,
+      "totalLipidFat": 1.659999966621399,
+      "carbohydrateByDifference": 72.52999877929688
+    }
+  },
+  "fish sticks, breaded": {
+    "name": "Fish, fish sticks, frozen, prepared",
+    "macroNutrients": {
+      "protein": 11.010000228881836,
+      "fat": 16.229999542236328,
+      "carbs": 21.65999984741211
+    },
+    "nutrients": {
+      "energy": 276.74999618530273,
+      "protein": 11.010000228881836,
+      "totalLipidFat": 16.229999542236328,
+      "carbohydrateByDifference": 21.65999984741211
+    }
+  },
+  "shrimp, cooked": {
+    "name": "Crustaceans, shrimp, cooked",
+    "macroNutrients": {
+      "protein": 23.979999542236328,
+      "fat": 0.2800000011920929,
+      "carbs": 0.20000000298023224
+    },
+    "nutrients": {
+      "energy": 99.23999819159508,
+      "protein": 23.979999542236328,
+      "totalLipidFat": 0.2800000011920929,
+      "carbohydrateByDifference": 0.20000000298023224
+    }
+  },
+  "sushi": {
+    "name": "Sushi, NFS",
+    "macroNutrients": {
+      "protein": 2.9200000762939453,
+      "fat": 0.6700000166893005,
+      "carbs": 18.389999389648438
+    },
+    "nutrients": {
+      "energy": 91.26999801397324,
+      "protein": 2.9200000762939453,
+      "totalLipidFat": 0.6700000166893005,
+      "carbohydrateByDifference": 18.389999389648438
+    }
+  },
+  "sardines, canned": {
+    "name": "Fish, sardines, canned",
+    "macroNutrients": {
+      "protein": 24.6200008392334,
+      "fat": 11.449999809265137,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 201.53000164031982,
+      "protein": 24.6200008392334,
+      "totalLipidFat": 11.449999809265137,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "tofu, firm": {
+    "name": "Tofu, extra firm, prepared with nigari",
+    "macroNutrients": {
+      "protein": 9.979999542236328,
+      "fat": 5.260000228881836,
+      "carbs": 1.1799999475479126
+    },
+    "nutrients": {
+      "energy": 91.98000001907349,
+      "protein": 9.979999542236328,
+      "totalLipidFat": 5.260000228881836,
+      "carbohydrateByDifference": 1.1799999475479126
+    }
+  },
+  "tempeh": {
+    "name": "Tempeh",
+    "macroNutrients": {
+      "protein": 20.290000915527344,
+      "fat": 10.800000190734863,
+      "carbs": 7.639999866485596
+    },
+    "nutrients": {
+      "energy": 208.92000484466553,
+      "protein": 20.290000915527344,
+      "totalLipidFat": 10.800000190734863,
+      "carbohydrateByDifference": 7.639999866485596
+    }
+  },
+  "falafel": {
+    "name": "Falafel",
+    "macroNutrients": {
+      "protein": 8.279999732971191,
+      "fat": 41.189998626708984,
+      "carbs": 28.959999084472656
+    },
+    "nutrients": {
+      "energy": 519.6699829101562,
+      "protein": 8.279999732971191,
+      "totalLipidFat": 41.189998626708984,
+      "carbohydrateByDifference": 28.959999084472656
+    }
+  },
+  "hummus": {
+    "name": "Hummus, commercial",
+    "macroNutrients": {
+      "protein": 7.349999904632568,
+      "fat": 17.100000381469727,
+      "carbs": 14.899999618530273
+    },
+    "nutrients": {
+      "energy": 242.9000015258789,
+      "protein": 7.349999904632568,
+      "totalLipidFat": 17.100000381469727,
+      "carbohydrateByDifference": 14.899999618530273
+    }
+  },
+  "beans, baked": {
+    "name": "Beans, baked, canned, vegetarian",
+    "macroNutrients": {
+      "protein": 0,
+      "fat": 0,
+      "carbs": 12.418999671936035
+    },
+    "nutrients": {
+      "energy": 49.67599868774414,
+      "protein": 0,
+      "totalLipidFat": 0,
+      "carbohydrateByDifference": 12.418999671936035
+    }
+  },
+  "beans, black, cooked": {
+    "name": "Beans, black, mature seeds, cooked, boiled, without salt",
+    "macroNutrients": {
+      "protein": 8.859999656677246,
+      "fat": 0.5400000214576721,
+      "carbs": 23.709999084472656
+    },
+    "nutrients": {
+      "energy": 135.13999515771866,
+      "protein": 8.859999656677246,
+      "totalLipidFat": 0.5400000214576721,
+      "carbohydrateByDifference": 23.709999084472656
+    }
+  },
+  "chickpeas, cooked": {
+    "name": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+    "macroNutrients": {
+      "protein": 8.859999656677246,
+      "fat": 2.5899999141693115,
+      "carbs": 27.420000076293945
+    },
+    "nutrients": {
+      "energy": 168.42999815940857,
+      "protein": 8.859999656677246,
+      "totalLipidFat": 2.5899999141693115,
+      "carbohydrateByDifference": 27.420000076293945
+    }
+  },
+  "lentils, cooked": {
+    "name": "Lentils, sprouted, cooked, stir-fried, without salt",
+    "macroNutrients": {
+      "protein": 8.800000190734863,
+      "fat": 0.44999998807907104,
+      "carbs": 21.25
+    },
+    "nutrients": {
+      "energy": 124.25000065565109,
+      "protein": 8.800000190734863,
+      "totalLipidFat": 0.44999998807907104,
+      "carbohydrateByDifference": 21.25
+    }
+  },
+  "beans, kidney, cooked": {
+    "name": "Beans, kidney, all types, mature seeds, cooked, boiled, without salt",
+    "macroNutrients": {
+      "protein": 8.670000076293945,
+      "fat": 0.5,
+      "carbs": 22.799999237060547
+    },
+    "nutrients": {
+      "energy": 130.37999725341797,
+      "protein": 8.670000076293945,
+      "totalLipidFat": 0.5,
+      "carbohydrateByDifference": 22.799999237060547
+    }
+  },
+  "edamame, cooked": {
+    "name": "Edamame, cooked",
+    "macroNutrients": {
+      "protein": 11.539999961853027,
+      "fat": 7.579999923706055,
+      "carbs": 8.630000114440918
+    },
+    "nutrients": {
+      "energy": 148.89999961853027,
+      "protein": 11.539999961853027,
+      "totalLipidFat": 7.579999923706055,
+      "carbohydrateByDifference": 8.630000114440918
+    }
+  },
+  "lettuce salad with vegetables": {
+    "name": "Lettuce, salad with assorted vegetables including tomatoes and/or carrots, no dressing",
+    "macroNutrients": {
+      "protein": 1.0700000524520874,
+      "fat": 0.20000000298023224,
+      "carbs": 4.579999923706055
+    },
+    "nutrients": {
+      "energy": 24.39999993145466,
+      "protein": 1.0700000524520874,
+      "totalLipidFat": 0.20000000298023224,
+      "carbohydrateByDifference": 4.579999923706055
+    }
+  },
+  "lettuce, cos or romaine, raw": {
+    "name": "Lettuce, cos or romaine, raw",
+    "macroNutrients": {
+      "protein": 1.2400000095367432,
+      "fat": 0.25999999046325684,
+      "carbs": 3.240000009536743
+    },
+    "nutrients": {
+      "energy": 20.259999990463257,
+      "protein": 1.2400000095367432,
+      "totalLipidFat": 0.25999999046325684,
+      "carbohydrateByDifference": 3.240000009536743
+    }
+  },
+  "salad dressing, caesar dressing": {
+    "name": "Salad dressing, caesar dressing, regular",
+    "macroNutrients": {
+      "protein": 2.1700000762939453,
+      "fat": 57.849998474121094,
+      "carbs": 3.299999952316284
+    },
+    "nutrients": {
+      "energy": 542.5299863815308,
+      "protein": 2.1700000762939453,
+      "totalLipidFat": 57.849998474121094,
+      "carbohydrateByDifference": 3.299999952316284
+    }
+  },
+  "croutons, plain": {
+    "name": "Croutons, plain",
+    "macroNutrients": {
+      "protein": 11.899999618530273,
+      "fat": 6.599999904632568,
+      "carbs": 73.5
+    },
+    "nutrients": {
+      "energy": 400.9999976158142,
+      "protein": 11.899999618530273,
+      "totalLipidFat": 6.599999904632568,
+      "carbohydrateByDifference": 73.5
+    }
+  },
+  "coleslaw": {
+    "name": "Coleslaw",
+    "macroNutrients": {
+      "protein": 0.9399999976158142,
+      "fat": 7.980000019073486,
+      "carbs": 10.449999809265137
+    },
+    "nutrients": {
+      "energy": 117.37999939918518,
+      "protein": 0.9399999976158142,
+      "totalLipidFat": 7.980000019073486,
+      "carbohydrateByDifference": 10.449999809265137
+    }
+  },
+  "broccoli, cooked": {
+    "name": "Broccoli, chinese, cooked",
+    "macroNutrients": {
+      "protein": 1.1399999856948853,
+      "fat": 0.7200000286102295,
+      "carbs": 3.809999942779541
+    },
+    "nutrients": {
+      "energy": 26.27999997138977,
+      "protein": 1.1399999856948853,
+      "totalLipidFat": 0.7200000286102295,
+      "carbohydrateByDifference": 3.809999942779541
+    }
+  },
+  "cauliflower, cooked": {
+    "name": "Cauliflower, green, cooked, with salt",
+    "macroNutrients": {
+      "protein": 3.0399999618530273,
+      "fat": 0.3100000023841858,
+      "carbs": 6.28000020980835
+    },
+    "nutrients": {
+      "energy": 40.07000070810318,
+      "protein": 3.0399999618530273,
+      "totalLipidFat": 0.3100000023841858,
+      "carbohydrateByDifference": 6.28000020980835
+    }
+  },
+  "green beans, cooked": {
+    "name": "Green beans, cooked, from restaurant",
+    "macroNutrients": {
+      "protein": 1.9600000381469727,
+      "fat": 4.599999904632568,
+      "carbs": 7.320000171661377
+    },
+    "nutrients": {
+      "energy": 78.51999998092651,
+      "protein": 1.9600000381469727,
+      "totalLipidFat": 4.599999904632568,
+      "carbohydrateByDifference": 7.320000171661377
+    }
+  },
+  "carrots, raw": {
+    "name": "Carrots, raw",
+    "macroNutrients": {
+      "protein": 0.9300000071525574,
+      "fat": 0.23999999463558197,
+      "carbs": 9.579999923706055
+    },
+    "nutrients": {
+      "energy": 44.199999675154686,
+      "protein": 0.9300000071525574,
+      "totalLipidFat": 0.23999999463558197,
+      "carbohydrateByDifference": 9.579999923706055
+    }
+  },
+  "peas, green, cooked": {
+    "name": "Peas, green, cooked, boiled, drained, with salt",
+    "macroNutrients": {
+      "protein": 5.360000133514404,
+      "fat": 0.2199999988079071,
+      "carbs": 15.630000114440918
+    },
+    "nutrients": {
+      "energy": 85.94000098109245,
+      "protein": 5.360000133514404,
+      "totalLipidFat": 0.2199999988079071,
+      "carbohydrateByDifference": 15.630000114440918
+    }
+  },
+  "corn, sweet, cooked": {
+    "name": "Corn, sweet, yellow, cooked, boiled, drained, with salt",
+    "macroNutrients": {
+      "protein": 3.4100000858306885,
+      "fat": 1.5,
+      "carbs": 20.979999542236328
+    },
+    "nutrients": {
+      "energy": 111.05999851226807,
+      "protein": 3.4100000858306885,
+      "totalLipidFat": 1.5,
+      "carbohydrateByDifference": 20.979999542236328
+    }
+  },
+  "spinach, raw": {
+    "name": "Spinach, raw",
+    "macroNutrients": {
+      "protein": 2.859999895095825,
+      "fat": 0.38999998569488525,
+      "carbs": 3.630000114440918
+    },
+    "nutrients": {
+      "energy": 29.46999990940094,
+      "protein": 2.859999895095825,
+      "totalLipidFat": 0.38999998569488525,
+      "carbohydrateByDifference": 3.630000114440918
+    }
+  },
+  "kale, raw": {
+    "name": "Kale, raw",
+    "macroNutrients": {
+      "protein": 2.9200000762939453,
+      "fat": 1.4900000095367432,
+      "carbs": 4.420000076293945
+    },
+    "nutrients": {
+      "energy": 42.77000069618225,
+      "protein": 2.9200000762939453,
+      "totalLipidFat": 1.4900000095367432,
+      "carbohydrateByDifference": 4.420000076293945
+    }
+  },
+  "cabbage, raw": {
+    "name": "Cabbage, raw",
+    "macroNutrients": {
+      "protein": 1.2799999713897705,
+      "fat": 0.10000000149011612,
+      "carbs": 5.800000190734863
+    },
+    "nutrients": {
+      "energy": 29.22000066190958,
+      "protein": 1.2799999713897705,
+      "totalLipidFat": 0.10000000149011612,
+      "carbohydrateByDifference": 5.800000190734863
+    }
+  },
+  "brussels sprouts, cooked": {
+    "name": "Brussels sprouts, cooked, boiled, drained, with salt",
+    "macroNutrients": {
+      "protein": 2.549999952316284,
+      "fat": 0.5,
+      "carbs": 7.099999904632568
+    },
+    "nutrients": {
+      "energy": 43.09999942779541,
+      "protein": 2.549999952316284,
+      "totalLipidFat": 0.5,
+      "carbohydrateByDifference": 7.099999904632568
+    }
+  },
+  "asparagus, cooked": {
+    "name": "Asparagus, cooked, boiled, drained",
+    "macroNutrients": {
+      "protein": 2.4000000953674316,
+      "fat": 0.2199999988079071,
+      "carbs": 4.110000133514404
+    },
+    "nutrients": {
+      "energy": 28.020000904798508,
+      "protein": 2.4000000953674316,
+      "totalLipidFat": 0.2199999988079071,
+      "carbohydrateByDifference": 4.110000133514404
+    }
+  },
+  "zucchini, cooked": {
+    "name": "Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt",
+    "macroNutrients": {
+      "protein": 1.1399999856948853,
+      "fat": 0.36000001430511475,
+      "carbs": 2.690000057220459
+    },
+    "nutrients": {
+      "energy": 18.56000030040741,
+      "protein": 1.1399999856948853,
+      "totalLipidFat": 0.36000001430511475,
+      "carbohydrateByDifference": 2.690000057220459
+    }
+  },
+  "eggplant, cooked": {
+    "name": "Egg, whole, cooked, omelet",
+    "macroNutrients": {
+      "protein": 10.569999694824219,
+      "fat": 11.65999984741211,
+      "carbs": 0.6399999856948853
+    },
+    "nutrients": {
+      "energy": 149.7799973487854,
+      "protein": 10.569999694824219,
+      "totalLipidFat": 11.65999984741211,
+      "carbohydrateByDifference": 0.6399999856948853
+    }
+  },
+  "peppers, sweet, raw": {
+    "name": "Peppers, sweet, yellow, raw",
+    "macroNutrients": {
+      "protein": 1,
+      "fat": 0.20999999344348907,
+      "carbs": 6.320000171661377
+    },
+    "nutrients": {
+      "energy": 31.17000062763691,
+      "protein": 1,
+      "totalLipidFat": 0.20999999344348907,
+      "carbohydrateByDifference": 6.320000171661377
+    }
+  },
+  "tomatoes, cherry, raw": {
+    "name": "Tomatoes, grape, raw",
+    "macroNutrients": {
+      "protein": 0.8299999833106995,
+      "fat": 0.6299999952316284,
+      "carbs": 5.510000228881836
+    },
+    "nutrients": {
+      "energy": 31.030000805854797,
+      "protein": 0.8299999833106995,
+      "totalLipidFat": 0.6299999952316284,
+      "carbohydrateByDifference": 5.510000228881836
+    }
+  },
+  "cucumber, raw": {
+    "name": "Cucumber, with peel, raw",
+    "macroNutrients": {
+      "protein": 0.625,
+      "fat": 0.17749999463558197,
+      "carbs": 2.952500104904175
+    },
+    "nutrients": {
+      "energy": 15.907500371336937,
+      "protein": 0.625,
+      "totalLipidFat": 0.17749999463558197,
+      "carbohydrateByDifference": 2.952500104904175
+    }
+  },
+  "mushrooms, raw": {
+    "name": "Mushrooms, raw",
+    "macroNutrients": {
+      "protein": 2.9000000953674316,
+      "fat": 0.3499999940395355,
+      "carbs": 4.130000114440918
+    },
+    "nutrients": {
+      "energy": 31.270000785589218,
+      "protein": 2.9000000953674316,
+      "totalLipidFat": 0.3499999940395355,
+      "carbohydrateByDifference": 4.130000114440918
+    }
+  },
+  "avocado, raw": {
+    "name": "Avocado, Hass, peeled, raw",
+    "macroNutrients": {
+      "protein": 1.8125,
+      "fat": 20.309999465942383,
+      "carbs": 8.32349967956543
+    },
+    "nutrients": {
+      "energy": 223.33399391174316,
+      "protein": 1.8125,
+      "totalLipidFat": 20.309999465942383,
+      "carbohydrateByDifference": 8.32349967956543
+    }
+  },
+  "beets, cooked": {
+    "name": "Beets, cooked, boiled, drained",
+    "macroNutrients": {
+      "protein": 1.6799999475479126,
+      "fat": 0.18000000715255737,
+      "carbs": 9.960000038146973
+    },
+    "nutrients": {
+      "energy": 48.18000000715256,
+      "protein": 1.6799999475479126,
+      "totalLipidFat": 0.18000000715255737,
+      "carbohydrateByDifference": 9.960000038146973
+    }
+  },
+  "pumpkin, cooked": {
+    "name": "Pumpkin, cooked",
+    "macroNutrients": {
+      "protein": 1.0499999523162842,
+      "fat": 2.8399999141693115,
+      "carbs": 6.769999980926514
+    },
+    "nutrients": {
+      "energy": 56.839998960494995,
+      "protein": 1.0499999523162842,
+      "totalLipidFat": 2.8399999141693115,
+      "carbohydrateByDifference": 6.769999980926514
+    }
+  },
+  "vegetables, mixed, cooked": {
+    "name": "Vegetables, mixed, frozen, cooked, boiled, drained, with salt",
+    "macroNutrients": {
+      "protein": 2.859999895095825,
+      "fat": 0.15000000596046448,
+      "carbs": 13.09000015258789
+    },
+    "nutrients": {
+      "energy": 65.15000024437904,
+      "protein": 2.859999895095825,
+      "totalLipidFat": 0.15000000596046448,
+      "carbohydrateByDifference": 13.09000015258789
+    }
+  },
+  "pickles, cucumber, dill": {
+    "name": "Pickles, cucumber, dill or kosher dill",
+    "macroNutrients": {
+      "protein": 0.47999998927116394,
+      "fat": 0.4300000071525574,
+      "carbs": 1.9900000095367432
+    },
+    "nutrients": {
+      "energy": 13.750000059604645,
+      "protein": 0.47999998927116394,
+      "totalLipidFat": 0.4300000071525574,
+      "carbohydrateByDifference": 1.9900000095367432
+    }
+  },
+  "olives, ripe, canned": {
+    "name": "Olives, ripe, canned (small-extra large)",
+    "macroNutrients": {
+      "protein": 0.8399999737739563,
+      "fat": 10.899999618530273,
+      "carbs": 6.039999961853027
+    },
+    "nutrients": {
+      "energy": 125.6199963092804,
+      "protein": 0.8399999737739563,
+      "totalLipidFat": 10.899999618530273,
+      "carbohydrateByDifference": 6.039999961853027
+    }
+  },
+  "seaweed, prepared": {
+    "name": "Seaweed, irishmoss, raw",
+    "macroNutrients": {
+      "protein": 1.5099999904632568,
+      "fat": 0.1599999964237213,
+      "carbs": 12.289999961853027
+    },
+    "nutrients": {
+      "energy": 56.63999977707863,
+      "protein": 1.5099999904632568,
+      "totalLipidFat": 0.1599999964237213,
+      "carbohydrateByDifference": 12.289999961853027
+    }
+  },
+  "potato, baked": {
+    "name": "Potato, baked, NFS",
+    "macroNutrients": {
+      "protein": 1.9500000476837158,
+      "fat": 0.10000000149011612,
+      "carbs": 21.450000762939453
+    },
+    "nutrients": {
+      "energy": 94.50000325590372,
+      "protein": 1.9500000476837158,
+      "totalLipidFat": 0.10000000149011612,
+      "carbohydrateByDifference": 21.450000762939453
+    }
+  },
+  "potatoes, mashed": {
+    "name": "Potato, mashed, NFS",
+    "macroNutrients": {
+      "protein": 2.1500000953674316,
+      "fat": 4.070000171661377,
+      "carbs": 17.600000381469727
+    },
+    "nutrients": {
+      "energy": 115.63000345230103,
+      "protein": 2.1500000953674316,
+      "totalLipidFat": 4.070000171661377,
+      "carbohydrateByDifference": 17.600000381469727
+    }
+  },
+  "potatoes, boiled": {
+    "name": "Potato, boiled, NFS",
+    "macroNutrients": {
+      "protein": 1.8700000047683716,
+      "fat": 4.25,
+      "carbs": 20.450000762939453
+    },
+    "nutrients": {
+      "energy": 127.5300030708313,
+      "protein": 1.8700000047683716,
+      "totalLipidFat": 4.25,
+      "carbohydrateByDifference": 20.450000762939453
+    }
+  },
+  "potatoes, roasted": {
+    "name": "Potato, roasted, NFS",
+    "macroNutrients": {
+      "protein": 1.8700000047683716,
+      "fat": 4.25,
+      "carbs": 20.450000762939453
+    },
+    "nutrients": {
+      "energy": 127.5300030708313,
+      "protein": 1.8700000047683716,
+      "totalLipidFat": 4.25,
+      "carbohydrateByDifference": 20.450000762939453
+    }
+  },
+  "potatoes, french fried": {
+    "name": "Potato, french fries, from frozen, fried",
+    "macroNutrients": {
+      "protein": 2.5,
+      "fat": 14.069999694824219,
+      "carbs": 23.229999542236328
+    },
+    "nutrients": {
+      "energy": 229.54999542236328,
+      "protein": 2.5,
+      "totalLipidFat": 14.069999694824219,
+      "carbohydrateByDifference": 23.229999542236328
+    }
+  },
+  "potato chips": {
+    "name": "Potato chips, NFS",
+    "macroNutrients": {
+      "protein": 6.389999866485596,
+      "fat": 33.97999954223633,
+      "carbs": 53.83000183105469
+    },
+    "nutrients": {
+      "energy": 546.7000026702881,
+      "protein": 6.389999866485596,
+      "totalLipidFat": 33.97999954223633,
+      "carbohydrateByDifference": 53.83000183105469
+    }
+  },
+  "sweet potato, cooked": {
+    "name": "Sweet potato, cooked, boiled, without skin",
+    "macroNutrients": {
+      "protein": 1.3700000047683716,
+      "fat": 0.14000000059604645,
+      "carbs": 17.719999313354492
+    },
+    "nutrients": {
+      "energy": 77.61999727785587,
+      "protein": 1.3700000047683716,
+      "totalLipidFat": 0.14000000059604645,
+      "carbohydrateByDifference": 17.719999313354492
+    }
+  },
+  "potatoes, wedges, baked": {
+    "name": "Potato, baked, NFS",
+    "macroNutrients": {
+      "protein": 1.9500000476837158,
+      "fat": 0.10000000149011612,
+      "carbs": 21.450000762939453
+    },
+    "nutrients": {
+      "energy": 94.50000325590372,
+      "protein": 1.9500000476837158,
+      "totalLipidFat": 0.10000000149011612,
+      "carbohydrateByDifference": 21.450000762939453
+    }
+  },
+  "apple, raw": {
+    "name": "Apples, honeycrisp, with skin, raw",
+    "macroNutrients": {
+      "protein": 0.10000000149011612,
+      "fat": 0.10000000149011612,
+      "carbs": 14.699999809265137
+    },
+    "nutrients": {
+      "energy": 60.099999256432056,
+      "protein": 0.10000000149011612,
+      "totalLipidFat": 0.10000000149011612,
+      "carbohydrateByDifference": 14.699999809265137
+    }
+  },
+  "banana, raw": {
+    "name": "Bananas, raw",
+    "macroNutrients": {
+      "protein": 1.090000033378601,
+      "fat": 0.33000001311302185,
+      "carbs": 22.84000015258789
+    },
+    "nutrients": {
+      "energy": 98.69000086188316,
+      "protein": 1.090000033378601,
+      "totalLipidFat": 0.33000001311302185,
+      "carbohydrateByDifference": 22.84000015258789
+    }
+  },
+  "orange, raw": {
+    "name": "Oranges, raw, navels",
+    "macroNutrients": {
+      "protein": 0.9100000262260437,
+      "fat": 0.15000000596046448,
+      "carbs": 11.800000190734863
+    },
+    "nutrients": {
+      "energy": 52.19000092148781,
+      "protein": 0.9100000262260437,
+      "totalLipidFat": 0.15000000596046448,
+      "carbohydrateByDifference": 11.800000190734863
+    }
+  },
+  "tangerine, raw": {
+    "name": "Tangerine, raw",
+    "macroNutrients": {
+      "protein": 0.8100000023841858,
+      "fat": 0.3100000023841858,
+      "carbs": 13.34000015258789
+    },
+    "nutrients": {
+      "energy": 59.39000064134598,
+      "protein": 0.8100000023841858,
+      "totalLipidFat": 0.3100000023841858,
+      "carbohydrateByDifference": 13.34000015258789
+    }
+  },
+  "grapes, raw": {
+    "name": "Grapes, red, seedless, raw",
+    "macroNutrients": {
+      "protein": 0.9143750071525574,
+      "fat": 0.16380000114440918,
+      "carbs": 20.19682502746582
+    },
+    "nutrients": {
+      "energy": 85.9190001487732,
+      "protein": 0.9143750071525574,
+      "totalLipidFat": 0.16380000114440918,
+      "carbohydrateByDifference": 20.19682502746582
+    }
+  },
+  "strawberries, raw": {
+    "name": "Strawberries, raw",
+    "macroNutrients": {
+      "protein": 0.6399999856948853,
+      "fat": 0.2199999988079071,
+      "carbs": 7.630000114440918
+    },
+    "nutrients": {
+      "energy": 35.06000038981438,
+      "protein": 0.6399999856948853,
+      "totalLipidFat": 0.2199999988079071,
+      "carbohydrateByDifference": 7.630000114440918
+    }
+  },
+  "blueberries, raw": {
+    "name": "Blueberries, raw",
+    "macroNutrients": {
+      "protein": 0.703125,
+      "fat": 0.30630001425743103,
+      "carbs": 14.571775436401367
+    },
+    "nutrients": {
+      "energy": 63.85630187392235,
+      "protein": 0.703125,
+      "totalLipidFat": 0.30630001425743103,
+      "carbohydrateByDifference": 14.571775436401367
+    }
+  },
+  "raspberries, raw": {
+    "name": "Raspberries, raw",
+    "macroNutrients": {
+      "protein": 1.0081249475479126,
+      "fat": 0.1875,
+      "carbs": 12.904375076293945
+    },
+    "nutrients": {
+      "energy": 57.33750009536743,
+      "protein": 1.0081249475479126,
+      "totalLipidFat": 0.1875,
+      "carbohydrateByDifference": 12.904375076293945
+    }
+  },
+  "blackberries, raw": {
+    "name": "Blackberries, raw",
+    "macroNutrients": {
+      "protein": 1.5262500047683716,
+      "fat": 0,
+      "carbs": 11.821249961853027
+    },
+    "nutrients": {
+      "energy": 53.389999866485596,
+      "protein": 1.5262500047683716,
+      "totalLipidFat": 0,
+      "carbohydrateByDifference": 11.821249961853027
+    }
+  },
+  "pineapple, raw": {
+    "name": "Pineapple, raw",
+    "macroNutrients": {
+      "protein": 0.4609375,
+      "fat": 0.21130000054836273,
+      "carbs": 14.091462135314941
+    },
+    "nutrients": {
+      "energy": 60.11129854619503,
+      "protein": 0.4609375,
+      "totalLipidFat": 0.21130000054836273,
+      "carbohydrateByDifference": 14.091462135314941
+    }
+  },
+  "mango, raw": {
+    "name": "Mangos, raw",
+    "macroNutrients": {
+      "protein": 0.8199999928474426,
+      "fat": 0.3799999952316284,
+      "carbs": 14.979999542236328
+    },
+    "nutrients": {
+      "energy": 66.61999809741974,
+      "protein": 0.8199999928474426,
+      "totalLipidFat": 0.3799999952316284,
+      "carbohydrateByDifference": 14.979999542236328
+    }
+  },
+  "watermelon, raw": {
+    "name": "Watermelon, raw",
+    "macroNutrients": {
+      "protein": 0.6100000143051147,
+      "fat": 0.15000000596046448,
+      "carbs": 7.550000190734863
+    },
+    "nutrients": {
+      "energy": 33.99000087380409,
+      "protein": 0.6100000143051147,
+      "totalLipidFat": 0.15000000596046448,
+      "carbohydrateByDifference": 7.550000190734863
+    }
+  },
+  "cantaloupe, raw": {
+    "name": "Cantaloupe, raw",
+    "macroNutrients": {
+      "protein": 0.8199999928474426,
+      "fat": 0.18000000715255737,
+      "carbs": 8.15999984741211
+    },
+    "nutrients": {
+      "energy": 37.539999425411224,
+      "protein": 0.8199999928474426,
+      "totalLipidFat": 0.18000000715255737,
+      "carbohydrateByDifference": 8.15999984741211
+    }
+  },
+  "peach, raw": {
+    "name": "Peaches, yellow, raw",
+    "macroNutrients": {
+      "protein": 0.9100000262260437,
+      "fat": 0.27000001072883606,
+      "carbs": 10.100000381469727
+    },
+    "nutrients": {
+      "energy": 46.470001727342606,
+      "protein": 0.9100000262260437,
+      "totalLipidFat": 0.27000001072883606,
+      "carbohydrateByDifference": 10.100000381469727
+    }
+  },
+  "pear, raw": {
+    "name": "Pears, raw",
+    "macroNutrients": {
+      "protein": 0.36000001430511475,
+      "fat": 0.14000000059604645,
+      "carbs": 15.229999542236328
+    },
+    "nutrients": {
+      "energy": 63.61999823153019,
+      "protein": 0.36000001430511475,
+      "totalLipidFat": 0.14000000059604645,
+      "carbohydrateByDifference": 15.229999542236328
+    }
+  },
+  "plum, raw": {
+    "name": "Plums, raw",
+    "macroNutrients": {
+      "protein": 0.699999988079071,
+      "fat": 0.2800000011920929,
+      "carbs": 11.420000076293945
+    },
+    "nutrients": {
+      "energy": 51.0000002682209,
+      "protein": 0.699999988079071,
+      "totalLipidFat": 0.2800000011920929,
+      "carbohydrateByDifference": 11.420000076293945
+    }
+  },
+  "cherries, sweet, raw": {
+    "name": "Cherries, sweet, raw",
+    "macroNutrients": {
+      "protein": 1.059999942779541,
+      "fat": 0.20000000298023224,
+      "carbs": 16.010000228881836
+    },
+    "nutrients": {
+      "energy": 70.0800007134676,
+      "protein": 1.059999942779541,
+      "totalLipidFat": 0.20000000298023224,
+      "carbohydrateByDifference": 16.010000228881836
+    }
+  },
+  "kiwifruit, raw": {
+    "name": "Kiwifruit, green, raw",
+    "macroNutrients": {
+      "protein": 1.059999942779541,
+      "fat": 0.4399999976158142,
+      "carbs": 14
+    },
+    "nutrients": {
+      "energy": 64.19999974966049,
+      "protein": 1.059999942779541,
+      "totalLipidFat": 0.4399999976158142,
+      "carbohydrateByDifference": 14
+    }
+  },
+  "pomegranate, raw": {
+    "name": "Pomegranates, raw",
+    "macroNutrients": {
+      "protein": 1.6699999570846558,
+      "fat": 1.1699999570846558,
+      "carbs": 18.700000762939453
+    },
+    "nutrients": {
+      "energy": 92.01000249385834,
+      "protein": 1.6699999570846558,
+      "totalLipidFat": 1.1699999570846558,
+      "carbohydrateByDifference": 18.700000762939453
+    }
+  },
+  "grapefruit, raw": {
+    "name": "Grapefruit, raw",
+    "macroNutrients": {
+      "protein": 0,
+      "fat": 0,
+      "carbs": 8.635499775409698
+    },
+    "nutrients": {
+      "energy": 34.541999101638794,
+      "protein": 0,
+      "totalLipidFat": 0,
+      "carbohydrateByDifference": 8.635499775409698
+    }
+  },
+  "lemon, raw": {
+    "name": "Lemon, raw",
+    "macroNutrients": {
+      "protein": 1.100000023841858,
+      "fat": 0.30000001192092896,
+      "carbs": 9.319999694824219
+    },
+    "nutrients": {
+      "energy": 44.37999898195267,
+      "protein": 1.100000023841858,
+      "totalLipidFat": 0.30000001192092896,
+      "carbohydrateByDifference": 9.319999694824219
+    }
+  },
+  "dates, medjool": {
+    "name": "Dates, medjool",
+    "macroNutrients": {
+      "protein": 1.809999942779541,
+      "fat": 0.15000000596046448,
+      "carbs": 74.97000122070312
+    },
+    "nutrients": {
+      "energy": 308.47000470757484,
+      "protein": 1.809999942779541,
+      "totalLipidFat": 0.15000000596046448,
+      "carbohydrateByDifference": 74.97000122070312
+    }
+  },
+  "raisins": {
+    "name": "Raisins, golden, seedless",
+    "macroNutrients": {
+      "protein": 0,
+      "fat": 0,
+      "carbs": 71.68600034713745
+    },
+    "nutrients": {
+      "energy": 286.7440013885498,
+      "protein": 0,
+      "totalLipidFat": 0,
+      "carbohydrateByDifference": 71.68600034713745
+    }
+  },
+  "apricots, dried": {
+    "name": "Apricot, dried",
+    "macroNutrients": {
+      "protein": 3.390000104904175,
+      "fat": 0.5099999904632568,
+      "carbs": 62.63999938964844
+    },
+    "nutrients": {
+      "energy": 268.70999789237976,
+      "protein": 3.390000104904175,
+      "totalLipidFat": 0.5099999904632568,
+      "carbohydrateByDifference": 62.63999938964844
+    }
+  },
+  "fruit salad": {
+    "name": "Fruit salad, excluding citrus fruits, with marshmallows",
+    "macroNutrients": {
+      "protein": 1.7799999713897705,
+      "fat": 19.479999542236328,
+      "carbs": 17.540000915527344
+    },
+    "nutrients": {
+      "energy": 252.5999994277954,
+      "protein": 1.7799999713897705,
+      "totalLipidFat": 19.479999542236328,
+      "carbohydrateByDifference": 17.540000915527344
+    }
+  },
+  "cheese, feta": {
+    "name": "Cheese, feta",
+    "macroNutrients": {
+      "protein": 14.210000038146973,
+      "fat": 21.489999771118164,
+      "carbs": 3.880000114440918
+    },
+    "nutrients": {
+      "energy": 265.76999855041504,
+      "protein": 14.210000038146973,
+      "totalLipidFat": 21.489999771118164,
+      "carbohydrateByDifference": 3.880000114440918
+    }
+  },
+  "cheese, cream": {
+    "name": "Cheese, cream",
+    "macroNutrients": {
+      "protein": 6.150000095367432,
+      "fat": 34.439998626708984,
+      "carbs": 5.519999980926514
+    },
+    "nutrients": {
+      "energy": 356.63998794555664,
+      "protein": 6.150000095367432,
+      "totalLipidFat": 34.439998626708984,
+      "carbohydrateByDifference": 5.519999980926514
+    }
+  },
+  "cheese, cottage": {
+    "name": "Cheese, cottage, lowfat, 2% milkfat",
+    "macroNutrients": {
+      "protein": 11,
+      "fat": 2.299999952316284,
+      "carbs": 4.309999942779541
+    },
+    "nutrients": {
+      "energy": 81.93999934196472,
+      "protein": 11,
+      "totalLipidFat": 2.299999952316284,
+      "carbohydrateByDifference": 4.309999942779541
+    }
+  },
+  "yogurt, greek, plain": {
+    "name": "Yogurt, Greek, plain, nonfat",
+    "macroNutrients": {
+      "protein": 10.300000190734863,
+      "fat": 0.3700000047683716,
+      "carbs": 3.640000104904175
+    },
+    "nutrients": {
+      "energy": 59.0900012254715,
+      "protein": 10.300000190734863,
+      "totalLipidFat": 0.3700000047683716,
+      "carbohydrateByDifference": 3.640000104904175
+    }
+  },
+  "cream, whipped": {
+    "name": "Cream, whipped",
+    "macroNutrients": {
+      "protein": 1.899999976158142,
+      "fat": 33.45000076293945,
+      "carbs": 9.489999771118164
+    },
+    "nutrients": {
+      "energy": 346.6100058555603,
+      "protein": 1.899999976158142,
+      "totalLipidFat": 33.45000076293945,
+      "carbohydrateByDifference": 9.489999771118164
+    }
+  },
+  "ice cream, vanilla": {
+    "name": "Ice creams, vanilla",
+    "macroNutrients": {
+      "protein": 3.5,
+      "fat": 11,
+      "carbs": 23.600000381469727
+    },
+    "nutrients": {
+      "energy": 207.4000015258789,
+      "protein": 3.5,
+      "totalLipidFat": 11,
+      "carbohydrateByDifference": 23.600000381469727
+    }
+  },
+  "mayonnaise": {
+    "name": "Mayonnaise, made with tofu",
+    "macroNutrients": {
+      "protein": 5.949999809265137,
+      "fat": 31.790000915527344,
+      "carbs": 3.059999942779541
+    },
+    "nutrients": {
+      "energy": 322.1500072479248,
+      "protein": 5.949999809265137,
+      "totalLipidFat": 31.790000915527344,
+      "carbohydrateByDifference": 3.059999942779541
+    }
+  },
+  "sandwich, club": {
+    "name": "Club sandwich on white",
+    "macroNutrients": {
+      "protein": 15.079999923706055,
+      "fat": 7.480000019073486,
+      "carbs": 23.09000015258789
+    },
+    "nutrients": {
+      "energy": 220.00000047683716,
+      "protein": 15.079999923706055,
+      "totalLipidFat": 7.480000019073486,
+      "carbohydrateByDifference": 23.09000015258789
+    }
+  },
+  "wrap sandwich with chicken": {
+    "name": "Sandwich wrap, NFS",
+    "macroNutrients": {
+      "protein": 12.770000457763672,
+      "fat": 9.399999618530273,
+      "carbs": 23.299999237060547
+    },
+    "nutrients": {
+      "energy": 228.87999534606934,
+      "protein": 12.770000457763672,
+      "totalLipidFat": 9.399999618530273,
+      "carbohydrateByDifference": 23.299999237060547
+    }
+  },
+  "beans, pinto, raw": {
+    "name": "Beans, pinto, mature seeds, sprouted, raw",
+    "macroNutrients": {
+      "protein": 5.25,
+      "fat": 0.8999999761581421,
+      "carbs": 11.600000381469727
+    },
+    "nutrients": {
+      "energy": 75.50000131130219,
+      "protein": 5.25,
+      "totalLipidFat": 0.8999999761581421,
+      "carbohydrateByDifference": 11.600000381469727
+    }
+  },
+  "nachos with cheese": {
+    "name": "Nachos, cheese only",
+    "macroNutrients": {
+      "protein": 4.460000038146973,
+      "fat": 15.739999771118164,
+      "carbs": 27.829999923706055
+    },
+    "nutrients": {
+      "energy": 270.8199977874756,
+      "protein": 4.460000038146973,
+      "totalLipidFat": 15.739999771118164,
+      "carbohydrateByDifference": 27.829999923706055
+    }
+  },
+  "spring roll": {
+    "name": "Rolls, pumpernickel",
+    "macroNutrients": {
+      "protein": 10.800000190734863,
+      "fat": 2.799999952316284,
+      "carbs": 51.869998931884766
+    },
+    "nutrients": {
+      "energy": 275.8799960613251,
+      "protein": 10.800000190734863,
+      "totalLipidFat": 2.799999952316284,
+      "carbohydrateByDifference": 51.869998931884766
+    }
+  },
+  "dumpling, filled": {
+    "name": "Dumpling, potato- or cheese-filled, frozen",
+    "macroNutrients": {
+      "protein": 5.260000228881836,
+      "fat": 6.139999866485596,
+      "carbs": 29.639999389648438
+    },
+    "nutrients": {
+      "energy": 194.85999727249146,
+      "protein": 5.260000228881836,
+      "totalLipidFat": 6.139999866485596,
+      "carbohydrateByDifference": 29.639999389648438
+    }
+  },
+  "cream, heavy": {
+    "name": "Cream, heavy",
+    "macroNutrients": {
+      "protein": 2.017993927001953,
+      "fat": 35.560001373291016,
+      "carbs": 3.7995059490203857
+    },
+    "nutrients": {
+      "energy": 343.3100118637085,
+      "protein": 2.017993927001953,
+      "totalLipidFat": 35.560001373291016,
+      "carbohydrateByDifference": 3.7995059490203857
+    }
+  },
+  "broccoli, raw": {
+    "name": "Broccoli, raw",
+    "macroNutrients": {
+      "protein": 2.569999933242798,
+      "fat": 0.3400000035762787,
+      "carbs": 6.289999961853027
+    },
+    "nutrients": {
+      "energy": 38.49999961256981,
+      "protein": 2.569999933242798,
+      "totalLipidFat": 0.3400000035762787,
+      "carbohydrateByDifference": 6.289999961853027
+    }
+  },
+  "soy sauce": {
+    "name": "Soy sauce",
+    "macroNutrients": {
+      "protein": 8.140000343322754,
+      "fat": 0.5699999928474426,
+      "carbs": 4.929999828338623
+    },
+    "nutrients": {
+      "energy": 57.41000062227249,
+      "protein": 8.140000343322754,
+      "totalLipidFat": 0.5699999928474426,
+      "carbohydrateByDifference": 4.929999828338623
+    }
+  },
+  "shepherd's pie": {
+    "name": "Shepherd's pie",
+    "macroNutrients": {
+      "protein": 7.639999866485596,
+      "fat": 6.300000190734863,
+      "carbs": 8.720000267028809
+    },
+    "nutrients": {
+      "energy": 122.14000225067139,
+      "protein": 7.639999866485596,
+      "totalLipidFat": 6.300000190734863,
+      "carbohydrateByDifference": 8.720000267028809
+    }
+  },
+  "beans, kidney, raw": {
+    "name": "Beans, kidney, all types, mature seeds, raw",
+    "macroNutrients": {
+      "protein": 23.579999923706055,
+      "fat": 0.8299999833106995,
+      "carbs": 60.0099983215332
+    },
+    "nutrients": {
+      "energy": 341.8299928307533,
+      "protein": 23.579999923706055,
+      "totalLipidFat": 0.8299999833106995,
+      "carbohydrateByDifference": 60.0099983215332
+    }
+  },
+  "soup, vegetable": {
+    "name": "Soup, vegetable",
+    "macroNutrients": {
+      "protein": 0.8399999737739563,
+      "fat": 0.44999998807907104,
+      "carbs": 5.079999923706055
+    },
+    "nutrients": {
+      "energy": 27.729999482631683,
+      "protein": 0.8399999737739563,
+      "totalLipidFat": 0.44999998807907104,
+      "carbohydrateByDifference": 5.079999923706055
+    }
+  },
+  "soup, tomato": {
+    "name": "Soup, tomato",
+    "macroNutrients": {
+      "protein": 0.6499999761581421,
+      "fat": 0.4099999964237213,
+      "carbs": 3.640000104904175
+    },
+    "nutrients": {
+      "energy": 20.85000029206276,
+      "protein": 0.6499999761581421,
+      "totalLipidFat": 0.4099999964237213,
+      "carbohydrateByDifference": 3.640000104904175
+    }
+  },
+  "soup, chicken noodle": {
+    "name": "Soup, chicken noodle",
+    "macroNutrients": {
+      "protein": 3.8399999141693115,
+      "fat": 1.399999976158142,
+      "carbs": 6.210000038146973
+    },
+    "nutrients": {
+      "energy": 52.799999594688416,
+      "protein": 3.8399999141693115,
+      "totalLipidFat": 1.399999976158142,
+      "carbohydrateByDifference": 6.210000038146973
+    }
+  },
+  "beef stew": {
+    "name": "Stew, beef",
+    "macroNutrients": {
+      "protein": 8.760000228881836,
+      "fat": 5.070000171661377,
+      "carbs": 6.289999961853027
+    },
+    "nutrients": {
+      "energy": 105.83000230789185,
+      "protein": 8.760000228881836,
+      "totalLipidFat": 5.070000171661377,
+      "carbohydrateByDifference": 6.289999961853027
+    }
+  },
+  "paella": {
+    "name": "Paella, NFS",
+    "macroNutrients": {
+      "protein": 9.529999732971191,
+      "fat": 7.170000076293945,
+      "carbs": 15.770000457763672
+    },
+    "nutrients": {
+      "energy": 165.73000144958496,
+      "protein": 9.529999732971191,
+      "totalLipidFat": 7.170000076293945,
+      "carbohydrateByDifference": 15.770000457763672
+    }
+  },
+  "meat pie": {
+    "name": "Pot pie, no meat",
+    "macroNutrients": {
+      "protein": 5.440000057220459,
+      "fat": 12.149999618530273,
+      "carbs": 27.959999084472656
+    },
+    "nutrients": {
+      "energy": 242.94999313354492,
+      "protein": 5.440000057220459,
+      "totalLipidFat": 12.149999618530273,
+      "carbohydrateByDifference": 27.959999084472656
+    }
+  },
+  "tuna, raw": {
+    "name": "Fish, tuna, raw",
+    "macroNutrients": {
+      "protein": 24.399999618530273,
+      "fat": 0.49000000953674316,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 102.00999855995178,
+      "protein": 24.399999618530273,
+      "totalLipidFat": 0.49000000953674316,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "grain bowl with vegetables": {
+    "name": "Pasta, whole grain, with cream sauce, and added vegetables, restaurant",
+    "macroNutrients": {
+      "protein": 3.7899999618530273,
+      "fat": 12.789999961853027,
+      "carbs": 15.569999694824219
+    },
+    "nutrients": {
+      "energy": 192.54999828338623,
+      "protein": 3.7899999618530273,
+      "totalLipidFat": 12.789999961853027,
+      "carbohydrateByDifference": 15.569999694824219
+    }
+  },
+  "almonds, raw": {
+    "name": "Nuts, almonds, whole, raw",
+    "macroNutrients": {
+      "protein": 21.450380325317383,
+      "fat": 51.09000015258789,
+      "carbs": 20.03462028503418
+    },
+    "nutrients": {
+      "energy": 625.7500038146973,
+      "protein": 21.450380325317383,
+      "totalLipidFat": 51.09000015258789,
+      "carbohydrateByDifference": 20.03462028503418
+    }
+  },
+  "walnuts, raw": {
+    "name": "Nuts, walnuts, English, halves, raw",
+    "macroNutrients": {
+      "protein": 14.564399719238281,
+      "fat": 69.73999786376953,
+      "carbs": 10.909600257873535
+    },
+    "nutrients": {
+      "energy": 729.555980682373,
+      "protein": 14.564399719238281,
+      "totalLipidFat": 69.73999786376953,
+      "carbohydrateByDifference": 10.909600257873535
+    }
+  },
+  "cashews, raw": {
+    "name": "Nuts, cashew nuts, raw",
+    "macroNutrients": {
+      "protein": 17.44230079650879,
+      "fat": 38.86000061035156,
+      "carbs": 36.288700103759766
+    },
+    "nutrients": {
+      "energy": 564.6640090942383,
+      "protein": 17.44230079650879,
+      "totalLipidFat": 38.86000061035156,
+      "carbohydrateByDifference": 36.288700103759766
+    }
+  },
+  "peanuts, roasted": {
+    "name": "Peanuts, all types, dry-roasted, without salt",
+    "macroNutrients": {
+      "protein": 24.350000381469727,
+      "fat": 49.65999984741211,
+      "carbs": 21.260000228881836
+    },
+    "nutrients": {
+      "energy": 629.3800010681152,
+      "protein": 24.350000381469727,
+      "totalLipidFat": 49.65999984741211,
+      "carbohydrateByDifference": 21.260000228881836
+    }
+  },
+  "nuts, mixed": {
+    "name": "Mixed nuts, NFS",
+    "macroNutrients": {
+      "protein": 19.59000015258789,
+      "fat": 53.81999969482422,
+      "carbs": 20.899999618530273
+    },
+    "nutrients": {
+      "energy": 646.3399963378906,
+      "protein": 19.59000015258789,
+      "totalLipidFat": 53.81999969482422,
+      "carbohydrateByDifference": 20.899999618530273
+    }
+  },
+  "peanut butter": {
+    "name": "Peanut butter, creamy",
+    "macroNutrients": {
+      "protein": 23.991239547729492,
+      "fat": 49.43000030517578,
+      "carbs": 22.703760147094727
+    },
+    "nutrients": {
+      "energy": 631.6500015258789,
+      "protein": 23.991239547729492,
+      "totalLipidFat": 49.43000030517578,
+      "carbohydrateByDifference": 22.703760147094727
+    }
+  },
+  "sunflower seeds": {
+    "name": "Sunflower seeds, NFS",
+    "macroNutrients": {
+      "protein": 19.329999923706055,
+      "fat": 49.79999923706055,
+      "carbs": 24.06999969482422
+    },
+    "nutrients": {
+      "energy": 621.799991607666,
+      "protein": 19.329999923706055,
+      "totalLipidFat": 49.79999923706055,
+      "carbohydrateByDifference": 24.06999969482422
+    }
+  },
+  "pumpkin seeds": {
+    "name": "Pumpkin seeds, NFS",
+    "macroNutrients": {
+      "protein": 29.84000015258789,
+      "fat": 49.04999923706055,
+      "carbs": 14.710000038146973
+    },
+    "nutrients": {
+      "energy": 619.6499938964844,
+      "protein": 29.84000015258789,
+      "totalLipidFat": 49.04999923706055,
+      "carbohydrateByDifference": 14.710000038146973
+    }
+  },
+  "chia seeds": {
+    "name": "Chia seeds, dry, raw",
+    "macroNutrients": {
+      "protein": 17.01300048828125,
+      "fat": 32.88999938964844,
+      "carbs": 38.27299880981445
+    },
+    "nutrients": {
+      "energy": 517.1539916992188,
+      "protein": 17.01300048828125,
+      "totalLipidFat": 32.88999938964844,
+      "carbohydrateByDifference": 38.27299880981445
+    }
+  },
+  "popcorn, air popped": {
+    "name": "Popcorn, air-popped, with added butter",
+    "macroNutrients": {
+      "protein": 11.020000457763672,
+      "fat": 15.289999961853027,
+      "carbs": 65.75
+    },
+    "nutrients": {
+      "energy": 444.69000148773193,
+      "protein": 11.020000457763672,
+      "totalLipidFat": 15.289999961853027,
+      "carbohydrateByDifference": 65.75
+    }
+  },
+  "protein bar": {
+    "name": "Formulated Bar, SOUTH BEACH protein bar",
+    "macroNutrients": {
+      "protein": 30.34000015258789,
+      "fat": 15.170000076293945,
+      "carbs": 38.400001525878906
+    },
+    "nutrients": {
+      "energy": 411.4900074005127,
+      "protein": 30.34000015258789,
+      "totalLipidFat": 15.170000076293945,
+      "carbohydrateByDifference": 38.400001525878906
+    }
+  },
+  "granola bar": {
+    "name": "Granola bar, soft, milk chocolate coated, peanut butter",
+    "macroNutrients": {
+      "protein": 9.600000381469727,
+      "fat": 31.200000762939453,
+      "carbs": 54.099998474121094
+    },
+    "nutrients": {
+      "energy": 535.6000022888184,
+      "protein": 9.600000381469727,
+      "totalLipidFat": 31.200000762939453,
+      "carbohydrateByDifference": 54.099998474121094
+    }
+  },
+  "trail mix": {
+    "name": "Trail mix, NFS",
+    "macroNutrients": {
+      "protein": 10.899999618530273,
+      "fat": 26.829999923706055,
+      "carbs": 51.060001373291016
+    },
+    "nutrients": {
+      "energy": 489.31000328063965,
+      "protein": 10.899999618530273,
+      "totalLipidFat": 26.829999923706055,
+      "carbohydrateByDifference": 51.060001373291016
+    }
+  },
+  "chocolate, milk": {
+    "name": "Chocolate milk, NFS",
+    "macroNutrients": {
+      "protein": 3.440000057220459,
+      "fat": 0.8299999833106995,
+      "carbs": 10.979999542236328
+    },
+    "nutrients": {
+      "energy": 65.14999824762344,
+      "protein": 3.440000057220459,
+      "totalLipidFat": 0.8299999833106995,
+      "carbohydrateByDifference": 10.979999542236328
+    }
+  },
+  "chocolate, dark": {
+    "name": "Chocolate, dark, 45- 59% cacao solids",
+    "macroNutrients": {
+      "protein": 4.880000114440918,
+      "fat": 31.280000686645508,
+      "carbs": 61.16999816894531
+    },
+    "nutrients": {
+      "energy": 545.7199993133545,
+      "protein": 4.880000114440918,
+      "totalLipidFat": 31.280000686645508,
+      "carbohydrateByDifference": 61.16999816894531
+    }
+  },
+  "cookies, chocolate chip": {
+    "name": "Cookie, chocolate chip",
+    "macroNutrients": {
+      "protein": 5.099999904632568,
+      "fat": 24.719999313354492,
+      "carbs": 65.36000061035156
+    },
+    "nutrients": {
+      "energy": 504.31999588012695,
+      "protein": 5.099999904632568,
+      "totalLipidFat": 24.719999313354492,
+      "carbohydrateByDifference": 65.36000061035156
+    }
+  },
+  "brownie": {
+    "name": "Flour, rice, brown",
+    "macroNutrients": {
+      "protein": 7.190000057220459,
+      "fat": 3.8499999046325684,
+      "carbs": 75.5
+    },
+    "nutrients": {
+      "energy": 365.40999937057495,
+      "protein": 7.190000057220459,
+      "totalLipidFat": 3.8499999046325684,
+      "carbohydrateByDifference": 75.5
+    }
+  },
+  "cake, chocolate, with frosting": {
+    "name": "Cake, chocolate, prepared from recipe without frosting",
+    "macroNutrients": {
+      "protein": 5.300000190734863,
+      "fat": 15.100000381469727,
+      "carbs": 53.400001525878906
+    },
+    "nutrients": {
+      "energy": 370.7000102996826,
+      "protein": 5.300000190734863,
+      "totalLipidFat": 15.100000381469727,
+      "carbohydrateByDifference": 53.400001525878906
+    }
+  },
+  "cheesecake": {
+    "name": "Cheese, swiss",
+    "macroNutrients": {
+      "protein": 27,
+      "fat": 31,
+      "carbs": 1.440000057220459
+    },
+    "nutrients": {
+      "energy": 392.76000022888184,
+      "protein": 27,
+      "totalLipidFat": 31,
+      "carbohydrateByDifference": 1.440000057220459
+    }
+  },
+  "cupcake with frosting": {
+    "name": "Frostings, glaze, prepared-from-recipe",
+    "macroNutrients": {
+      "protein": 0.4399999976158142,
+      "fat": 0.5299999713897705,
+      "carbs": 83.6500015258789
+    },
+    "nutrients": {
+      "energy": 341.1300058364868,
+      "protein": 0.4399999976158142,
+      "totalLipidFat": 0.5299999713897705,
+      "carbohydrateByDifference": 83.6500015258789
+    }
+  },
+  "muffin, blueberry": {
+    "name": "Muffins, blueberry, toaster-type",
+    "macroNutrients": {
+      "protein": 4.599999904632568,
+      "fat": 9.5,
+      "carbs": 53.29999923706055
+    },
+    "nutrients": {
+      "energy": 317.09999656677246,
+      "protein": 4.599999904632568,
+      "totalLipidFat": 9.5,
+      "carbohydrateByDifference": 53.29999923706055
+    }
+  },
+  "doughnut, glazed": {
+    "name": "Doughnuts, french crullers, glazed",
+    "macroNutrients": {
+      "protein": 3.0999999046325684,
+      "fat": 18.299999237060547,
+      "carbs": 59.5
+    },
+    "nutrients": {
+      "energy": 415.0999927520752,
+      "protein": 3.0999999046325684,
+      "totalLipidFat": 18.299999237060547,
+      "carbohydrateByDifference": 59.5
+    }
+  },
+  "pie, apple": {
+    "name": "Pie, apple",
+    "macroNutrients": {
+      "protein": 2.700000047683716,
+      "fat": 15.279999732971191,
+      "carbs": 37.54999923706055
+    },
+    "nutrients": {
+      "energy": 298.5199947357178,
+      "protein": 2.700000047683716,
+      "totalLipidFat": 15.279999732971191,
+      "carbohydrateByDifference": 37.54999923706055
+    }
+  },
+  "pudding, chocolate": {
+    "name": "Pudding, chocolate, NFS",
+    "macroNutrients": {
+      "protein": 2.0899999141693115,
+      "fat": 4.599999904632568,
+      "carbs": 23.010000228881836
+    },
+    "nutrients": {
+      "energy": 141.7999997138977,
+      "protein": 2.0899999141693115,
+      "totalLipidFat": 4.599999904632568,
+      "carbohydrateByDifference": 23.010000228881836
+    }
+  },
+  "candy, hard": {
+    "name": "Candy, hard",
+    "macroNutrients": {
+      "protein": 0,
+      "fat": 0.20000000298023224,
+      "carbs": 98
+    },
+    "nutrients": {
+      "energy": 393.8000000268221,
+      "protein": 0,
+      "totalLipidFat": 0.20000000298023224,
+      "carbohydrateByDifference": 98
+    }
+  },
+  "candy, gummy": {
+    "name": "Candy, gummy",
+    "macroNutrients": {
+      "protein": 0,
+      "fat": 0,
+      "carbs": 98.9000015258789
+    },
+    "nutrients": {
+      "energy": 395.6000061035156,
+      "protein": 0,
+      "totalLipidFat": 0,
+      "carbohydrateByDifference": 98.9000015258789
+    }
+  },
+  "honey": {
+    "name": "Honey",
+    "macroNutrients": {
+      "protein": 0.30000001192092896,
+      "fat": 0,
+      "carbs": 82.4000015258789
+    },
+    "nutrients": {
+      "energy": 330.80000615119934,
+      "protein": 0.30000001192092896,
+      "totalLipidFat": 0,
+      "carbohydrateByDifference": 82.4000015258789
+    }
+  },
+  "jam, preserves": {
+    "name": "Jams and preserves",
+    "macroNutrients": {
+      "protein": 0.3700000047683716,
+      "fat": 0.07000000029802322,
+      "carbs": 68.86000061035156
+    },
+    "nutrients": {
+      "energy": 277.55000246316195,
+      "protein": 0.3700000047683716,
+      "totalLipidFat": 0.07000000029802322,
+      "carbohydrateByDifference": 68.86000061035156
+    }
+  },
+  "syrup, maple": {
+    "name": "Syrups, maple",
+    "macroNutrients": {
+      "protein": 0.03999999910593033,
+      "fat": 0.05999999865889549,
+      "carbs": 67.04000091552734
+    },
+    "nutrients": {
+      "energy": 268.86000364646316,
+      "protein": 0.03999999910593033,
+      "totalLipidFat": 0.05999999865889549,
+      "carbohydrateByDifference": 67.04000091552734
+    }
+  },
+  "coffee, brewed": {
+    "name": "Coffee, brewed",
+    "macroNutrients": {
+      "protein": 0.11999999731779099,
+      "fat": 0.019999999552965164,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 0.6599999852478504,
+      "protein": 0.11999999731779099,
+      "totalLipidFat": 0.019999999552965164,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "tea, brewed": {
+    "name": "Tea, herbal, brewed, Hohoysi (Hopi)",
+    "macroNutrients": {
+      "protein": 0.11999999731779099,
+      "fat": 0.20000000298023224,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 2.280000016093254,
+      "protein": 0.11999999731779099,
+      "totalLipidFat": 0.20000000298023224,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "orange juice": {
+    "name": "Orange juice, canned, unsweetened",
+    "macroNutrients": {
+      "protein": 0.6800000071525574,
+      "fat": 0.15000000596046448,
+      "carbs": 11.010000228881836
+    },
+    "nutrients": {
+      "energy": 48.11000099778175,
+      "protein": 0.6800000071525574,
+      "totalLipidFat": 0.15000000596046448,
+      "carbohydrateByDifference": 11.010000228881836
+    }
+  },
+  "apple juice": {
+    "name": "Apple juice, with added vitamin C, from concentrate, shelf stable",
+    "macroNutrients": {
+      "protein": 0.0859375,
+      "fat": 0.28630000352859497,
+      "carbs": 11.363962173461914
+    },
+    "nutrients": {
+      "energy": 48.37629872560501,
+      "protein": 0.0859375,
+      "totalLipidFat": 0.28630000352859497,
+      "carbohydrateByDifference": 11.363962173461914
+    }
+  },
+  "cola, carbonated": {
+    "name": "Beverages, carbonated, cola, without caffeine",
+    "macroNutrients": {
+      "protein": 0,
+      "fat": 0,
+      "carbs": 10.579999923706055
+    },
+    "nutrients": {
+      "energy": 42.31999969482422,
+      "protein": 0,
+      "totalLipidFat": 0,
+      "carbohydrateByDifference": 10.579999923706055
+    }
+  },
+  "beer, regular": {
+    "name": "Alcoholic beverage, beer, regular, all",
+    "macroNutrients": {
+      "protein": 0.46000000834465027,
+      "fat": 0,
+      "carbs": 3.549999952316284
+    },
+    "nutrients": {
+      "energy": 16.039999842643738,
+      "protein": 0.46000000834465027,
+      "totalLipidFat": 0,
+      "carbohydrateByDifference": 3.549999952316284
+    }
+  },
+  "wine, red": {
+    "name": "Wine, red",
+    "macroNutrients": {
+      "protein": 0.07000000029802322,
+      "fat": 0,
+      "carbs": 2.609999895095825
+    },
+    "nutrients": {
+      "energy": 10.719999581575394,
+      "protein": 0.07000000029802322,
+      "totalLipidFat": 0,
+      "carbohydrateByDifference": 2.609999895095825
+    }
+  },
+  "water, tap": {
+    "name": "Beverages, coffee, brewed, prepared with tap water",
+    "macroNutrients": {
+      "protein": 0.11999999731779099,
+      "fat": 0.019999999552965164,
+      "carbs": 0
+    },
+    "nutrients": {
+      "energy": 0.6599999852478504,
+      "protein": 0.11999999731779099,
+      "totalLipidFat": 0.019999999552965164,
+      "carbohydrateByDifference": 0
+    }
+  },
+  "protein shake with milk": {
+    "name": "Milk shakes, thick chocolate",
+    "macroNutrients": {
+      "protein": 3.049999952316284,
+      "fat": 2.700000047683716,
+      "carbs": 21.149999618530273
+    },
+    "nutrients": {
+      "energy": 121.09999871253967,
+      "protein": 3.049999952316284,
+      "totalLipidFat": 2.700000047683716,
+      "carbohydrateByDifference": 21.149999618530273
+    }
+  },
+  "energy drink": {
+    "name": "Energy Drink",
+    "macroNutrients": {
+      "protein": 0.46000000834465027,
+      "fat": 0,
+      "carbs": 10.229999542236328
+    },
+    "nutrients": {
+      "energy": 42.759998202323914,
+      "protein": 0.46000000834465027,
+      "totalLipidFat": 0,
+      "carbohydrateByDifference": 10.229999542236328
+    }
+  },
+  "ketchup": {
+    "name": "Ketchup, restaurant",
+    "macroNutrients": {
+      "protein": 1.1100000143051147,
+      "fat": 0.550000011920929,
+      "carbs": 26.799999237060547
+    },
+    "nutrients": {
+      "energy": 116.589997112751,
+      "protein": 1.1100000143051147,
+      "totalLipidFat": 0.550000011920929,
+      "carbohydrateByDifference": 26.799999237060547
+    }
+  },
+  "mustard, yellow": {
+    "name": "Mustard, prepared, yellow",
+    "macroNutrients": {
+      "protein": 4.25,
+      "fat": 3.380000114440918,
+      "carbs": 5.300000190734863
+    },
+    "nutrients": {
+      "energy": 68.62000179290771,
+      "protein": 4.25,
+      "totalLipidFat": 3.380000114440918,
+      "carbohydrateByDifference": 5.300000190734863
+    }
+  },
+  "salad dressing, ranch": {
+    "name": "Salad dressing, ranch dressing, regular",
+    "macroNutrients": {
+      "protein": 1.3200000524520874,
+      "fat": 44.540000915527344,
+      "carbs": 5.900000095367432
+    },
+    "nutrients": {
+      "energy": 429.74000883102417,
+      "protein": 1.3200000524520874,
+      "totalLipidFat": 44.540000915527344,
+      "carbohydrateByDifference": 5.900000095367432
+    }
+  },
+  "salsa": {
+    "name": "Salsa, NFS",
+    "macroNutrients": {
+      "protein": 1.440000057220459,
+      "fat": 0.1899999976158142,
+      "carbs": 6.739999771118164
+    },
+    "nutrients": {
+      "energy": 34.42999929189682,
+      "protein": 1.440000057220459,
+      "totalLipidFat": 0.1899999976158142,
+      "carbohydrateByDifference": 6.739999771118164
+    }
+  },
+  "guacamole": {
+    "name": "Guacamole, NFS",
+    "macroNutrients": {
+      "protein": 1.9500000476837158,
+      "fat": 14.180000305175781,
+      "carbs": 8.449999809265137
+    },
+    "nutrients": {
+      "energy": 169.22000217437744,
+      "protein": 1.9500000476837158,
+      "totalLipidFat": 14.180000305175781,
+      "carbohydrateByDifference": 8.449999809265137
+    }
+  },
+  "gravy, brown": {
+    "name": "Gravy, brown, dry",
+    "macroNutrients": {
+      "protein": 10.739999771118164,
+      "fat": 9.609999656677246,
+      "carbs": 59.380001068115234
+    },
+    "nutrients": {
+      "energy": 366.9700002670288,
+      "protein": 10.739999771118164,
+      "totalLipidFat": 9.609999656677246,
+      "carbohydrateByDifference": 59.380001068115234
+    }
+  },
+  "tomato sauce": {
+    "name": "Tomato, sauce, canned, with salt added",
+    "macroNutrients": {
+      "protein": 1.3518749475479126,
+      "fat": 0.3824999928474426,
+      "carbs": 6.331624984741211
+    },
+    "nutrients": {
+      "energy": 34.17649966478348,
+      "protein": 1.3518749475479126,
+      "totalLipidFat": 0.3824999928474426,
+      "carbohydrateByDifference": 6.331624984741211
+    }
+  }
+}

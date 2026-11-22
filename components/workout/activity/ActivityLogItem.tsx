@@ -1,0 +1,110 @@
+import getColor from "@/lib/workout/getColor";
+import { LogType } from "@/lib/workout/hooks/useActivity";
+import { formatTime, formatLocalDate } from "@/lib/units/temporal";
+import { DumbbellIcon, WeightIcon } from "lucide-react-native";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
+import Text from "../ui/Text";
+import ActivityEditModal from "./ActivityEditModal";
+import Button from "../ui/Button";
+import { useProfile } from "@/lib/db/hooks";
+import { getUserLocaleInfo } from "@/lib/units/localization";
+
+type Props = {
+  log: LogType;
+  showDate?: boolean;
+}
+
+export default function ActivityLogItem({ log, showDate = false }: Props) {
+  const profile = useProfile();
+  const isImperial =
+    (profile.data?.measurementSystem ?? getUserLocaleInfo().measurementSystem) ===
+    "imperial";
+  const weightUnit = isImperial ? "lbs" : "kg";
+  const [editModalVisible, setEditModalVisible] = useState(false);
+
+  const Icon = log.type === "lift" ? DumbbellIcon : WeightIcon;
+  const primaryText = log.type === "lift" ? log.exercise.name : "Bodyweight";
+  const secondaryText =
+    log.type === "lift"
+      ? `${log.weight} ${weightUnit} x ${log.reps} reps`
+      : `${log.bodyweight} ${weightUnit}`;
+  const date = showDate
+    ? formatLocalDate(log.date, { month: "short", day: "numeric" })
+    : formatTime(log.date);
+
+  return (
+    <View style={styles.container}>
+      <Button
+        variant="ghost"
+        containerStyle={styles.buttonContainer}
+        pressableStyle={styles.buttonPressable}
+        onPress={() => { setEditModalVisible(true); }}
+        text={false}
+      >
+        <View style={styles.iconContainer}>
+          <Icon size={24} strokeWidth={1.75} color={getColor("primary")} />
+        </View>
+        <View style={styles.textContainer}>
+          <Text style={styles.primaryText}>{primaryText}</Text>
+          <Text style={styles.secondaryText}>{secondaryText}</Text>
+        </View>
+        <View style={styles.timeContainer}>
+          <Text style={styles.timeText}>{date}</Text>
+        </View>
+      </Button>
+
+      <ActivityEditModal
+        log={log}
+        visible={editModalVisible}
+        onClose={() => { setEditModalVisible(false); }}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    overflow: "hidden",
+    borderRadius: 8,
+    marginHorizontal: 8,
+  },
+  buttonContainer: {
+    borderRadius: 8,
+  },
+  buttonPressable: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 8,
+    padding: 8,
+  },
+  iconContainer: {
+    height: 50,
+    width: 50,
+    borderRadius: 8,
+    backgroundColor: getColor("muted"),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  textContainer: {
+    marginLeft: 12,
+    flexShrink: 1,
+    gap: 2,
+  },
+  primaryText: {
+    fontSize: 15,
+    color: getColor("foreground"),
+    fontWeight: 500,
+  },
+  secondaryText: {
+    color: getColor("mutedForeground"),
+  },
+  timeContainer: {
+    marginLeft: "auto",
+    paddingRight: 4,
+    paddingLeft: 12,
+  },
+  timeText: {
+    color: getColor("mutedForeground"),
+  },
+});

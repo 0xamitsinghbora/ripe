@@ -1,0 +1,10 @@
+import React from "react";
+import Text, { TextProps, FontSize } from "./Text";
+
+type Props = {
+  size?: FontSize;
+} & TextProps
+
+export default function Title({ size = "32", ...rest }: Props) {
+  return <Text {...rest} size={size} weight="600" style={rest.style} />;
+}
