@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
-import { ActivityIcon, DumbbellIcon, FolderIcon, HistoryIcon, PlusIcon, SettingsIcon } from "lucide-react-native";
+import { FolderIcon, HistoryIcon, PlusIcon } from "lucide-react-native";
 
 import Text from "@/components/ui/Text";
 import EmptyState from "@/components/ui/EmptyState";
@@ -21,7 +20,6 @@ import { useTranslation } from "@/lib/i18n";
 import type { WorkoutRoutine, WorkoutSession } from "@/lib/workout/sessionTypes";
 
 export default function WorkoutScreen() {
-  const router = useRouter();
   const { t } = useTranslation();
   const {
     activeSession,
@@ -71,26 +69,6 @@ export default function WorkoutScreen() {
         {/* Header */}
         <View style={styles.headerRow}>
           <Text variant="title1">{t("workout.title")}</Text>
-          <View style={styles.headerActions}>
-            {(
-              [
-                [DumbbellIcon, "Exercise library", "/app/(workout)/exercises"],
-                [ActivityIcon, "Activity", "/app/(workout)/activity"],
-                [SettingsIcon, "Workout settings", "/app/(workout)/settings"],
-              ] as const
-            ).map(([Icon, label, href]) => (
-              <PressableScale
-                key={href}
-                accessibilityLabel={label}
-                onPress={() => {
-                  router.push(href);
-                }}
-                style={[styles.headerIconBtn, { backgroundColor: color("surface") }]}
-              >
-                <Icon size={20} strokeWidth={1.75} color={color("text")} />
-              </PressableScale>
-            ))}
-          </View>
         </View>
 
         {/* Quick start (Hevy) */}
@@ -215,17 +193,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingTop: space.sm,
-  },
-  headerActions: {
-    flexDirection: "row",
-    gap: space.sm,
-  },
-  headerIconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
   },
   section: {
     gap: space.md,
