@@ -1,40 +1,48 @@
+import { useRef } from "react";
+import { I18nManager, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { StatusBar } from "expo-status-bar";
+import { useRouter } from "expo-router";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  EllipsisVerticalIcon,
+  SparklesIcon,
+  TrashIcon,
+} from "lucide-react-native";
+import Animated, { Extrapolation, interpolate, useAnimatedStyle } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MealMacros from "./MealMacros";
+import MealItems from "./MealItems";
+import MealMicros from "./MealMicros";
+import MealAlternatives from "./MealAlternatives";
+import AnalysingStatus from "./AnalysingStatus";
+import Carousel from "../ui/Carousel";
+import Popover from "../ui/Popover";
+import PressableScale from "../ui/PressableScale";
+import SafeArea from "../ui/SafeArea";
+import Text from "../ui/Text";
 import {
   ScreenHeader,
   ScreenHeaderActions,
   ScreenHeaderBackButton,
   ScreenHeaderTitle,
 } from "../ui/screen/ScreenHeader";
-import { SparklesIcon, TrashIcon } from "lucide-react-native";
-import { useRouter } from "expo-router";
-import { useRef } from "react";
 import {
   ScreenFooter,
   ScreenFooterButton,
   ScreenFooterButtonIcon,
   ScreenFooterButtonText,
 } from "../ui/screen/ScreenFooter";
-import getColor from "@/lib/ui/getColor";
-import {
-  ScreenMain,
-  ScreenMainScrollView,
-  ScreenMainTitle,
-} from "../ui/screen/ScreenMain";
+import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "../ui/screen/ScreenMain";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
 import { updateMeal } from "@/lib/db/repositories/mealRepository";
-import MealItems from "./MealItems";
-import Carousel from "../ui/Carousel";
-import SafeArea from "../ui/SafeArea";
-import MealMicros from "./MealMicros";
-import MealAlternatives from "./MealAlternatives";
-import {
-  MacrosType,
-  MealAlternative,
-  MealType,
-  MicrosType,
-} from "@/lib/db/types";
+import { MacrosType, MealAlternative, MealType, MicrosType } from "@/lib/db/types";
 import { reidentifyMeal } from "@/lib/meal/analyzeMeal";
 import { mealTypeLabel } from "@/lib/meal/mealTypes";
+import { haptic } from "@/lib/ui/haptics";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import logError from "@/lib/utils/logError";
 
 type Props = {
@@ -42,24 +50,32 @@ type Props = {
   name?: string;
   mealType?: MealType;
   mealId?: string;
+  /** Meal photo. When present the screen uses the full-bleed photo layout. */
+  photoUri?: string;
   totalMacros?: MacrosType;
   totalMicros?: MicrosType;
   mealItems?: React.ComponentProps<typeof MealItems>["items"];
   alternatives?: MealAlternative[];
 };
 
+const HERO_HEIGHT = 340;
+
 export default function Meal({
   loading,
   name,
   mealType,
   mealId,
+  photoUri,
   totalMacros,
   totalMicros,
   mealItems,
   alternatives,
 }: Props) {
   const router = useRouter();
+  const { color } = useColors();
+  const insets = useSafeAreaInsets();
   const isDeletingRef = useRef(false);
+  const { scrollY, onScroll } = useScrollY();
 
   const handleSelectAlternative = (label: string) => {
     if (!mealId) return;
@@ -68,12 +84,12 @@ export default function Meal({
     });
   };
 
-  const { scrollY, onScroll } = useScrollY();
-
   const handleDelete = () => {
     if (!mealId || isDeletingRef.current) return;
     isDeletingRef.current = true;
+    haptic.warning();
     updateMeal(mealId, { status: "deleted" });
+    router.dismissTo("/app");
   };
 
   const handleFixMeal = () => {
@@ -81,74 +97,247 @@ export default function Meal({
     router.push({ pathname: "/app/(meal)/fix-meal", params: { mealId } });
   };
 
+  const handleDone = () => {
+    haptic.success();
+    router.dismissTo("/app");
+  };
+
+  const handleBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/app");
+  };
+
+  const deleteOption = [{ Icon: TrashIcon, text: "Delete", onPress: handleDelete, destructive: true }];
+
+  const content = (
+    <>
+      <SafeArea edges={["left", "right"]} style={styles.flex0}>
+        {loading ? (
+          <AnalysingStatus />
+        ) : photoUri ? (
+          <View style={styles.titleBlock}>
+            {mealType ? (
+              <Text variant="caption" tone="textSecondary">
+                {mealTypeLabel(mealType).toUpperCase()}
+              </Text>
+            ) : null}
+            <Text variant="title1">{name}</Text>
+          </View>
+        ) : (
+          <ScreenMainTitle title={name} description={mealType ? mealTypeLabel(mealType) : undefined} />
+        )}
+      </SafeArea>
+      <Carousel showIndicators style={{ paddingBottom: space.xl }}>
+        <MealMacros macros={totalMacros} loading={loading} />
+        <MealMicros source="meal" id={mealId} micros={totalMicros} loading={loading} />
+      </Carousel>
+      <SafeArea edges={["left", "right"]} style={[styles.flex0, styles.lower]}>
+        <MealAlternatives alternatives={alternatives} onSelect={handleSelectAlternative} disabled={loading} />
+        <MealItems loading={loading} items={mealItems} />
+      </SafeArea>
+    </>
+  );
+
+  const footer = (
+    <ScreenFooter>
+      <ScreenFooterButton variant="outline" onPress={handleFixMeal} disabled={loading} style={styles.relative}>
+        <ScreenFooterButtonIcon Icon={SparklesIcon} fill={color("text")} />
+        <ScreenFooterButtonText text="Fix results" />
+      </ScreenFooterButton>
+      <ScreenFooterButton onPress={handleDone}>Done</ScreenFooterButton>
+    </ScreenFooter>
+  );
+
+  if (!photoUri) {
+    return (
+      <ScreenMain edges={[]}>
+        <ScreenHeader scrollY={scrollY}>
+          <ScreenHeaderBackButton />
+          <ScreenHeaderTitle revealOnScroll title={name ?? "Meal"} />
+          <ScreenHeaderActions options={deleteOption} />
+        </ScreenHeader>
+        <ScreenMainScrollView scrollViewProps={{ onScroll }} safeAreaProps={{ edges: [] }}>
+          {content}
+        </ScreenMainScrollView>
+        {footer}
+      </ScreenMain>
+    );
+  }
+
   return (
-    <ScreenMain edges={[]}>
-      <ScreenHeader scrollY={scrollY}>
-        <ScreenHeaderBackButton />
-        <ScreenHeaderTitle revealOnScroll title="Meal" />
-        <ScreenHeaderActions
-          options={[
-            {
-              Icon: TrashIcon,
-              text: "Delete",
-              onPress: handleDelete,
-              destructive: true,
-            },
-          ]}
-        />
-      </ScreenHeader>
-
-      <ScreenMainScrollView
-        scrollViewProps={{ onScroll }}
-        safeAreaProps={{ edges: [] }}
-      >
-        <SafeArea edges={["left", "right"]} style={{ flex: 0 }}>
-          <ScreenMainTitle
-            title={name}
-            description={mealType ? mealTypeLabel(mealType) : undefined}
-            loading={loading}
-          />
-        </SafeArea>
-        <Carousel showIndicators style={{ paddingBottom: 32 }}>
-          <MealMacros macros={totalMacros} loading={loading} />
-          <MealMicros
-            source="meal"
-            id={mealId}
-            micros={totalMicros}
-            loading={loading}
-          />
-        </Carousel>
-        <SafeArea edges={["left", "right"]} style={{ flex: 0 }}>
-          <MealAlternatives
-            alternatives={alternatives}
-            onSelect={handleSelectAlternative}
-            disabled={loading}
-          />
-          <MealItems loading={loading} items={mealItems} />
-        </SafeArea>
-      </ScreenMainScrollView>
-
-      <ScreenFooter>
-        <ScreenFooterButton
-          variant="outline"
-          onPress={handleFixMeal}
-          disabled={loading}
-          style={{ position: "relative" }}
-        >
-          <ScreenFooterButtonIcon
-            Icon={SparklesIcon}
-            fill={getColor("foreground")}
-          />
-          <ScreenFooterButtonText text="Fix" />
-        </ScreenFooterButton>
-        <ScreenFooterButton
-          onPress={() => {
-            router.dismissTo("/app");
-          }}
-        >
-          Done
-        </ScreenFooterButton>
-      </ScreenFooter>
-    </ScreenMain>
+    <PhotoLayout
+      photoUri={photoUri}
+      title={loading ? "" : (name ?? "")}
+      scrollY={scrollY}
+      onScroll={onScroll}
+      topInset={insets.top}
+      onBack={handleBack}
+      deleteOption={deleteOption}
+      footer={footer}
+    >
+      {content}
+    </PhotoLayout>
   );
 }
+
+type PhotoLayoutProps = {
+  photoUri: string;
+  title: string;
+  scrollY: ReturnType<typeof useScrollY>["scrollY"];
+  onScroll: ReturnType<typeof useScrollY>["onScroll"];
+  topInset: number;
+  onBack: () => void;
+  deleteOption: React.ComponentProps<typeof Popover>["options"];
+  footer: React.ReactNode;
+  children: React.ReactNode;
+};
+
+/**
+ * Cal AI result layout: the photo fills the top, content sits on a rounded
+ * sheet that scrolls up over it, and a solid header with the meal name fades
+ * in once the photo is gone.
+ */
+function PhotoLayout({
+  photoUri,
+  title,
+  scrollY,
+  onScroll,
+  topInset,
+  onBack,
+  deleteOption,
+  footer,
+  children,
+}: PhotoLayoutProps) {
+  const { color } = useColors();
+  const barHeight = topInset + 60;
+
+  const photoStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: interpolate(scrollY.value, [-200, 0, HERO_HEIGHT], [-100, 0, HERO_HEIGHT * 0.4], Extrapolation.CLAMP) },
+      { scale: interpolate(scrollY.value, [-200, 0], [1.5, 1], Extrapolation.CLAMP) },
+    ],
+  }));
+
+  const barStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [HERO_HEIGHT - barHeight - 60, HERO_HEIGHT - barHeight], [0, 1], Extrapolation.CLAMP),
+  }));
+
+  return (
+    <View style={[styles.flex1, { backgroundColor: color("bg") }]}>
+      {/* Light icons over the photo */}
+      <StatusBar style="light" />
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        <Animated.View style={[styles.hero, photoStyle]}>
+          <Image source={{ uri: photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+        </Animated.View>
+        <View style={[styles.sheet, { backgroundColor: color("bg") }]}>{children}</View>
+      </Animated.ScrollView>
+
+      {/* Solid bar that fades in over the photo once scrolled */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.bar,
+          { height: barHeight, paddingTop: topInset, backgroundColor: color("bg"), borderColor: color("border") },
+          barStyle,
+        ]}
+      >
+        <Text variant="headline" numberOfLines={1} style={styles.barTitle}>
+          {title}
+        </Text>
+      </Animated.View>
+
+      {/* Round controls float above everything */}
+      <View pointerEvents="box-none" style={[styles.controls, { paddingTop: topInset + space.sm }]}>
+        <PressableScale
+          onPress={onBack}
+          accessibilityLabel="Back"
+          style={[styles.round, { backgroundColor: color("black", 0.4) }]}
+        >
+          {I18nManager.isRTL ? (
+            <ArrowRightIcon size={22} color={color("white")} />
+          ) : (
+            <ArrowLeftIcon size={22} color={color("white")} />
+          )}
+        </PressableScale>
+        <Popover
+          trigger={
+            <PressableScale accessibilityLabel="More" style={[styles.round, { backgroundColor: color("black", 0.4) }]}>
+              <EllipsisVerticalIcon size={22} color={color("white")} />
+            </PressableScale>
+          }
+          options={deleteOption}
+        />
+      </View>
+
+      {footer}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex0: {
+    flex: 0,
+  },
+  flex1: {
+    flex: 1,
+  },
+  relative: {
+    position: "relative",
+  },
+  titleBlock: {
+    gap: space.xs,
+    paddingBottom: space.lg,
+  },
+  lower: {
+    gap: space.xl,
+  },
+  scrollContent: {
+    paddingBottom: space.xl,
+  },
+  hero: {
+    height: HERO_HEIGHT,
+    width: "100%",
+  },
+  sheet: {
+    marginTop: -radius.lg,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    paddingTop: space.xl,
+    minHeight: 400,
+  },
+  bar: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 72,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  barTitle: {
+    textAlign: "center",
+  },
+  controls: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: space.lg,
+  },
+  round: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

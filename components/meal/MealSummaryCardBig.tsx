@@ -1,11 +1,12 @@
-import { StyleSheet, View } from "react-native";
-import Button from "../ui/Button";
-import Card from "../ui/Card";
-import WithSkeleton from "../ui/WithSkeleton";
-import Text from "../ui/Text";
-import getColor from "@/lib/ui/getColor";
 import { ComponentType } from "react";
+import { StyleSheet, View } from "react-native";
 import { LucideProps } from "lucide-react-native";
+import PressableScale from "../ui/PressableScale";
+import Surface from "../ui/Surface";
+import Text from "../ui/Text";
+import WithSkeleton from "../ui/WithSkeleton";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 
 type Props = {
   item: {
@@ -19,46 +20,59 @@ type Props = {
   onPress?: () => void;
 };
 
+/** Cal AI "Calories 741" tile: icon tile + label + big number. */
 export default function MealSummaryCardBig({ item, loading, onPress }: Props) {
-  return (
-    <Button variant="base" size="base" onPress={onPress}>
-      <Card style={styles.card}>
-        <View style={styles.iconContainer}>
-          <item.Icon color={item.color} />
-        </View>
-        <View style={styles.textContainer}>
-          <Text size="12" color={getColor("mutedForeground")}>
-            {item.label}
-          </Text>
-          <WithSkeleton
-            loading={loading}
-            skeletonStyle={{ height: 24, width: 100, borderRadius: 6 }}
-          >
-            <Text size="24" weight="700">
-              {Math.round(item.value)} {item.unit}
+  const { color } = useColors();
+  const card = (
+    <Surface padding="md" style={styles.card}>
+      <View style={[styles.icon, { backgroundColor: color("fill") }]}>
+        <item.Icon size={24} strokeWidth={2} color={item.color} />
+      </View>
+      <View style={styles.text}>
+        <Text variant="subhead" tone="textSecondary">
+          {item.label}
+        </Text>
+        <WithSkeleton loading={loading} skeletonStyle={{ height: 28, width: 110, borderRadius: radius.sm }}>
+          <View style={styles.valueRow}>
+            <Text variant="title1" numeric>
+              {Math.round(item.value).toLocaleString()}
             </Text>
-          </WithSkeleton>
-        </View>
-      </Card>
-    </Button>
+            <Text variant="subhead" tone="textTertiary">
+              {item.unit}
+            </Text>
+          </View>
+        </WithSkeleton>
+      </View>
+    </Surface>
+  );
+
+  if (!onPress) return card;
+  return (
+    <PressableScale onPress={onPress} scaleTo={0.98}>
+      {card}
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
-    gap: 12,
-    padding: 12,
+    alignItems: "center",
+    gap: space.md,
   },
-  iconContainer: {
-    height: 64,
-    width: 64,
-    borderRadius: 16,
-    backgroundColor: getColor("muted"),
+  icon: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
   },
-  textContainer: {
-    justifyContent: "center",
+  text: {
+    gap: 2,
+  },
+  valueRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: space.xs,
   },
 });

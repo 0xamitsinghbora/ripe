@@ -9,15 +9,13 @@ import Carousel from "@/components/ui/Carousel";
 import SafeArea from "@/components/ui/SafeArea";
 import { useWeekMeals } from "@/lib/db/hooks";
 import { calculateDayTotals } from "@/lib/nutrition/calculateDayTotals";
-import getColor from "@/lib/ui/getColor";
+import { space } from "@/lib/ui/tokens";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
 import { getDay } from "date-fns";
-import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
-import { ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 export default function HomeScreen() {
-  const dimensions = useWindowDimensions();
   const weekStartsOn = getFirstDayOfWeek();
   const todayIndex = (getDay(new Date()) - weekStartsOn + 7) % 7;
   const [selectedDay, setSelectedDay] = useState(todayIndex);
@@ -41,11 +39,6 @@ export default function HomeScreen() {
 
   return (
     <SafeArea edges={["top"]}>
-      <LinearGradient
-        colors={[getColor("primaryLight", 0.75), getColor("background")]}
-        style={[styles.gradient, { height: dimensions.height * 0.75 }]}
-        pointerEvents="none"
-      />
       <HomeHeader />
       <ScrollView
         contentContainerStyle={styles.scrollView}
@@ -63,20 +56,23 @@ export default function HomeScreen() {
             dayIndex={selectedDay}
           />
         </Carousel>
-        <HomeMealPlanCard />
-        <HydrationCard />
         <HomeRecentlyLogged meals={dayMeals} />
+        <View style={styles.extras}>
+          <HomeMealPlanCard />
+          <HydrationCard />
+        </View>
       </ScrollView>
     </SafeArea>
   );
 }
 
 const styles = StyleSheet.create({
-  gradient: {
-    ...StyleSheet.absoluteFillObject,
-  },
   scrollView: {
     flexGrow: 1,
-    paddingBottom: 24,
+    paddingBottom: space["2xl"],
+  },
+  extras: {
+    paddingTop: space.xl,
+    gap: space.md,
   },
 });

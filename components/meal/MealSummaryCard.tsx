@@ -1,11 +1,11 @@
+import { ComponentType } from "react";
 import { StyleSheet, View } from "react-native";
-import Button from "../ui/Button";
-import Card from "../ui/Card";
+import { LucideProps } from "lucide-react-native";
+import Surface from "../ui/Surface";
 import Text from "../ui/Text";
 import WithSkeleton from "../ui/WithSkeleton";
-import { ComponentType } from "react";
-import { LucideProps } from "lucide-react-native";
-import getColor from "@/lib/ui/getColor";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 
 type Props = {
   item: {
@@ -18,50 +18,43 @@ type Props = {
   loading: boolean;
 };
 
+/** Small macro tile: "Protein / 🍗 71g". */
 export default function MealSummaryCard({ item, loading }: Props) {
+  const { color } = useColors();
   return (
-    <Button variant="base" size="base" style={styles.cardButton}>
-      <Card style={styles.card}>
-        <Text size="12" color={getColor("mutedForeground")}>
-          {item.label}
-        </Text>
-        <View style={styles.valueContainer}>
-          <View style={styles.iconContainer}>
-            <item.Icon size={14} color={item.color} />
-          </View>
-          <WithSkeleton
-            loading={loading}
-            skeletonStyle={{ height: 16, width: 40, borderRadius: 4 }}
-          >
-            <Text size="16" weight="600">
-              {Math.round(item.value)} {item.unit}
-            </Text>
-          </WithSkeleton>
+    <Surface padding="md" style={styles.card}>
+      <Text variant="caption" tone="textSecondary">
+        {item.label}
+      </Text>
+      <View style={styles.valueRow}>
+        <View style={[styles.icon, { backgroundColor: color("fill") }]}>
+          <item.Icon size={13} strokeWidth={2.25} color={item.color} />
         </View>
-      </Card>
-    </Button>
+        <WithSkeleton loading={loading} skeletonStyle={{ height: 16, width: 40, borderRadius: radius.sm }}>
+          <Text variant="headline" numeric>
+            {Math.round(item.value)}
+            {item.unit.trim()}
+          </Text>
+        </WithSkeleton>
+      </View>
+    </Surface>
   );
 }
 
 const styles = StyleSheet.create({
-  cardButton: {
-    flex: 1,
-  },
   card: {
     flex: 1,
-    padding: 12,
-    gap: 8,
+    gap: space.sm,
   },
-  valueContainer: {
+  valueRow: {
     flexDirection: "row",
-    gap: 4,
     alignItems: "center",
+    gap: space.xs,
   },
-  iconContainer: {
-    height: 22,
+  icon: {
     width: 22,
-    borderRadius: 16,
-    backgroundColor: getColor("muted"),
+    height: 22,
+    borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
   },

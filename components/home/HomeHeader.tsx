@@ -2,16 +2,16 @@ import { StyleSheet, View } from "react-native";
 import { useMemo } from "react";
 import { addDays, startOfDay } from "date-fns";
 import FlowLogo from "@/assets/svg/flow-logo.svg";
-import getColor from "@/lib/ui/getColor";
+import useColors from "@/lib/ui/useColors";
+import { radius, space } from "@/lib/ui/tokens";
 import Text from "../ui/Text";
 import { FlameIcon } from "lucide-react-native";
-import Card from "../ui/Card";
-import Button from "../ui/Button";
 import { useAllMeals } from "@/lib/db/hooks";
 import SafeArea from "../ui/SafeArea";
 
 export default function HomeHeader() {
   const meals = useAllMeals();
+  const { color } = useColors();
 
   // Streak is computed locally: the number of consecutive days (counting back
   // from today) that have at least one non-deleted meal. Replaces the former
@@ -35,21 +35,15 @@ export default function HomeHeader() {
   return (
     <SafeArea edges={["left", "right"]} style={styles.safeArea}>
       <View style={styles.logoContainer}>
-        <FlowLogo width={28} height={28} color={getColor("foreground")} />
-        <Text size="28" weight="600">
-          Flow
+        <FlowLogo width={26} height={26} color={color("text")} />
+        <Text variant="title1">Flow</Text>
+      </View>
+      <View style={[styles.streak, { backgroundColor: color("surface") }]}>
+        <FlameIcon size={18} color={color("warning")} fill={color("warning")} />
+        <Text variant="headline" numeric>
+          {streak}
         </Text>
       </View>
-      <Button variant="base" size="base">
-        <Card style={styles.streakContainer}>
-          <FlameIcon
-            size={20}
-            color={getColor("orange")}
-            fill={getColor("orange")}
-          />
-          <Text weight="600">{streak}</Text>
-        </Card>
-      </Button>
     </SafeArea>
   );
 }
@@ -60,24 +54,23 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 16,
+    paddingTop: space.sm,
+    paddingBottom: space.lg,
     backgroundColor: "transparent",
   },
   logoContainer: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
+    gap: space.sm,
   },
-  streakContainer: {
+  streak: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: getColor("background"),
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    gap: 2,
-    borderRadius: 999,
+    gap: space.xs,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
+    borderRadius: radius.full,
     minWidth: 56,
+    justifyContent: "center",
   },
 });

@@ -1,10 +1,10 @@
 import { DimensionValue, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import PressableScale from "../ui/PressableScale";
+import Surface from "../ui/Surface";
 import Text from "../ui/Text";
-import Card from "../ui/Card";
-import getColor from "@/lib/ui/getColor";
-import Button from "../ui/Button";
 import WithSkeleton from "../ui/WithSkeleton";
-import { Link } from "expo-router";
+import { radius, space } from "@/lib/ui/tokens";
 
 type Item = {
   id: string;
@@ -19,95 +19,56 @@ type Props = {
 };
 
 const placeholderRows = 4;
-const nameSkeletonWidths: DimensionValue[] = ["75%", "65%", "75%", "65%"];
+const nameSkeletonWidths: DimensionValue[] = ["75%", "60%", "70%", "55%"];
 
+/** Cal AI ingredient list: one rounded row per item, name · kcal, grams. */
 export default function MealItems({ items = [], loading }: Props) {
-  const count = loading
-    ? Math.max(items.length, placeholderRows)
-    : items.length;
+  const router = useRouter();
+  const count = loading ? Math.max(items.length, placeholderRows) : items.length;
 
   return (
-    <View>
-      <View style={styles.headerContainer}>
-        <Text weight="600">Ingredients</Text>
-        {/* <Button
-          variant="base"
-          size="base"
-          style={styles.addMoreButton}
-          hitSlop={10}
-        >
-          <PlusIcon
-            size={14}
-            strokeWidth={2.25}
-            color={getColor("mutedForeground")}
-          />
-          <Text size="14" color={getColor("mutedForeground")}>
-            Add more
-          </Text>
-        </Button> */}
-      </View>
-
-      <View style={styles.ingredientsContainer}>
+    <View style={styles.section}>
+      <Text variant="title2">Ingredients</Text>
+      <View style={styles.list}>
         {Array.from({ length: count }).map((_, i) => {
           const item: Item | undefined = items.at(i);
-          const key = item
-            ? `ingredient-${item.name}-${i}`
-            : `ingredient-skeleton-${i}`;
+          const key = item ? `ingredient-${item.id}` : `ingredient-skeleton-${i}`;
           const nameWidth = nameSkeletonWidths[i % nameSkeletonWidths.length];
 
           return (
-            <Link
+            <PressableScale
               key={key}
-              href={{
-                pathname: "/app/(mealItem)/mealItem",
-                params: { mealItemId: item?.id },
+              scaleTo={0.985}
+              disabled={loading || !item}
+              onPress={() => {
+                if (!item) return;
+                router.push({ pathname: "/app/(mealItem)/mealItem", params: { mealItemId: item.id } });
               }}
-              asChild
             >
-              <Button variant="base" size="base">
-                <Card style={styles.card}>
-                  <WithSkeleton
-                    loading={loading}
-                    containerStyle={styles.cardLeftContent}
-                    skeletonStyle={{
-                      height: 14,
-                      width: nameWidth,
-                      borderRadius: 4,
-                    }}
-                  >
-                    <View style={styles.cardLeftInner}>
-                      <Text
-                        size="14"
-                        weight="600"
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
-                        style={styles.foodName}
-                      >
-                        {item?.name}
-                      </Text>
-                      <Text size="14">&middot;</Text>
-                      <Text size="14" color={getColor("mutedForeground")}>
-                        {Math.round(item?.calories ?? 0)} kcal
-                      </Text>
-                    </View>
-                  </WithSkeleton>
-
-                  <WithSkeleton
-                    loading={loading}
-                    skeletonStyle={{
-                      height: 14,
-                      width: 32,
-                      borderRadius: 4,
-                      alignSelf: "flex-end",
-                    }}
-                  >
-                    <Text size="14" weight="500">
-                      {Math.round(item?.grams ?? 0)} g
+              <Surface padding="none" style={styles.row}>
+                <WithSkeleton
+                  loading={loading}
+                  containerStyle={styles.left}
+                  skeletonStyle={{ height: 14, width: nameWidth, borderRadius: radius.sm }}
+                >
+                  <Text variant="body" numberOfLines={1} style={styles.name}>
+                    {item?.name}
+                    <Text variant="subhead" tone="textSecondary">
+                      {"  ·  "}
+                      {Math.round(item?.calories ?? 0)} cal
                     </Text>
-                  </WithSkeleton>
-                </Card>
-              </Button>
-            </Link>
+                  </Text>
+                </WithSkeleton>
+                <WithSkeleton
+                  loading={loading}
+                  skeletonStyle={{ height: 14, width: 36, borderRadius: radius.sm }}
+                >
+                  <Text variant="subhead" tone="textSecondary" numeric>
+                    {Math.round(item?.grams ?? 0)} g
+                  </Text>
+                </WithSkeleton>
+              </Surface>
+            </PressableScale>
           );
         })}
       </View>
@@ -116,38 +77,25 @@ export default function MealItems({ items = [], loading }: Props) {
 }
 
 const styles = StyleSheet.create({
-  headerContainer: {
+  section: {
+    gap: space.md,
+  },
+  list: {
+    gap: space.sm,
+  },
+  row: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    alignItems: "center",
-    paddingBottom: 12,
+    gap: space.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.lg,
+    borderRadius: radius.md,
   },
-  addMoreButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  ingredientsContainer: {
-    gap: 8,
-  },
-  card: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: 16,
-    gap: 20,
-  },
-  cardLeftContent: {
+  left: {
     flex: 1,
   },
-  cardLeftInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    flex: 1,
-    flexShrink: 1,
-  },
-  foodName: {
+  name: {
     flexShrink: 1,
   },
 });

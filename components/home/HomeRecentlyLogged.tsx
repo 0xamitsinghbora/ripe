@@ -1,91 +1,111 @@
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import { AlertCircleIcon, UtensilsIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
-import Text from "../ui/Text";
-import { formatTime, formatRelativeTime } from "@/lib/units/temporal";
+import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import CalorieIcon from "../icons/macros/CalorieIcon";
 import CarbIcon from "../icons/macros/CarbIcon";
-import ProteinIcon from "../icons/macros/ProteinIcon";
 import FatIcon from "../icons/macros/FatIcon";
-import Card from "../ui/Card";
-import Button from "../ui/Button";
-import { Meal } from "@/lib/db/types";
-import getColor from "@/lib/ui/getColor";
-import { Link } from "expo-router";
-import WithSkeleton from "../ui/WithSkeleton";
+import ProteinIcon from "../icons/macros/ProteinIcon";
+import PressableScale from "../ui/PressableScale";
 import SafeArea from "../ui/SafeArea";
+import Skeleton from "../ui/Skeleton";
+import Surface from "../ui/Surface";
+import Text from "../ui/Text";
+import { Meal } from "@/lib/db/types";
+import { formatTime } from "@/lib/units/temporal";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 
-type LogItemProps = {
-  meal: Meal;
-};
+const THUMB = 88;
 
-function LogItem({ meal }: LogItemProps) {
-  const macros = [
-    { value: meal.totalMacros?.carbs, Icon: CarbIcon },
-    { value: meal.totalMacros?.protein, Icon: ProteinIcon },
-    { value: meal.totalMacros?.fat, Icon: FatIcon },
-  ];
+function MealThumb({ meal }: { meal: Meal }) {
+  const { color } = useColors();
+  if (meal.photoUri) {
+    return <Image source={{ uri: meal.photoUri }} style={styles.thumb} contentFit="cover" transition={150} />;
+  }
+  return (
+    <View style={[styles.thumb, styles.thumbEmpty, { backgroundColor: color("fill") }]}>
+      <UtensilsIcon size={24} strokeWidth={1.75} color={color("textTertiary")} />
+    </View>
+  );
+}
 
-  const isLoading = meal.status !== "done";
+function MacroChip({ Icon, value, tint }: { Icon: typeof CarbIcon; value: number; tint: string }) {
+  return (
+    <View style={styles.chip}>
+      <Icon size={13} strokeWidth={2.25} color={tint} />
+      <Text variant="caption" tone="textSecondary" numeric>
+        {Math.round(value)}g
+      </Text>
+    </View>
+  );
+}
+
+/** Cal AI meal row: photo, name, calories, macro chips, time. */
+function MealRow({ meal }: { meal: Meal }) {
+  const router = useRouter();
+  const { color } = useColors();
+  const analysing = meal.status === "pending" || meal.status === "processing";
+  const failed = meal.status === "error";
 
   return (
-    <Link
-      href={{ pathname: "/app/(meal)/meal", params: { mealId: meal.id } }}
-      asChild
+    <PressableScale
+      scaleTo={0.98}
+      onPress={() => {
+        router.push({ pathname: "/app/(meal)/meal", params: { mealId: meal.id } });
+      }}
     >
-      <Button variant="base" size="base">
-        <Card style={styles.itemCard}>
-          <View style={styles.itemHeaderContainer}>
-            <WithSkeleton
-              loading={isLoading}
-              containerStyle={{ flex: 1, marginRight: 8 }}
-              skeletonStyle={{ height: 16, width: "100%" }}
-            >
-              <Text
-                size="16"
-                weight="600"
-                numberOfLines={1}
-                style={styles.itemName}
-              >
+      <Surface padding="none" style={styles.row}>
+        <MealThumb meal={meal} />
+        <View style={styles.body}>
+          <View style={styles.titleRow}>
+            {analysing ? (
+              <Text variant="subhead" style={styles.name} numberOfLines={1}>
+                Analysing food…
+              </Text>
+            ) : (
+              <Text variant="subhead" style={styles.name} numberOfLines={2}>
                 {meal.name ?? "Untitled meal"}
               </Text>
-            </WithSkeleton>
-            <View style={{ alignItems: "flex-end" }}>
-              <Text size="14" weight="600">{formatTime(meal.createdAt)}</Text>
-              <Text size="12" color={getColor("mutedForeground")}>
-                {formatRelativeTime(meal.createdAt)}
+            )}
+            <View style={[styles.time, { backgroundColor: color("fill") }]}>
+              <Text variant="caption" tone="textSecondary" numeric>
+                {formatTime(meal.createdAt)}
               </Text>
             </View>
           </View>
-          <View style={styles.itemDetailsContainer}>
-            <View style={[styles.itemMacroContainer, { marginRight: "auto" }]}>
-              <View style={styles.itemMacroIcon}>
-                <CalorieIcon size={16} strokeWidth={2.25} />
-              </View>
-              <WithSkeleton
-                loading={isLoading}
-                skeletonStyle={{ height: 14, width: "100%" }}
-              >
-                <Text size="14" weight="500">
-                  {Math.round(meal.totalMacros?.calories ?? 200)}
-                </Text>
-              </WithSkeleton>
+
+          {analysing ? (
+            <View style={styles.skeletons}>
+              <Skeleton style={{ height: 10, width: "80%", borderRadius: radius.full }} />
+              <Skeleton style={{ height: 10, width: "55%", borderRadius: radius.full }} />
             </View>
-            {macros.map((macro, index) => (
-              <View key={`macro-${index}`} style={styles.itemMacroContainer}>
-                <View style={styles.itemMacroIcon}>
-                  <macro.Icon size={16} strokeWidth={2.25} />
-                </View>
-                <WithSkeleton
-                  loading={isLoading}
-                  skeletonStyle={{ height: 14, width: "100%" }}
-                >
-                  <Text size="14">{Math.round(macro.value ?? 20)}</Text>
-                </WithSkeleton>
+          ) : failed ? (
+            <View style={styles.inline}>
+              <AlertCircleIcon size={14} color={color("danger")} />
+              <Text variant="caption" tone="danger">
+                Couldn&apos;t analyse — tap to retry
+              </Text>
+            </View>
+          ) : (
+            <>
+              <View style={styles.inline}>
+                <CalorieIcon size={15} strokeWidth={2.25} color={color("text")} />
+                <Text variant="subhead" numeric style={styles.kcal}>
+                  {Math.round(meal.totalMacros?.calories ?? 0).toLocaleString()} calories
+                </Text>
               </View>
-            ))}
-          </View>
-        </Card>
-      </Button>
-    </Link>
+              <View style={styles.chips}>
+                <MacroChip Icon={ProteinIcon} value={meal.totalMacros?.protein ?? 0} tint={color("protein")} />
+                <MacroChip Icon={CarbIcon} value={meal.totalMacros?.carbs ?? 0} tint={color("carbs")} />
+                <MacroChip Icon={FatIcon} value={meal.totalMacros?.fat ?? 0} tint={color("fat")} />
+              </View>
+            </>
+          )}
+        </View>
+      </Surface>
+    </PressableScale>
   );
 }
 
@@ -94,69 +114,137 @@ type Props = {
 };
 
 export default function HomeRecentlyLogged({ meals }: Props) {
+  const { color } = useColors();
+  const visible = meals.filter((m) => m.status !== "deleted");
+
   return (
-    <SafeArea edges={["left", "right"]} style={styles.safeArea}>
-      <Text size="20" weight="600" style={styles.title}>
+    <SafeArea edges={["left", "right"]} style={styles.section}>
+      <Text variant="title2" style={styles.heading}>
         Recently logged
       </Text>
-      <View style={styles.itemsContainer}>
-        {meals.map((meal, index) => (
-          <LogItem key={`log-item-${index}-${meal.name}`} meal={meal} />
-        ))}
-        {meals.length === 0 && (
-          <Text
-            size="14"
-            color={getColor("mutedForeground", 0.5)}
-            style={styles.noMealsAdded}
-          >
-            Add meals to see them here&hellip;
+      {visible.length === 0 ? (
+        <Surface style={styles.empty}>
+          <View style={[styles.emptyArt, { backgroundColor: color("fill") }]}>
+            <View style={[styles.emptyDot, { backgroundColor: color("surface") }]}>
+              <UtensilsIcon size={18} strokeWidth={1.75} color={color("textSecondary")} />
+            </View>
+            <View style={styles.emptyLines}>
+              <View style={[styles.emptyLine, { width: "70%", backgroundColor: color("border") }]} />
+              <View style={[styles.emptyLine, { width: "45%", backgroundColor: color("border") }]} />
+            </View>
+          </View>
+          <Text variant="subhead" tone="textSecondary" style={styles.center}>
+            Tap + to add your first meal of the day
           </Text>
-        )}
-      </View>
+        </Surface>
+      ) : (
+        <View style={styles.list}>
+          {visible.map((meal) => (
+            <Animated.View key={meal.id} entering={FadeIn.duration(200)} layout={LinearTransition.springify().damping(22)}>
+              <MealRow meal={meal} />
+            </Animated.View>
+          ))}
+        </View>
+      )}
     </SafeArea>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  section: {
     flex: 0,
     backgroundColor: "transparent",
-    paddingTop: 32,
+    paddingTop: space.xl,
   },
-  title: {
-    paddingBottom: 16,
+  heading: {
+    paddingBottom: space.md,
   },
-  itemsContainer: {
-    gap: 12,
+  list: {
+    gap: space.sm,
   },
-  noMealsAdded: {
-    textAlign: "center",
-    paddingTop: 16,
-  },
-
-  itemCard: {
-    gap: 16,
-  },
-  itemHeaderContainer: {
+  row: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 12,
+    alignItems: "stretch",
   },
-  itemName: {
-    flexShrink: 1,
+  thumb: {
+    width: THUMB,
+    minHeight: THUMB,
+    borderTopLeftRadius: radius.lg,
+    borderBottomLeftRadius: radius.lg,
   },
-  itemDetailsContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-  },
-  itemMacroContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  itemMacroIcon: {
+  thumbEmpty: {
     alignItems: "center",
     justifyContent: "center",
+  },
+  body: {
+    flex: 1,
+    padding: space.md,
+    gap: space.sm,
+    justifyContent: "center",
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: space.sm,
+  },
+  name: {
+    flex: 1,
+    fontWeight: "600",
+  },
+  time: {
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+  },
+  inline: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.xs,
+  },
+  kcal: {
+    fontWeight: "600",
+  },
+  chips: {
+    flexDirection: "row",
+    gap: space.md,
+  },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+  },
+  skeletons: {
+    gap: space.sm,
+  },
+  empty: {
+    alignItems: "center",
+    gap: space.lg,
+    paddingVertical: space.xl,
+  },
+  emptyArt: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    width: "70%",
+    padding: space.md,
+    borderRadius: radius.md,
+  },
+  emptyDot: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyLines: {
+    flex: 1,
+    gap: space.sm,
+  },
+  emptyLine: {
+    height: 8,
+    borderRadius: radius.full,
+  },
+  center: {
+    textAlign: "center",
   },
 });

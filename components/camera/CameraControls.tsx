@@ -1,18 +1,26 @@
 import { StyleSheet, View } from "react-native";
-import getColor from "@/lib/ui/getColor";
 import {
-  FlashlightIcon,
-  FlashlightOffIcon,
+  BarcodeIcon,
   ImageIcon,
   ScaleIcon,
+  ScanLineIcon,
+  ZapIcon,
+  ZapOffIcon,
+  type LucideIcon,
 } from "lucide-react-native";
-import Button from "@/components/ui/Button";
+import PressableScale from "@/components/ui/PressableScale";
+import Text from "@/components/ui/Text";
+import { haptic } from "@/lib/ui/haptics";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
+
+export type CameraMode = "food" | "barcode" | "scale";
 
 type Props = {
+  mode: CameraMode;
+  onModeChange: (mode: CameraMode) => void;
   enableTorch: boolean;
-  scaleActive: boolean;
   onToggleTorch: () => void;
-  onToggleScale: () => void;
   onTakePhoto: () => void;
   onUpload: () => void;
   onToggleScaleScan?: () => void;
@@ -20,119 +28,158 @@ type Props = {
   scaleDisabled?: boolean;
 };
 
+type Chip = { key: CameraMode | "gallery"; label: string; icon: LucideIcon };
+
+const CHIPS: Chip[] = [
+  { key: "food", label: "Scan food", icon: ScanLineIcon },
+  { key: "barcode", label: "Barcode", icon: BarcodeIcon },
+  { key: "scale", label: "Scale", icon: ScaleIcon },
+  { key: "gallery", label: "Gallery", icon: ImageIcon },
+];
+
+/**
+ * Cal AI camera controls: a row of mode tiles (selected one is solid white),
+ * then flash · shutter. Colors are fixed white/black — they sit on the camera
+ * feed, not on a themed surface.
+ */
 export default function CameraControls({
+  mode,
+  onModeChange,
   enableTorch,
-  scaleActive,
   onToggleTorch,
-  onToggleScale,
   onTakePhoto,
   onUpload,
   onToggleScaleScan,
   isScanningScale = false,
   scaleDisabled = false,
 }: Props) {
-  const handleShutter = scaleActive && !scaleDisabled ? onToggleScaleScan : onTakePhoto;
+  const { color } = useColors();
+  const white = color("white");
+  const black = color("black");
+
+  const onShutter = () => {
+    haptic.medium();
+    if (mode === "scale" && !scaleDisabled) onToggleScaleScan?.();
+    else onTakePhoto();
+  };
 
   return (
-    <View style={styles.controlsContainer}>
-      <View style={styles.sideGroup}>
-        <Button
-          variant="base"
-          size="base"
-          style={styles.controlButton}
-          onPress={onUpload}
-        >
-          <ImageIcon color={getColor("white")} />
-        </Button>
+    <View style={styles.container}>
+      <View style={styles.chips}>
+        {CHIPS.map((chip) => {
+          const selected = chip.key === mode;
+          return (
+            <PressableScale
+              key={chip.key}
+              scaleTo={0.94}
+              onPress={() => {
+                if (chip.key === "gallery") {
+                  onUpload();
+                  return;
+                }
+                if (!selected) haptic.selection();
+                onModeChange(chip.key);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              style={[styles.chip, { backgroundColor: selected ? white : color("white", 0.82) }]}
+            >
+              <chip.icon size={20} strokeWidth={1.75} color={black} />
+              <Text variant="caption" color={black} numberOfLines={1} style={selected ? styles.bold : null}>
+                {chip.label}
+              </Text>
+            </PressableScale>
+          );
+        })}
       </View>
 
-      <View style={styles.shutterOuter}>
-        <Button
-          variant="base"
-          size="base"
-          style={[
-            styles.shutterInner,
-            scaleActive && isScanningScale && styles.shutterScanning,
-            scaleActive && scaleDisabled && styles.shutterDisabled,
-          ]}
-          onPress={handleShutter}
-        />
-      </View>
-
-      <View style={styles.sideGroup}>
-        <Button
-          variant="base"
-          size="base"
-          style={[
-            styles.controlButton,
-            scaleActive && styles.controlButtonActive,
-          ]}
-          onPress={onToggleScale}
-        >
-          <ScaleIcon color={getColor("white")} />
-        </Button>
-
-        <Button
-          variant="base"
-          size="base"
-          style={[
-            styles.controlButton,
-            enableTorch && styles.controlButtonActive,
-          ]}
+      <View style={styles.shutterRow}>
+        <PressableScale
           onPress={onToggleTorch}
+          accessibilityLabel={enableTorch ? "Turn flash off" : "Turn flash on"}
+          style={[styles.round, { backgroundColor: enableTorch ? white : color("black", 0.45) }]}
         >
-          {enableTorch ? (
-            <FlashlightOffIcon color={getColor("white")} />
-          ) : (
-            <FlashlightIcon color={getColor("white")} />
-          )}
-        </Button>
+          {enableTorch ? <ZapIcon size={20} color={black} fill={black} /> : <ZapOffIcon size={20} color={white} />}
+        </PressableScale>
+
+        {mode === "barcode" ? (
+          // Barcodes are read continuously — no shutter needed.
+          <View style={styles.shutterSpacer} />
+        ) : (
+          <PressableScale
+            onPress={onShutter}
+            scaleTo={0.9}
+            accessibilityLabel="Take photo"
+            style={[styles.shutterOuter, { borderColor: white }]}
+          >
+            <View
+              style={[
+                styles.shutterInner,
+                {
+                  backgroundColor:
+                    mode === "scale" && isScanningScale
+                      ? color("success")
+                      : mode === "scale" && scaleDisabled
+                        ? color("white", 0.4)
+                        : white,
+                },
+              ]}
+            />
+          </PressableScale>
+        )}
+
+        <View style={styles.round} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  controlsContainer: {
+  container: {
+    gap: space.xl,
+    paddingHorizontal: space.lg,
+  },
+  chips: {
+    flexDirection: "row",
+    gap: space.sm,
+  },
+  chip: {
+    flex: 1,
+    height: 64,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.xs,
+  },
+  bold: {
+    fontWeight: "700",
+  },
+  shutterRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 24,
+    paddingHorizontal: space.sm,
   },
-  sideGroup: {
-    flexDirection: "row",
-    gap: 12,
-    minWidth: 56,
-  },
-  controlButton: {
-    height: 48,
+  round: {
     width: 48,
-    backgroundColor: getColor("black", 0.4),
+    height: 48,
+    borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999,
-  },
-  controlButtonActive: {
-    backgroundColor: getColor("white", 0.3),
   },
   shutterOuter: {
-    height: 72,
-    width: 72,
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: getColor("white"),
-    backgroundColor: getColor("black", 0.2),
+    width: 76,
+    height: 76,
+    borderRadius: radius.full,
+    borderWidth: 4,
     padding: 4,
   },
   shutterInner: {
     flex: 1,
-    borderRadius: 999,
-    backgroundColor: getColor("white"),
+    borderRadius: radius.full,
   },
-  shutterScanning: {
-    backgroundColor: getColor("success"),
-  },
-  shutterDisabled: {
-    backgroundColor: getColor("white", 0.4),
+  shutterSpacer: {
+    width: 76,
+    height: 76,
   },
 });

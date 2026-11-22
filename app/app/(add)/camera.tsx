@@ -8,15 +8,16 @@ import {
 import * as ImagePicker from "expo-image-picker";
 import * as Haptics from "expo-haptics";
 import { Href, useRouter } from "expo-router";
-import { ArrowLeftIcon, PencilIcon } from "lucide-react-native";
+import { PencilLineIcon, XIcon } from "lucide-react-native";
 
-import Button from "@/components/ui/Button";
+import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
 import SafeArea from "@/components/ui/SafeArea";
-import getColor from "@/lib/ui/getColor";
+import useColors from "@/lib/ui/useColors";
+import { radius, space } from "@/lib/ui/tokens";
 import logError from "@/lib/utils/logError";
 
-import CameraControls from "@/components/camera/CameraControls";
+import CameraControls, { type CameraMode } from "@/components/camera/CameraControls";
 import PhotoOverlay from "@/components/camera/PhotoOverlay";
 import ScaleOverlay from "@/components/camera/ScaleOverlay";
 import { getScaleUnit } from "@/lib/db/repositories/settingsRepository";
@@ -26,10 +27,12 @@ import { prepareFoodRecognition } from "@/lib/vision/identifyFood";
 
 export default function CameraScreen() {
   const router = useRouter();
+  const { color } = useColors();
   const [permission, requestPermission] = useCameraPermissions();
 
   const [enableTorch, setEnableTorch] = useState(false);
-  const [scaleActive, setScaleActive] = useState(false);
+  const [mode, setMode] = useState<CameraMode>("food");
+  const scaleActive = mode === "scale";
   const [scaleUnit] = useState(getScaleUnit);
 
   const cameraRef = useRef<CameraView>(null);
@@ -125,14 +128,12 @@ export default function CameraScreen() {
     }
   };
 
-  const handleToggleScale = () => {
-    if (scaleActive) {
+  const handleModeChange = (next: CameraMode) => {
+    if (scaleActive && next !== "scale") {
       scaleReader.stop();
       scaleReader.reset();
-      setScaleActive(false);
-    } else {
-      setScaleActive(true);
     }
+    setMode(next);
   };
 
   const handleToggleScaleScan = () => {
@@ -149,7 +150,7 @@ export default function CameraScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: color("black") }]}>
       <CameraView
         style={styles.camera}
         ref={cameraRef}
@@ -167,9 +168,9 @@ export default function CameraScreen() {
 
       <SafeArea edges={["top", "left", "right"]} style={styles.safeArea}>
         <View style={styles.topBar}>
-          <Button
-            size="sm"
-            style={styles.roundButton}
+          <PressableScale
+            accessibilityLabel="Close camera"
+            style={[styles.roundButton, { backgroundColor: color("black", 0.45) }]}
             onPress={() => {
               if (router.canGoBack()) {
                 router.back();
@@ -178,21 +179,20 @@ export default function CameraScreen() {
               }
             }}
           >
-            <ArrowLeftIcon color={getColor("white")} size={22} />
-          </Button>
+            <XIcon color={color("white")} size={22} />
+          </PressableScale>
 
-          <Button
-            size="sm"
-            style={styles.manualButton}
+          <PressableScale
+            style={[styles.manualButton, { backgroundColor: color("black", 0.45) }]}
             onPress={() => {
               router.push("/app/(add)/manual-meal");
             }}
           >
-            <PencilIcon color={getColor("white")} size={18} />
-            <Text size="14" weight="600" color={getColor("white")}>
-              Enter manually
+            <PencilLineIcon color={color("white")} size={16} />
+            <Text variant="subhead" color={color("white")} style={styles.manualText}>
+              Describe instead
             </Text>
-          </Button>
+          </PressableScale>
         </View>
 
         {scaleActive ? (
@@ -203,17 +203,17 @@ export default function CameraScreen() {
             state={scaleReader.state}
           />
         ) : (
-          <PhotoOverlay />
+          <PhotoOverlay variant={mode === "barcode" ? "barcode" : "food"} />
         )}
 
         <View style={styles.bottomContainer}>
           <CameraControls
+            mode={mode}
+            onModeChange={handleModeChange}
             enableTorch={enableTorch}
-            scaleActive={scaleActive}
             onToggleTorch={() => {
               setEnableTorch((prev) => !prev);
             }}
-            onToggleScale={handleToggleScale}
             onTakePhoto={() => void takePhoto()}
             onUpload={() => void handleUpload()}
             onToggleScaleScan={handleToggleScaleScan}
@@ -229,7 +229,6 @@ export default function CameraScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: getColor("background"),
   },
   camera: {
     flex: 1,
@@ -242,21 +241,29 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
     zIndex: 10,
   },
   roundButton: {
-    aspectRatio: 1,
-    backgroundColor: getColor("black", 0.4),
-    borderRadius: 999,
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
   manualButton: {
     flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: 16,
-    backgroundColor: getColor("black", 0.4),
-    borderRadius: 999,
+    alignItems: "center",
+    gap: space.sm,
+    height: 44,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.full,
+  },
+  manualText: {
+    fontWeight: "600",
   },
   bottomContainer: {
-    paddingBottom: 50,
+    paddingBottom: space["2xl"],
   },
 });

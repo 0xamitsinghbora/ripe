@@ -1,6 +1,7 @@
 import { type LucideProps } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
-import getColor from "@/lib/ui/getColor";
+import useColors from "@/lib/ui/useColors";
+import { space } from "@/lib/ui/tokens";
 import { type ComponentType } from "react";
 import FatIcon from "../icons/macros/FatIcon";
 import CarbIcon from "../icons/macros/CarbIcon";
@@ -18,6 +19,7 @@ type Macro = {
   target: number;
   Icon: ComponentType<LucideProps>;
   color: string;
+  unit?: string;
 };
 
 type Props = {
@@ -26,30 +28,34 @@ type Props = {
 
 export default function HomeMacroSummary({ totalMacros }: Props) {
   const { targets } = useProfile();
+  const { color } = useColors();
 
   const progress = useProgress();
 
   const macros: Macro[] = [
     {
-      name: "Carbs",
-      value: totalMacros.carbs,
-      target: targets.carbs,
-      Icon: CarbIcon,
-      color: getColor("carb"),
-    },
-    {
       name: "Protein",
       value: totalMacros.protein,
       target: targets.protein,
       Icon: ProteinIcon,
-      color: getColor("protein"),
+      color: color("protein"),
+      unit: "g",
+    },
+    {
+      name: "Carbs",
+      value: totalMacros.carbs,
+      target: targets.carbs,
+      Icon: CarbIcon,
+      color: color("carbs"),
+      unit: "g",
     },
     {
       name: "Fat",
       value: totalMacros.fat,
       target: targets.fat,
       Icon: FatIcon,
-      color: getColor("fat"),
+      color: color("fat"),
+      unit: "g",
     },
   ];
 
@@ -61,9 +67,10 @@ export default function HomeMacroSummary({ totalMacros }: Props) {
           value: totalMacros.calories,
           target: targets.calories,
           Icon: CalorieIcon,
-          color: getColor("calorie"),
+          color: color("text"),
         }}
         progress={progress}
+        mode="left"
       />
       <View style={styles.cardsContainer}>
         {macros.map((macro) => (
@@ -71,6 +78,7 @@ export default function HomeMacroSummary({ totalMacros }: Props) {
             key={`macro-summary-${macro.name}`}
             item={macro}
             progress={progress}
+            mode="left"
           />
         ))}
       </View>
@@ -80,12 +88,12 @@ export default function HomeMacroSummary({ totalMacros }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 12,
+    gap: space.md,
     flex: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: space.lg,
   },
   cardsContainer: {
     flexDirection: "row",
-    gap: 8,
+    gap: space.sm,
   },
 });

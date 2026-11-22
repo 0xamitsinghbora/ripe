@@ -1,23 +1,35 @@
 import { StyleSheet, View } from "react-native";
-import getColor from "@/lib/ui/getColor";
 import ScannerRect from "@/components/ui/ScannerRect";
 import Text from "@/components/ui/Text";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 
-export default function PhotoOverlay() {
+type Props = {
+  /** Barcode mode draws a short wide frame instead of the square food frame. */
+  variant?: "food" | "barcode";
+};
+
+export default function PhotoOverlay({ variant = "food" }: Props) {
+  const { color } = useColors();
+  const barcode = variant === "barcode";
+
   return (
     <View style={styles.container}>
-      <View style={styles.target}>
-        <ScannerRect />
+      <View style={barcode ? styles.barcodeTarget : styles.target}>
+        <ScannerRect size={barcode ? 36 : 48} borderWidth={4} borderRadius={radius.lg} />
       </View>
 
       {/*
-        Steers users toward single raw ingredients, which is where the pipeline is
-        accurate: one unambiguous USDA row and a weight they can actually measure.
-        Cooked dishes still work, but only as an estimate assembled from a typical
-        recipe.
+        Food: steers users toward single raw ingredients, which is where the
+        pipeline is accurate (one unambiguous USDA row, a weight they can
+        measure). Cooked dishes still work, as an estimate from a typical recipe.
       */}
-      <Text size="14" weight="500" color={getColor("white")} style={styles.hint}>
-        Scan one raw ingredient for best accuracy
+      <Text
+        variant="subhead"
+        color={color("white")}
+        style={[styles.hint, { backgroundColor: color("black", 0.5) }]}
+      >
+        {barcode ? "Point at a barcode — it scans automatically" : "Scan one raw ingredient for best accuracy"}
       </Text>
     </View>
   );
@@ -28,19 +40,24 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 16,
+    paddingVertical: space.lg,
   },
   target: {
-    width: "90%",
-    height: "90%",
+    width: "82%",
+    aspectRatio: 0.9,
+    maxHeight: "88%",
+  },
+  barcodeTarget: {
+    width: "82%",
+    height: 160,
   },
   hint: {
     position: "absolute",
-    bottom: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: getColor("black", 0.55),
+    bottom: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    borderRadius: radius.full,
+    overflow: "hidden",
     textAlign: "center",
   },
 });

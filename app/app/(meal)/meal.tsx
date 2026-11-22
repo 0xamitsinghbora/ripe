@@ -87,7 +87,7 @@ export default function MealScreen() {
 
   // Redirect if the meal couldn't be found or the analysis errored out.
   useEffect(() => {
-    if ((mealId && data === null) || meal?.status === "error") {
+    if ((mealId && data === null) || meal?.status === "error" || meal?.status === "deleted") {
       router.replace("/app");
     }
   }, [mealId, data, meal?.status, router]);
@@ -122,6 +122,7 @@ export default function MealScreen() {
       name={meal?.name}
       mealType={meal?.mealType}
       mealId={meal?.id}
+      photoUri={meal?.photoUri ?? photoUri}
       totalMacros={meal?.totalMacros}
       totalMicros={meal?.totalMicros}
       mealItems={items}

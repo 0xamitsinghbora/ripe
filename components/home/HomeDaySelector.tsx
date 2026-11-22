@@ -1,29 +1,41 @@
 import { Dispatch, SetStateAction } from "react";
 import { StyleSheet, View } from "react-native";
 import { addDays, format, getDay, startOfWeek } from "date-fns";
-import { enUS } from "date-fns/locale";
-import Text from "../ui/Text";
-import getColor from "@/lib/ui/getColor";
-import CircularProgress from "../ui/CircularProgress";
 import { useDerivedValue } from "react-native-reanimated";
-import getShadow from "@/lib/ui/getShadow";
-import Button from "../ui/Button";
-import macrosToKcal from "@/lib/utils/macrosToKcal";
-import calcRatio from "@/lib/utils/calcRatio";
+import CircularProgress from "../ui/CircularProgress";
+import PressableScale from "../ui/PressableScale";
 import SafeArea from "../ui/SafeArea";
+import Text from "../ui/Text";
 import { MacrosType } from "@/lib/db/types";
 import { useProfile } from "@/lib/db/hooks";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
 import useProgress from "@/lib/hooks/reanimated/useProgress";
+import { haptic } from "@/lib/ui/haptics";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
+
+type DayStatus = "empty" | "under" | "onTarget" | "near" | "over";
 
 type DayData = {
   weekDay: number;
-  letter: string;
+  label: string;
   number: string;
-  carbsRatio: number;
-  proteinRatio: number;
-  fatRatio: number;
+  ratio: number;
+  status: DayStatus;
 };
+
+/**
+ * Cal AI ring rule: dotted = nothing logged, green = within 100 kcal of goal,
+ * amber = 100–199 over, red = 200+ over. Under goal draws a neutral partial ring.
+ */
+function dayStatus(calories: number, target: number): DayStatus {
+  if (calories <= 0) return "empty";
+  const diff = calories - target;
+  if (Math.abs(diff) <= 100) return "onTarget";
+  if (diff > 200) return "over";
+  if (diff > 100) return "near";
+  return "under";
+}
 
 type DaySelectorItemProps = {
   day: DayData;
@@ -32,55 +44,52 @@ type DaySelectorItemProps = {
   onPress: () => void;
 };
 
-function DaySelectorItem({
-  day,
-  isSelected,
-  isToday,
-  onPress,
-}: DaySelectorItemProps) {
+function DaySelectorItem({ day, isSelected, isToday, onPress }: DaySelectorItemProps) {
+  const { color } = useColors();
   const progress = useProgress();
-  const progressCarbs = useDerivedValue(() => day.carbsRatio * progress.value);
-  const progressProtein = useDerivedValue(
-    () => day.proteinRatio * progress.value
-  );
-  const progressFat = useDerivedValue(() => day.fatRatio * progress.value);
+  const ringProgress = useDerivedValue(() => day.ratio * progress.value);
+
+  const ringColor =
+    day.status === "onTarget"
+      ? color("success")
+      : day.status === "near"
+        ? color("warning")
+        : day.status === "over"
+          ? color("danger")
+          : color("text");
 
   return (
-    <Button
-      variant="base"
-      size="base"
-      style={[
-        styles.dayContainer,
-        {
-          backgroundColor: isSelected
-            ? getColor("background")
-            : isToday
-              ? getColor("background", 0.6)
-              : "transparent",
-        },
-        isSelected && getShadow("md"),
-        isSelected && {
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: getColor("secondary"),
-        },
-      ]}
+    <PressableScale
       onPress={onPress}
+      scaleTo={0.92}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isSelected }}
+      style={[styles.day, isSelected && { backgroundColor: color("surface") }]}
     >
-      <Text size="14" weight="600">
-        {day.letter}
+      <Text
+        variant="caption"
+        tone={isSelected || isToday ? "text" : "textSecondary"}
+        style={isSelected ? styles.bold : null}
+      >
+        {day.label}
       </Text>
-      <View style={styles.dayProgressContainer}>
-        <Text size="12" weight="600" style={styles.dayNumberText}>
+      <View style={styles.circle}>
+        {day.status === "empty" ? (
+          <View style={[styles.dashed, { borderColor: color("textTertiary") }]} />
+        ) : (
+          <CircularProgress
+            progress={ringProgress}
+            color={ringColor}
+            trackColor={color("fill")}
+            strokeWidth={2.5}
+            size={34}
+          />
+        )}
+        <Text variant="caption" numeric style={[styles.number, isSelected && styles.bold]}>
           {day.number}
         </Text>
-        <CircularProgress
-          progress={[progressCarbs, progressProtein, progressFat]}
-          color={[getColor("carb"), getColor("protein"), getColor("fat")]}
-          trackColor={getColor("mutedForeground", 0.2)}
-          strokeWidth={3}
-        />
       </View>
-    </Button>
+    </PressableScale>
   );
 }
 
@@ -90,11 +99,8 @@ type Props = {
   weekTotalMacros: MacrosType[];
 };
 
-export default function HomeDaySelector({
-  selectedDay,
-  setSelectedDay,
-  weekTotalMacros,
-}: Props) {
+/** Week strip: short weekday, date in a ring showing how the day went. */
+export default function HomeDaySelector({ selectedDay, setSelectedDay, weekTotalMacros }: Props) {
   const { targets } = useProfile();
   const weekStartsOn = getFirstDayOfWeek();
 
@@ -103,35 +109,19 @@ export default function HomeDaySelector({
 
   const weekDays: DayData[] = Array.from({ length: 7 }, (_, index) => {
     const date = addDays(start, index);
-    const calories = Math.max(
-      targets.calories,
-      macrosToKcal(weekTotalMacros.at(index) ?? {})
-    );
-    const carbsRatio = calcRatio(
-      macrosToKcal({ carbs: weekTotalMacros.at(index)?.carbs }),
-      calories
-    );
-    const proteinRatio = calcRatio(
-      macrosToKcal({ protein: weekTotalMacros.at(index)?.protein }),
-      calories
-    );
-    const fatRatio = calcRatio(
-      macrosToKcal({ fat: weekTotalMacros.at(index)?.fat }),
-      calories
-    );
-
+    const calories = weekTotalMacros.at(index)?.calories ?? 0;
+    const ratio = targets.calories > 0 ? Math.min(calories / targets.calories, 1) : 0;
     return {
       weekDay: index,
-      letter: format(date, "EEEEE").toUpperCase(),
-      number: format(date, "dd"),
-      carbsRatio: isNaN(carbsRatio) ? 0 : carbsRatio,
-      proteinRatio: isNaN(proteinRatio) ? 0 : proteinRatio,
-      fatRatio: isNaN(fatRatio) ? 0 : fatRatio,
+      label: format(date, "EEE"),
+      number: format(date, "d"),
+      ratio: Number.isFinite(ratio) ? ratio : 0,
+      status: dayStatus(calories, targets.calories),
     };
   });
 
   return (
-    <SafeArea edges={["left", "right"]} style={styles.safeArea}>
+    <SafeArea edges={["left", "right"]} style={styles.row}>
       {weekDays.map((day) => (
         <DaySelectorItem
           key={`day-${day.weekDay}-${day.number}`}
@@ -139,6 +129,7 @@ export default function HomeDaySelector({
           isSelected={selectedDay === day.weekDay}
           isToday={day.weekDay === todayIndex}
           onPress={() => {
+            if (selectedDay !== day.weekDay) haptic.selection();
             setSelectedDay(day.weekDay);
           }}
         />
@@ -148,29 +139,37 @@ export default function HomeDaySelector({
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  row: {
     flex: 0,
     backgroundColor: "transparent",
     flexDirection: "row",
-    gap: 4,
-    paddingBottom: 16,
     justifyContent: "space-between",
+    paddingBottom: space.lg,
   },
-  dayContainer: {
-    alignItems: "center",
-    gap: 6,
+  day: {
     flex: 1,
-    paddingVertical: 8,
-    borderRadius: 999,
     maxWidth: 48,
+    alignItems: "center",
+    gap: space.xs,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
   },
-  dayProgressContainer: {
+  circle: {
     width: 34,
     height: 34,
     alignItems: "center",
     justifyContent: "center",
   },
-  dayNumberText: {
+  dashed: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 17,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+  },
+  number: {
     position: "absolute",
+  },
+  bold: {
+    fontWeight: "700",
   },
 });

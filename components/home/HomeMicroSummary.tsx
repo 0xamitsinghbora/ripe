@@ -19,6 +19,7 @@ type Micro = {
   target: number;
   Icon: ComponentType<LucideProps>;
   color: string;
+  unit?: string;
 };
 
 type Props = {
@@ -42,21 +43,24 @@ export default function HomeMicroSummary({ totalMicros, dayIndex }: Props) {
       value: totalMicros.fiber,
       target: targets.fiber,
       Icon: FiberIcon,
-      color: getColor("fiber"),
+      color: getColor("success"),
+      unit: "g",
     },
     {
       name: "Sugar",
       value: totalMicros.sugar,
       target: targets.sugar,
       Icon: SugarIcon,
-      color: getColor("sugar"),
+      color: getColor("warning"),
+      unit: "g",
     },
     {
       name: "Sodium",
       value: totalMicros.sodium * 1000,
       target: targets.sodium,
       Icon: SodiumIcon,
-      color: getColor("sodium"),
+      color: getColor("textSecondary"),
+      unit: "mg",
     },
   ];
 
@@ -72,7 +76,7 @@ export default function HomeMicroSummary({ totalMicros, dayIndex }: Props) {
             value: totalMicros.score,
             target: targets.score,
             Icon: HealthIcon,
-            color: getColor("health"),
+            color: getColor("success"),
           }}
           progress={progress}
         />

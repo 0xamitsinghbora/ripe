@@ -306,6 +306,21 @@ Acceptance: tab switching has haptic + no layout jump; + button reachable one-ha
 
 Acceptance: side-by-side with the reference board, a stranger can't tell which is the "real" app at a glance. Before/after screenshots committed to `todo/ui-refs/after/`.
 
+> **Status (2026-11-22): mostly done.**
+> - Today: week strip with Cal AI ring rule (dashed/green/amber/red), "X Calories left"
+>   hero, Protein/Carbs/Fat "left" cards, photo meal rows (analysing + error states),
+>   empty-state card, gradient removed. Micro page keeps value/target mode.
+> - Camera: × / "Describe instead", corner frame, mode tiles (Scan food · Barcode ·
+>   Scale · Gallery), flash + shutter; barcode mode hides the shutter (scans continuously).
+> - Meal result: full-bleed photo layout with rounded sheet + fading bar, staged
+>   `AnalysingStatus`, Cal AI calorie/macro tiles and ingredient rows, "Fix results" /
+>   "Done" (success haptic). Delete now returns to Today (was stuck on a loading screen).
+> - **Not done yet:** servings −/+ stepper (needs a servings field on meals — data-model
+>   change, ask first), Fix-meal and MealItem (portion sheet) restyle, day-swipe gesture,
+>   ring-animates-up after logging. Carry into Phase 5.
+> - Verification gap: recognition backend (`dev:server`) wasn't running, so results showed
+>   "Untitled meal · 0 kcal"; layout verified with a real food photo.
+
 ---
 
 ### Phase 5 — Diet, Workout, Profile · L

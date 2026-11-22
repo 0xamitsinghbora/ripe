@@ -1,18 +1,18 @@
-import calcRatio from "@/lib/utils/calcRatio";
+import { ComponentType, useEffect } from "react";
+import { StyleSheet, View } from "react-native";
+import { LucideProps } from "lucide-react-native";
 import {
   SharedValue,
   useDerivedValue,
   useSharedValue,
-  withTiming,
+  withSpring,
 } from "react-native-reanimated";
-import Button from "../ui/Button";
-import Card from "../ui/Card";
-import { StyleSheet, View } from "react-native";
-import getColor from "@/lib/ui/getColor";
-import Text from "../ui/Text";
 import CircularProgress from "../ui/CircularProgress";
-import { ComponentType, useEffect } from "react";
-import { LucideProps } from "lucide-react-native";
+import Surface from "../ui/Surface";
+import Text from "../ui/Text";
+import calcRatio from "@/lib/utils/calcRatio";
+import { space, spring } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 
 type Props = {
   item: {
@@ -21,86 +21,92 @@ type Props = {
     target: number;
     Icon: ComponentType<LucideProps>;
     color: string;
+    /** Unit appended to the number ("g", "mg"). */
+    unit?: string;
   };
   progress: SharedValue<number>;
+  /** `left`: "164g / Protein left". `total`: "28 / 30g / Fiber". */
+  mode?: "left" | "total";
 };
 
-export default function HomeSummaryCard({ item, progress }: Props) {
+/** Cal AI macro tile: number + label on top, colored ring with icon below. */
+export default function HomeSummaryCard({ item, progress, mode = "total" }: Props) {
+  const { color } = useColors();
   const ratio = calcRatio(item.value, item.target);
   const animatedRatio = useSharedValue(ratio);
 
   useEffect(() => {
-    animatedRatio.value = withTiming(ratio, { duration: 750 });
+    animatedRatio.value = withSpring(ratio, spring.smooth);
   }, [ratio, animatedRatio]);
 
-  const itemProgress = useDerivedValue(
-    () => animatedRatio.value * progress.value
-  );
+  const itemProgress = useDerivedValue(() => animatedRatio.value * progress.value);
+
+  const unit = item.unit ?? "";
+  const remaining = Math.round(item.target - item.value);
+  const over = remaining < 0;
+  const hero =
+    mode === "left" ? `${Math.abs(remaining).toLocaleString()}${unit}` : Math.round(item.value).toLocaleString();
+  const label = mode === "left" ? `${item.name} ${over ? "over" : "left"}` : item.name;
 
   return (
-    <Button variant="base" size="base" style={{ flex: 1 }}>
-      <Card style={styles.card}>
-        <Text size="12" weight="600" color={getColor("mutedForeground")}>
-          {item.name}
+    <Surface padding="md" style={styles.card}>
+      <View>
+        <View style={styles.valueRow}>
+          <Text variant="headline" numeric tone={over ? "danger" : "text"}>
+            {hero}
+          </Text>
+          {mode === "total" ? (
+            <Text variant="caption" tone="textTertiary" numeric>
+              {" "}
+              / {item.target.toLocaleString()}
+              {unit}
+            </Text>
+          ) : null}
+        </View>
+        <Text variant="caption" tone="textSecondary" numberOfLines={1}>
+          {label}
         </Text>
-        <View style={styles.cardValueContainer}>
-          <Text size="18" weight="600">
-            {Math.round(item.value)}
-          </Text>
-          <Text
-            size="10"
-            color={getColor("mutedForeground")}
-            style={styles.cardTargetText}
-          >
-            {" "}
-            / {item.target}
-          </Text>
+      </View>
+      <View style={styles.ring}>
+        <CircularProgress
+          progress={itemProgress}
+          color={over ? color("danger") : item.color}
+          trackColor={color("fill")}
+          strokeWidth={6}
+          size={72}
+        />
+        <View style={[styles.iconTile, { backgroundColor: color("fill") }]}>
+          <item.Icon size={16} strokeWidth={2} color={item.color} />
         </View>
-        <View style={styles.cardProgressContainer}>
-          <CircularProgress
-            progress={itemProgress}
-            color={item.color}
-            strokeWidth={4}
-            size={80}
-          />
-          <View style={styles.cardIconContainer}>
-            <item.Icon size={18} strokeWidth={2.25} />
-          </View>
-        </View>
-      </Card>
-    </Button>
+      </View>
+    </Surface>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: getColor("background"),
     flex: 1,
-    padding: 16,
+    gap: space.md,
+    paddingTop: space.lg,
+    paddingBottom: space.lg,
   },
-  cardValueContainer: {
+  valueRow: {
     flexDirection: "row",
-    alignItems: "flex-end",
-    paddingBottom: 12,
-    paddingTop: 4,
+    alignItems: "baseline",
   },
-  cardTargetText: {
-    paddingBottom: 3,
-  },
-  cardProgressContainer: {
-    height: 80,
-    width: 80,
+  ring: {
+    width: 72,
+    height: 72,
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "center",
   },
-  cardIconContainer: {
+  iconTile: {
     position: "absolute",
-    alignItems: "center",
-    justifyContent: "center",
     width: 32,
     height: 32,
-    borderRadius: 999,
-    backgroundColor: getColor("muted"),
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
