@@ -271,7 +271,8 @@
     "previousValue": "Anterior {value}",
     "setCount_one": "{count} serie",
     "setCount_other": "{count} series",
-    "keepGoing": "Seguir entrenando"
+    "keepGoing": "Seguir entrenando",
+    "startRest": "Iniciar descanso ({seconds} s)"
   },
   "routine": {
     "new": "Nueva rutina",
@@ -760,12 +761,14 @@
     "bar": {
       "olympic": "Olímpica {weight} {unit}",
       "training": "Entrenamiento {weight} {unit}",
-      "ezCurl": "EZ {weight} {unit}"
+      "ezCurl": "EZ {weight} {unit}",
+      "label": "Barra"
     },
     "eachSide": "Cada lado: {value}",
     "emptyBar": "Barra vacía",
     "barWeight": "Barra: {weight} {unit}",
-    "remainder": "Nota: cargado a {weight} {unit} (+{remainder} {unit} restantes)"
+    "remainder": "Nota: cargado a {weight} {unit} (+{remainder} {unit} restantes)",
+    "perSide": "Por lado"
   },
   "camera": {
     "food": "Escanear comida",

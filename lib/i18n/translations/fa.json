@@ -271,7 +271,8 @@
     "previousValue": "قبلی {value}",
     "setCount_one": "{count} ست",
     "setCount_other": "{count} ست",
-    "keepGoing": "ادامه"
+    "keepGoing": "ادامه",
+    "startRest": "شروع زمان استراحت ({seconds} ثانیه)"
   },
   "routine": {
     "new": "برنامهٔ جدید",
@@ -760,12 +761,14 @@
     "bar": {
       "olympic": "المپیک {weight} {unit}",
       "training": "تمرینی {weight} {unit}",
-      "ezCurl": "EZ {weight} {unit}"
+      "ezCurl": "EZ {weight} {unit}",
+      "label": "هالتر"
     },
     "eachSide": "هر طرف: {value}",
     "emptyBar": "هالتر خالی",
     "barWeight": "هالتر: {weight} {unit}",
-    "remainder": "نکته: تا {weight} {unit} بار شد (+{remainder} {unit} باقی‌مانده)"
+    "remainder": "نکته: تا {weight} {unit} بار شد (+{remainder} {unit} باقی‌مانده)",
+    "perSide": "هر طرف"
   },
   "camera": {
     "food": "اسکن غذا",

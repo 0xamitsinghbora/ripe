@@ -271,7 +271,8 @@
     "previousValue": "前回 {value}",
     "setCount_one": "{count}セット",
     "setCount_other": "{count}セット",
-    "keepGoing": "続ける"
+    "keepGoing": "続ける",
+    "startRest": "休憩タイマーを開始（{seconds}秒）"
   },
   "routine": {
     "new": "新しいルーティン",
@@ -760,12 +761,14 @@
     "bar": {
       "olympic": "{weight} {unit} オリンピック",
       "training": "{weight} {unit} トレーニング",
-      "ezCurl": "{weight} {unit} EZカール"
+      "ezCurl": "{weight} {unit} EZカール",
+      "label": "バー"
     },
     "eachSide": "片側：{value}",
     "emptyBar": "バーのみ",
     "barWeight": "バー：{weight} {unit}",
-    "remainder": "注：{weight} {unit} まで装着（端数 +{remainder} {unit}）"
+    "remainder": "注：{weight} {unit} まで装着（端数 +{remainder} {unit}）",
+    "perSide": "片側"
   },
   "camera": {
     "food": "食事をスキャン",

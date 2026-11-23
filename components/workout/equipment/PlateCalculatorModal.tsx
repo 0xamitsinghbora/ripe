@@ -1,31 +1,38 @@
-import React, { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
-  StyleSheet,
-  View,
+  Modal,
   ScrollView,
-  Pressable,
+  StyleSheet,
   TextInput as RNTextInput,
+  View,
 } from "react-native";
-import { XIcon, DumbbellIcon } from "lucide-react-native";
-import FullScreenModal from "../ui/FullScreenModal";
-import Title from "../ui/Title";
-import Text from "../ui/Text";
-import Button from "../ui/Button";
-import getColor from "@/lib/workout/getColor";
-import PlateVisualizer from "./PlateVisualizer";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { XIcon } from "lucide-react-native";
+
+import ListRow from "@/components/ui/ListRow";
+import ListSection from "@/components/ui/ListSection";
+import PressableScale from "@/components/ui/PressableScale";
+import Surface from "@/components/ui/Surface";
+import Text from "@/components/ui/Text";
+import {
+  ScreenFooter,
+  ScreenFooterButton,
+} from "@/components/ui/screen/ScreenFooter";
+import { useTranslation } from "@/lib/i18n";
+import { haptic } from "@/lib/ui/haptics";
+import { minTouch, radius, space, typeScale } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import {
   type BarbellSpec,
   type WeightUnit,
-  STANDARD_BARBELLS_METRIC,
   STANDARD_BARBELLS_IMPERIAL,
+  STANDARD_BARBELLS_METRIC,
   calculatePlateLoad,
   getDefaultBarbell,
 } from "@/lib/workout/equipment";
-import useThemedStyles from "@/lib/ui/useThemedStyles";
-import useLegacyColor from "@/lib/ui/useLegacyColor";
-import { useTranslation } from "@/lib/i18n";
+import PlateVisualizer from "./PlateVisualizer";
 
-type PlateCalculatorModalProps = {
+type Props = {
   visible: boolean;
   onClose: () => void;
   initialWeight?: number;
@@ -33,292 +40,268 @@ type PlateCalculatorModalProps = {
   onApplyWeight: (weight: number) => void;
 };
 
+const barKind = (bar: BarbellSpec) =>
+  bar.id.startsWith("olympic") ? "olympic" : bar.id.startsWith("ez") ? "ezCurl" : "training";
+
+/** Target load → plates per side for the chosen bar (Hevy-style sheet). */
 export default function PlateCalculatorModal({
   visible,
   onClose,
   initialWeight,
   unit,
   onApplyWeight,
-}: PlateCalculatorModalProps) {
-  const getColor = useLegacyColor();
+}: Props) {
   const { t } = useTranslation();
-  const styles = useThemedStyles(makeStyles);
+  const { color } = useColors();
   const barbells = unit === "lbs" ? STANDARD_BARBELLS_IMPERIAL : STANDARD_BARBELLS_METRIC;
-  const [selectedBarbell, setSelectedBarbell] = useState<BarbellSpec>(() =>
-    getDefaultBarbell(unit)
+  const [bar, setBar] = useState<BarbellSpec>(() => getDefaultBarbell(unit));
+  const [target, setTarget] = useState<number>(() =>
+    initialWeight && initialWeight >= bar.weight ? initialWeight : bar.weight,
+  );
+  const [input, setInput] = useState(String(target));
+  const steps = unit === "lbs" ? [5, 10, 20] : [2.5, 5, 10];
+
+  const setWeight = (w: number) => {
+    setTarget(w);
+    setInput(String(w));
+  };
+
+  const adjust = (delta: number) => {
+    haptic.selection();
+    setWeight(Math.max(bar.weight, Math.round((target + delta) * 100) / 100));
+  };
+
+  const chooseBar = (b: BarbellSpec) => {
+    if (b.id !== bar.id) haptic.selection();
+    setBar(b);
+    if (target < b.weight) setWeight(b.weight);
+  };
+
+  const onChangeInput = (text: string) => {
+    setInput(text);
+    const parsed = parseFloat(text.replace(",", "."));
+    if (!Number.isNaN(parsed) && parsed >= 0) setTarget(parsed);
+  };
+
+  const calc = useMemo(
+    () => calculatePlateLoad({ targetWeight: target, barWeight: bar.weight, unit }),
+    [target, bar, unit],
   );
 
-  // Initialize target weight to initialWeight or barbell weight
-  const [targetWeight, setTargetWeight] = useState<number>(() => {
-    const fallback = selectedBarbell.weight;
-    if (initialWeight && initialWeight >= selectedBarbell.weight) {
-      return initialWeight;
-    }
-    return fallback;
-  });
-
-  const [inputStr, setInputStr] = useState<string>(String(targetWeight));
-
-  // Stepper increment options
-  const steppers = unit === "lbs" ? [5, 10, 20] : [2.5, 5, 10];
-
-  const handleBarbellChange = (bar: BarbellSpec) => {
-    setSelectedBarbell(bar);
-    if (targetWeight < bar.weight) {
-      setTargetWeight(bar.weight);
-      setInputStr(String(bar.weight));
-    }
-  };
-
-  const handleAdjustWeight = (delta: number) => {
-    const newWeight = Math.max(selectedBarbell.weight, Math.round((targetWeight + delta) * 100) / 100);
-    setTargetWeight(newWeight);
-    setInputStr(String(newWeight));
-  };
-
-  const handleInputChange = (text: string) => {
-    setInputStr(text);
-    const parsed = parseFloat(text);
-    if (!isNaN(parsed) && parsed >= 0) {
-      setTargetWeight(parsed);
-    }
-  };
-
-  const calculation = useMemo(() => {
-    return calculatePlateLoad({
-      targetWeight,
-      barWeight: selectedBarbell.weight,
-      unit,
-    });
-  }, [targetWeight, selectedBarbell, unit]);
-
-  const handleApply = () => {
-    onApplyWeight(calculation.totalLoadedWeight);
+  const apply = () => {
+    onApplyWeight(calc.totalLoadedWeight);
     onClose();
   };
 
+  const chipStyle = (active: boolean) => [
+    styles.chip,
+    { backgroundColor: active ? color("accent") : color("surface") },
+  ];
+
   return (
-    <FullScreenModal modalVisible={visible} setModalVisible={onClose}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.headerTitleRow}>
-            <DumbbellIcon size={22} color={getColor("primary")} />
-            <Title>{t("plate.title")}</Title>
+    <Modal
+      visible={visible}
+      onRequestClose={onClose}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
+      <SafeAreaProvider>
+        <SafeAreaView edges={["top"]} style={[styles.screen, { backgroundColor: color("bg") }]}>
+          <View style={styles.header}>
+            <PressableScale
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.close")}
+              style={[styles.close, { backgroundColor: color("fill") }]}
+            >
+              <XIcon size={20} strokeWidth={2.25} color={color("text")} />
+            </PressableScale>
+            <Text variant="headline">{t("plate.title")}</Text>
+            <View style={styles.close} />
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={onClose} style={styles.closeButton}>
-            <XIcon size={20} color={getColor("mutedForeground")} />
-          </Pressable>
-        </View>
 
-        {/* Target Weight Display & Direct Input */}
-        <View style={styles.targetWeightSection}>
-          <Text style={styles.label}>TARGET LOAD</Text>
-          <View style={styles.weightInputRow}>
-            <RNTextInput
-              style={styles.weightInput}
-              value={inputStr}
-              onChangeText={handleInputChange}
-              keyboardType="decimal-pad"
-              selectTextOnFocus
-            />
-            <Text style={styles.unitText}>{unit}</Text>
-          </View>
-        </View>
-
-        {/* Quick Stepper Buttons */}
-        <View style={styles.stepperContainer}>
-          <View style={styles.stepperGroup}>
-            {steppers.map((step) => (
-              <Pressable
-                key={`sub-${step}`}
-                onPress={() => { handleAdjustWeight(-step); }}
-                style={styles.stepButton}
-              >
-                <Text style={styles.stepText}>-{step}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.stepperGroup}>
-            {steppers.map((step) => (
-              <Pressable
-                key={`add-${step}`}
-                onPress={() => { handleAdjustWeight(step); }}
-                style={[styles.stepButton, styles.stepButtonAdd]}
-              >
-                <Text style={[styles.stepText, styles.stepTextAdd]}>+{step}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-
-        {/* Barbell Selector Tabs */}
-        <View style={styles.barbellSection}>
-          <Text style={styles.label}>BARBELL TYPE</Text>
-          <View style={styles.barbellTabs}>
-            {barbells.map((bar) => {
-              const isSelected = bar.id === selectedBarbell.id;
-              return (
-                <Pressable
-                  key={bar.id}
-                  onPress={() => { handleBarbellChange(bar); }}
-                  style={[
-                    styles.barbellTab,
-                    isSelected && styles.barbellTabActive,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.barbellTabText,
-                      isSelected && styles.barbellTabTextActive,
-                    ]}
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.hero}>
+              <View style={styles.heroRow}>
+                <RNTextInput
+                  value={input}
+                  onChangeText={onChangeInput}
+                  keyboardType="decimal-pad"
+                  selectTextOnFocus
+                  accessibilityLabel={t("plate.title")}
+                  style={[styles.heroInput, { color: color("text") }]}
+                />
+                <Text variant="title2" tone="textSecondary">
+                  {unit}
+                </Text>
+              </View>
+              <View style={styles.steps}>
+                {[...steps].reverse().map((s) => (
+                  <PressableScale
+                    key={`-${s.toString()}`}
+                    onPress={() => { adjust(-s); }}
+                    style={chipStyle(false)}
                   >
-                    {t(`plate.bar.${bar.id.startsWith("olympic") ? "olympic" : bar.id.startsWith("ez") ? "ezCurl" : "training"}`, { weight: bar.weight, unit })}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+                    <Text variant="subhead" numeric style={styles.chipText}>
+                      −{s}
+                    </Text>
+                  </PressableScale>
+                ))}
+                {steps.map((s) => (
+                  <PressableScale
+                    key={`+${s.toString()}`}
+                    onPress={() => { adjust(s); }}
+                    style={chipStyle(false)}
+                  >
+                    <Text variant="subhead" numeric style={styles.chipText}>
+                      +{s}
+                    </Text>
+                  </PressableScale>
+                ))}
+              </View>
+            </View>
 
-        {/* Live Plate Visualization */}
-        <PlateVisualizer
-          barbell={selectedBarbell}
-          platesPerSide={calculation.platesPerSide}
-          targetWeight={calculation.targetWeight}
-          totalLoadedWeight={calculation.totalLoadedWeight}
-          remainder={calculation.remainder}
-          unit={unit}
-        />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.bars}
+            >
+              {barbells.map((b) => {
+                const active = b.id === bar.id;
+                return (
+                  <PressableScale
+                    key={b.id}
+                    onPress={() => { chooseBar(b); }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    style={chipStyle(active)}
+                  >
+                    <Text
+                      variant="subhead"
+                      tone={active ? "onAccent" : "text"}
+                      style={styles.chipText}
+                    >
+                      {t(`plate.bar.${barKind(b)}`, { weight: b.weight, unit })}
+                    </Text>
+                  </PressableScale>
+                );
+              })}
+            </ScrollView>
 
-        {/* Action Button */}
-        <Button
-          containerStyle={styles.applyButton}
-          onPress={handleApply}
-        >
-          {t("plate.use", { weight: calculation.totalLoadedWeight, unit })}
-        </Button>
-      </ScrollView>
-    </FullScreenModal>
+            <Surface style={styles.visual}>
+              <PlateVisualizer platesPerSide={calc.platesPerSide} />
+              {calc.remainder > 0 ? (
+                <Text variant="caption" tone="warning">
+                  {t("plate.remainder", {
+                    weight: calc.totalLoadedWeight,
+                    unit,
+                    remainder: calc.remainder,
+                  })}
+                </Text>
+              ) : null}
+            </Surface>
+
+            <ListSection title={t("plate.perSide")}>
+              {calc.platesPerSide.length === 0 ? (
+                <ListRow title={t("plate.emptyBar")} chevron={false} />
+              ) : (
+                calc.platesPerSide.map((p) => (
+                  <ListRow
+                    key={p.weight}
+                    title={`${p.weight.toString()} ${unit}`}
+                    value={`× ${p.count.toString()}`}
+                    chevron={false}
+                  />
+                ))
+              )}
+              <ListRow
+                title={t("plate.bar.label")}
+                value={`${bar.weight.toString()} ${unit}`}
+                chevron={false}
+              />
+            </ListSection>
+          </ScrollView>
+
+          <ScreenFooter>
+            <ScreenFooterButton onPress={apply}>
+              {t("plate.use", { weight: calc.totalLoadedWeight, unit })}
+            </ScreenFooterButton>
+          </ScreenFooter>
+        </SafeAreaView>
+      </SafeAreaProvider>
+    </Modal>
   );
 }
 
-const makeStyles = () =>
-  StyleSheet.create({
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 40,
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
   },
   header: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
   },
-  headerTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  closeButton: {
-    padding: 6,
-    borderRadius: 8,
-    backgroundColor: getColor("muted"),
-  },
-  label: {
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.8,
-    color: getColor("mutedForeground"),
-    marginBottom: 8,
-  },
-  targetWeightSection: {
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  weightInputRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 6,
-  },
-  weightInput: {
-    fontSize: 44,
-    fontWeight: "800",
-    color: getColor("foreground"),
-    textAlign: "center",
-    minWidth: 120,
-    borderBottomWidth: 2,
-    borderBottomColor: getColor("primary"),
-    paddingBottom: 2,
-  },
-  unitText: {
-    fontSize: 22,
-    fontWeight: "600",
-    color: getColor("mutedForeground"),
-  },
-  stepperContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 12,
-    marginBottom: 20,
-  },
-  stepperGroup: {
-    flexDirection: "row",
-    flex: 1,
-    gap: 6,
-  },
-  stepButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: getColor("muted"),
+  close: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
   },
-  stepButtonAdd: {
-    backgroundColor: getColor("muted"),
+  content: {
+    paddingHorizontal: space.lg,
+    paddingBottom: space.xl,
+    gap: space.xl,
   },
-  stepText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: getColor("foreground"),
+  hero: {
+    alignItems: "center",
+    gap: space.lg,
+    paddingTop: space.lg,
   },
-  stepTextAdd: {
-    color: getColor("primary"),
+  heroRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: space.sm,
   },
-  barbellSection: {
-    marginBottom: 16,
+  heroInput: {
+    ...typeScale.display,
+    fontSize: 64,
+    lineHeight: 72,
+    minWidth: 96,
+    textAlign: "center",
+    padding: 0,
+    fontVariant: ["tabular-nums"],
   },
-  barbellTabs: {
+  steps: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
+    justifyContent: "center",
+    gap: space.sm,
   },
-  barbellTab: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: getColor("muted"),
-    borderWidth: 1,
-    borderColor: "transparent",
+  bars: {
+    gap: space.sm,
   },
-  barbellTabActive: {
-    backgroundColor: getColor("primary"),
-    borderColor: getColor("primary"),
+  chip: {
+    minHeight: 40,
+    minWidth: minTouch,
+    paddingHorizontal: space.md,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  barbellTabText: {
-    fontSize: 12,
+  chipText: {
     fontWeight: "600",
-    color: getColor("foreground"),
   },
-  barbellTabTextActive: {
-    color: getColor("onAccent"),
-  },
-  applyButton: {
-    marginTop: 12,
+  visual: {
+    gap: space.md,
   },
 });

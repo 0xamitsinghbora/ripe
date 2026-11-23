@@ -271,7 +271,8 @@
     "previousValue": "السابق {value}",
     "setCount_one": "مجموعة واحدة",
     "setCount_other": "{count} مجموعات",
-    "keepGoing": "متابعة"
+    "keepGoing": "متابعة",
+    "startRest": "بدء مؤقت الراحة ({seconds} ث)"
   },
   "routine": {
     "new": "روتين جديد",
@@ -760,12 +761,14 @@
     "bar": {
       "olympic": "أولمبي {weight} {unit}",
       "training": "تدريب {weight} {unit}",
-      "ezCurl": "EZ {weight} {unit}"
+      "ezCurl": "EZ {weight} {unit}",
+      "label": "البار"
     },
     "eachSide": "كل جانب: {value}",
     "emptyBar": "بار فارغ",
     "barWeight": "البار: {weight} {unit}",
-    "remainder": "ملاحظة: تم التحميل إلى {weight} {unit} (+{remainder} {unit} متبقٍ)"
+    "remainder": "ملاحظة: تم التحميل إلى {weight} {unit} (+{remainder} {unit} متبقٍ)",
+    "perSide": "لكل جانب"
   },
   "camera": {
     "food": "مسح الطعام",

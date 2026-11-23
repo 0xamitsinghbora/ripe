@@ -271,7 +271,8 @@
     "previousValue": "Vorher {value}",
     "setCount_one": "{count} Satz",
     "setCount_other": "{count} Sätze",
-    "keepGoing": "Weitermachen"
+    "keepGoing": "Weitermachen",
+    "startRest": "Pausentimer starten ({seconds} s)"
   },
   "routine": {
     "new": "Neue Routine",
@@ -760,12 +761,14 @@
     "bar": {
       "olympic": "{weight} {unit} Olympia",
       "training": "{weight} {unit} Training",
-      "ezCurl": "{weight} {unit} SZ"
+      "ezCurl": "{weight} {unit} SZ",
+      "label": "Stange"
     },
     "eachSide": "Pro Seite: {value}",
     "emptyBar": "Leere Stange",
     "barWeight": "Stange: {weight} {unit}",
-    "remainder": "Hinweis: Beladen auf {weight} {unit} (+{remainder} {unit} Rest)"
+    "remainder": "Hinweis: Beladen auf {weight} {unit} (+{remainder} {unit} Rest)",
+    "perSide": "Pro Seite"
   },
   "camera": {
     "food": "Essen scannen",

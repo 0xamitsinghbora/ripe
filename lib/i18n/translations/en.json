@@ -284,7 +284,8 @@
     "previousValue": "Previous {value}",
     "setCount_one": "{count} set",
     "setCount_other": "{count} sets",
-    "keepGoing": "Keep going"
+    "keepGoing": "Keep going",
+    "startRest": "Start rest timer ({seconds}s)"
   },
   "routine": {
     "new": "New routine",
@@ -773,12 +774,14 @@
     "bar": {
       "olympic": "{weight} {unit} Olympic",
       "training": "{weight} {unit} Training",
-      "ezCurl": "{weight} {unit} EZ-Curl"
+      "ezCurl": "{weight} {unit} EZ-Curl",
+      "label": "Bar"
     },
     "eachSide": "Each Side: {value}",
     "emptyBar": "Empty Bar",
     "barWeight": "Bar: {weight} {unit}",
-    "remainder": "Note: Loaded to {weight} {unit} (+{remainder} {unit} remainder)"
+    "remainder": "Note: Loaded to {weight} {unit} (+{remainder} {unit} remainder)",
+    "perSide": "Per side"
   },
   "camera": {
     "food": "Scan food",

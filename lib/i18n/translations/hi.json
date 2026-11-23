@@ -271,7 +271,8 @@
     "previousValue": "पिछला {value}",
     "setCount_one": "{count} सेट",
     "setCount_other": "{count} सेट",
-    "keepGoing": "जारी रखें"
+    "keepGoing": "जारी रखें",
+    "startRest": "आराम टाइमर शुरू करें ({seconds} सेकंड)"
   },
   "routine": {
     "new": "नया रूटीन",
@@ -760,12 +761,14 @@
     "bar": {
       "olympic": "{weight} {unit} ओलंपिक",
       "training": "{weight} {unit} ट्रेनिंग",
-      "ezCurl": "{weight} {unit} EZ-कर्ल"
+      "ezCurl": "{weight} {unit} EZ-कर्ल",
+      "label": "बार"
     },
     "eachSide": "हर तरफ़: {value}",
     "emptyBar": "खाली बार",
     "barWeight": "बार: {weight} {unit}",
-    "remainder": "नोट: {weight} {unit} तक लोड किया (+{remainder} {unit} बाकी)"
+    "remainder": "नोट: {weight} {unit} तक लोड किया (+{remainder} {unit} बाकी)",
+    "perSide": "हर तरफ़"
   },
   "camera": {
     "food": "खाना स्कैन करें",

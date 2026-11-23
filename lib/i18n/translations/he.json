@@ -271,7 +271,8 @@
     "previousValue": "קודם {value}",
     "setCount_one": "סט אחד",
     "setCount_other": "{count} סטים",
-    "keepGoing": "להמשיך"
+    "keepGoing": "להמשיך",
+    "startRest": "הפעלת טיימר מנוחה ({seconds} שנ')"
   },
   "routine": {
     "new": "שגרה חדשה",
@@ -760,12 +761,14 @@
     "bar": {
       "olympic": "אולימפי {weight} {unit}",
       "training": "אימון {weight} {unit}",
-      "ezCurl": "EZ {weight} {unit}"
+      "ezCurl": "EZ {weight} {unit}",
+      "label": "מוט"
     },
     "eachSide": "בכל צד: {value}",
     "emptyBar": "מוט ריק",
     "barWeight": "מוט: {weight} {unit}",
-    "remainder": "הערה: הועמס ל-{weight} {unit} (+{remainder} {unit} שארית)"
+    "remainder": "הערה: הועמס ל-{weight} {unit} (+{remainder} {unit} שארית)",
+    "perSide": "לכל צד"
   },
   "camera": {
     "food": "סריקת מזון",

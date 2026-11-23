@@ -268,7 +268,7 @@ export default function ExerciseCard({ exercise, index }: Props) {
                   setPlateCalcVisible(true);
                 }}
               >
-                <DiscIcon size={18} color={color("accent")} />
+                <DiscIcon size={18} color={color("text")} />
                 <Text size="16" weight="600">
                   {t("session.plateCalculator")}
                 </Text>
@@ -282,9 +282,9 @@ export default function ExerciseCard({ exercise, index }: Props) {
                 startRestTimer(exercise.restTimerSeconds || 90, exercise.exerciseName);
               }}
             >
-              <TimerIcon size={18} color={color("success")} />
+              <TimerIcon size={18} color={color("text")} />
               <Text size="16" weight="600">
-                Start Rest Timer ({exercise.restTimerSeconds || 90}s)
+                {t("session.startRest", { seconds: exercise.restTimerSeconds || 90 })}
               </Text>
             </TouchableOpacity>
 
