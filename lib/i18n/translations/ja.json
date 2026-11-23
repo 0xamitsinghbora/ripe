@@ -211,7 +211,7 @@
     "stageAlmost": "もう少しです…",
     "analyseError": "この食事を分析できませんでした",
     "whatsWrong": "どこが違いますか？",
-    "fixHint": "修正内容を普通の言葉で書いてください。Flow が食事を再分析します。",
+    "fixHint": "修正内容を普通の言葉で書いてください。Ripe が食事を再分析します。",
     "update": "更新"
   },
   "workoutTab": {

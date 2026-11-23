@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { useMemo } from "react";
 import { addDays, startOfDay } from "date-fns";
-import FlowLogo from "@/assets/svg/flow-logo.svg";
+import RipeLogo from "@/assets/svg/ripe-logo.svg";
 import useColors from "@/lib/ui/useColors";
 import { radius, space } from "@/lib/ui/tokens";
 import Text from "../ui/Text";
@@ -35,8 +35,8 @@ export default function HomeHeader() {
   return (
     <SafeArea edges={["left", "right"]} style={styles.safeArea}>
       <View style={styles.logoContainer}>
-        <FlowLogo width={26} height={26} color={color("text")} />
-        <Text variant="title1">Flow</Text>
+        <RipeLogo width={26} height={26} color={color("text")} />
+        <Text variant="title1">Ripe</Text>
       </View>
       <View style={[styles.streak, { backgroundColor: color("surface") }]}>
         <FlameIcon size={18} color={color("warning")} fill={color("warning")} />

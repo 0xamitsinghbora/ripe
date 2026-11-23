@@ -32,13 +32,13 @@ async function request<T>(
       signal: controller.signal,
     });
     if (!response.ok) {
-      console.warn(`[Flow Server] ${path} returned HTTP ${response.status}, using offline fallback`);
+      console.warn(`[Ripe Server] ${path} returned HTTP ${response.status}, using offline fallback`);
       return null;
     }
     return (await response.json()) as T;
   } catch (error) {
     console.warn(
-      `[Flow Server] Request to ${serverConfig.baseUrl}${path} failed, using offline fallback:`,
+      `[Ripe Server] Request to ${serverConfig.baseUrl}${path} failed, using offline fallback:`,
       error instanceof Error ? error.message : error
     );
     return null;

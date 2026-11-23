@@ -1,5 +1,5 @@
 import getColor from "@/lib/workout/getColor";
-import FlowLogo from "@/assets/svg/flow-logo.svg";
+import RipeLogo from "@/assets/svg/ripe-logo.svg";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 import LogScreen from "./log/LogScreen";
@@ -38,7 +38,7 @@ export default function TabsAddButton() {
           setModalVisible(true);
         }}
       >
-        <FlowLogo
+        <RipeLogo
           width={30}
           height={30}
           color={getColor("primaryForeground")}

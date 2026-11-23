@@ -207,7 +207,7 @@ export async function fetchOpenFoodFactsProduct(
   const lang = locale.split("-")[0]?.toLowerCase() || "en";
   const country = locale.split("-")[1]?.toLowerCase() || "us";
 
-  const appName = Constants.expoConfig?.name ?? "Flow";
+  const appName = Constants.expoConfig?.name ?? "Ripe";
   const appVersion = Constants.expoConfig?.version ?? "1.2.1";
   const userAgent = `${appName}/${appVersion} (support@flowhealth.app)`;
 

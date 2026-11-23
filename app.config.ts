@@ -1,7 +1,7 @@
 import type { ExpoConfig } from "expo/config";
 
 export default (): ExpoConfig => ({
-  name: "Flow",
+  name: "Ripe",
   slug: "flow",
   version: "1.2.1",
   orientation: "portrait",
@@ -20,7 +20,8 @@ export default (): ExpoConfig => ({
     package: "com.flow.app",
     adaptiveIcon: {
       foregroundImage: "./assets/images/adaptive-icon.png",
-      backgroundColor: "#F9FAFB",
+      monochromeImage: "./assets/images/adaptive-icon-monochrome.png",
+      backgroundColor: "#0E0E10",
     },
     edgeToEdgeEnabled: true,
   },
@@ -33,15 +34,19 @@ export default (): ExpoConfig => ({
       "expo-splash-screen",
       {
         image: "./assets/images/splash-icon.png",
-        imageWidth: 200,
-        backgroundColor: "#F9FAFB",
+        imageWidth: 96,
+        backgroundColor: "#F4F4F2",
+        dark: {
+          image: "./assets/images/splash-icon-dark.png",
+          backgroundColor: "#000000",
+        },
       },
     ],
     [
       "expo-camera",
       {
         cameraPermission:
-          "Flow uses the camera to let you take photos of your meals so the AI can calculate calories and macros.",
+          "Ripe uses the camera to let you take photos of your meals so the AI can calculate calories and macros.",
         recordAudioAndroid: false,
       },
     ],
@@ -49,7 +54,7 @@ export default (): ExpoConfig => ({
       "expo-image-picker",
       {
         photosPermission:
-          "Flow needs access to your photos to let you import food images for calorie analysis.",
+          "Ripe needs access to your photos to let you import food images for calorie analysis.",
       },
     ],
   ],
