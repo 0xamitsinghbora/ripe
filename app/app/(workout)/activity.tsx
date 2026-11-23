@@ -11,8 +11,10 @@ import React, { useState } from "react";
 import { Dimensions, FlatList, StyleSheet, View } from "react-native";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import RTLMirror from "@/components/ui/RTLMirror";
+import { useTranslation } from "@/lib/i18n";
 
 export default function WorkoutActivityScreen() {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const data = useActivity();
   const [currentIndex, setCurrentIndex] = useState(data.length - 1);
@@ -28,7 +30,7 @@ export default function WorkoutActivityScreen() {
           <Button
             variant="ghost"
             text={false}
-            accessibilityLabel="Go back"
+            accessibilityLabel={t("common.back")}
             containerStyle={styles.backContainer}
             pressableStyle={styles.backPressable}
             onPress={() => {
@@ -41,7 +43,7 @@ export default function WorkoutActivityScreen() {
           >
             <RTLMirror><ChevronLeftIcon color={getColor("foreground")} /></RTLMirror>
           </Button>
-          <Title>Activity</Title>
+          <Title>{t("workout.activity")}</Title>
         </View>
 
         <FlatList

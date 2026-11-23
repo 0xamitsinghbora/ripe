@@ -8,11 +8,10 @@ import {
 import Select, { SelectOption } from "@/components/ui/Select";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { getLocalizedBudgetOptions } from "@/lib/units/localization";
+import { useTranslation } from "@/lib/i18n";
 import OnboardingStep from "../../OnboardingStep";
 
-const localizedBudgets = getLocalizedBudgetOptions();
-
-const budgetOptions: SelectOption[] = localizedBudgets.map((b) => ({
+const buildBudgetOptions = (): SelectOption[] => getLocalizedBudgetOptions().map((b) => ({
   name: b.id,
   label: `${b.label} (${b.amountFormatted})`,
   description: `${b.dailyRateFormatted} • ${b.description}`,
@@ -26,6 +25,9 @@ const budgetOptions: SelectOption[] = localizedBudgets.map((b) => ({
 
 export default function OnboardingBudget() {
   const { data, setData } = useOnboardingContext();
+  const { t } = useTranslation();
+  // Built each render so labels follow the active language.
+  const budgetOptions = buildBudgetOptions();
 
   const selectedOption = data.monthlyBudget ?? "moderate";
 
@@ -34,7 +36,7 @@ export default function OnboardingBudget() {
   };
 
   return (
-    <OnboardingStep title="What's your monthly grocery budget?">
+    <OnboardingStep title={t("budgetTier.title")}>
       <View style={styles.container}>
         <Select
           options={budgetOptions}

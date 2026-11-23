@@ -13,8 +13,10 @@ import SafeArea from "@/components/workout/ui/SafeArea";
 import Title from "@/components/workout/ui/Title";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import RTLMirror from "@/components/ui/RTLMirror";
+import { useTranslation } from "@/lib/i18n";
 
 export default function WorkoutSettingsScreen() {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const router = useRouter();
   const [setupModalVisible, setSetupModalVisible] = useState(false);
@@ -25,7 +27,7 @@ export default function WorkoutSettingsScreen() {
         <Button
           variant="ghost"
           text={false}
-          accessibilityLabel="Go back"
+          accessibilityLabel={t("common.back")}
           containerStyle={styles.backContainer}
           pressableStyle={styles.backPressable}
           onPress={() => {
@@ -38,7 +40,7 @@ export default function WorkoutSettingsScreen() {
         >
           <RTLMirror><ChevronLeftIcon color={getColor("foreground")} /></RTLMirror>
         </Button>
-        <Title>Workout Settings</Title>
+        <Title>{t("workout.workoutSettings")}</Title>
       </View>
 
       <ScrollView
@@ -49,7 +51,7 @@ export default function WorkoutSettingsScreen() {
       >
         <SettingsGroup>
           <SettingsItem
-            text="Lifting Experience & Routine"
+            text={t("wsetup.settingsItem")}
             onPress={() => {
               setSetupModalVisible(true);
             }}

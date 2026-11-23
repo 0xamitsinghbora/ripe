@@ -4,10 +4,14 @@ import { useOnboardingContext } from "@/context/OnboardingContext";
 import kgToLbs from "@/lib/units/kgToLbs";
 import lbsToKg from "@/lib/units/lbsToKg";
 import { StyleSheet, View } from "react-native";
+import { useTranslation } from "@/lib/i18n";
 import OnboardingStep from "../../OnboardingStep";
 
 export default function OnboardingTargetWeight() {
   const { data, setData } = useOnboardingContext();
+  const { t } = useTranslation();
+  const kgLabel = t("onboarding.weight.kilograms");
+  const lbsLabel = t("onboarding.weight.pounds");
 
   const initialWeight = data.weight;
   const initialWeightLbs = Math.round(kgToLbs(initialWeight) * 10) / 10;
@@ -45,21 +49,21 @@ export default function OnboardingTargetWeight() {
   };
 
   const handleMeasurementSystemChange = (system: string) => {
-    if (system !== "Kilograms" && system !== "Pounds") return;
+    if (system !== kgLabel && system !== lbsLabel) return;
     setData((prev) => ({
       ...prev,
-      measurementSystem: system === "Kilograms" ? "metric" : "imperial",
+      measurementSystem: system === kgLabel ? "metric" : "imperial",
     }));
   };
 
   return (
-    <OnboardingStep title="What weight would you like to reach?">
+    <OnboardingStep title={t("targetWeight.title")}>
       <View style={style.pickerContainer}>
         <View style={style.segmentControlContainer}>
           <SegmentedControl
-            options={["Kilograms", "Pounds"]}
+            options={[kgLabel, lbsLabel]}
             selectedOption={
-              data.measurementSystem === "metric" ? "Kilograms" : "Pounds"
+              data.measurementSystem === "metric" ? kgLabel : lbsLabel
             }
             onChange={handleMeasurementSystemChange}
           />

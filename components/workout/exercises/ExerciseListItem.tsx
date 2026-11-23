@@ -9,6 +9,7 @@ import Text from "../ui/Text";
 import { Toast } from "@/components/ui/Toast";
 import Button from "../ui/Button";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   item: Exercise;
@@ -16,6 +17,7 @@ type Props = {
 }
 
 export default function ExerciseListItem({ item, logsCount }: Props) {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const router = useRouter();
   const { setWorkoutData } = useWorkoutContext();
@@ -43,7 +45,7 @@ export default function ExerciseListItem({ item, logsCount }: Props) {
       };
     });
 
-    Toast.show({ text: `${item.name} has been deleted.`, variant: "success" });
+    Toast.show({ text: t("exerciseList.deleted", { name: item.name }), variant: "success" });
   };
 
   return (
@@ -59,7 +61,7 @@ export default function ExerciseListItem({ item, logsCount }: Props) {
           <Text style={styles.mainText}>{item.name}</Text>
 
           <View style={styles.iconsContainer}>
-            <Button accessibilityLabel={item.isFavorite ? "Remove from favorites" : "Add to favorites"}
+            <Button accessibilityLabel={t(item.isFavorite ? "exerciseList.unfavorite" : "exerciseList.favorite")}
               variant="ghost"
               pressableStyle={styles.favoritePressable}
               containerStyle={styles.favoriteContainer}
@@ -77,7 +79,7 @@ export default function ExerciseListItem({ item, logsCount }: Props) {
                 fill={item.isFavorite ? getColor("primary") : "transparent"}
               />
             </Button>
-            <Button accessibilityLabel={`Delete ${item.name}`}
+            <Button accessibilityLabel={t("exerciseList.deleteName", { name: item.name })}
               variant="ghost"
               pressableStyle={styles.deletePressable}
               android_ripple={{ color: getColor("muted"), radius: 20 }}
@@ -96,15 +98,13 @@ export default function ExerciseListItem({ item, logsCount }: Props) {
       <AlertDialog
         visible={dialogVisible}
         buttonVariant="destructive"
-        title="Delete Exercise"
+        title={t("exerciseList.deleteTitle")}
         content={
           logsCount > 0
-            ? `Deleting this exercise will remove ${logsCount} ${
-                logsCount === 1 ? "log" : "logs"
-              }. Are you sure?`
-            : "Are you sure you want to delete this exercise?"
+            ? t("exerciseList.deleteWithLogs", { count: logsCount })
+            : t("exerciseList.deleteMsg")
         }
-        confirmText="Delete"
+        confirmText={t("common.delete")}
         onCancel={() => { setDialogVisible(false); }}
         onConfirm={handleDelete}
       />

@@ -49,12 +49,12 @@ data windows via `lib/workout/chart/rangeSeries.ts`. Sample data in the design-s
 ## Open items carried forward
 
 - Phase 7 owner items: app icon/splash/store shots; before/after board vs `main` baseline.
-- i18n: daily-use screens (Today, meal result, Diet, Workout tab + session + summary, routine
-  editor, Profile, trend cards, dialogs) use `t()`; ~136 keys in all 10 languages
-  (`lib/i18n/translations/*.json`, type derived from `en.json`). Translations are
-  machine-quality, so a native-speaker review is still needed. Still English: onboarding body-goal/plan screens,
-  meal-plan generation options, barcode scanner, plate calculator, exercise catalog names,
-  settings sub-screens (Units, Appearance, Language descriptions), default "Quick Workout" name.
+- i18n: all UI screens use `t()` (~640 keys, all 10 languages; `lib/i18n/translations/*.json`,
+  type derived from `en.json`). Non-component code (health standards, archetypes, cuisines,
+  meal types, budget tiers) uses the static `t` from `lib/i18n/engine`. Translations are
+  machine-quality, so a native-speaker review is still needed. Still English by design (data,
+  not UI): exercise catalog names, country/region names + per-country budget descriptions,
+  generated meal-plan / workout-plan text (`generateMealPlan.ts`, `generateWorkoutPlan.ts`).
 - Run the backend for recognition: `ollama serve` + `cd server && python main.py`, then
   `adb reverse tcp:8000 tcp:8000`. Photo identify takes >45 s on CPU (timeout now 120 s).
 - Emulator gallery has a test image `Pictures/flow-test-meal.jpg` (food photo for Gallery chip).

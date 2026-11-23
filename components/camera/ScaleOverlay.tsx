@@ -7,6 +7,7 @@ import { UNIT_LABEL } from "@/lib/scale/units";
 import type { StabilizerState } from "@/lib/scale/stabilizer";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   /** Both OCR models loaded and ready. */
@@ -37,6 +38,7 @@ export default function ScaleOverlay({
   state,
 }: Props) {
   const getColor = useLegacyColor();
+  const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const { reading, streak, required, isStable } = state;
 
@@ -44,19 +46,19 @@ export default function ScaleOverlay({
     if (!isReady) {
       const percent = Math.round(downloadProgress * 100);
       return downloadProgress > 0 && downloadProgress < 1
-        ? `Preparing reader… ${percent.toString()}%`
-        : "Preparing reader…";
+        ? t("scaleReader.preparingPct", { percent })
+        : t("scaleReader.preparing");
     }
     if (isStable && reading) {
-      return `Locked: ${reading.value.toString()} ${UNIT_LABEL[reading.unit]}`;
+      return t("scaleReader.locked", { value: `${reading.value.toString()} ${UNIT_LABEL[reading.unit]}` });
     }
     if (!isScanning) {
-      return "Line up the display, then tap to read";
+      return t("scaleReader.lineUp");
     }
     if (reading) {
-      return `${reading.value.toString()} ${UNIT_LABEL[reading.unit]} — holding ${streak.toString()}/${required.toString()}`;
+      return t("scaleReader.holding", { value: `${reading.value.toString()} ${UNIT_LABEL[reading.unit]}`, streak, required });
     }
-    return "Looking for digits…";
+    return t("scaleReader.looking");
   })();
 
   return (

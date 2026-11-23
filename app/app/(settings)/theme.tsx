@@ -16,26 +16,23 @@ import useScrollY from "@/lib/hooks/reanimated/useScrollY";
 import useColors from "@/lib/ui/useColors";
 import { useTheme } from "@/context/ThemeContext";
 import { haptic } from "@/lib/ui/haptics";
+import { useTranslation } from "@/lib/i18n";
 
 type ThemePreference = "system" | "light" | "dark";
 
-const OPTIONS: { value: ThemePreference; label: string; description: string }[] =
-  [
-    { value: "system", label: "System", description: "Follow device setting" },
-    { value: "light", label: "Light", description: "Always light" },
-    { value: "dark", label: "Dark", description: "Always dark" },
-  ];
+const OPTIONS: ThemePreference[] = ["system", "light", "dark"];
 
 export default function ThemeScreen() {
   const { scrollY, onScroll } = useScrollY();
   const { color } = useColors();
   const { preference, setPreference } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <ScreenMain edges={[]}>
       <ScreenHeader scrollY={scrollY}>
         <ScreenHeaderBackButton />
-        <ScreenHeaderTitle revealOnScroll title="Appearance" />
+        <ScreenHeaderTitle revealOnScroll title={t("settings.appearance")} />
       </ScreenHeader>
 
       <ScreenMainScrollView
@@ -43,20 +40,20 @@ export default function ThemeScreen() {
         safeAreaProps={{ edges: ["left", "right"] }}
       >
         <ScreenMainTitle
-          title="Appearance"
-          description="Choose how the app looks. System uses your device's light or dark setting."
+          title={t("settings.appearance")}
+          description={t("theme.description")}
         />
 
         <ListSection>
           {OPTIONS.map((option) => (
             <ListRow
-              key={`theme-${option.value}`}
-              title={option.label}
-              subtitle={option.description}
-              trailing={option.value === preference ? <CheckIcon size={20} strokeWidth={2.25} color={color("text")} /> : undefined}
+              key={`theme-${option}`}
+              title={t(`theme.${option}`)}
+              subtitle={t(`theme.${option}Desc`)}
+              trailing={option === preference ? <CheckIcon size={20} strokeWidth={2.25} color={color("text")} /> : undefined}
               onPress={() => {
-                if (option.value !== preference) haptic.selection();
-                setPreference(option.value);
+                if (option !== preference) haptic.selection();
+                setPreference(option);
               }}
               chevron={false}
             />

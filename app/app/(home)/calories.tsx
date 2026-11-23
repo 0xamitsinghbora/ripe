@@ -1,19 +1,21 @@
 import TrendStatisticsScreen from "@/components/workout/charts/TrendStatisticsScreen";
 import useCalorieBuckets from "@/lib/nutrition/useCalorieBuckets";
+import { useTranslation } from "@/lib/i18n";
 
 const formatKcal = (v: number) => Math.round(v).toLocaleString();
 
 export default function CaloriesStatisticsScreen() {
+  const { t } = useTranslation();
   return (
     <TrendStatisticsScreen
-      title="Calories"
+      title={t("nutrition.calories")}
       buckets={useCalorieBuckets()}
       unit="kcal"
       formatValue={formatKcal}
       goodDirection="none"
       summary="average"
-      emptyLabel="Log a meal to see your intake"
-      footnote="Days without logged meals are skipped, not counted as zero."
+      emptyLabel={t("profile.noIntake")}
+      footnote={t("trend.skippedDays")}
     />
   );
 }

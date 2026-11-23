@@ -45,49 +45,48 @@ import {
   type TimeFormatPreference,
   getDefaultFirstDayOfWeek,
   getDefaultTimeFormat,
-  getFirstDayOfWeekLabel,
   resolveFirstDayOfWeek,
   resolveTimeFormat,
 } from "@/lib/units/temporal";
 
 type System = "metric" | "imperial";
 
-const SYSTEM_OPTIONS: SingleSelectOption<System>[] = [
-  { id: "metric", title: "Metric", subtitle: "Kilograms, centimeters, grams" },
-  {
-    id: "imperial",
-    title: "Imperial",
-    subtitle: "Pounds, feet & inches, ounces",
-  },
+type T = ReturnType<typeof useTranslation>["t"];
+
+const dayKey = { 0: "sunday", 1: "monday", 6: "saturday" } as const;
+const dayLabel = (t: T, day: 0 | 1 | 6) => t(`units.day.${dayKey[day]}`);
+const clockLabel = (t: T, f: "12h" | "24h") => t(f === "12h" ? "units.clock12" : "units.clock24");
+
+const systemOptions = (t: T): SingleSelectOption<System>[] => [
+  { id: "metric", title: t("units.metric"), subtitle: t("units.metricSub") },
+  { id: "imperial", title: t("units.imperial"), subtitle: t("units.imperialSub") },
 ];
 
 const firstDayOptions = (
+  t: T,
   country: string,
 ): SingleSelectOption<FirstDayOfWeekPreference>[] => [
   {
     id: "auto",
-    title: `Automatic (${getFirstDayOfWeekLabel(getDefaultFirstDayOfWeek(country))})`,
-    subtitle: "Follows your country",
+    title: t("units.automatic", { value: dayLabel(t, getDefaultFirstDayOfWeek(country)) }),
+    subtitle: t("units.followsCountry"),
   },
-  {
-    id: "monday",
-    title: "Monday",
-    subtitle: "ISO standard; UK, Europe, Australia",
-  },
-  { id: "sunday", title: "Sunday", subtitle: "US, Canada, Japan, India" },
-  { id: "saturday", title: "Saturday", subtitle: "UAE, Saudi Arabia, Egypt" },
+  { id: "monday", title: t("units.day.monday"), subtitle: t("units.mondaySub") },
+  { id: "sunday", title: t("units.day.sunday"), subtitle: t("units.sundaySub") },
+  { id: "saturday", title: t("units.day.saturday"), subtitle: t("units.saturdaySub") },
 ];
 
 const timeFormatOptions = (
+  t: T,
   country: string,
 ): SingleSelectOption<TimeFormatPreference>[] => [
   {
     id: "auto",
-    title: `Automatic (${getDefaultTimeFormat(country) === "12h" ? "12-hour" : "24-hour"})`,
-    subtitle: "Follows your country",
+    title: t("units.automatic", { value: clockLabel(t, getDefaultTimeFormat(country)) }),
+    subtitle: t("units.followsCountry"),
   },
-  { id: "12h", title: "12-hour", subtitle: "2:30 PM" },
-  { id: "24h", title: "24-hour", subtitle: "14:30" },
+  { id: "12h", title: clockLabel(t, "12h"), subtitle: "2:30 PM" },
+  { id: "24h", title: clockLabel(t, "24h"), subtitle: "14:30" },
 ];
 
 export default function UnitsScreen() {
@@ -130,13 +129,12 @@ export default function UnitsScreen() {
     setFirstDayOfWeekPreference(firstDay);
     setTimeFormatPreference(timeFormat);
 
-    const day = getFirstDayOfWeekLabel(
-      resolveFirstDayOfWeek(firstDay, country),
-    );
-    const clock =
-      resolveTimeFormat(timeFormat, country) === "12h" ? "12-hour" : "24-hour";
+    const day = dayLabel(t, resolveFirstDayOfWeek(firstDay, country));
+    const clock = clockLabel(t, resolveTimeFormat(timeFormat, country));
     Toast.show({
-      text: `Saved · ${getCountryByCode(country).name}, ${system === "imperial" ? "Imperial" : "Metric"}, ${day}, ${clock}`,
+      text: t("units.saved", {
+        summary: `${getCountryByCode(country).name}, ${t(system === "imperial" ? "units.imperial" : "units.metric")}, ${day}, ${clock}`,
+      }),
       variant: "success",
     });
     if (router.canGoBack()) router.back();
@@ -159,7 +157,7 @@ export default function UnitsScreen() {
       >
         <ScreenMainTitle
           title={t("settings.unitsAndRegion")}
-          description="Your country sets sensible defaults for units, week start and clock. Change any of them below."
+          description={t("units.description")}
         />
 
         <View style={styles.sections}>
@@ -175,20 +173,20 @@ export default function UnitsScreen() {
           </ListSection>
 
           <SingleSelectSection
-            title="Measurement system"
-            options={SYSTEM_OPTIONS}
+            title={t("units.measurementSystem")}
+            options={systemOptions(t)}
             selected={system}
             onSelect={setSystem}
           />
           <SingleSelectSection
-            title="First day of the week"
-            options={firstDayOptions(country)}
+            title={t("units.firstDay")}
+            options={firstDayOptions(t, country)}
             selected={firstDay}
             onSelect={setFirstDay}
           />
           <SingleSelectSection
-            title="Time format"
-            options={timeFormatOptions(country)}
+            title={t("units.timeFormat")}
+            options={timeFormatOptions(t, country)}
             selected={timeFormat}
             onSelect={setTimeFormat}
           />
@@ -198,7 +196,7 @@ export default function UnitsScreen() {
       </ScreenMainScrollView>
 
       <ScreenFooter>
-        <ScreenFooterButton onPress={save}>Save</ScreenFooterButton>
+        <ScreenFooterButton onPress={save}>{t("common.save")}</ScreenFooterButton>
       </ScreenFooter>
     </ScreenMain>
   );

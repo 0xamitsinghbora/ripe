@@ -12,6 +12,7 @@ import { Toast } from "@/components/ui/Toast";
 import FullScreenModal from "../ui/FullScreenModal";
 import { useProfile } from "@/lib/db/hooks";
 import { getUserLocaleInfo } from "@/lib/units/localization";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   log: LogType;
@@ -20,6 +21,7 @@ type Props = {
 }
 
 export default function ActivityEditModal({ log, visible, onClose }: Props) {
+  const { t } = useTranslation();
   const [dialogVisible, setDialogVisible] = useState(false);
   const { setWorkoutData } = useWorkoutContext();
   const profile = useProfile();
@@ -79,7 +81,7 @@ export default function ActivityEditModal({ log, visible, onClose }: Props) {
 
     Toast.show({
       text: `${
-        log.type === "lift" ? log.exercise.name : "Bodyweight"
+        log.type === "lift" ? log.exercise.name : t("workout.bodyweight")
       } has been deleted.`,
       variant: "success",
     });
@@ -97,7 +99,7 @@ export default function ActivityEditModal({ log, visible, onClose }: Props) {
             }}
             handleLog={handleLogLift}
             onClose={onClose}
-            title="Edit Lift"
+            title={t("activity.editLift")}
             description={formatLocalDate(log.date, { month: "long", day: "2-digit", year: "numeric" })}
           />
         )}
@@ -106,7 +108,7 @@ export default function ActivityEditModal({ log, visible, onClose }: Props) {
             startingValues={{ bodyweight: log.bodyweight.toString() }}
             handleLog={handleLogBodyweight}
             onClose={onClose}
-            title="Edit Bodyweight"
+            title={t("activity.editBodyweight")}
             description={formatLocalDate(log.date, { month: "long", day: "2-digit", year: "numeric" })}
           />
         )}
@@ -117,15 +119,15 @@ export default function ActivityEditModal({ log, visible, onClose }: Props) {
         containerStyle={styles.deleteButtonContainer}
         onPress={() => { setDialogVisible(true); }}
       >
-        Delete
+        {t("common.delete")}
       </Button>
 
       <AlertDialog
         visible={dialogVisible}
         buttonVariant="destructive"
-        title="Delete Exercise"
-        content={"Are you sure you want to delete this log?"}
-        confirmText="Delete"
+        title={t("activity.deleteTitle")}
+        content={t("activity.deleteMsg")}
+        confirmText={t("common.delete")}
         onCancel={() => { setDialogVisible(false); }}
         onConfirm={handleDelete}
       />

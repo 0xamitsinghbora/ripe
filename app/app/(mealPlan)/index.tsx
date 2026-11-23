@@ -12,6 +12,7 @@ import {
 import { useMealPlan } from "@/lib/db/hooks";
 import { gutter, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { useTranslation } from "@/lib/i18n";
 
 const GENERATE = "/app/(mealPlan)/generate" as Href;
 const HOME = "/app/(tabs)" as Href;
@@ -21,6 +22,7 @@ export default function MealPlanScreen() {
   const router = useRouter();
   const plan = useMealPlan();
   const { color } = useColors();
+  const { t } = useTranslation();
 
   const openGenerate = () => {
     router.push(GENERATE);
@@ -35,9 +37,9 @@ export default function MealPlanScreen() {
             router.replace(HOME);
           }}
         />
-        <ScreenHeaderTitle title="Meal plan" />
+        <ScreenHeaderTitle title={t("addMenu.mealPlan")} />
         {plan ? (
-          <ScreenHeaderButton accessibilityLabel="Regenerate plan" Icon={RefreshCwIcon} onPress={openGenerate} />
+          <ScreenHeaderButton accessibilityLabel={t("dietPlan.regenerate")} Icon={RefreshCwIcon} onPress={openGenerate} />
         ) : (
           <View style={styles.headerSpacer} />
         )}
@@ -51,9 +53,9 @@ export default function MealPlanScreen() {
         <View style={styles.empty}>
           <EmptyState
             icon={SparklesIcon}
-            title="No meal plan yet"
-            message="Get daily meals built around your calorie target, diet, allergies and grocery budget."
-            actionLabel="Generate meal plan"
+            title={t("dietGen.emptyTitle")}
+            message={t("dietGen.emptyMsg")}
+            actionLabel={t("dietPlan.generate")}
             onAction={openGenerate}
           />
         </View>

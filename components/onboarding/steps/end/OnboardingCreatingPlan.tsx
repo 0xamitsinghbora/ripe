@@ -28,23 +28,9 @@ import OnboardingPlan from "./OnboardingPlan";
 import computeNutritionTargets, { NutritionInputs } from "@/lib/nutrition/computeNutritionTargets";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
-const dailyRecommendations = [
-  "Calories",
-  "Carbs",
-  "Protein",
-  "Fat",
-  "Micronutrients",
-];
-
-const descriptions = [
-  "Calculating Calories...",
-  "Calculating Carbs...",
-  "Calculating Protein...",
-  "Calculating Fat...",
-  "Calculating Micronutrients...",
-  "Personalized Plan Created",
-];
+const RECOMMENDATION_KEYS = ["calories", "carbs", "protein", "fat", "micronutrients"] as const;
 
 const stageConfiguration = [
   { target: 20, descriptionIndex: 0 },
@@ -98,6 +84,12 @@ export default function OnboardingCreatingPlan() {
   const styles = useThemedStyles(makeStyles);
   const { data, setData, setTargets, hasCreatedPlan, setHasCreatedPlan } =
     useOnboardingContext();
+  const { t } = useTranslation();
+  const dailyRecommendations = RECOMMENDATION_KEYS.map((k) => t(`creatingPlan.${k}`));
+  const descriptions = [
+    ...dailyRecommendations.map((name) => t("creatingPlan.calculating", { name })),
+    t("creatingPlan.created"),
+  ];
 
   useEffect(() => {
     if (hasNutritionInputs(data) && !hasCreatedPlan) {
@@ -156,25 +148,25 @@ export default function OnboardingCreatingPlan() {
     const runStages = async () => {
       for (let i = 0; i < stageConfiguration.length; i++) {
         const { descriptionIndex, target } = stageConfiguration.at(i) ?? {
-          descriptionIndex: descriptions.length - 1,
+          descriptionIndex: RECOMMENDATION_KEYS.length,
           target: 100,
         };
 
         setCurrentDescriptionIndex(descriptionIndex);
         setActiveRecommendationIndex(
-          i < dailyRecommendations.length ? i : null
+          i < RECOMMENDATION_KEYS.length ? i : null
         );
 
         await animateTo(target, stageDurations.at(i) ?? 2000);
 
         setCompletedRecommendations((prev) => {
-          const next = Math.min(i + 1, dailyRecommendations.length);
+          const next = Math.min(i + 1, RECOMMENDATION_KEYS.length);
           return prev === next ? prev : next;
         });
 
         if (i === stageConfiguration.length - 1) {
           setActiveRecommendationIndex(null);
-          setCurrentDescriptionIndex(descriptions.length - 1);
+          setCurrentDescriptionIndex(RECOMMENDATION_KEYS.length);
         }
       }
 
@@ -225,7 +217,7 @@ export default function OnboardingCreatingPlan() {
             />
           </View>
           <Title size="18" style={styles.recommendationsTitle}>
-            Daily Recommendations
+            {t("creatingPlan.dailyRecommendations")}
           </Title>
           {dailyRecommendations.map((item, i) => (
             <View key={i} style={styles.recommendationContainer}>

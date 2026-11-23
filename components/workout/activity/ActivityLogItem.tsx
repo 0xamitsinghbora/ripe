@@ -11,6 +11,7 @@ import { useProfile } from "@/lib/db/hooks";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   log: LogType;
@@ -18,6 +19,7 @@ type Props = {
 }
 
 export default function ActivityLogItem({ log, showDate = false }: Props) {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   const profile = useProfile();
@@ -28,7 +30,7 @@ export default function ActivityLogItem({ log, showDate = false }: Props) {
   const [editModalVisible, setEditModalVisible] = useState(false);
 
   const Icon = log.type === "lift" ? DumbbellIcon : WeightIcon;
-  const primaryText = log.type === "lift" ? log.exercise.name : "Bodyweight";
+  const primaryText = log.type === "lift" ? log.exercise.name : t("workout.bodyweight");
   const secondaryText =
     log.type === "lift"
       ? `${log.weight} ${weightUnit} x ${log.reps} reps`

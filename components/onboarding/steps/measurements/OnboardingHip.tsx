@@ -3,6 +3,7 @@ import Description from "@/components/ui/Description";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useTranslation } from "@/lib/i18n";
 import OnboardingStep from "../../OnboardingStep";
 
 const minCm = 50;
@@ -15,6 +16,9 @@ const maxIn = 70;
 export default function OnboardingHip() {
   const dimensions = useWindowDimensions();
   const { data, setData } = useOnboardingContext();
+  const { t } = useTranslation();
+  const cmLabel = t("onboarding.height.centimeters");
+  const inLabel = t("measure.inches");
   const isMetric = data.measurementSystem !== "imperial";
 
   const initialCm = Math.min(
@@ -54,23 +58,23 @@ export default function OnboardingHip() {
   };
 
   const handleMeasurementSystemChange = (system: string) => {
-    if (system !== "Centimeters" && system !== "Inches") return;
+    if (system !== cmLabel && system !== inLabel) return;
     setData((prev) => ({
       ...prev,
-      measurementSystem: system === "Centimeters" ? "metric" : "imperial",
+      measurementSystem: system === cmLabel ? "metric" : "imperial",
     }));
   };
 
   return (
-    <OnboardingStep title="What's your hip circumference?">
+    <OnboardingStep title={t("measure.hipTitle")}>
       <Description style={styles.description}>
-        Measure horizontally at the widest part of the hips and buttocks
+        {t("measure.hipHint")}
       </Description>
       <View style={[styles.pickerContainer, { width: dimensions.width }]}>
         <View style={styles.segmentControlContainer}>
           <SegmentedControl
-            options={["Centimeters", "Inches"]}
-            selectedOption={isMetric ? "Centimeters" : "Inches"}
+            options={[cmLabel, inLabel]}
+            selectedOption={isMetric ? cmLabel : inLabel}
             onChange={handleMeasurementSystemChange}
           />
         </View>

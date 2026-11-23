@@ -24,9 +24,11 @@ import { getScaleUnit } from "@/lib/db/repositories/settingsRepository";
 import useScaleReader from "@/lib/scale/useScaleReader";
 import type { ScaleReading } from "@/lib/scale/parseScaleReading";
 import { prepareFoodRecognition } from "@/lib/vision/identifyFood";
+import { useTranslation } from "@/lib/i18n";
 
 export default function CameraScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { color } = useColors();
   const [permission, requestPermission] = useCameraPermissions();
 
@@ -169,7 +171,7 @@ export default function CameraScreen() {
       <SafeArea edges={["top", "left", "right"]} style={styles.safeArea}>
         <View style={styles.topBar}>
           <PressableScale
-            accessibilityLabel="Close camera"
+            accessibilityLabel={t("camera.close")}
             style={[styles.roundButton, { backgroundColor: color("black", 0.45) }]}
             onPress={() => {
               if (router.canGoBack()) {
@@ -190,7 +192,7 @@ export default function CameraScreen() {
           >
             <PencilLineIcon color={color("white")} size={16} />
             <Text variant="subhead" color={color("white")} style={styles.manualText}>
-              Describe instead
+              {t("camera.describeInstead")}
             </Text>
           </PressableScale>
         </View>

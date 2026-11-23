@@ -38,7 +38,7 @@ export default function WorkoutScreen() {
   const { color } = useColors();
 
   const handleStartEmpty = () => {
-    startWorkout(undefined, "Quick Workout");
+    startWorkout(undefined, t("workoutTab.quickWorkout"));
   };
 
   const handleStartRoutine = (routine: WorkoutRoutine) => {

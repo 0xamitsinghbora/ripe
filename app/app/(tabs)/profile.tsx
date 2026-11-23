@@ -210,10 +210,7 @@ export default function ProfileScreen() {
               {data.culinaryPreference ? (
                 <ProfileRow
                   label={t("profile.cuisine")}
-                  value={getCulinaryMeta(data.culinaryPreference as CulinaryPreference, data.country).label.replace(
-                    " Cuisine",
-                    "",
-                  )}
+                  value={getCulinaryMeta(data.culinaryPreference as CulinaryPreference, data.country).shortLabel}
                 />
               ) : null}
               {data.waist ? (

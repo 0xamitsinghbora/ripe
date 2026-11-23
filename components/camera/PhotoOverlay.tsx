@@ -3,6 +3,7 @@ import ScannerRect from "@/components/ui/ScannerRect";
 import Text from "@/components/ui/Text";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   /** Barcode mode draws a short wide frame instead of the square food frame. */
@@ -10,6 +11,7 @@ type Props = {
 };
 
 export default function PhotoOverlay({ variant = "food" }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
   const barcode = variant === "barcode";
 
@@ -29,7 +31,7 @@ export default function PhotoOverlay({ variant = "food" }: Props) {
         color={color("white")}
         style={[styles.hint, { backgroundColor: color("black", 0.5) }]}
       >
-        {barcode ? "Point at a barcode — it scans automatically" : "Scan one raw ingredient for best accuracy"}
+        {t(barcode ? "camera.barcodeHint" : "camera.foodHint")}
       </Text>
     </View>
   );

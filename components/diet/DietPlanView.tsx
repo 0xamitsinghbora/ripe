@@ -59,8 +59,8 @@ export default function DietPlanView({ plan, onRegenerate }: Props) {
 
   const allergies =
     plan.allergies && plan.allergies.length > 0 && !plan.allergies.includes("none")
-      ? `${plan.allergies.map((a) => a.charAt(0).toUpperCase() + a.slice(1)).join(", ")}-free`
-      : "No allergies";
+      ? t("dietPlan.allergyFree", { list: plan.allergies.map((a) => t(`allergy.${a}`)).join(", ") })
+      : t("allergy.none");
 
   const tags = [
     goalTag,

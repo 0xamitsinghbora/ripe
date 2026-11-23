@@ -13,6 +13,7 @@ import { useOnboardingContext } from "@/context/OnboardingContext";
 import PlanInfoSheet from "./PlanInfoSheet";
 import useProgress from "@/lib/hooks/reanimated/useProgress";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
+import { useTranslation } from "@/lib/i18n";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 type MacroCardProps = {
@@ -60,12 +61,13 @@ export default function OnboardingPlan() {
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   const { targets } = useOnboardingContext();
+  const { t } = useTranslation();
   const { calories, carbs, protein, fat } = targets;
 
   const macros = useMemo(
     () => [
       {
-        name: "Calories",
+        name: t("nutrition.calories"),
         amount: calories,
         ratio: 1,
         color: getColor("calorie"),
@@ -75,7 +77,7 @@ export default function OnboardingPlan() {
         },
       },
       {
-        name: "Carbs",
+        name: t("nutrition.carbs"),
         amount: carbs,
         ratio: calcRatio(macrosToKcal({ carbs }), calories),
         color: getColor("carb"),
@@ -85,7 +87,7 @@ export default function OnboardingPlan() {
         },
       },
       {
-        name: "Protein",
+        name: t("nutrition.protein"),
         amount: protein,
         ratio: calcRatio(macrosToKcal({ protein }), calories),
         color: getColor("protein"),
@@ -95,7 +97,7 @@ export default function OnboardingPlan() {
         },
       },
       {
-        name: "Fat",
+        name: t("nutrition.fat"),
         amount: fat,
         ratio: calcRatio(macrosToKcal({ fat }), calories),
         color: getColor("fat"),
@@ -105,20 +107,20 @@ export default function OnboardingPlan() {
         },
       },
     ],
-    [calories, carbs, protein, fat, getColor]
+    [calories, carbs, protein, fat, getColor, t]
   );
 
   return (
-    <OnboardingStep title="Congratulations! Your personalized plan is ready">
+    <OnboardingStep title={t("creatingPlan.ready")}>
       <View style={styles.container}>
         <View style={styles.recommendationsContainer}>
           <View style={styles.header}>
             <PlanInfoSheet />
             <Title size="18" style={{ marginRight: 22 }}>
-              Daily Recommendations
+              {t("creatingPlan.dailyRecommendations")}
             </Title>
             <Description size="14">
-              You can change them whenever you want
+              {t("creatingPlan.changeAnytime")}
             </Description>
           </View>
           <View style={styles.macrosContainer}>

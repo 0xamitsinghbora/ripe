@@ -5,6 +5,7 @@ import React from "react";
 import { Dimensions, Modal, Pressable, StyleSheet, View } from "react-native";
 import { haptic } from "@/lib/ui/haptics";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   visible: boolean;
@@ -25,6 +26,7 @@ export default function AlertDialog({
   onCancel,
   onConfirm,
 }: Props) {
+  const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   return (
     <Modal
@@ -45,7 +47,7 @@ export default function AlertDialog({
               pressableStyle={styles.pressable}
               onPress={onCancel}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant={buttonVariant}

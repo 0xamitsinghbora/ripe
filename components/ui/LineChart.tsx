@@ -28,6 +28,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import Text from "./Text";
+import { useTranslation } from "@/lib/i18n";
 
 export type ChartDatum = {
   /** Shown in the scrub tooltip: "Nov 12", "Week of Nov 3". */
@@ -142,8 +143,9 @@ export default function LineChart({
   background = "surface",
   formatValue = defaultFormat,
   unit,
-  emptyLabel = "No data yet",
+  emptyLabel,
 }: Props) {
+  const { t } = useTranslation();
   const { color } = useColors();
   const [width, setWidth] = useState(0);
 
@@ -315,7 +317,7 @@ export default function LineChart({
     return (
       <View style={[styles.empty, { height }]} onLayout={onLayout}>
         <Text variant="subhead" tone="textTertiary">
-          {emptyLabel}
+          {emptyLabel ?? t("trend.noData")}
         </Text>
       </View>
     );

@@ -15,6 +15,7 @@ import { useProfile } from "@/lib/db/hooks";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type LogLiftProps = {
   onInputFocus?: () => void;
@@ -46,9 +47,10 @@ export default function LogLift({
   startingValues,
   handleLog,
   onClose,
-  title = "Log Lift",
+  title,
   description,
 }: LogLiftProps) {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   const { workoutData } = useWorkoutContext();
@@ -128,7 +130,7 @@ export default function LogLift({
   return (
     <>
       <View style={{ marginBottom: 24, gap: 4 }}>
-        <Title>{title}</Title>
+        <Title>{title ?? t("logLift.title")}</Title>
         {description && <Description>{description}</Description>}
       </View>
       <View style={styles.inputsContainer}>
@@ -138,7 +140,7 @@ export default function LogLift({
           value={exercise}
           onChange={setExercise}
           clearable={editingEnabled}
-          placeholder="Exercise"
+          placeholder={t("logLift.exercise")}
           editable={editingEnabled}
           inputRef={exerciseInputRef}
           inputProps={{
@@ -154,8 +156,8 @@ export default function LogLift({
             <TextInput
               placeholder={
                 lastLog
-                  ? `Weight (${lastLog.weight} ${unit})`
-                  : `Weight (${unit})`
+                  ? t("logLift.weight", { value: `${lastLog.weight} ${unit}` })
+                  : t("logLift.weight", { value: unit })
               }
               keyboardType="numeric"
               submitBehavior="submit"
@@ -177,14 +179,14 @@ export default function LogLift({
           <Pressable
             onPress={() => { setPlateModalVisible(true); }}
             style={styles.plateButton}
-            accessibilityLabel="Plate Calculator"
+            accessibilityLabel={t("plate.title")}
           >
             <DumbbellIcon size={20} color={getColor("primary")} />
           </Pressable>
         </View>
         <TextInput
           placeholder={
-            lastLog ? `Repetitions (${lastLog.reps})` : "Repetitions"
+            lastLog ? t("logLift.repsWith", { value: lastLog.reps }) : t("logLift.reps")
           }
           keyboardType="numeric"
           submitBehavior={lastLog && !reps ? "submit" : "blurAndSubmit"}
@@ -208,7 +210,7 @@ export default function LogLift({
         containerStyle={styles.confirmButtonContainer}
         onPress={handleSubmit}
       >
-        Log
+        {t("logLift.log")}
       </Button>
 
       <PlateCalculatorModal

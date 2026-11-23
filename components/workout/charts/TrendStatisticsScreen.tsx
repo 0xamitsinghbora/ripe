@@ -22,6 +22,7 @@ import { gutter, space } from "@/lib/ui/tokens";
 import { useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import TrendSummary from "./TrendSummary";
+import { useTranslation } from "@/lib/i18n";
 
 type Buckets = Parameters<typeof rangeSeries>[1];
 
@@ -41,11 +42,11 @@ type Props = {
   tone?: ColorName;
 };
 
-const rangeLabels: Record<ChartRange, string> = {
-  "1M": "Last 30 days",
-  "3M": "Last 3 months",
-  "1Y": "Last 12 months",
-  All: "All time",
+const RANGE_KEYS: Record<ChartRange, string> = {
+  "1M": "last30",
+  "3M": "last3m",
+  "1Y": "last12m",
+  All: "allTime",
 };
 
 /** Full-screen trend: latest value, range selector, scrubbable chart. */
@@ -61,6 +62,7 @@ export default function TrendStatisticsScreen({
   emptyLabel,
   tone,
 }: Props) {
+  const { t } = useTranslation();
   const { scrollY, onScroll } = useScrollY();
   const [range, setRange] = useState<ChartRange>("1M");
   const data = useMemo(() => rangeSeries(range, buckets), [range, buckets]);
@@ -86,7 +88,7 @@ export default function TrendStatisticsScreen({
               trend={trendPercent(data)}
               goodDirection={goodDirection}
               periodLabel={
-                summary === "average" ? `Daily average · ${rangeLabels[range]}` : rangeLabels[range]
+                summary === "average" ? t("trend.dailyAverage", { period: t(`trend.${RANGE_KEYS[range]}`) }) : t(`trend.${RANGE_KEYS[range]}`)
               }
             />
             <LineChart

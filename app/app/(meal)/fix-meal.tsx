@@ -16,8 +16,10 @@ import TextInput from "@/components/ui/TextInput";
 import { Toast } from "@/components/ui/Toast";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import SafeArea, { useSafeArea } from "@/components/ui/SafeArea";
+import { useTranslation } from "@/lib/i18n";
 
 export default function FixMealScreen() {
+  const { t } = useTranslation();
   const { mealId } = useLocalSearchParams<{ mealId: string }>();
   const router = useRouter();
   const insets = useSafeArea();
@@ -31,7 +33,7 @@ export default function FixMealScreen() {
       router.dismiss();
     } catch {
       Toast.show({
-        text: "Something went wrong. Please try again.",
+        text: t("errors.generic"),
         variant: "error",
       });
     }
@@ -46,13 +48,13 @@ export default function FixMealScreen() {
       >
         <ScreenHeader>
           <ScreenHeaderBackButton />
-          <ScreenHeaderTitle revealOnScroll title="Fix results" />
+          <ScreenHeaderTitle revealOnScroll title={t("meal.fixResults")} />
         </ScreenHeader>
 
         <SafeArea edges={["left", "right"]}>
           <ScreenMainTitle
-            title="What's wrong?"
-            description="Describe the fix in plain words — Flow re-analyses the meal."
+            title={t("meal.whatsWrong")}
+            description={t("meal.fixHint")}
           />
           <TextInput
             placeholder={'e.g. "It\'s tofu, not chicken" or "rice is 200 g"'}
@@ -69,7 +71,7 @@ export default function FixMealScreen() {
             onPress={handleCorrect}
             disabled={!correction.trim()}
           >
-            Update
+            {t("meal.update")}
           </ScreenFooterButton>
         </ScreenFooter>
       </KeyboardAvoidingView>

@@ -3,6 +3,7 @@ import Description from "@/components/ui/Description";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useTranslation } from "@/lib/i18n";
 import OnboardingStep from "../../OnboardingStep";
 
 const minCm = 20;
@@ -15,6 +16,9 @@ const maxIn = 24;
 export default function OnboardingNeck() {
   const dimensions = useWindowDimensions();
   const { data, setData } = useOnboardingContext();
+  const { t } = useTranslation();
+  const cmLabel = t("onboarding.height.centimeters");
+  const inLabel = t("measure.inches");
   const isMetric = data.measurementSystem !== "imperial";
 
   const initialCm = Math.min(
@@ -54,26 +58,26 @@ export default function OnboardingNeck() {
   };
 
   const handleMeasurementSystemChange = (system: string) => {
-    if (system !== "Centimeters" && system !== "Inches") return;
+    if (system !== cmLabel && system !== inLabel) return;
     setData((prev) => ({
       ...prev,
-      measurementSystem: system === "Centimeters" ? "metric" : "imperial",
+      measurementSystem: system === cmLabel ? "metric" : "imperial",
     }));
   };
 
   const description =
     data.sex === "female"
-      ? "Measure at the narrowest point of the neck"
-      : "Measure just below the Adam's apple";
+      ? t("measure.neckHintFemale")
+      : t("measure.neckHintMale");
 
   return (
-    <OnboardingStep title="What's your neck circumference?">
+    <OnboardingStep title={t("measure.neckTitle")}>
       <Description style={styles.description}>{description}</Description>
       <View style={[styles.pickerContainer, { width: dimensions.width }]}>
         <View style={styles.segmentControlContainer}>
           <SegmentedControl
-            options={["Centimeters", "Inches"]}
-            selectedOption={isMetric ? "Centimeters" : "Inches"}
+            options={[cmLabel, inLabel]}
+            selectedOption={isMetric ? cmLabel : inLabel}
             onChange={handleMeasurementSystemChange}
           />
         </View>

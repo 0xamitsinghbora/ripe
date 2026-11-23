@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "@/lib/i18n";
 import {
   CheckIcon,
   DumbbellIcon,
@@ -44,23 +45,23 @@ const EXPERIENCE_OPTIONS: {
 }[] = [
   {
     key: "none",
-    title: "No Experience",
-    desc: "Brand new to resistance training and weightlifting",
+    title: "wsetup.exp.none",
+    desc: "wsetup.exp.noneDesc",
   },
   {
     key: "beginner",
-    title: "Beginner",
-    desc: "Under 1 year of consistent gym or home training",
+    title: "wsetup.exp.beginner",
+    desc: "wsetup.exp.beginnerDesc",
   },
   {
     key: "intermediate",
-    title: "Intermediate",
-    desc: "1 to 3 years of structured lifting & progressive overload",
+    title: "wsetup.exp.intermediate",
+    desc: "wsetup.exp.intermediateDesc",
   },
   {
     key: "advanced",
-    title: "Advanced",
-    desc: "3+ years of dedicated, heavy strength training",
+    title: "wsetup.exp.advanced",
+    desc: "wsetup.exp.advancedDesc",
   },
 ];
 
@@ -71,18 +72,18 @@ const FREQUENCY_OPTIONS: {
 }[] = [
   {
     key: "0-2",
-    title: "1 - 2 Days / Week",
-    desc: "Light schedule or full-body workouts",
+    title: "wsetup.freq.low",
+    desc: "wsetup.freq.lowDesc",
   },
   {
     key: "3-5",
-    title: "3 - 4 Days / Week",
-    desc: "Balanced split (Upper/Lower or Push/Pull/Legs)",
+    title: "wsetup.freq.mid",
+    desc: "wsetup.freq.midDesc",
   },
   {
     key: "6+",
-    title: "5+ Days / Week",
-    desc: "High volume or dedicated split routine",
+    title: "wsetup.freq.high",
+    desc: "wsetup.freq.highDesc",
   },
 ];
 
@@ -94,26 +95,27 @@ const FOCUS_OPTIONS: {
 }[] = [
   {
     key: "hypertrophy",
-    title: "Muscle Building",
-    desc: "Hypertrophy, aesthetics, and progressive volume",
+    title: "wsetup.focus.hypertrophy",
+    desc: "wsetup.focus.hypertrophyDesc",
     Icon: DumbbellIcon,
   },
   {
     key: "strength",
-    title: "Strength & Power",
-    desc: "Heavy compound lifts and maximum 1RM power",
+    title: "wsetup.focus.strength",
+    desc: "wsetup.focus.strengthDesc",
     Icon: ZapIcon,
   },
   {
     key: "fitness",
-    title: "General Fitness",
-    desc: "Conditioning, endurance, and overall joint health",
+    title: "wsetup.focus.fitness",
+    desc: "wsetup.focus.fitnessDesc",
     Icon: FlameIcon,
   },
 ];
 
 export default function WorkoutSetupModal({ visible, onClose }: Props) {
   const getColor = useLegacyColor();
+  const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const profile = useProfile();
@@ -159,12 +161,12 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
           {/* Header */}
           <View style={styles.headerRow}>
             <View style={styles.titleWrapper}>
-              <Title size="20">Workout Profile & Goals</Title>
+              <Title size="20">{t("wsetup.title")}</Title>
               <Text size="12" color={getColor("mutedForeground")}>
-                Personalize your training volume, lifts & recommendations
+                {t("wsetup.subtitle")}
               </Text>
             </View>
-            <TouchableOpacity hitSlop={8} accessibilityRole="button" accessibilityLabel="Close"
+            <TouchableOpacity hitSlop={8} accessibilityRole="button" accessibilityLabel={t("common.close")}
               onPress={onClose}
               style={styles.closeButton}
               activeOpacity={0.7}
@@ -181,7 +183,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
             {/* Section 1: Experience */}
             <View style={styles.section}>
               <Text size="14" weight="600" color={getColor("primary")}>
-                1. LIFTING EXPERIENCE
+                {`1. ${t("wsetup.expHeading").toUpperCase()}`}
               </Text>
               <View style={styles.optionsList}>
                 {EXPERIENCE_OPTIONS.map((opt) => {
@@ -202,14 +204,14 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
                           weight="600"
                           color={getColor("foreground")}
                         >
-                          {opt.title}
+                          {t(opt.title)}
                         </Text>
                         <Text
                           size="12"
                           color={getColor("mutedForeground")}
                           style={{ marginTop: 2 }}
                         >
-                          {opt.desc}
+                          {t(opt.desc)}
                         </Text>
                       </View>
                       <View
@@ -235,7 +237,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
             {/* Section 2: Frequency */}
             <View style={styles.section}>
               <Text size="14" weight="600" color={getColor("primary")}>
-                2. WEEKLY WORKOUT DAYS
+                {`2. ${t("wsetup.freqHeading").toUpperCase()}`}
               </Text>
               <View style={styles.optionsList}>
                 {FREQUENCY_OPTIONS.map((opt) => {
@@ -252,14 +254,14 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
                     >
                       <View style={{ flex: 1 }}>
                         <Text size="14" weight="600">
-                          {opt.title}
+                          {t(opt.title)}
                         </Text>
                         <Text
                           size="12"
                           color={getColor("mutedForeground")}
                           style={{ marginTop: 2 }}
                         >
-                          {opt.desc}
+                          {t(opt.desc)}
                         </Text>
                       </View>
                       <View
@@ -285,7 +287,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
             {/* Section 3: Focus */}
             <View style={styles.section}>
               <Text size="14" weight="600" color={getColor("primary")}>
-                3. PRIMARY TRAINING FOCUS
+                {`3. ${t("wsetup.focusHeading").toUpperCase()}`}
               </Text>
               <View style={styles.optionsList}>
                 {FOCUS_OPTIONS.map((opt) => {
@@ -318,14 +320,14 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text size="14" weight="600">
-                          {opt.title}
+                          {t(opt.title)}
                         </Text>
                         <Text
                           size="12"
                           color={getColor("mutedForeground")}
                           style={{ marginTop: 2 }}
                         >
-                          {opt.desc}
+                          {t(opt.desc)}
                         </Text>
                       </View>
                       <View
@@ -357,7 +359,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
               style={styles.saveButton}
               onPress={handleSave}
             >
-              Save Workout Profile
+              {t("wsetup.save")}
             </Button>
           </View>
         </View>

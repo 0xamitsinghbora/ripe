@@ -7,24 +7,9 @@ import { CheckIcon } from "lucide-react-native";
 import { useState } from "react";
 import SafeArea from "../ui/SafeArea";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
-const sections = [
-  {
-    title: "Basics",
-    description:
-      "We'll start by getting to know you and understanding your metabolism to lay the foundation for your personalized program.",
-  },
-  {
-    title: "Measurements",
-    description:
-      "Your body measurements help us estimate body composition and fine-tune your calorie targets.",
-  },
-  {
-    title: "Goal",
-    description:
-      "See where you stand and choose the physique you want to work toward.",
-  },
-];
+const SECTION_KEYS = ["basics", "measurements", "goal"] as const;
 
 type Props = {
   section: number;
@@ -32,6 +17,11 @@ type Props = {
 
 export default function OnboardingSection({ section: sectionNumber }: Props) {
   const getColor = useLegacyColor();
+  const { t } = useTranslation();
+  const sections = SECTION_KEYS.map((key) => ({
+    title: t(`onboardingSections.${key}`),
+    description: t(`onboardingSections.${key}Desc`),
+  }));
   const [positions, setPositions] = useState<{ x: number; y: number }[]>([]);
 
   const handleRowLayout = (index: number, event: LayoutChangeEvent) => {
@@ -47,8 +37,8 @@ export default function OnboardingSection({ section: sectionNumber }: Props) {
   return (
     <SafeArea style={styles.safeArea} edges={[]}>
       <Header style={styles.header}>
-        <Title>Let&apos;s get started!</Title>
-        <Description>Your personalized program awaits</Description>
+        <Title>{t("onboardingSections.title")}</Title>
+        <Description>{t("onboardingSections.subtitle")}</Description>
       </Header>
       <View style={styles.container}>
         {positions.length === sections.length &&

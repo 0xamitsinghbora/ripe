@@ -66,7 +66,7 @@ export default function AddMenu({ visible, onClose }: Props) {
       label: activeSession ? t("addMenu.resumeWorkout") : t("addMenu.startWorkout"),
       run: go(() => {
         if (activeSession) resumeWorkout();
-        else startWorkout(undefined, "Quick Workout");
+        else startWorkout(undefined, t("workoutTab.quickWorkout"));
       }),
     },
     {

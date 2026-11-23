@@ -14,10 +14,11 @@ import {
   getDefaultWeeklyRateKg,
   getTargetProportions,
   estimateCurrentProportions,
-  PHYSIQUE_ARCHETYPES,
   type PhysiqueArchetypeKey,
   getBfCategory,
+  localizedArchetype,
 } from "@/lib/nutrition/bodyGoal";
+import { useTranslation } from "@/lib/i18n";
 import getAge from "@/lib/utils/getAge";
 import {
   ArrowRightIcon,
@@ -35,7 +36,6 @@ import PhysiqueInspectionModal from "@/components/body/PhysiqueInspectionModal";
 import kgToLbs from "@/lib/units/kgToLbs";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
-import { lookup } from "@/lib/workout/utils/safeAccess";
 import type { LucideIcon } from "lucide-react-native";
 
 const GOAL_KEYS: BodyGoal[] = ["lean", "fit", "average"];
@@ -46,16 +46,17 @@ const GOAL_ICONS: Record<string, LucideIcon> = {
   average: HeartIcon,
 };
 
-const goalLabels: Record<string, string> = {
-  lose: "Fat Loss Plan",
-  maintain: "Maintenance",
-  gain: "Muscle Gain",
-};
 
 export default function OnboardingBodyGoal() {
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   const { data, setData } = useOnboardingContext();
+  const { t } = useTranslation();
+  const goalLabels: Record<string, string> = {
+    lose: t("bodyGoal.planLose"),
+    maintain: t("profile.maintenance"),
+    gain: t("profile.muscleGain"),
+  };
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const sex = data.sex ?? "male";
@@ -68,8 +69,7 @@ export default function OnboardingBodyGoal() {
   });
 
   const currentCategory = getBfCategory(bfPercent, sex).toLowerCase() as PhysiqueArchetypeKey;
-  const currentArchetypeInfo =
-    lookup(PHYSIQUE_ARCHETYPES, currentCategory) ?? PHYSIQUE_ARCHETYPES.average;
+  const currentArchetypeInfo = localizedArchetype(currentCategory, "average");
 
   // Filter out the user's current body fat range from the goal options,
   // since a person already at e.g. 12% BF does not want to see their own current range as a goal
@@ -147,10 +147,9 @@ export default function OnboardingBodyGoal() {
   const targetBf = (targetRange.min + targetRange.max) / 2;
   const targetProportions = getTargetProportions(selectedGoal);
   const targetArchetypeKey = selectedGoal as PhysiqueArchetypeKey;
-  const targetArchetypeInfo =
-    lookup(PHYSIQUE_ARCHETYPES, targetArchetypeKey) ?? PHYSIQUE_ARCHETYPES.fit;
+  const targetArchetypeInfo = localizedArchetype(targetArchetypeKey, "fit");
 
-  const timeline = buildTimeline(selectedGoal, data.weight, bfPercent, sex);
+  const timeline = buildTimeline(t, selectedGoal, data.weight, bfPercent, sex);
 
   const isMetric = data.measurementSystem !== "imperial";
   const targetWeight =
@@ -187,7 +186,7 @@ export default function OnboardingBodyGoal() {
   }
 
   return (
-    <OnboardingStep title="Select Your Physique Goal">
+    <OnboardingStep title={t("bodyGoal.title")}>
       <View style={styles.container}>
         {/* Main Side-by-Side Visual Card */}
         <View style={styles.cardContainer}>
@@ -195,7 +194,7 @@ export default function OnboardingBodyGoal() {
           <View style={styles.cardHeader}>
             <View style={styles.figureBadgeLeft}>
               <Text size="10" weight="700" color={getColor("mutedForeground")}>
-                AS YOU ARE NOW
+                {t("bodyGoal.asYouAre").toUpperCase()}
               </Text>
             </View>
 
@@ -208,7 +207,7 @@ export default function OnboardingBodyGoal() {
             )}
 
             <View style={styles.goalNavHeader}>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Previous goal"
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("bodyGoal.prevGoal")}
                 style={styles.chevronButton}
                 onPress={handlePrevGoal}
                 activeOpacity={0.7}
@@ -223,7 +222,7 @@ export default function OnboardingBodyGoal() {
                 </Text>
               </View>
 
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next goal"
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("bodyGoal.nextGoal")}
                 style={styles.chevronButton}
                 onPress={handleNextGoal}
                 activeOpacity={0.7}
@@ -255,7 +254,7 @@ export default function OnboardingBodyGoal() {
                   {currentArchetypeInfo.label.toUpperCase()} ({sex === "female" ? currentArchetypeInfo.bfRangeFemale : currentArchetypeInfo.bfRangeMale})
                 </Title>
                 <Text size="10" color={getColor("mutedForeground")}>
-                  {bfPercent.toFixed(0)}% BF • {currentWeightStr}
+                  {t("bodyGoal.bf", { value: bfPercent.toFixed(0) })} • {currentWeightStr}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -286,10 +285,10 @@ export default function OnboardingBodyGoal() {
 
               <View style={styles.figureFooter}>
                 <Title size="12" style={[styles.figureTitle, { color: getColor("primary") }]}>
-                  {targetBf.toFixed(0)}% BODY FAT
+                  {t("bodyGoal.bodyFat", { value: targetBf.toFixed(0) }).toUpperCase()}
                 </Title>
                 <Text size="10" color={getColor("mutedForeground")}>
-                  Target: {targetWeightStr} ({weightDeltaStr})
+                  {t("bodyGoal.target", { value: targetWeightStr })} ({weightDeltaStr})
                 </Text>
               </View>
             </TouchableOpacity>
@@ -300,7 +299,7 @@ export default function OnboardingBodyGoal() {
         <View style={styles.chipRow}>
           {availableGoals.map((key) => {
             const isSelected = selectedGoal === key;
-            const info = PHYSIQUE_ARCHETYPES[key as PhysiqueArchetypeKey];
+            const info = localizedArchetype(key, "fit");
             const IconComp = GOAL_ICONS[key] ?? FlameIcon;
             const bfRange =
               sex === "female" ? info.bfRangeFemale : info.bfRangeMale;
@@ -346,7 +345,7 @@ export default function OnboardingBodyGoal() {
                       : getColor("mutedForeground")
                   }
                 >
-                  {bfRange} BF
+                  {t("bodyGoal.bf", { value: bfRange })}
                 </Text>
               </TouchableOpacity>
             );
@@ -376,7 +375,7 @@ export default function OnboardingBodyGoal() {
             >
               <Maximize2Icon size={11} color={getColor("primary")} />
               <Text size="10" weight="600" color={getColor("primary")}>
-                Inspect 3D
+                {t("bodyGoal.inspect3d")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -385,7 +384,7 @@ export default function OnboardingBodyGoal() {
             {/* Pros Column */}
             <View style={styles.prosCol}>
               <Text size="10" weight="700" color={getColor("success")} style={styles.prosConsHeader}>
-                PROS
+                {t("bodyGoal.pros").toUpperCase()}
               </Text>
               {targetArchetypeInfo.pros.slice(0, 2).map((pro, i) => (
                 <Text key={i} size="10" color={getColor("foreground")} numberOfLines={1}>
@@ -397,7 +396,7 @@ export default function OnboardingBodyGoal() {
             {/* Cons Column */}
             <View style={styles.consCol}>
               <Text size="10" weight="700" color={getColor("danger")} style={styles.prosConsHeader}>
-                CONS
+                {t("bodyGoal.cons").toUpperCase()}
               </Text>
               {targetArchetypeInfo.cons.slice(0, 2).map((con, i) => (
                 <Text key={i} size="10" color={getColor("mutedForeground")} numberOfLines={1}>
@@ -434,6 +433,7 @@ export default function OnboardingBodyGoal() {
 }
 
 function buildTimeline(
+  t: ReturnType<typeof useTranslation>["t"],
   bodyGoal: BodyGoal,
   currentWeight: number,
   currentBfPercent: number,
@@ -449,10 +449,10 @@ function buildTimeline(
     weeklyRate
   );
 
-  if (weeks <= 2) return { label: "Almost there!" };
+  if (weeks <= 2) return { label: t("bodyGoal.almostThere") };
   const months = Math.round(weeks / 4.3);
-  if (months <= 1) return { label: "~4 weeks" };
-  return { label: `~${months} months` };
+  if (months <= 1) return { label: t("bodyGoal.about4Weeks") };
+  return { label: t("bodyGoal.aboutMonths", { count: months }) };
 }
 
 const makeStyles = () =>

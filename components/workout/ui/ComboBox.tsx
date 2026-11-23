@@ -19,6 +19,7 @@ import Animated, {
 import TextInput, { TextInputHandle } from "./TextInput";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type ComboBoxProps = {
   options: string[];
@@ -47,6 +48,7 @@ export default function ComboBox({
   favorites = [],
   clearable = false,
 }: ComboBoxProps) {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   const [searchText, setSearchText] = useState(value);
@@ -154,7 +156,7 @@ export default function ComboBox({
         submitBehavior={inputProps?.submitBehavior ?? "submit"}
       />
       {clearable && searchText ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Clear" style={styles.clearIconContainer} onPress={handleClear}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.clear")} style={styles.clearIconContainer} onPress={handleClear}>
           <XIcon color={getColor("mutedForeground")} size={18} />
         </Pressable>
       ) : null}

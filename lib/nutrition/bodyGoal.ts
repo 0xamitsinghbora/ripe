@@ -10,6 +10,7 @@ import {
   HeartIcon,
 } from "lucide-react-native";
 import { lookup } from "@/lib/workout/utils/safeAccess";
+import { t } from "@/lib/i18n/engine";
 export type BodyGoal = NonNullable<ProfileData["bodyGoal"]>;
 
 export type BodyProportions = {
@@ -344,4 +345,26 @@ export function getBfCategory(
   if (bfPercent < 26) return "Fit";
   if (bfPercent < 32) return "Average";
   return "Obese";
+}
+
+/** Localized display copy for a physique archetype (data above stays English). */
+export function getArchetypeText(key: PhysiqueArchetypeKey) {
+  const a = PHYSIQUE_ARCHETYPES[key];
+  return {
+    label: t(`physique.${key}.label`, undefined, a.label),
+    appearance: t(`physique.${key}.appearance`, undefined, a.appearance),
+    pros: a.pros.map((p, i) => t(`physique.${key}.pros.${i}`, undefined, p)),
+    cons: a.cons.map((c, i) => t(`physique.${key}.cons.${i}`, undefined, c)),
+  };
+}
+
+/** Localized label for a `getBmiCategory` result. */
+export function bmiCategoryLabel(category: ReturnType<typeof getBmiCategory>): string {
+  return t(`health.bmiShort.${category.toLowerCase()}`, undefined, category);
+}
+
+/** Archetype details merged with localized display copy. */
+export function localizedArchetype(key: string, fallback: PhysiqueArchetypeKey) {
+  const a = lookup(PHYSIQUE_ARCHETYPES, key) ?? PHYSIQUE_ARCHETYPES[fallback];
+  return { ...a, ...getArchetypeText(a.key) };
 }

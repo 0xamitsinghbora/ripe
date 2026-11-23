@@ -2,6 +2,7 @@ import TextInput from "@/components/workout/ui/TextInput";
 import { SearchIcon, XIcon } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   search: string;
@@ -9,11 +10,12 @@ type Props = {
 }
 
 export default function ExercisesSearchBar({ search, setSearch }: Props) {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   return (
     <View style={styles.textInputContainer}>
       <TextInput
-        placeholder="Search"
+        placeholder={t("common.search")}
         style={styles.textInput}
         value={search}
         onChangeText={setSearch}
@@ -22,7 +24,7 @@ export default function ExercisesSearchBar({ search, setSearch }: Props) {
         <SearchIcon color={getColor("mutedForeground")} size={18} />
       </View>
       {search && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Clear search"
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.clearSearch")}
           style={styles.clearIconContainer}
           onPress={() => { setSearch(""); }}
         >

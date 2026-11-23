@@ -10,12 +10,14 @@ import { Exercise } from "@/zod/schemas/workout/ExerciseSchema";
 import { useRouter } from "expo-router";
 import { CircleHelpIcon } from "lucide-react-native";
 import { useMemo, useState } from "react";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   exercise?: Exercise;
 };
 
 export default function ScoreOverview({ exercise }: Props) {
+  const { t } = useTranslation();
   const [helpVisible, setHelpVisible] = useState(false);
   const router = useRouter();
 
@@ -37,14 +39,14 @@ export default function ScoreOverview({ exercise }: Props) {
   return (
     <>
       <TrendCard
-        title="Score"
+        title={t("workout.score")}
         titleAccessory={
           <PressableScale
             onPress={() => {
               setHelpVisible(true);
             }}
             accessibilityRole="button"
-            accessibilityLabel="What is score?"
+            accessibilityLabel={t("score.what")}
             hitSlop={12}
           >
             <Icon icon={CircleHelpIcon} size="sm" tone="textTertiary" />
@@ -53,7 +55,7 @@ export default function ScoreOverview({ exercise }: Props) {
         data={data}
         unit="%"
         goodDirection="up"
-        emptyLabel="Log this exercise to see your score"
+        emptyLabel={t("score.empty")}
         onExpand={() => {
           router.navigate(
             exercise
@@ -63,8 +65,8 @@ export default function ScoreOverview({ exercise }: Props) {
         }}
       />
       <SimpleDialog
-        title="Score"
-        content="Your score shows how strong you are for your body weight. It’s your max lift divided by your body weight, shown as a percent."
+        title={t("workout.score")}
+        content={t("score.explain")}
         visible={helpVisible}
         onClose={() => {
           setHelpVisible(false);

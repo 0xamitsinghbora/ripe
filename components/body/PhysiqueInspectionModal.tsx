@@ -16,9 +16,9 @@ import StylizedDigitalTwin from "./StylizedDigitalTwin";
 import {
   type BodyGoal,
   type BodyProportions,
-  PHYSIQUE_ARCHETYPES,
   type PhysiqueArchetypeKey,
   getBfCategory,
+  localizedArchetype,
 } from "@/lib/nutrition/bodyGoal";
 import { XIcon, RulerIcon, ActivityIcon } from "lucide-react-native";
 import kgToLbs from "@/lib/units/kgToLbs";
@@ -31,7 +31,7 @@ import {
 } from "@/lib/units/healthStandards";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
-import { lookup } from "@/lib/workout/utils/safeAccess";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   visible: boolean;
@@ -79,6 +79,7 @@ export default function PhysiqueInspectionModal({
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<"goal" | "current">("goal");
   const [showMeasurements, setShowMeasurements] = useState(true);
 
@@ -99,8 +100,7 @@ export default function PhysiqueInspectionModal({
   ) as PhysiqueArchetypeKey;
 
   const activeArchetypeKey = isGoal ? targetCategory : currentCategory;
-  const archetypeInfo =
-    lookup(PHYSIQUE_ARCHETYPES, activeArchetypeKey) ?? PHYSIQUE_ARCHETYPES.fit;
+  const archetypeInfo = localizedArchetype(activeArchetypeKey, "fit");
 
   const activeWeightKg =
     isGoal && targetWeight ? targetWeight : (currentWeight ?? 75);
@@ -134,13 +134,13 @@ export default function PhysiqueInspectionModal({
           <View style={styles.headerRow}>
             <View style={styles.titleWrapper}>
               <Title size="18" style={styles.titleText}>
-                Stylized Digital Twin Studio
+                {t("physiqueModal.title")}
               </Title>
               <Text size="12" color={getColor("mutedForeground")}>
-                Personalized Physiological Twin • Tap measurements to toggle
+                {t("physiqueModal.subtitle")}
               </Text>
             </View>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close"
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("common.close")}
               onPress={onClose}
               style={styles.closeButton}
               activeOpacity={0.7}
@@ -170,7 +170,7 @@ export default function PhysiqueInspectionModal({
                     : getColor("mutedForeground")
                 }
               >
-                Target Physique ({targetBf.toFixed(0)}% Fat)
+                {t("physiqueModal.targetTab", { value: targetBf.toFixed(0) })}
               </Text>
             </TouchableOpacity>
 
@@ -193,7 +193,7 @@ export default function PhysiqueInspectionModal({
                     : getColor("mutedForeground")
                 }
               >
-                As You Are Now ({currentBf.toFixed(0)}% Fat)
+                {t("physiqueModal.currentTab", { value: currentBf.toFixed(0) })}
               </Text>
             </TouchableOpacity>
           </View>
@@ -255,7 +255,7 @@ export default function PhysiqueInspectionModal({
                       : getColor("mutedForeground")
                   }
                 >
-                  {showMeasurements ? "Measurements Active" : "Show Measurements"}
+                  {t(showMeasurements ? "physiqueModal.measurementsOn" : "physiqueModal.showMeasurements")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -264,7 +264,7 @@ export default function PhysiqueInspectionModal({
             <View style={styles.statsRow}>
               <View style={styles.statBox}>
                 <Text size="10" color={getColor("mutedForeground")}>
-                  {isGoal ? "Target Weight" : "Current Weight"}
+                  {t(isGoal ? "physiqueModal.targetWeight" : "physiqueModal.currentWeight")}
                 </Text>
                 <Title size="16" style={styles.statValue}>
                   {(() => {
@@ -279,7 +279,7 @@ export default function PhysiqueInspectionModal({
               <View style={styles.statDivider} />
               <View style={styles.statBox}>
                 <Text size="10" color={getColor("mutedForeground")}>
-                  Est. Body Fat
+                  {t("physiqueModal.estBodyFat")}
                 </Text>
                 <Title size="16" style={styles.statValue}>
                   {isGoal
@@ -290,7 +290,7 @@ export default function PhysiqueInspectionModal({
               <View style={styles.statDivider} />
               <View style={styles.statBox}>
                 <Text size="10" color={getColor("mutedForeground")}>
-                  Physique Archetype
+                  {t("physiqueModal.archetype")}
                 </Text>
                 <Title size="16" style={styles.statValue}>
                   {archetypeInfo.label.toUpperCase()}
@@ -304,7 +304,7 @@ export default function PhysiqueInspectionModal({
                 <View style={styles.standardsTitleRow}>
                   <ActivityIcon size={15} color={getColor("primary")} />
                   <Text size="12" weight="700" color={getColor("foreground")}>
-                    HEALTH CRITERIA & STANDARDS
+                    {t("physiqueModal.healthCriteria").toUpperCase()}
                   </Text>
                 </View>
                 <View style={styles.criteriaTypeBadge}>
@@ -350,7 +350,7 @@ export default function PhysiqueInspectionModal({
                     </View>
                   </View>
                   <Text size="10" color={getColor("mutedForeground")}>
-                    Healthy Target: {bmiClassification.healthyRangeText}
+                    {t("physiqueModal.healthyTarget", { value: bmiClassification.healthyRangeText })}
                   </Text>
                 </View>
                 <Text size="12" color={getColor("mutedForeground")}>
@@ -364,7 +364,7 @@ export default function PhysiqueInspectionModal({
                   <View style={styles.metricItemHeader}>
                     <View style={styles.metricLabelRow}>
                       <Text size="14" weight="700">
-                        Waist {activeWaistCm} cm
+                        {t("physiqueModal.waist", { value: activeWaistCm })}
                       </Text>
                       <View
                         style={[
@@ -406,21 +406,21 @@ export default function PhysiqueInspectionModal({
               <View style={styles.archetypeHeader}>
                 <View style={styles.archetypeBadge}>
                   <Text size="10" weight="700" color={getColor("primary")}>
-                    {archetypeInfo.label.toUpperCase()} ARCHETYPE
+                    {t("physiqueModal.archetypeOf", { name: archetypeInfo.label }).toUpperCase()}
                   </Text>
                 </View>
                 <Text size="12" color={getColor("mutedForeground")}>
                   {sex === "female"
                     ? archetypeInfo.bfRangeFemale
                     : archetypeInfo.bfRangeMale}{" "}
-                  BF • {archetypeInfo.appearance}
+                  {t("bodyGoal.bfShort")} • {archetypeInfo.appearance}
                 </Text>
               </View>
 
               <View style={styles.prosConsGrid}>
                 <View style={styles.prosCol}>
                   <Text size="10" weight="700" color={getColor("success")} style={styles.colHeader}>
-                    PROS
+                    {t("bodyGoal.pros").toUpperCase()}
                   </Text>
                   {archetypeInfo.pros.map((pro, i) => (
                     <Text key={i} size="12" color={getColor("foreground")}>
@@ -431,7 +431,7 @@ export default function PhysiqueInspectionModal({
 
                 <View style={styles.consCol}>
                   <Text size="10" weight="700" color={getColor("danger")} style={styles.colHeader}>
-                    CONS
+                    {t("bodyGoal.cons").toUpperCase()}
                   </Text>
                   {archetypeInfo.cons.map((con, i) => (
                     <Text key={i} size="12" color={getColor("mutedForeground")}>

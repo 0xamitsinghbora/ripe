@@ -9,6 +9,7 @@ import {
 import getColor from "@/lib/workout/getColor";
 import Text from "../ui/Text";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
+import { useTranslation } from "@/lib/i18n";
 
 type PlateVisualizerProps = {
   barbell: BarbellSpec;
@@ -28,6 +29,7 @@ export default function PlateVisualizer({
   unit,
 }: PlateVisualizerProps) {
   const styles = useThemedStyles(makeStyles);
+  const { t } = useTranslation();
   // Expand each loaded plate group into individual plates for visual rendering
   const individualPlates: { weight: number; color: string; textColor: string; width: number; height: number }[] = [];
   platesPerSide.forEach((p) => {
@@ -111,10 +113,10 @@ export default function PlateVisualizer({
       <View style={styles.summaryContainer}>
         <View style={styles.summaryHeader}>
           <Text style={styles.summaryTitle}>
-            Each Side: {hasPlates ? formatPlateSummary(platesPerSide, unit) : "Empty Bar"}
+            {t("plate.eachSide", { value: hasPlates ? formatPlateSummary(platesPerSide, unit) : t("plate.emptyBar") })}
           </Text>
           <Text style={styles.barWeightText}>
-            Bar: {barbell.weight} {unit}
+            {t("plate.barWeight", { weight: barbell.weight, unit })}
           </Text>
         </View>
 
@@ -141,7 +143,7 @@ export default function PlateVisualizer({
         {remainder > 0 && (
           <View style={styles.remainderContainer}>
             <Text style={styles.remainderText}>
-              Note: Loaded to {totalLoadedWeight} {unit} (+{remainder} {unit} remainder)
+              {t("plate.remainder", { weight: totalLoadedWeight, unit, remainder })}
             </Text>
           </View>
         )}

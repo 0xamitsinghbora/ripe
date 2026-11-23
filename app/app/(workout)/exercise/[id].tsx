@@ -18,8 +18,10 @@ import { useLocalSearchParams } from "expo-router";
 import React, { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { useTranslation } from "@/lib/i18n";
 
 export default function ExerciseDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { workoutData } = useWorkoutContext();
   const { scrollY, onScroll } = useScrollY();
@@ -56,14 +58,14 @@ export default function ExerciseDetailScreen() {
               title={exercise.name}
               description={
                 sessions === 0
-                  ? "Not logged yet"
-                  : `${sessions} ${sessions === 1 ? "session" : "sessions"} · ${logs.length} ${logs.length === 1 ? "set" : "sets"}`
+                  ? t("exerciseDetail.notLogged")
+                  : `${t("exerciseDetail.sessions", { count: sessions })} · ${t("session.setCount", { count: logs.length })}`
               }
             />
             <ScoreOverview exercise={exercise} />
             {logs.length > 0 && (
               <Text variant="title2" style={styles.sectionTitle}>
-                History
+                {t("workout.history")}
               </Text>
             )}
           </View>
@@ -72,8 +74,8 @@ export default function ExerciseDetailScreen() {
         ListEmptyComponent={
           <EmptyState
             icon={HistoryIcon}
-            title="No history yet"
-            message="Sets you log for this exercise show up here."
+            title={t("exerciseDetail.noHistory")}
+            message={t("exerciseDetail.noHistoryMsg")}
           />
         }
         contentContainerStyle={styles.content}

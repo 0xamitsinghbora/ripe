@@ -11,21 +11,22 @@ import useWeeklyScore from "@/lib/workout/hooks/score/useWeeklyScore";
 import type { StatisticsType } from "@/lib/workout/statisticsTypes";
 import { lookup } from "@/lib/workout/utils/safeAccess";
 import { useMemo, useState } from "react";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   /** Exercise id, or undefined for the overall (all-exercise) score. */
   exerciseId?: string;
 };
 
-const typeLabels: Record<StatisticsType, string> = {
-  score: "Score",
-  oneRepMax: "1 Rep Max",
-};
-
 export default function ScoreStatistics({ exerciseId }: Props) {
+  const { t } = useTranslation();
   const { workoutData } = useWorkoutContext();
   const weightUnit = useWeightUnit();
   const [type, setType] = useState<StatisticsType>("score");
+  const typeLabels: Record<StatisticsType, string> = {
+    score: t("workout.score"),
+    oneRepMax: t("score.oneRepMax"),
+  };
 
   const exercise = exerciseId ? lookup(workoutData.exercises, exerciseId) : undefined;
 
@@ -45,11 +46,11 @@ export default function ScoreStatistics({ exerciseId }: Props) {
 
   return (
     <TrendStatisticsScreen
-      title={exercise ? exercise.name : "Overall score"}
+      title={exercise ? exercise.name : t("score.overall")}
       buckets={buckets}
       unit={type === "score" ? "%" : weightUnit}
       goodDirection="up"
-      emptyLabel="Log a workout to see your progress"
+      emptyLabel={t("score.emptyStats")}
       controls={
         exerciseId ? (
           <SegmentedControl
@@ -63,8 +64,8 @@ export default function ScoreStatistics({ exerciseId }: Props) {
       }
       footnote={
         type === "score"
-          ? "Score is your estimated max lift divided by your bodyweight, as a percent."
-          : "Estimated one-rep max, averaged across each day's sets."
+          ? t("score.footScore")
+          : t("score.footOrm")
       }
     />
   );

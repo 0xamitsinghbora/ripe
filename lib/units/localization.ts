@@ -7,6 +7,7 @@ import {
   getCountryByCode,
   type CountryInfo,
 } from "./countries";
+import { t } from "@/lib/i18n/engine";
 
 export type UserLocaleInfo = {
   countryCode: string;
@@ -127,6 +128,11 @@ export function formatCurrency(
   return `${currencySymbol}${Math.round(amount).toLocaleString()}`;
 }
 
+/** Country data stores "~$5 / day"; swap the English unit for the active language. */
+function perDay(daily: string): string {
+  return daily.replace("/ day", t("budgetTier.perDay"));
+}
+
 export function getLocalizedBudgetOptions(
   countryCode?: string
 ): LocalizedBudgetOption[] {
@@ -139,25 +145,25 @@ export function getLocalizedBudgetOptions(
   return [
     {
       id: "budget",
-      label: "Budget-Friendly",
+      label: t("budgetTier.budget"),
       amountFormatted: budget.formatted,
-      dailyRateFormatted: budget.daily,
+      dailyRateFormatted: perDay(budget.daily),
       monthlyAmount: budget.monthly,
       description: budget.desc,
     },
     {
       id: "moderate",
-      label: "Balanced / Moderate",
+      label: t("budgetTier.moderate"),
       amountFormatted: moderate.formatted,
-      dailyRateFormatted: moderate.daily,
+      dailyRateFormatted: perDay(moderate.daily),
       monthlyAmount: moderate.monthly,
       description: moderate.desc,
     },
     {
       id: "premium",
-      label: "Flexible / Premium",
+      label: t("budgetTier.premium"),
       amountFormatted: premium.formatted,
-      dailyRateFormatted: premium.daily,
+      dailyRateFormatted: perDay(premium.daily),
       monthlyAmount: premium.monthly,
       description: premium.desc,
     },

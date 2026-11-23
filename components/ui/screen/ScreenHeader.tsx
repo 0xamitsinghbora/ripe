@@ -18,6 +18,7 @@ import Animated, {
   SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
+import { useTranslation } from "@/lib/i18n";
 
 /** Lets header children (the title) react to the screen's scroll position. */
 const ScrollYContext = createContext<SharedValue<number> | undefined>(undefined);
@@ -110,6 +111,7 @@ export function ScreenHeaderBackButton({
   fallbackHref?: Href;
   onPress?: () => void;
 } = {}) {
+  const { t } = useTranslation();
   const router = useRouter();
 
   const handlePress = () => {
@@ -123,7 +125,7 @@ export function ScreenHeaderBackButton({
   };
 
   return (
-    <ScreenHeaderButton accessibilityLabel="Go back"
+    <ScreenHeaderButton accessibilityLabel={t("common.back")}
       Icon={I18nManager.isRTL ? ArrowRightIcon : ArrowLeftIcon}
       onPress={handlePress}
     />
@@ -131,9 +133,10 @@ export function ScreenHeaderBackButton({
 }
 
 export function ScreenHeaderActions({ options }: { options: PopoverOption[] }) {
+  const { t } = useTranslation();
   return (
     <Popover
-      trigger={<ScreenHeaderButton accessibilityLabel="More options" Icon={EllipsisVerticalIcon} />}
+      trigger={<ScreenHeaderButton accessibilityLabel={t("common.more")} Icon={EllipsisVerticalIcon} />}
       options={options}
     />
   );

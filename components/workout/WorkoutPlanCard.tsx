@@ -46,6 +46,7 @@ import { generatePersonalizedWorkoutPlan } from "@/lib/workout/generateWorkoutPl
 import WorkoutSetupModal from "./WorkoutSetupModal";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 const AnimatedLoaderIcon = Animated.createAnimatedComponent(Loader2Icon);
 
@@ -79,20 +80,8 @@ function LucideSpinner({ color, size = 18 }: { color: string; size?: number }) {
   );
 }
 
-const workoutStages = [
-  "Structuring Weekly Split...",
-  "Selecting Compound & Accessory Movements...",
-  "Setting Rep Schemes & Volume...",
-  "Optimizing Rest Periods...",
-  "Workout Routine Ready!",
-];
-
-const workoutChecklist = [
-  "Weekly Split & Frequency Alignment",
-  "Compound Lift Selection",
-  "Target Sets & Rep Schemes",
-  "Progressive Overload Rest Times",
-];
+const STAGE_KEYS = ["split", "lifts", "reps", "rest", "ready"] as const;
+const CHECK_KEYS = ["split", "lifts", "reps", "rest"] as const;
 
 type Props = {
   onStartExerciseLog?: () => void;
@@ -100,6 +89,9 @@ type Props = {
 
 export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
   const getColor = useLegacyColor();
+  const { t } = useTranslation();
+  const workoutStages = STAGE_KEYS.map((k) => t(`aiSplit.stage.${k}`));
+  const workoutChecklist = CHECK_KEYS.map((k) => t(`aiSplit.check.${k}`));
   const styles = useThemedStyles(makeStyles);
   const profile = useProfile();
   const data = profile.data;
@@ -131,31 +123,31 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
 
   const expLabel =
     experience === "advanced"
-      ? "Advanced"
+      ? t("profile.exp.advanced")
       : experience === "intermediate"
-      ? "Intermediate"
-      : "Beginner";
+      ? t("profile.exp.intermediate")
+      : t("profile.exp.beginner");
 
   const freqLabel =
     frequency === "0-2"
-      ? "1-2 days/wk"
+      ? t("aiSplit.freq", { value: "1-2" })
       : frequency === "6+"
-      ? "5+ days/wk"
-      : "3-4 days/wk";
+      ? t("aiSplit.freq", { value: "5+" })
+      : t("aiSplit.freq", { value: "3-4" });
 
   const focusLabel =
     focus === "strength"
-      ? "Strength & Power"
+      ? t("trainFocus.strength")
       : focus === "fitness"
-      ? "General Fitness"
-      : "Muscle Building";
+      ? t("trainFocus.fitness")
+      : t("trainFocus.hypertrophy");
 
   const goalLabel =
     goal === "lose"
-      ? "Fat Loss"
+      ? t("profile.fatLoss")
       : goal === "gain"
-      ? "Muscle Gain"
-      : "Maintenance";
+      ? t("profile.muscleGain")
+      : t("profile.maintenance");
 
   const handleGenerateWorkout = () => {
     setIsGenerating(true);
@@ -198,7 +190,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
             setIsGenerating(false);
           } catch {
             setIsGenerating(false);
-            Alert.alert("Error", "Could not generate workout routine. Please try again.");
+            Alert.alert(t("common.error"), t("aiSplit.failed"));
           }
         })();
       }
@@ -215,7 +207,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
             style={styles.progressText}
           />
           <Title size="20" style={styles.generatingTitle}>
-            Creating your personalized workout routine
+            {t("aiSplit.creating")}
           </Title>
         </View>
 
@@ -281,14 +273,14 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
               </View>
               <View style={{ flex: 1 }}>
                 <Text size="16" weight="700">
-                  Generate Your Workout Routine
+                  {t("aiSplit.generateTitle")}
                 </Text>
                 <Text
                   size="12"
                   color={getColor("mutedForeground")}
                   style={{ marginTop: 2 }}
                 >
-                  Customized for your lifting experience, training days & fitness goal.
+                  {t("aiSplit.generateMsg")}
                 </Text>
               </View>
             </View>
@@ -330,10 +322,10 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
               >
                 <SparklesIcon size={16} color={getColor("background")} />
                 <Text size="14" weight="600" color={getColor("background")}>
-                  Generate Routine
+                  {t("aiSplit.generate")}
                 </Text>
               </Button>
-              <Button accessibilityLabel="Workout settings"
+              <Button accessibilityLabel={t("workout.workoutSettings")}
                 variant="secondary"
                 size="md"
                 onPress={() => {
@@ -366,11 +358,11 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
             <View style={{ flex: 1 }}>
               <View style={styles.activePill}>
                 <Text size="10" weight="700" color={getColor("primary")}>
-                  ACTIVE WORKOUT ROUTINE
+                  {t("aiSplit.active").toUpperCase()}
                 </Text>
               </View>
               <Text size="16" weight="700">
-                {plan.days.length}-Day {focusLabel} Split
+                {t("aiSplit.splitTitle", { days: plan.days.length, focus: focusLabel })}
               </Text>
               <Text size="12" color={getColor("mutedForeground")}>
                 {expLabel} • {freqLabel} • {goalLabel}
@@ -378,14 +370,14 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
             </View>
 
             <View style={styles.headerActions}>
-              <TouchableOpacity hitSlop={8} accessibilityRole="button" accessibilityLabel="Regenerate workout"
+              <TouchableOpacity hitSlop={8} accessibilityRole="button" accessibilityLabel={t("aiSplit.regenerate")}
                 onPress={handleGenerateWorkout}
                 style={styles.iconButton}
                 activeOpacity={0.7}
               >
                 <RefreshCwIcon size={16} color={getColor("foreground")} />
               </TouchableOpacity>
-              <TouchableOpacity hitSlop={8} accessibilityRole="button" accessibilityLabel="Workout settings"
+              <TouchableOpacity hitSlop={8} accessibilityRole="button" accessibilityLabel={t("workout.workoutSettings")}
                 onPress={() => {
                   setModalVisible(true);
                 }}
@@ -421,7 +413,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
                           {day.name}
                         </Text>
                         <Text size="12" color={getColor("mutedForeground")}>
-                          {day.focus} • {day.exercises.length} exercises
+                          {day.focus} • {t("workoutPill.exercises", { count: day.exercises.length })}
                         </Text>
                       </View>
                     </View>
@@ -442,7 +434,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
                               {ex.name}
                             </Text>
                             <Text size="12" color={getColor("mutedForeground")}>
-                              {ex.sets} sets &times; {ex.reps} • {ex.restSeconds}s rest
+                              {t("session.setCount", { count: ex.sets })} &times; {ex.reps} • {t("aiSplit.rest", { seconds: ex.restSeconds })}
                               {ex.notes ? ` • ${ex.notes}` : ""}
                             </Text>
                           </View>
@@ -458,7 +450,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
                         >
                           <PlusIcon size={14} color={getColor("foreground")} />
                           <Text size="12" weight="600">
-                            Log Workout
+                            {t("aiSplit.logWorkout")}
                           </Text>
                         </Button>
                       )}

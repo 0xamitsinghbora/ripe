@@ -5,8 +5,10 @@ import useDailyBodyweight from "@/lib/workout/hooks/bodyweight/useDailyBodyweigh
 import { eachDayOfInterval, format, subDays } from "date-fns";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
+import { useTranslation } from "@/lib/i18n";
 
 export default function BodyweightOverview() {
+  const { t } = useTranslation();
   const bodyweight = useDailyBodyweight();
   const unit = useWeightUnit();
   const router = useRouter();
@@ -23,7 +25,7 @@ export default function BodyweightOverview() {
 
   return (
     <TrendCard
-      title="Bodyweight"
+      title={t("workout.bodyweight")}
       data={data}
       unit={unit}
       goodDirection="down"

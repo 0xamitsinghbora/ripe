@@ -219,7 +219,7 @@ export default function ActiveWorkoutModal() {
           onOpenChange={setConfirmFinish}
           title={t("session.noSetsTitle")}
           description={t("session.noSetsMsg")}
-          cancelText="Keep going"
+          cancelText={t("session.keepGoing")}
           confirmText={t("common.finish")}
           onConfirm={finish}
         />

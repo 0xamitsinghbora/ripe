@@ -1,4 +1,5 @@
 import type { MealType } from "../db/types";
+import { t } from "../i18n/engine";
 
 /**
  * Selectable meal slots for manual entry, in the order shown to the user.
@@ -27,7 +28,7 @@ const LABELS: Record<MealType, string> = MEAL_TYPE_OPTIONS.reduce(
   {} as Record<MealType, string>
 );
 
-/** Human-readable label for a stored meal type. */
+/** Human-readable, localized label for a stored meal type. */
 export function mealTypeLabel(value: MealType): string {
-  return LABELS[value];
+  return t(`mealType.${value}`, undefined, LABELS[value]);
 }

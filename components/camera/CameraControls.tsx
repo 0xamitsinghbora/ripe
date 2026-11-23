@@ -13,6 +13,7 @@ import Text from "@/components/ui/Text";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { useTranslation } from "@/lib/i18n";
 
 export type CameraMode = "food" | "barcode" | "scale";
 
@@ -28,13 +29,13 @@ type Props = {
   scaleDisabled?: boolean;
 };
 
-type Chip = { key: CameraMode | "gallery"; label: string; icon: LucideIcon };
+type Chip = { key: CameraMode | "gallery"; icon: LucideIcon };
 
 const CHIPS: Chip[] = [
-  { key: "food", label: "Scan food", icon: ScanLineIcon },
-  { key: "barcode", label: "Barcode", icon: BarcodeIcon },
-  { key: "scale", label: "Scale", icon: ScaleIcon },
-  { key: "gallery", label: "Gallery", icon: ImageIcon },
+  { key: "food", icon: ScanLineIcon },
+  { key: "barcode", icon: BarcodeIcon },
+  { key: "scale", icon: ScaleIcon },
+  { key: "gallery", icon: ImageIcon },
 ];
 
 /**
@@ -54,6 +55,7 @@ export default function CameraControls({
   scaleDisabled = false,
 }: Props) {
   const { color } = useColors();
+  const { t } = useTranslation();
   const white = color("white");
   const black = color("black");
 
@@ -86,7 +88,7 @@ export default function CameraControls({
             >
               <chip.icon size={20} strokeWidth={1.75} color={black} />
               <Text variant="caption" color={black} numberOfLines={1} style={selected ? styles.bold : null}>
-                {chip.label}
+                {t(`camera.${chip.key}`)}
               </Text>
             </PressableScale>
           );
@@ -96,7 +98,7 @@ export default function CameraControls({
       <View style={styles.shutterRow}>
         <PressableScale
           onPress={onToggleTorch}
-          accessibilityLabel={enableTorch ? "Turn flash off" : "Turn flash on"}
+          accessibilityLabel={t(enableTorch ? "camera.flashOff" : "camera.flashOn")}
           style={[styles.round, { backgroundColor: enableTorch ? white : color("black", 0.45) }]}
         >
           {enableTorch ? <ZapIcon size={20} color={black} fill={black} /> : <ZapOffIcon size={20} color={white} />}
@@ -109,7 +111,7 @@ export default function CameraControls({
           <PressableScale
             onPress={onShutter}
             scaleTo={0.9}
-            accessibilityLabel="Take photo"
+            accessibilityLabel={t("camera.takePhoto")}
             style={[styles.shutterOuter, { borderColor: white }]}
           >
             <View

@@ -24,10 +24,11 @@ import {
 } from "@/components/ui/screen/ScreenMain";
 import { logManualMeal } from "@/lib/meal/logManualMeal";
 import { logDescriptionMeal } from "@/lib/meal/logDescriptionMeal";
-import { MEAL_TYPE_OPTIONS } from "@/lib/meal/mealTypes";
+import { MEAL_TYPE_OPTIONS, mealTypeLabel } from "@/lib/meal/mealTypes";
 import type { MealType } from "@/lib/db/types";
 import logError from "@/lib/utils/logError";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type EntryMode = "describe" | "nutrition";
 
@@ -40,6 +41,7 @@ function parseNumber(value: string): number {
 export default function ManualMealScreen() {
   const getColor = useLegacyColor();
   const router = useRouter();
+  const { t } = useTranslation();
   const insets = useSafeArea();
 
   const [entryMode, setEntryMode] = useState<EntryMode>("describe");
@@ -105,8 +107,8 @@ export default function ManualMealScreen() {
       Toast.show({
         text:
           entryMode === "describe"
-            ? "Could not identify foods. Try being more specific."
-            : "Something went wrong. Please try again.",
+            ? t("manualMeal.identifyFailed")
+            : t("errors.generic"),
         variant: "error",
       });
     } finally {
@@ -123,13 +125,13 @@ export default function ManualMealScreen() {
       >
         <ScreenHeader>
           <ScreenHeaderBackButton />
-          <ScreenHeaderTitle revealOnScroll title="Add Meal" />
+          <ScreenHeaderTitle revealOnScroll title={t("manualMeal.addMeal")} />
         </ScreenHeader>
 
         <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
           <ScreenMainTitle
-            title="Log a meal"
-            description="Describe what you ate or enter nutrition manually."
+            title={t("manualMeal.title")}
+            description={t("manualMeal.description")}
           />
 
           {/* Entry mode toggle */}
@@ -149,7 +151,7 @@ export default function ManualMealScreen() {
                     : getColor("foreground")
                 }
               >
-                Describe food
+                {t("manualMeal.describeFood")}
               </Text>
             </Button>
             <Button
@@ -167,14 +169,14 @@ export default function ManualMealScreen() {
                     : getColor("foreground")
                 }
               >
-                Enter nutrition
+                {t("manualMeal.enterNutrition")}
               </Text>
             </Button>
           </View>
 
           {/* Meal type selector */}
           <Text size="14" weight="600" style={styles.sectionLabel}>
-            Meal type
+            {t("manualMeal.mealType")}
           </Text>
           <View style={styles.pillRow}>
             {MEAL_TYPE_OPTIONS.map((option) => {
@@ -196,7 +198,7 @@ export default function ManualMealScreen() {
                       selected ? getColor("background") : getColor("foreground")
                     }
                   >
-                    {option.label}
+                    {mealTypeLabel(option.value)}
                   </Text>
                 </Button>
               );
@@ -207,8 +209,8 @@ export default function ManualMealScreen() {
             <>
               <View style={styles.field}>
                 <TextInput
-                  label="What did you eat?"
-                  placeholder="e.g. 200g chicken breast, cup of rice, 2 eggs"
+                  label={t("manualMeal.whatAte")}
+                  placeholder={t("manualMeal.whatAteHint")}
                   value={description}
                   onChangeText={setDescription}
                   multiline
@@ -221,17 +223,16 @@ export default function ManualMealScreen() {
                 color={getColor("mutedForeground")}
                 style={styles.hint}
               >
-                Describe ingredients with amounts. Nutrition is looked up
-                automatically from our food database.
+                {t("manualMeal.describeHint")}
               </Text>
 
               <Text size="14" weight="600" style={styles.sectionLabel}>
-                Calorie override (optional)
+                {t("manualMeal.calorieOverride")}
               </Text>
               <View style={styles.field}>
                 <TextInput
-                  label="Calories"
-                  placeholder="Auto"
+                  label={t("nutrition.calories")}
+                  placeholder={t("manualMeal.auto")}
                   suffix="kcal"
                   keyboardType="numeric"
                   value={calorieOverride}
@@ -243,27 +244,26 @@ export default function ManualMealScreen() {
                 color={getColor("mutedForeground")}
                 style={styles.hint}
               >
-                Leave blank to use database values. Set a value to scale portions
-                to match.
+                {t("manualMeal.overrideHint")}
               </Text>
             </>
           ) : (
             <>
               <View style={styles.field}>
                 <TextInput
-                  label="Meal or ingredients"
-                  placeholder="e.g. Grilled chicken with rice"
+                  label={t("manualMeal.mealOrIngredients")}
+                  placeholder={t("manualMeal.mealHint")}
                   value={name}
                   onChangeText={setName}
                 />
               </View>
 
               <Text size="14" weight="600" style={styles.sectionLabel}>
-                Nutrition
+                {t("manualMeal.nutrition")}
               </Text>
               <View style={styles.field}>
                 <TextInput
-                  label="Calories"
+                  label={t("nutrition.calories")}
                   placeholder="0"
                   suffix="kcal"
                   keyboardType="numeric"
@@ -274,7 +274,7 @@ export default function ManualMealScreen() {
               <View style={styles.row}>
                 <TextInput
                   containerStyle={styles.rowItem}
-                  label="Protein"
+                  label={t("nutrition.protein")}
                   placeholder="0"
                   suffix="g"
                   keyboardType="numeric"
@@ -283,7 +283,7 @@ export default function ManualMealScreen() {
                 />
                 <TextInput
                   containerStyle={styles.rowItem}
-                  label="Carbs"
+                  label={t("nutrition.carbs")}
                   placeholder="0"
                   suffix="g"
                   keyboardType="numeric"
@@ -294,7 +294,7 @@ export default function ManualMealScreen() {
               <View style={styles.row}>
                 <TextInput
                   containerStyle={styles.rowItem}
-                  label="Fat"
+                  label={t("nutrition.fat")}
                   placeholder="0"
                   suffix="g"
                   keyboardType="numeric"
@@ -310,7 +310,7 @@ export default function ManualMealScreen() {
               <View style={styles.row}>
                 <TextInput
                   containerStyle={styles.rowItem}
-                  label="Fiber"
+                  label={t("nutrition.fiber")}
                   placeholder="0"
                   suffix="g"
                   keyboardType="numeric"
@@ -319,7 +319,7 @@ export default function ManualMealScreen() {
                 />
                 <TextInput
                   containerStyle={styles.rowItem}
-                  label="Sugar"
+                  label={t("nutrition.sugar")}
                   placeholder="0"
                   suffix="g"
                   keyboardType="numeric"
@@ -330,7 +330,7 @@ export default function ManualMealScreen() {
               <View style={styles.row}>
                 <TextInput
                   containerStyle={styles.rowItem}
-                  label="Sodium"
+                  label={t("nutrition.sodium")}
                   placeholder="0"
                   suffix="mg"
                   keyboardType="numeric"
@@ -346,7 +346,7 @@ export default function ManualMealScreen() {
                   color={getColor("mutedForeground")}
                   style={styles.hint}
                 >
-                  Leave calories blank to calculate them from the macros.
+                  {t("manualMeal.blankCalories")}
                 </Text>
               )}
             </>
@@ -358,7 +358,7 @@ export default function ManualMealScreen() {
             onPress={() => void handleSave()}
             disabled={!canSave || isSaving}
           >
-            {isSaving ? "Saving..." : "Save Meal"}
+            {isSaving ? t("manualMeal.saving") : t("manualMeal.save")}
           </ScreenFooterButton>
         </ScreenFooter>
       </KeyboardAvoidingView>

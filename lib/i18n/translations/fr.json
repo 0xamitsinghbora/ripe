@@ -19,14 +19,17 @@
     "yearsOld": "{count} ans",
     "more": "Plus d'options",
     "discard": "Abandonner",
-    "finish": "Terminer"
+    "finish": "Terminer",
+    "clearSearch": "Effacer la recherche",
+    "clear": "Effacer"
   },
   "tabs": {
     "today": "Aujourd'hui",
     "home": "Accueil",
     "diet": "Alimentation",
     "workout": "Entraînement",
-    "profile": "Profil"
+    "profile": "Profil",
+    "add": "Ajouter"
   },
   "onboarding": {
     "quickSetup": "Configuration Rapide",
@@ -39,7 +42,8 @@
       "currentRegion": "Région actuelle",
       "popularCountries": "Pays populaires",
       "allCountries": "Tous les pays et régions",
-      "noCountriesFound": "Aucun pays trouvé"
+      "noCountriesFound": "Aucun pays trouvé",
+      "selected": "Sélectionné"
     },
     "sex": {
       "title": "Quel est votre sexe ?",
@@ -131,6 +135,12 @@
       "beginner": "Débutant",
       "intermediate": "Intermédiaire",
       "advanced": "Avancé"
+    },
+    "sections": {
+      "body": "Corps et objectifs",
+      "plan": "Plan",
+      "preferences": "Préférences",
+      "data": "Données"
     }
   },
   "workout": {
@@ -184,7 +194,8 @@
     "generatePlanSub": "Adapté à votre régime, allergies et budget",
     "waterLogged": "{amount} d'eau ajoutés",
     "waterUndone": "Dernier ajout d'eau supprimé",
-    "undoWater": "Annuler le dernier ajout"
+    "undoWater": "Annuler le dernier ajout",
+    "untitled": "Repas sans nom"
   },
   "meal": {
     "servings": "Portions",
@@ -198,7 +209,10 @@
     "stagePortions": "Estimation des portions…",
     "stageNutrition": "Calcul des nutriments…",
     "stageAlmost": "Presque fini…",
-    "analyseError": "Impossible d'analyser ce repas"
+    "analyseError": "Impossible d'analyser ce repas",
+    "whatsWrong": "Qu'est-ce qui ne va pas ?",
+    "fixHint": "Décrivez la correction avec vos mots — Flow réanalyse le repas.",
+    "update": "Mettre à jour"
   },
   "workoutTab": {
     "quickStart": "Démarrage rapide",
@@ -212,7 +226,8 @@
     "noHistoryMsg": "Lancez une séance vide ou une routine pour enregistrer votre première séance.",
     "startRoutine": "Démarrer la routine",
     "repeatWorkout": "Refaire la séance",
-    "deleteRoutine": "Supprimer la routine ?"
+    "deleteRoutine": "Supprimer la routine ?",
+    "quickWorkout": "Séance rapide"
   },
   "session": {
     "duration": "Durée",
@@ -255,7 +270,8 @@
     "prsCount": "Nouveaux records · {count}",
     "previousValue": "Précédent {value}",
     "setCount_one": "{count} série",
-    "setCount_other": "{count} séries"
+    "setCount_other": "{count} séries",
+    "keepGoing": "Continuer"
   },
   "routine": {
     "new": "Nouvelle routine",
@@ -300,10 +316,654 @@
       "budget": "Économique",
       "moderate": "Modéré",
       "premium": "Premium"
-    }
+    },
+    "allergyFree": "Sans : {list}"
   },
   "trend": {
     "last30": "30 derniers jours",
-    "dailyAverage": "Moyenne quotidienne · {period}"
+    "dailyAverage": "Moyenne quotidienne · {period}",
+    "last3m": "3 derniers mois",
+    "last12m": "12 derniers mois",
+    "allTime": "Depuis le début",
+    "skippedDays": "Les jours sans repas enregistré sont ignorés, pas comptés comme zéro.",
+    "noData": "Pas encore de données"
+  },
+  "units": {
+    "metric": "Métrique",
+    "metricSub": "Kilogrammes, centimètres, grammes",
+    "imperial": "Impérial",
+    "imperialSub": "Livres, pieds et pouces, onces",
+    "automatic": "Automatique ({value})",
+    "followsCountry": "Selon votre pays",
+    "day": {
+      "monday": "Lundi",
+      "sunday": "Dimanche",
+      "saturday": "Samedi"
+    },
+    "mondaySub": "Norme ISO ; Royaume-Uni, Europe, Australie",
+    "sundaySub": "États-Unis, Canada, Japon, Inde",
+    "saturdaySub": "EAU, Arabie saoudite, Égypte",
+    "clock12": "12 heures",
+    "clock24": "24 heures",
+    "saved": "Enregistré · {summary}",
+    "description": "Votre pays définit les valeurs par défaut des unités, du début de semaine et de l'horloge. Modifiez-les ci-dessous.",
+    "measurementSystem": "Système de mesure",
+    "firstDay": "Premier jour de la semaine",
+    "timeFormat": "Format de l'heure",
+    "countryRegion": "Pays / région",
+    "searchCountries": "Rechercher un pays",
+    "noCountries": "Aucun pays ne correspond à « {query} »."
+  },
+  "scaleUnit": {
+    "saved": "Unité de balance enregistrée",
+    "description": "Réglez-la comme votre balance de cuisine pour que les poids scannés soient bien lus.",
+    "unit": {
+      "g": "Grammes",
+      "kg": "Kilogrammes",
+      "oz": "Onces",
+      "lb": "Livres",
+      "ml": "Millilitres (1 g/ml supposé)",
+      "floz": "Onces liquides (1 g/ml supposé)"
+    }
+  },
+  "theme": {
+    "description": "Choisissez l'apparence de l'app. Système suit le mode clair ou sombre de votre appareil.",
+    "system": "Système",
+    "systemDesc": "Suivre le réglage de l'appareil",
+    "light": "Clair",
+    "lightDesc": "Toujours clair",
+    "dark": "Sombre",
+    "darkDesc": "Toujours sombre"
+  },
+  "health": {
+    "criteriaAsian": "Critères asiatiques de l'OMS (OMS / ICMR)",
+    "criteriaWho": "Norme internationale de l'OMS",
+    "idfAsian": "Directive régionale asiatique de la FID",
+    "idfIntl": "Directive europoïde / internationale de la FID",
+    "short": {
+      "asian": "Critères de santé asiatiques",
+      "who": "Norme OMS"
+    },
+    "bmi": {
+      "underweight": "Insuffisance pondérale",
+      "normal": "Poids normal",
+      "overweightRisk": "Surpoids (risque accru)",
+      "overweight": "Surpoids",
+      "obese1": "Obésité classe I",
+      "obese2": "Obésité classe II",
+      "obese3": "Obésité classe III"
+    },
+    "badge": {
+      "underweight": "Insuffisance pondérale ({criteria})",
+      "normal": "Normal ({criteria})",
+      "overweight": "Surpoids ({criteria})",
+      "obese": "Obésité ({criteria})"
+    },
+    "desc": {
+      "asianUnder": "Sous le seuil d'IMC recommandé pour les populations asiatiques. Peut indiquer un déficit nutritionnel ou de masse maigre.",
+      "asianNormal": "IMC optimal dans la plage saine asiatique de l'OMS (18,5–22,9). Associé au risque métabolique et cardiovasculaire le plus faible.",
+      "asianOver": "Chez les populations asiatiques, le risque cardiovasculaire et de diabète de type 2 augmente dès un IMC ≥ 23,0, en raison d'une graisse abdominale plus élevée à poids égal.",
+      "asianObese": "Au-dessus du seuil d'obésité asiatique (≥ 25,0). Fortement lié à une résistance à l'insuline et une adiposité viscérale accrues.",
+      "whoUnder": "Sous le minimum de référence international. Peut nécessiter un surplus calorique progressif pour développer du tissu maigre.",
+      "whoNormal": "Dans la plage de référence internationale (18,5–24,9). Lié à une bonne santé cardiovasculaire.",
+      "whoOver": "Au-dessus de la plage normale internationale (25,0–29,9). Pensez à ajuster l'alimentation ou à la musculation pour améliorer votre composition corporelle.",
+      "whoObese": "Au-dessus du seuil international d'obésité (≥ 30,0). Associé à une charge cardiovasculaire et métabolique accrue."
+    },
+    "waist": {
+      "healthy": "Tour de taille sain",
+      "healthyDesc": "Le tour de taille ({waist} cm) est sous le seuil de risque métabolique de {threshold} cm selon {criteria}.",
+      "increased": "Risque accru (> {threshold} cm)",
+      "increasedDesc": "Le tour de taille ({waist} cm) dépasse le seuil de {threshold} cm, signe d'une adiposité viscérale et d'un risque d'insulinorésistance accrus.",
+      "high": "Risque élevé (> {threshold} cm)",
+      "highDesc": "Le tour de taille ({waist} cm) dépasse {threshold} cm, signe d'un risque cardiovasculaire nettement accru."
+    },
+    "whtr": {
+      "healthy": "Silhouette saine",
+      "maintain": "Maintenez une activité physique régulière.",
+      "under": "Masse centrale faible",
+      "underAdvice": "Attention : un ratio < 0,40 peut indiquer une masse centrale insuffisante.",
+      "healthyAdvice": "Idéal : votre tour de taille est inférieur à la moitié de votre taille (ratio < 0,50).",
+      "increased": "Risque de graisse abdominale accru",
+      "increasedAdvice": "À surveiller : votre tour de taille dépasse la moitié de votre taille. Visez la réduction de la graisse viscérale.",
+      "high": "Risque nettement élevé",
+      "highAdvice": "Agissez : un ratio ≥ 0,60 est fortement lié à un risque cardiovasculaire accru."
+    },
+    "bmiShort": {
+      "underweight": "Insuffisance pondérale",
+      "normal": "Normal",
+      "overweight": "Surpoids",
+      "obese": "Obésité"
+    }
+  },
+  "physique": {
+    "lean": {
+      "label": "Sec",
+      "appearance": "Abdos visibles, sec et dessiné",
+      "pros": [
+        "Esthétique bonne à excellente"
+      ],
+      "cons": [
+        "Demande planification, régularité et bonne alimentation"
+      ]
+    },
+    "fit": {
+      "label": "En forme",
+      "appearance": "Abdos peu ou pas visibles, volume musculaire",
+      "pros": [
+        "Facile à maintenir",
+        "Paraît plus costaud habillé",
+        "Force absolue avec une grande masse musculaire"
+      ],
+      "cons": [
+        "Moins d'impact visuel torse nu",
+        "Demande beaucoup de muscle pour impressionner"
+      ]
+    },
+    "average": {
+      "label": "Moyen",
+      "appearance": "Graisse visible torse nu, ventre mou",
+      "pros": [
+        "Mode de vie moyen, alimentation détendue"
+      ],
+      "cons": [
+        "Peu sain, qualité de vie moindre"
+      ]
+    },
+    "obese": {
+      "label": "Obésité",
+      "appearance": "Excès de graisse corporelle, silhouette arrondie",
+      "pros": [
+        "Aucune restriction"
+      ],
+      "cons": [
+        "Maladies liées au mode de vie",
+        "Problèmes psychologiques",
+        "Mauvaise condition physique",
+        "Espérance de vie réduite"
+      ]
+    }
+  },
+  "bodyGoal": {
+    "title": "Choisissez votre objectif physique",
+    "planLose": "Plan de perte de graisse",
+    "asYouAre": "Tel que vous êtes",
+    "prevGoal": "Objectif précédent",
+    "nextGoal": "Objectif suivant",
+    "bf": "{value} % MG",
+    "bfShort": "MG",
+    "bodyFat": "{value} % de masse grasse",
+    "target": "Objectif : {value}",
+    "inspect3d": "Voir en 3D",
+    "pros": "Avantages",
+    "cons": "Inconvénients",
+    "almostThere": "Vous y êtes presque !",
+    "about4Weeks": "~4 semaines",
+    "aboutMonths_one": "~{count} mois",
+    "aboutMonths_other": "~{count} mois"
+  },
+  "bodyProfile": {
+    "title": "Votre profil corporel",
+    "bodyFat": "Masse grasse",
+    "category": "Catégorie",
+    "waistToHip": "Taille-hanches",
+    "note": "Estimé à partir de vos mesures. La précision s'améliore avec des mesures au mètre ruban."
+  },
+  "physiqueModal": {
+    "title": "Studio de jumeau numérique",
+    "subtitle": "Jumeau physiologique personnalisé • Touchez les mesures pour les afficher/masquer",
+    "targetTab": "Physique cible ({value} % MG)",
+    "currentTab": "Tel que vous êtes ({value} % MG)",
+    "measurementsOn": "Mesures actives",
+    "showMeasurements": "Afficher les mesures",
+    "targetWeight": "Poids cible",
+    "currentWeight": "Poids actuel",
+    "estBodyFat": "MG estimée",
+    "archetype": "Type de physique",
+    "healthCriteria": "Critères et normes de santé",
+    "healthyTarget": "Cible saine : {value}",
+    "waist": "Taille {value} cm",
+    "archetypeOf": "Type {name}"
+  },
+  "dietPref": {
+    "none": "Aucune préférence",
+    "noneDesc": "Alimentation omnivore équilibrée : volaille, poisson, œufs, produits laitiers et végétaux.",
+    "vegetarian": "Végétarien",
+    "vegetarianDesc": "Aliments végétaux, produits laitiers, paneer et légumineuses. Ni viande, ni poisson, ni volaille.",
+    "vegan": "Végan",
+    "veganDesc": "100 % végétal. Ni viande, ni produits laitiers, ni œufs, ni produits animaux.",
+    "eggetarian": "Ovo-végétarien",
+    "eggetarianDesc": "Régime végétarien avec œufs entiers et blancs d'œufs autorisés. Ni viande ni fruits de mer.",
+    "jain": "Végétarien jaïn",
+    "jainDesc": "Lacto-végétarien sans aucun légume-racine (pommes de terre, oignons, ail).",
+    "pescatarian": "Pescétarien",
+    "pescatarianDesc": "Aliments végétaux et végétariens plus poisson et fruits de mer. Ni volaille ni viande rouge.",
+    "halal": "Halal",
+    "halalDesc": "Règles halal avec exclusion stricte du porc, du saindoux, de la gélatine et de l'alcool.",
+    "kosher": "Casher",
+    "kosherDesc": "Règles casher avec séparation stricte de la viande et des laitages, et fruits de mer casher.",
+    "title": "Des préférences alimentaires ou religieuses ?",
+    "description": "Nous adapterons les ingrédients, recettes et aliments de base de votre plan à votre mode d'alimentation."
+  },
+  "training": {
+    "beginner": "Débutant (0–1 an)",
+    "beginnerDesc": "Nouveau en musculation ou en train de créer une routine (< 1 an)",
+    "intermediate": "Intermédiaire (1–3 ans)",
+    "intermediateDesc": "Entraînement régulier, bonne base de force et de muscle",
+    "advanced": "Avancé (3+ ans)",
+    "advancedDesc": "Des années d'entraînement lourd, masse musculaire élevée",
+    "title": "Expérience en musculation"
+  },
+  "onboardingSections": {
+    "title": "C'est parti !",
+    "subtitle": "Votre programme personnalisé vous attend",
+    "basics": "Les bases",
+    "basicsDesc": "Nous allons d'abord apprendre à vous connaître et comprendre votre métabolisme pour poser les bases de votre programme.",
+    "measurements": "Mensurations",
+    "measurementsDesc": "Vos mensurations nous aident à estimer votre composition corporelle et à affiner vos objectifs caloriques.",
+    "goal": "Objectif",
+    "goalDesc": "Voyez où vous en êtes et choisissez le physique que vous visez."
+  },
+  "targetWeight": {
+    "title": "Quel poids aimeriez-vous atteindre ?"
+  },
+  "weightRate": {
+    "title": "À quel rythme voulez-vous atteindre votre objectif ?",
+    "slow": "Lent",
+    "fast": "Rapide (prudence)",
+    "recommended": "Standard (recommandé)",
+    "standard": "Standard",
+    "perWeek": "Par semaine",
+    "perMonth": "Par mois"
+  },
+  "measure": {
+    "inches": "Pouces",
+    "hipTitle": "Quel est votre tour de hanches ?",
+    "hipHint": "Mesurez à l'horizontale au niveau le plus large des hanches et des fesses",
+    "neckTitle": "Quel est votre tour de cou ?",
+    "neckHintFemale": "Mesurez au point le plus étroit du cou",
+    "neckHintMale": "Mesurez juste sous la pomme d'Adam",
+    "waistTitle": "Quel est votre tour de taille ?",
+    "waistHintFemale": "Mesurez à l'horizontale au point le plus étroit",
+    "waistHintMale": "Mesurez à l'horizontale juste au niveau du nombril",
+    "tapeTitle": "Avez-vous un mètre ruban ?",
+    "tape": {
+      "yes": "Oui, mesurons",
+      "skip": "Passer, me le rappeler plus tard"
+    }
+  },
+  "allergy": {
+    "none": "Aucune allergie",
+    "noneDesc": "Aucune allergie ou intolérance alimentaire connue.",
+    "lactose": "Lactose / laitages",
+    "lactoseDesc": "Ni lait, ni fromage, ni yaourt, ni lactosérum, ni beurre, ni paneer.",
+    "gluten": "Gluten / blé",
+    "glutenDesc": "Ni blé, ni orge, ni seigle, ni farines traditionnelles.",
+    "nuts": "Arachides et fruits à coque",
+    "nutsDesc": "Ni arachides, ni amandes, ni noix, ni noix de cajou, ni purées d'oléagineux.",
+    "shellfish": "Crustacés et fruits de mer",
+    "shellfishDesc": "Ni crevettes, ni crabe, ni homard, ni poisson, ni mollusques.",
+    "eggs": "Œufs",
+    "eggsDesc": "Ni œufs entiers, ni blancs, ni ingrédients à base d'œuf.",
+    "soy": "Soja",
+    "soyDesc": "Ni tofu, ni edamame, ni lait de soja, ni sauce soja.",
+    "title": "Des allergies ou intolérances alimentaires ?"
+  },
+  "budgetTier": {
+    "title": "Quel est votre budget courses mensuel ?",
+    "budget": "Économique",
+    "moderate": "Équilibré / modéré",
+    "premium": "Flexible / premium",
+    "perDay": "/ jour"
+  },
+  "creatingPlan": {
+    "calories": "Calories",
+    "carbs": "Glucides",
+    "protein": "Protéines",
+    "fat": "Lipides",
+    "micronutrients": "Micronutriments",
+    "calculating": "Calcul : {name}...",
+    "created": "Plan personnalisé créé",
+    "dailyRecommendations": "Recommandations quotidiennes",
+    "ready": "Félicitations ! Votre plan personnalisé est prêt",
+    "changeAnytime": "Vous pouvez les modifier à tout moment"
+  },
+  "planInfo": {
+    "howItWorks": "Comment fonctionne ce plan",
+    "disclaimerTitle": "Avertissement médical",
+    "disclaimer": "Cette app fournit des estimations à titre informatif et ne remplace pas un avis médical professionnel. Consultez toujours un médecin avant de modifier votre alimentation ou votre activité physique.",
+    "methodTitle": "Méthodologie et sources",
+    "bmr": "Métabolisme de base (MB) :",
+    "bmrText": "Calculé avec l'équation de Mifflin-St Jeor.",
+    "energy": "Dépense énergétique :",
+    "energyText": "Estimée avec le Compendium des activités physiques.",
+    "safety": "Sécurité :",
+    "safetyText": "Les apports caloriques minimums s'appuient sur les"
+  },
+  "trainFocus": {
+    "hypertrophy": "Prise de muscle",
+    "hypertrophyDesc": "Hypertrophie, esthétique et volume progressif",
+    "strength": "Force et puissance",
+    "strengthDesc": "Mouvements polyarticulaires lourds et force maximale",
+    "fitness": "Forme générale",
+    "fitnessDesc": "Condition physique, endurance et santé articulaire",
+    "title": "Quel est votre objectif d'entraînement principal ?"
+  },
+  "trainFreq": {
+    "title": "Combien de jours par semaine pouvez-vous vous entraîner ?",
+    "low": "1 - 2 jours / semaine",
+    "lowDesc": "Séances full body ou routine légère",
+    "mid": "3 - 4 jours / semaine",
+    "midDesc": "Routine équilibrée (Push/Pull/Legs ou Haut/Bas)",
+    "high": "5+ jours / semaine",
+    "highDesc": "Split d'athlète et gros volume"
+  },
+  "cuisine": {
+    "east_asian": "Cuisine d'Asie de l'Est",
+    "east_asianDesc": "Riz, nouilles soba, tofu soyeux/ferme, edamame, saumon, maquereau, soupe miso, bok choy et nori.",
+    "east_asianShort": "Asie de l'Est",
+    "mediterranean": "Cuisine méditerranéenne",
+    "mediterraneanDesc": "Huile d'olive vierge extra, lentilles, pois chiches, yaourt grec, feta, sardines, thon sauvage et pain au levain.",
+    "mediterraneanShort": "Méditerranéenne",
+    "latin_american": "Cuisine latino-américaine",
+    "latin_americanDesc": "Haricots noirs, haricots pinto, tortillas de maïs, bananes plantains, bavette, avocat et queso fresco.",
+    "latin_americanShort": "Latino-américaine",
+    "middle_eastern": "Cuisine du Moyen-Orient",
+    "middle_easternDesc": "Houmous, tahini, soupe de lentilles (shorbat adas), mujaddara, labneh, shish taouk de poulet et halloumi.",
+    "middle_easternShort": "Moyen-Orient",
+    "indian": "Cuisine sud-asiatique / indienne",
+    "indianDesc": "Roti complet, dals, chole, rajma, paneer, caillé, khichdi, poha et classiques desi sains.",
+    "indianShort": "Asie du Sud / Inde",
+    "global": "Cuisine internationale / occidentale",
+    "globalDesc": "Flocons d'avoine, quinoa, poulet grillé, saumon de l'Atlantique, patate douce, yaourt grec et légumes verts.",
+    "globalShort": "Internationale / occidentale",
+    "auto": "Détection auto ({name})",
+    "autoDesc": "Adaptée à la région de votre pays ({name})"
+  },
+  "planGen": {
+    "check": {
+      "macros": "Calcul des calories et macros selon l'objectif",
+      "diet": "Préférence alimentaire et règles religieuses",
+      "cuisine": "Cuisine régionale et produits locaux",
+      "allergens": "Exclusion des allergènes (lactose, gluten, etc.)",
+      "budget": "Portions en grammes optimisées pour le budget"
+    },
+    "stage": {
+      "macros": "Analyse des calories et macros pour l'objectif...",
+      "diet": "Application des règles du régime {name}...",
+      "cuisine": "Sélection d'aliments authentiques : {name}...",
+      "allergens": "Exclusion des allergènes (lactose, gluten, etc.)...",
+      "budget": "Optimisation des portions pour le budget mensuel ({currency})...",
+      "ready": "Plan de repas prêt !"
+    },
+    "generate": "Générer le plan",
+    "dietTitle": "Quelle est votre préférence alimentaire ?",
+    "dietDesc": "Choisissez votre mode d'alimentation religieux ou culturel pour un respect strict des ingrédients.",
+    "cuisineTitle": "Quelle cuisine préférez-vous ?",
+    "cuisineDesc": "Nous choisirons des produits, recettes et saveurs de saison authentiques pour votre plan.",
+    "allergyDesc": "Les ingrédients exclus n'apparaîtront jamais dans vos repas ou recettes.",
+    "otherAllergies": "Autres allergies (facultatif)",
+    "otherAllergiesHint": "ex. sésame, moutarde, maïs (séparés par des virgules)",
+    "budgetDesc": "Nous équilibrons superaliments coûteux et produits économiques pour atteindre votre objectif.",
+    "customBudget": "Budget mensuel personnalisé (facultatif)",
+    "budgetHint": "ex. {value}"
+  },
+  "dietGen": {
+    "stage": {
+      "macros": "Analyse des calories et macros pour votre objectif…",
+      "diet": "Application de votre préférence alimentaire…",
+      "allergens": "Exclusion des allergènes…",
+      "budget": "Optimisation des produits locaux pour votre budget ({currency})…",
+      "portions": "Calcul des portions en grammes…",
+      "ready": "Plan de repas prêt !"
+    },
+    "check": {
+      "macros": "Calories et macros pour votre objectif",
+      "diet": "Préférence alimentaire",
+      "allergens": "Exclusion des allergènes",
+      "budget": "Ingrédients adaptés au budget",
+      "portions": "Portions en grammes"
+    },
+    "emptyTitle": "Pas encore de plan de repas",
+    "emptyMsg": "Recevez des repas quotidiens adaptés à vos calories, votre régime, vos allergies et votre budget."
+  },
+  "scanner": {
+    "permTitle": "Accès à la caméra requis",
+    "permMsg": "Autorisez l'accès à la caméra pour scanner les codes-barres.",
+    "grant": "Autoriser",
+    "title": "Scanner un code-barres",
+    "align": "Placez le code-barres dans le cadre",
+    "querying": "Interrogation d'Open Food Facts...",
+    "fetching": "Récupération des données nutritionnelles",
+    "notFound": "Code-barres introuvable",
+    "scanAgain": "Scanner à nouveau",
+    "enterManually": "Saisir manuellement",
+    "recentHint": "Accès rapide hors ligne",
+    "portionSize": "Taille de portion (métrique)",
+    "standard100": "100 g standard",
+    "custom": "Personnalisé",
+    "grams": "grammes",
+    "protein": "Protéines",
+    "carbs": "Glucides",
+    "fat": "Lipides",
+    "fiber": "Fibres",
+    "notFoundMsg": "Produit introuvable dans Open Food Facts (code-barres : {barcode}).",
+    "fetchFailed": "Impossible de récupérer le produit. Vérifiez la connexion et réessayez.",
+    "logFailed": "Impossible d'enregistrer le repas",
+    "recent": "Scans récents",
+    "packaged": "Produit emballé",
+    "serving": "Portion ({grams} g)",
+    "log": "Enregistrer {grams} g"
+  },
+  "plate": {
+    "title": "Calculateur de disques",
+    "use": "Utiliser {weight} {unit}",
+    "bar": {
+      "olympic": "Olympique {weight} {unit}",
+      "training": "Entraînement {weight} {unit}",
+      "ezCurl": "EZ {weight} {unit}"
+    },
+    "eachSide": "Chaque côté : {value}",
+    "emptyBar": "Barre vide",
+    "barWeight": "Barre : {weight} {unit}",
+    "remainder": "Note : chargé à {weight} {unit} (+{remainder} {unit} restant)"
+  },
+  "camera": {
+    "food": "Scanner un aliment",
+    "barcode": "Code-barres",
+    "scale": "Balance",
+    "gallery": "Galerie",
+    "flashOff": "Éteindre le flash",
+    "flashOn": "Allumer le flash",
+    "takePhoto": "Prendre une photo",
+    "describeInstead": "Décrire plutôt",
+    "close": "Fermer la caméra",
+    "barcodeHint": "Visez un code-barres : il est scanné automatiquement",
+    "foodHint": "Scannez un seul ingrédient cru pour plus de précision"
+  },
+  "scaleReader": {
+    "preparingPct": "Préparation du lecteur… {percent} %",
+    "preparing": "Préparation du lecteur…",
+    "locked": "Verrouillé : {value}",
+    "lineUp": "Alignez l'écran, puis touchez pour lire",
+    "holding": "{value} — maintien {streak}/{required}",
+    "looking": "Recherche des chiffres…"
+  },
+  "mealType": {
+    "breakfast": "Petit-déjeuner",
+    "lunch": "Déjeuner",
+    "dinner": "Dîner",
+    "snack": "Collation",
+    "pre_workout": "Avant l'entraînement",
+    "post_workout": "Après l'entraînement"
+  },
+  "manualMeal": {
+    "describeFood": "Décrire le repas",
+    "enterNutrition": "Saisir les valeurs",
+    "mealType": "Type de repas",
+    "calorieOverride": "Calories forcées (facultatif)",
+    "nutrition": "Nutrition",
+    "blankCalories": "Laissez les calories vides pour les calculer à partir des macros.",
+    "identifyFailed": "Aliments non identifiés. Essayez d'être plus précis.",
+    "addMeal": "Ajouter un repas",
+    "title": "Enregistrer un repas",
+    "description": "Décrivez ce que vous avez mangé ou saisissez les valeurs nutritionnelles.",
+    "whatAte": "Qu'avez-vous mangé ?",
+    "whatAteHint": "ex. 200 g de blanc de poulet, une tasse de riz, 2 œufs",
+    "describeHint": "Décrivez les ingrédients avec les quantités. Les valeurs nutritionnelles sont trouvées automatiquement dans notre base.",
+    "auto": "Auto",
+    "overrideHint": "Laissez vide pour utiliser les valeurs de la base. Saisissez une valeur pour ajuster les portions.",
+    "mealOrIngredients": "Repas ou ingrédients",
+    "mealHint": "ex. Poulet grillé et riz",
+    "saving": "Enregistrement...",
+    "save": "Enregistrer le repas"
+  },
+  "aiSplit": {
+    "creating": "Création de votre programme d'entraînement personnalisé",
+    "generateTitle": "Générez votre programme d'entraînement",
+    "generateMsg": "Adapté à votre expérience, vos jours d'entraînement et votre objectif.",
+    "generate": "Générer le programme",
+    "logWorkout": "Enregistrer la séance",
+    "stage": {
+      "split": "Structuration du split hebdomadaire...",
+      "lifts": "Sélection des exercices de base et d'isolation...",
+      "reps": "Définition des répétitions et du volume...",
+      "rest": "Optimisation des temps de repos...",
+      "ready": "Programme prêt !"
+    },
+    "check": {
+      "split": "Split hebdomadaire et fréquence",
+      "lifts": "Choix des mouvements de base",
+      "reps": "Séries et répétitions cibles",
+      "rest": "Repos pour la surcharge progressive"
+    },
+    "freq": "{value} j/sem",
+    "failed": "Impossible de générer le programme. Réessayez.",
+    "regenerate": "Régénérer le programme",
+    "active": "Programme actif",
+    "splitTitle": "Split {focus} sur {days} jours",
+    "rest": "{seconds} s de repos"
+  },
+  "wsetup": {
+    "exp": {
+      "none": "Aucune expérience",
+      "noneDesc": "Totalement débutant en musculation",
+      "beginner": "Débutant",
+      "beginnerDesc": "Moins d'un an d'entraînement régulier en salle ou à la maison",
+      "intermediate": "Intermédiaire",
+      "intermediateDesc": "1 à 3 ans d'entraînement structuré et de surcharge progressive",
+      "advanced": "Avancé",
+      "advancedDesc": "Plus de 3 ans d'entraînement de force lourd et assidu"
+    },
+    "freq": {
+      "low": "1 - 2 jours / semaine",
+      "lowDesc": "Emploi du temps léger ou séances full body",
+      "mid": "3 - 4 jours / semaine",
+      "midDesc": "Split équilibré (Haut/Bas ou Push/Pull/Legs)",
+      "high": "5+ jours / semaine",
+      "highDesc": "Gros volume ou split dédié"
+    },
+    "focus": {
+      "hypertrophy": "Prise de muscle",
+      "hypertrophyDesc": "Hypertrophie, esthétique et volume progressif",
+      "strength": "Force et puissance",
+      "strengthDesc": "Mouvements polyarticulaires lourds et force maximale (1RM)",
+      "fitness": "Forme générale",
+      "fitnessDesc": "Condition physique, endurance et santé articulaire"
+    },
+    "title": "Profil et objectifs d'entraînement",
+    "subtitle": "Personnalisez votre volume, vos exercices et vos recommandations",
+    "expHeading": "Expérience en musculation",
+    "freqHeading": "Jours d'entraînement par semaine",
+    "focusHeading": "Objectif principal",
+    "save": "Enregistrer le profil",
+    "settingsItem": "Expérience et programme"
+  },
+  "activity": {
+    "editLift": "Modifier la série",
+    "editBodyweight": "Modifier le poids corporel",
+    "deleteTitle": "Supprimer l'entrée",
+    "deleteMsg": "Voulez-vous vraiment supprimer cette entrée ?",
+    "log": "Enregistrer une activité",
+    "addLift": "Ajouter une série",
+    "addBodyweight": "Ajouter un poids corporel",
+    "empty": "Aucune activité",
+    "emptyMsg": "Les séries enregistrées ce jour-là apparaîtront ici."
+  },
+  "exerciseDetail": {
+    "notLogged": "Pas encore enregistré",
+    "sessions_one": "{count} séance",
+    "sessions_other": "{count} séances",
+    "noHistory": "Pas encore d'historique",
+    "noHistoryMsg": "Les séries enregistrées pour cet exercice apparaîtront ici."
+  },
+  "dataIO": {
+    "invalidType": "Type de fichier invalide",
+    "invalidData": "Données invalides",
+    "importOk": "Importation réussie",
+    "importFailed": "Échec de l'importation",
+    "exportFailed": "Échec de l'exportation",
+    "import": "Importer les données d'entraînement",
+    "export": "Exporter les données d'entraînement"
+  },
+  "logLift": {
+    "title": "Enregistrer une série",
+    "exercise": "Exercice",
+    "weight": "Poids ({value})",
+    "repsWith": "Répétitions ({value})",
+    "reps": "Répétitions",
+    "log": "Enregistrer"
+  },
+  "logBodyweight": {
+    "title": "Enregistrer le poids corporel",
+    "field": "Poids corporel ({value})"
+  },
+  "score": {
+    "what": "Qu'est-ce que le score ?",
+    "empty": "Enregistrez cet exercice pour voir votre score",
+    "explain": "Votre score indique votre force par rapport à votre poids. C'est votre charge max divisée par votre poids, en pourcentage.",
+    "oneRepMax": "1RM",
+    "overall": "Score global",
+    "emptyStats": "Enregistrez une séance pour voir vos progrès",
+    "footScore": "Le score est votre charge max estimée divisée par votre poids corporel, en pourcentage.",
+    "footOrm": "1RM estimé, moyenné sur les séries de chaque jour."
+  },
+  "bodyweightStats": {
+    "empty": "Enregistrez votre poids pour voir la tendance",
+    "foot": "Les points hebdomadaires et mensuels sont des moyennes de vos entrées."
+  },
+  "exerciseList": {
+    "deleted": "{name} a été supprimé.",
+    "unfavorite": "Retirer des favoris",
+    "favorite": "Ajouter aux favoris",
+    "deleteName": "Supprimer {name}",
+    "deleteTitle": "Supprimer l'exercice",
+    "deleteWithLogs_one": "Supprimer cet exercice effacera {count} entrée. Continuer ?",
+    "deleteWithLogs_other": "Supprimer cet exercice effacera {count} entrées. Continuer ?",
+    "deleteMsg": "Voulez-vous vraiment supprimer cet exercice ?",
+    "rename": "Renommer l'exercice",
+    "renameTitle": "Modifier le nom de l'exercice",
+    "name": "Nom de l'exercice",
+    "add": "Ajouter",
+    "nothingMatches": "Aucun résultat pour « {query} ».",
+    "emptyTitle": "Aucun exercice",
+    "emptyMsg": "Ajoutez un exercice pour commencer à le suivre.",
+    "new": "Nouvel exercice"
+  },
+  "macroTargets": {
+    "title": "Ajuster les objectifs",
+    "generate": "Générer automatiquement"
+  },
+  "addMenu": {
+    "scanFood": "Scanner un aliment",
+    "describeMeal": "Décrire un repas",
+    "startWorkout": "Démarrer une séance",
+    "resumeWorkout": "Reprendre la séance",
+    "mealPlan": "Plan de repas",
+    "close": "Fermer"
+  },
+  "workoutPill": {
+    "resume": "Reprendre",
+    "unfinished": "Séance inachevée",
+    "exercises": "{count} exercices"
   }
 }

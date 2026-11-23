@@ -1,4 +1,5 @@
 import type { MacroNutrients } from "../db/types";
+import { t } from "@/lib/i18n/engine";
 
 export type FoodCategory =
   | "grain"
@@ -1982,6 +1983,7 @@ export function getCulinaryMeta(
 ): {
   id: CulinaryPreference;
   label: string;
+  shortLabel: string;
   description: string;
   flag: string;
 } {
@@ -1991,58 +1993,59 @@ export function getCulinaryMeta(
       const sub = getCulinaryMeta(defaultResolved, countryCode);
       return {
         id: "auto",
-        label: `Auto-Detect (${sub.label})`,
-        description: `Tailored to your current country region (${sub.label})`,
+        label: t("cuisine.auto", { name: sub.label }),
+        shortLabel: sub.shortLabel,
+        description: t("cuisine.autoDesc", { name: sub.label }),
         flag: "🌐",
       };
     }
     case "east_asian":
       return {
         id: "east_asian",
-        label: "East Asian Cuisine",
-        description:
-          "Rice, soba noodles, silken/firm tofu, edamame, salmon, mackerel, miso soup, bok choy & nori.",
+        label: t("cuisine.east_asian"),
+        shortLabel: t("cuisine.east_asianShort"),
+        description: t("cuisine.east_asianDesc"),
         flag: "🥢",
       };
     case "mediterranean":
       return {
         id: "mediterranean",
-        label: "Mediterranean Cuisine",
-        description:
-          "Extra virgin olive oil, lentils, chickpeas, Greek yogurt, feta, sardines, wild tuna & sourdough.",
+        label: t("cuisine.mediterranean"),
+        shortLabel: t("cuisine.mediterraneanShort"),
+        description: t("cuisine.mediterraneanDesc"),
         flag: "🫒",
       };
     case "latin_american":
       return {
         id: "latin_american",
-        label: "Latin American Cuisine",
-        description:
-          "Black beans, pinto beans, corn tortillas, plantains, flank steak, avocado & queso fresco.",
+        label: t("cuisine.latin_american"),
+        shortLabel: t("cuisine.latin_americanShort"),
+        description: t("cuisine.latin_americanDesc"),
         flag: "🥑",
       };
     case "middle_eastern":
       return {
         id: "middle_eastern",
-        label: "Middle Eastern Cuisine",
-        description:
-          "Hummus, tahini, lentil soup (shorbat adas), mujaddara, labneh, chicken shish tawook & halloumi.",
+        label: t("cuisine.middle_eastern"),
+        shortLabel: t("cuisine.middle_easternShort"),
+        description: t("cuisine.middle_easternDesc"),
         flag: "🧆",
       };
     case "indian":
       return {
         id: "indian",
-        label: "South Asian / Indian Cuisine",
-        description:
-          "Whole wheat roti, dals, chole, rajma, paneer, curd, khichdi, poha & wholesome desi staples.",
+        label: t("cuisine.indian"),
+        shortLabel: t("cuisine.indianShort"),
+        description: t("cuisine.indianDesc"),
         flag: "🍛",
       };
     case "global":
     default:
       return {
         id: "global",
-        label: "Global / Western Cuisine",
-        description:
-          "Rolled oats, quinoa, grilled chicken, Atlantic salmon, sweet potato, Greek yogurt & greens.",
+        label: t("cuisine.global"),
+        shortLabel: t("cuisine.globalShort"),
+        description: t("cuisine.globalDesc"),
         flag: "🥗",
       };
   }
@@ -2243,24 +2246,11 @@ export function isFoodAllowed(
  * Returns a friendly display name for a dietary preference key.
  */
 export function getDietaryPreferenceLabel(pref?: string): string {
-  switch (pref) {
-    case "vegan":
-      return "Vegan";
-    case "vegetarian":
-    case "veg":
-      return "Vegetarian";
-    case "eggetarian":
-      return "Eggetarian";
-    case "jain":
-      return "Jain Vegetarian";
-    case "pescatarian":
-      return "Pescatarian";
-    case "halal":
-      return "Halal";
-    case "kosher":
-      return "Kosher";
-    case "none":
-    default:
-      return "No Preference";
-  }
+  const key =
+    pref === "veg"
+      ? "vegetarian"
+      : pref && ["vegan", "vegetarian", "eggetarian", "jain", "pescatarian", "halal", "kosher"].includes(pref)
+        ? pref
+        : "none";
+  return t(`dietPref.${key}`);
 }

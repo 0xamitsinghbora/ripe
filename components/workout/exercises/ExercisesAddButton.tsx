@@ -5,14 +5,16 @@ import Button from "../ui/Button";
 import AddExerciseModal from "./AddExerciseModal";
 import FullScreenModal from "../ui/FullScreenModal";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 export default function ExercisesAddButton() {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const [logScreenVisible, setLogScreenVisible] = useState(false);
 
   return (
     <>
-      <Button accessibilityLabel="New exercise"
+      <Button accessibilityLabel={t("exerciseList.new")}
         variant="ghost"
         containerStyle={styles.buttonContainer}
         pressableStyle={styles.buttonPressable}

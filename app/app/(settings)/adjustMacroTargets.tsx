@@ -34,6 +34,7 @@ import {
 } from "react-native-reanimated";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type Macro = {
   name: string;
@@ -45,6 +46,7 @@ type Macro = {
 };
 
 export default function AdjustMacroTargetsScreen() {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   const targets = useProfile().targets;
@@ -68,7 +70,7 @@ export default function AdjustMacroTargetsScreen() {
 
   const macros: Macro[] = [
     {
-      name: "Calories",
+      name: t("nutrition.calories"),
       color: getColor("calorie"),
       Icon: CalorieIcon,
       value: calories,
@@ -76,7 +78,7 @@ export default function AdjustMacroTargetsScreen() {
       ratio: caloriesRatio,
     },
     {
-      name: "Carbs",
+      name: t("nutrition.carbs"),
       color: getColor("carb"),
       Icon: CarbIcon,
       value: carbs,
@@ -84,7 +86,7 @@ export default function AdjustMacroTargetsScreen() {
       ratio: carbsRatio,
     },
     {
-      name: "Protein",
+      name: t("nutrition.protein"),
       color: getColor("protein"),
       Icon: ProteinIcon,
       value: protein,
@@ -92,7 +94,7 @@ export default function AdjustMacroTargetsScreen() {
       ratio: proteinRatio,
     },
     {
-      name: "Fat",
+      name: t("nutrition.fat"),
       color: getColor("fat"),
       Icon: FatIcon,
       value: fat,
@@ -152,7 +154,7 @@ export default function AdjustMacroTargetsScreen() {
     <ScreenMain edges={[]}>
       <ScreenHeader scrollY={scrollY}>
         <ScreenHeaderBackButton />
-        <ScreenHeaderTitle title="Adjust Targets" />
+        <ScreenHeaderTitle title={t("macroTargets.title")} />
       </ScreenHeader>
 
       <ScreenMainScrollView
@@ -201,10 +203,10 @@ export default function AdjustMacroTargetsScreen() {
             router.navigate("/app/(settings)/generateMacroTargets");
           }}
         >
-          Generate Automatically
+          {t("macroTargets.generate")}
         </ScreenFooterButton>
         <ScreenFooterButton style={{ flex: 0 }} onPress={handleDone}>
-          Done
+          {t("common.done")}
         </ScreenFooterButton>
       </ScreenFooter>
     </ScreenMain>

@@ -6,6 +6,7 @@ import React from "react";
 import { Dimensions, Modal, Pressable, StyleSheet, View } from "react-native";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   visible: boolean;
@@ -20,6 +21,7 @@ export default function SimpleDialog({
   content,
   onClose,
 }: Props) {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   return (
@@ -35,7 +37,7 @@ export default function SimpleDialog({
         <View style={styles.dialog} onStartShouldSetResponder={() => true}>
           <Text style={styles.title}>{title}</Text>
           <Text>{content}</Text>
-          <Button accessibilityLabel="Close"
+          <Button accessibilityLabel={t("common.close")}
             variant="ghost"
             containerStyle={styles.closeButtonContainer}
             pressableStyle={styles.closeButton}

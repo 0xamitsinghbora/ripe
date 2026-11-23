@@ -5,31 +5,33 @@ import {
   FlameIcon,
   TrophyIcon,
 } from "lucide-react-native";
+import { useTranslation } from "@/lib/i18n";
 import OnboardingStep from "../../OnboardingStep";
 
 const options: SelectOption[] = [
   {
     name: "beginner",
-    label: "Beginner (0–1 year)",
-    description: "New to lifting or building routine (< 1 year)",
+    label: "beginner",
+    description: "beginnerDesc",
     Icon: DumbbellIcon,
   },
   {
     name: "intermediate",
-    label: "Intermediate (1–3 years)",
-    description: "Consistent lifting, solid strength & muscle base",
+    label: "intermediate",
+    description: "intermediateDesc",
     Icon: FlameIcon,
   },
   {
     name: "advanced",
-    label: "Advanced (3+ years)",
-    description: "Years of heavy lifting, high muscle mass",
+    label: "advanced",
+    description: "advancedDesc",
     Icon: TrophyIcon,
   },
 ];
 
 export default function OnboardingResistanceTraining() {
   const { data, setData } = useOnboardingContext();
+  const { t } = useTranslation();
 
   const selectedOptions = data.resistanceTrainingExperience
     ? [
@@ -50,9 +52,13 @@ export default function OnboardingResistanceTraining() {
   };
 
   return (
-    <OnboardingStep title="Resistance Training Experience">
+    <OnboardingStep title={t("training.title")}>
       <Select
-        options={options}
+        options={options.map((o) => ({
+          ...o,
+          label: t(`training.${o.label}`),
+          description: o.description && t(`training.${o.description}`),
+        }))}
         selectedOptions={selectedOptions}
         onSelectOption={setSelectedOption}
         animated

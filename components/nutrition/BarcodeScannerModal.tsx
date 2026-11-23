@@ -62,6 +62,7 @@ import FiberIcon from "@/components/icons/micros/FiberIcon";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import RTLMirror from "@/components/ui/RTLMirror";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   visible: boolean;
@@ -77,6 +78,7 @@ export default function BarcodeScannerModal({
   onMealLogged,
 }: Props) {
   const getColor = useLegacyColor();
+  const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
@@ -157,13 +159,13 @@ export default function BarcodeScannerModal({
         handleSelectProduct(result);
       } else {
         setScanError(
-          `Product not found in Open Food Facts catalog (barcode: ${data}).`
+          t("scanner.notFoundMsg", { barcode: data })
         );
         setIsScanning(false);
       }
     } catch (error) {
       logError("Error fetching barcode product", error);
-      setScanError("Failed to fetch product data. Check connection and retry.");
+      setScanError(t("scanner.fetchFailed"));
       setIsScanning(false);
     } finally {
       setLoading(false);
@@ -234,7 +236,7 @@ export default function BarcodeScannerModal({
       }
     } catch (err) {
       logError("Failed to log barcode meal", err);
-      Toast.show({ text: "Could not log meal", variant: "error" });
+      Toast.show({ text: t("scanner.logFailed"), variant: "error" });
     }
   };
 
@@ -270,14 +272,14 @@ export default function BarcodeScannerModal({
           <View style={styles.noPermissionContainer}>
             <ScanBarcodeIcon size={48} color={getColor("mutedForeground")} />
             <Title size="20" style={styles.centerText}>
-              Camera Access Required
+              {t("scanner.permTitle")}
             </Title>
             <Text
               size="14"
               color={getColor("mutedForeground")}
               style={styles.centerText}
             >
-              Please allow camera access to scan food barcodes.
+              {t("scanner.permMsg")}
             </Text>
             <Button
               variant="primary"
@@ -286,7 +288,7 @@ export default function BarcodeScannerModal({
               style={{ marginTop: 16 }}
             >
               <Text size="14" weight="600" color={getColor("background")}>
-                Grant Permission
+                {t("scanner.grant")}
               </Text>
             </Button>
           </View>
@@ -295,7 +297,7 @@ export default function BarcodeScannerModal({
         {/* Top Controls Overlay */}
         <SafeArea edges={["top", "left", "right"]} style={styles.topOverlay}>
           <View style={styles.headerRow}>
-            <Button accessibilityLabel="Close"
+            <Button accessibilityLabel={t("common.close")}
               size="sm"
               style={styles.iconCircleButton}
               onPress={onClose}
@@ -305,7 +307,7 @@ export default function BarcodeScannerModal({
 
             <View style={styles.headerTitleContainer}>
               <Text size="16" weight="700" color={getColor("white")}>
-                Scan Food Barcode
+                {t("scanner.title")}
               </Text>
               <Text size="12" color={getColor("white", 0.7)}>
                 EAN-13 &bull; EAN-8 &bull; UPC-A &bull; UPC-E
@@ -326,7 +328,7 @@ export default function BarcodeScannerModal({
               </Button>
 
               {recentProducts.length > 0 && (
-                <Button accessibilityLabel="Recent scans"
+                <Button accessibilityLabel={t("scanner.recent")}
                   size="sm"
                   style={[
                     styles.iconCircleButton,
@@ -358,7 +360,7 @@ export default function BarcodeScannerModal({
             </View>
             <View style={styles.reticleHint}>
               <Text size="14" weight="600" color={getColor("white")}>
-                Align barcode within frame
+                {t("scanner.align")}
               </Text>
             </View>
           </View>
@@ -370,10 +372,10 @@ export default function BarcodeScannerModal({
             <View style={styles.loadingBox}>
               <ScanBarcodeIcon size={32} color={getColor("primary")} />
               <Text size="16" weight="700" color={getColor("white")} style={{ marginTop: 8 }}>
-                Querying Open Food Facts...
+                {t("scanner.querying")}
               </Text>
               <Text size="12" color={getColor("white", 0.7)}>
-                Fetching global nutritional data
+                {t("scanner.fetching")}
               </Text>
             </View>
           </View>
@@ -390,7 +392,7 @@ export default function BarcodeScannerModal({
               <AlertCircleIcon size={24} color={getColor("destructive")} />
               <View style={styles.errorTextContainer}>
                 <Text size="14" weight="700" color={getColor("foreground")}>
-                  Barcode Not Found
+                  {t("scanner.notFound")}
                 </Text>
                 <Text
                   size="12"
@@ -410,7 +412,7 @@ export default function BarcodeScannerModal({
               >
                 <RefreshCwIcon size={16} color={getColor("foreground")} />
                 <Text size="14" weight="600">
-                  Scan Again
+                  {t("scanner.scanAgain")}
                 </Text>
               </Button>
               <Button
@@ -423,7 +425,7 @@ export default function BarcodeScannerModal({
                 }}
               >
                 <Text size="14" weight="600" color={getColor("background")}>
-                  Enter Manually
+                  {t("scanner.enterManually")}
                 </Text>
               </Button>
             </View>
@@ -439,12 +441,12 @@ export default function BarcodeScannerModal({
           >
             <View style={styles.recentHeader}>
               <View>
-                <Title size="18">Recent Scans</Title>
+                <Title size="18">{t("scanner.recent")}</Title>
                 <Text size="12" color={getColor("mutedForeground")}>
-                  Instant offline re-access
+                  {t("scanner.recentHint")}
                 </Text>
               </View>
-              <Button accessibilityLabel="Close"
+              <Button accessibilityLabel={t("common.close")}
                 size="sm"
                 variant="ghost"
                 onPress={() => {
@@ -484,7 +486,7 @@ export default function BarcodeScannerModal({
                       {item.name}
                     </Text>
                     <Text size="12" color={getColor("mutedForeground")}>
-                      {item.brand ?? "Packaged Item"} &bull; {item.caloriesPer100g} kcal/100g
+                      {item.brand ?? t("scanner.packaged")} &bull; {item.caloriesPer100g} kcal/100g
                     </Text>
                   </View>
                   <RTLMirror>
@@ -545,7 +547,7 @@ export default function BarcodeScannerModal({
               <View style={styles.servingSection}>
                 <View style={styles.servingLabelRow}>
                   <Text size="12" weight="600" color={getColor("mutedForeground")}>
-                    PORTION SIZE (METRIC)
+                    {t("scanner.portionSize").toUpperCase()}
                   </Text>
                   <Text size="14" weight="700" color={getColor("primary")}>
                     {currentGrams} g
@@ -570,7 +572,7 @@ export default function BarcodeScannerModal({
                           : getColor("foreground")
                       }
                     >
-                      100g Standard
+                      {t("scanner.standard100")}
                     </Text>
                   </Pressable>
 
@@ -594,7 +596,7 @@ export default function BarcodeScannerModal({
                             : getColor("foreground")
                         }
                       >
-                        Serving ({product.servingGrams}g)
+                        {t("scanner.serving", { grams: product.servingGrams })}
                       </Text>
                     </Pressable>
                   ) : null}
@@ -615,7 +617,7 @@ export default function BarcodeScannerModal({
                           : getColor("foreground")
                       }
                     >
-                      Custom
+                      {t("scanner.custom")}
                     </Text>
                   </Pressable>
                 </View>
@@ -649,7 +651,7 @@ export default function BarcodeScannerModal({
                       {currentGrams}
                     </Text>
                     <Text size="12" color={getColor("mutedForeground")}>
-                      grams
+                      {t("scanner.grams")}
                     </Text>
                   </View>
                   <Button
@@ -697,7 +699,7 @@ export default function BarcodeScannerModal({
                     {computedProtein}g
                   </Text>
                   <Text size="12" color={getColor("mutedForeground")}>
-                    Protein
+                    {t("scanner.protein")}
                   </Text>
                 </Surface>
 
@@ -708,7 +710,7 @@ export default function BarcodeScannerModal({
                     {computedCarbs}g
                   </Text>
                   <Text size="12" color={getColor("mutedForeground")}>
-                    Carbs
+                    {t("scanner.carbs")}
                   </Text>
                 </Surface>
 
@@ -719,7 +721,7 @@ export default function BarcodeScannerModal({
                     {computedFat}g
                   </Text>
                   <Text size="12" color={getColor("mutedForeground")}>
-                    Fat
+                    {t("scanner.fat")}
                   </Text>
                 </Surface>
 
@@ -731,7 +733,7 @@ export default function BarcodeScannerModal({
                       {computedFiber}g
                     </Text>
                     <Text size="12" color={getColor("mutedForeground")}>
-                      Fiber
+                      {t("scanner.fiber")}
                     </Text>
                   </Surface>
                 )}
@@ -747,7 +749,7 @@ export default function BarcodeScannerModal({
                 >
                   <RefreshCwIcon size={18} color={getColor("foreground")} />
                   <Text size="14" weight="600">
-                    Scan Again
+                    {t("scanner.scanAgain")}
                   </Text>
                 </Button>
 
@@ -759,7 +761,7 @@ export default function BarcodeScannerModal({
                 >
                   <CheckIcon size={18} color={getColor("background")} />
                   <Text size="16" weight="700" color={getColor("background")}>
-                    Log {currentGrams}g
+                    {t("scanner.log", { grams: currentGrams })}
                   </Text>
                 </Button>
               </View>

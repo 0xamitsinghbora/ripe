@@ -9,6 +9,7 @@ import { useWorkoutContext } from "@/context/WorkoutContext";
 import { last } from "@/lib/workout/utils/safeAccess";
 import { useProfile } from "@/lib/db/hooks";
 import { getUserLocaleInfo } from "@/lib/units/localization";
+import { useTranslation } from "@/lib/i18n";
 
 type LogBodyweightProps = {
   onInputFocus?: () => void;
@@ -27,9 +28,10 @@ export default function LogBodyweight({
   startingValues,
   handleLog,
   onClose,
-  title = "Log Bodyweight",
+  title,
   description,
 }: LogBodyweightProps) {
+  const { t } = useTranslation();
   const [bodyweight, setBodyweight] = useState(
     startingValues?.bodyweight ?? ""
   );
@@ -67,15 +69,15 @@ export default function LogBodyweight({
   return (
     <>
       <View style={{ marginBottom: 24, gap: 4 }}>
-        <Title>{title}</Title>
+        <Title>{title ?? t("logBodyweight.title")}</Title>
         {description && <Description>{description}</Description>}
       </View>
       <TextInput
         ref={inputRef}
         placeholder={
           lastLog
-            ? `Bodyweight (${lastLog.bodyweight} ${unit})`
-            : `Bodyweight (${unit})`
+            ? t("logBodyweight.field", { value: `${lastLog.bodyweight} ${unit}` })
+            : t("logBodyweight.field", { value: unit })
         }
         keyboardType="numeric"
         submitBehavior={lastLog && !bodyweight ? "submit" : "blurAndSubmit"}
@@ -97,7 +99,7 @@ export default function LogBodyweight({
         containerStyle={styles.confirmButtonContainer}
         onPress={handleSubmit}
       >
-        Log
+        {t("logLift.log")}
       </Button>
     </>
   );

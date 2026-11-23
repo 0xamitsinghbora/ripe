@@ -3,7 +3,8 @@ import Title from "@/components/ui/Title";
 import getColor from "@/lib/ui/getColor";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import estimateBodyFatPercentage from "@/lib/nutrition/estimateBodyFatPercentage";
-import { getBfCategory, getBmiCategory } from "@/lib/nutrition/bodyGoal";
+import { bmiCategoryLabel, getArchetypeText, getBfCategory, getBmiCategory } from "@/lib/nutrition/bodyGoal";
+import { useTranslation } from "@/lib/i18n";
 import getAge from "@/lib/utils/getAge";
 import CircularProgress from "@/components/ui/CircularProgress";
 import { StyleSheet, View } from "react-native";
@@ -16,6 +17,7 @@ export default function OnboardingGoalSection() {
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   const { data } = useOnboardingContext();
+  const { t } = useTranslation();
 
   const sex = data.sex ?? "male";
   const age = getAge(new Date(data.birthDate));
@@ -27,8 +29,8 @@ export default function OnboardingGoalSection() {
     sex,
   });
 
-  const bmiCategory = getBmiCategory(bmi);
-  const bfCategory = getBfCategory(bfPercent, sex);
+  const bmiCategory = bmiCategoryLabel(getBmiCategory(bmi));
+  const bfCategory = getArchetypeText(getBfCategory(bfPercent, sex).toLowerCase() as "lean").label;
   const waistToHip =
     data.waist !== undefined && data.hip !== undefined && data.hip !== 0
       ? data.waist / data.hip
@@ -37,7 +39,7 @@ export default function OnboardingGoalSection() {
   const bfProgress = Math.min(bfPercent / 50, 1);
 
   return (
-    <OnboardingStep title="Your Body Profile">
+    <OnboardingStep title={t("bodyProfile.title")}>
       <View style={styles.container}>
         <Animated.View
           entering={FadeInDown.duration(400).delay(100)}
@@ -54,15 +56,15 @@ export default function OnboardingGoalSection() {
               <View style={styles.gaugeLabel}>
                 <Title size="20">{Math.round(bfPercent)}%</Title>
                 <Text size="12" color={getColor("mutedForeground")}>
-                  Body Fat
+                  {t("bodyProfile.bodyFat")}
                 </Text>
               </View>
             </View>
             <View style={styles.statsColumn}>
-              <StatRow label="Category" value={bfCategory} />
+              <StatRow label={t("bodyProfile.category")} value={bfCategory} />
               <StatRow label="BMI" value={`${bmi.toFixed(1)} (${bmiCategory})`} />
               {waistToHip !== null && (
-                <StatRow label="Waist-to-Hip" value={waistToHip.toFixed(2)} />
+                <StatRow label={t("bodyProfile.waistToHip")} value={waistToHip.toFixed(2)} />
               )}
             </View>
           </View>
@@ -74,8 +76,7 @@ export default function OnboardingGoalSection() {
             color={getColor("mutedForeground")}
             style={styles.note}
           >
-            Estimated from your measurements. Accuracy improves with body tape
-            measurements.
+            {t("bodyProfile.note")}
           </Text>
         </Animated.View>
       </View>

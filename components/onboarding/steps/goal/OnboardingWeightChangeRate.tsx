@@ -19,6 +19,7 @@ import {
 import OnboardingStep from "../../OnboardingStep";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 const minKg = 0.1;
 const minLbs = 0.2;
@@ -33,6 +34,13 @@ export default function OnboardingWeightChangeRate() {
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   const { data, setData } = useOnboardingContext();
+  const { t } = useTranslation();
+  const rateLabels = {
+    slow: t("weightRate.slow"),
+    fast: t("weightRate.fast"),
+    recommended: t("weightRate.recommended"),
+    standard: t("weightRate.standard"),
+  };
 
   const isMetric = data.measurementSystem !== "imperial";
 
@@ -60,13 +68,13 @@ export default function OnboardingWeightChangeRate() {
     "worklet";
     const roundedRate = Math.round(rate * 10) / 10;
     if (rate < rec[0]) {
-      return "Slow";
+      return rateLabels.slow;
     } else if (rate > rec[1]) {
-      return "Fast (Use Caution)";
+      return rateLabels.fast;
     } else if (roundedRate === def) {
-      return "Standard (Recommended)";
+      return rateLabels.recommended;
     } else {
-      return "Standard";
+      return rateLabels.standard;
     }
   };
 
@@ -92,7 +100,7 @@ export default function OnboardingWeightChangeRate() {
   };
 
   return (
-    <OnboardingStep title="How fast do you want to reach your goal?">
+    <OnboardingStep title={t("weightRate.title")}>
       <View style={styles.container}>
         <View style={styles.tooltipContainer}>
           <AnimateableText
@@ -110,8 +118,8 @@ export default function OnboardingWeightChangeRate() {
         />
         <View style={styles.weightChange}>
           {[
-            { amount: weeklyRate, period: "Per Week" },
-            { amount: monthlyRate, period: "Per Month" },
+            { amount: weeklyRate, period: t("weightRate.perWeek") },
+            { amount: monthlyRate, period: t("weightRate.perMonth") },
           ].map(({ amount, period }) => (
             <WeightChangeRow
               key={`row-${period}`}

@@ -6,19 +6,21 @@ import LogScreen from "../log/LogScreen";
 import Button from "../ui/Button";
 import FullScreenModal from "../ui/FullScreenModal";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   date: Date;
 }
 
 export default function ActivityAdd({ date }: Props) {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const [modalVisible, setModalVisible] = useState(false);
   const formattedDate = formatLocalDate(date, { month: "long", day: "2-digit", year: "numeric" });
 
   return (
     <>
-      <Button accessibilityLabel="Log activity"
+      <Button accessibilityLabel={t("activity.log")}
         variant="ghost"
         containerStyle={styles.buttonContainer}
         pressableStyle={styles.buttonPressable}
@@ -35,9 +37,9 @@ export default function ActivityAdd({ date }: Props) {
         <LogScreen
           onClose={() => { setModalVisible(false); }}
           logDate={date}
-          logLiftTitle="Add Lift"
+          logLiftTitle={t("activity.addLift")}
           logLiftDescription={formattedDate}
-          logBodyweightTitle="Add Bodyweight"
+          logBodyweightTitle={t("activity.addBodyweight")}
           logBodyweightDescription={formattedDate}
         />
       </FullScreenModal>

@@ -10,7 +10,8 @@ import Animated, {
 } from "react-native-reanimated";
 
 import DietGenerating from "@/components/diet/DietGenerating";
-import { allergyOptions, dietaryOptions, getBudgetOptions, getCulinaryOptions } from "@/components/mealPlan/planOptions";
+import { getAllergyOptions, getBudgetOptions, getCulinaryOptions, getDietaryOptions } from "@/components/mealPlan/planOptions";
+import { useTranslation } from "@/lib/i18n";
 import { Toast } from "@/components/ui/Toast";
 import { space } from "@/lib/ui/tokens";
 import OnboardingSectionLayout from "@/components/onboarding/OnboardingSectionLayout";
@@ -33,27 +34,24 @@ import {
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 
-const stageChecklist = [
-  "Caloric & Macro Calculation as per Goal",
-  "Dietary Preference & Religious Guidelines",
-  "Regional Cuisine & Localized Staples",
-  "Allergen Exclusion (Lactose, Gluten, etc.)",
-  "Budget-Optimized Portion Sizing in Grams",
-];
+const CHECKLIST_KEYS = ["macros", "diet", "cuisine", "allergens", "budget"] as const;
 
 export default function GenerateMealPlanScreen() {
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const profile = useProfile();
   const currentData = profile.data;
+  const { t } = useTranslation();
+  const stageChecklist = CHECKLIST_KEYS.map((k) => t(`planGen.check.${k}`));
 
   const localeInfo = useMemo(
     () => getUserLocaleInfo(currentData?.country),
     [currentData?.country]
   );
 
-  const culinaryOptions = useMemo(() => getCulinaryOptions(currentData?.country), [currentData?.country]);
-  const budgetOptions = useMemo(() => getBudgetOptions(currentData?.country), [currentData?.country]);
+  // Built each render so labels follow the active language.
+  const culinaryOptions = getCulinaryOptions(currentData?.country);
+  const budgetOptions = getBudgetOptions(currentData?.country);
 
   const transitionDirection = useSharedValue<-1 | 0 | 1>(0);
   const [step, setStep] = useState(0);
@@ -89,14 +87,14 @@ export default function GenerateMealPlanScreen() {
 
   const generationStages = useMemo(
     () => [
-      "Analyzing Caloric & Macro Targets for Goal...",
-      `Applying ${getDietaryPreferenceLabel(dietaryPreference)} Dietary Guidelines...`,
-      `Selecting Authentic ${getCulinaryMeta(culinaryPreference, currentData?.country).label} Staples...`,
-      "Excluding Allergens (Lactose, Gluten, etc.)...",
-      `Optimizing Portion Sizing for Monthly Budget (${localeInfo.currencySymbol})...`,
-      "Meal Plan Ready!",
+      t("planGen.stage.macros"),
+      t("planGen.stage.diet", { name: getDietaryPreferenceLabel(dietaryPreference) }),
+      t("planGen.stage.cuisine", { name: getCulinaryMeta(culinaryPreference, currentData?.country).label }),
+      t("planGen.stage.allergens"),
+      t("planGen.stage.budget", { currency: localeInfo.currencySymbol }),
+      t("planGen.stage.ready"),
     ],
-    [dietaryPreference, culinaryPreference, currentData?.country, localeInfo.currencySymbol]
+    [dietaryPreference, culinaryPreference, currentData?.country, localeInfo.currencySymbol, t]
   );
 
   const handleSelectDiet = (name: string) => {
@@ -187,7 +185,7 @@ export default function GenerateMealPlanScreen() {
             }, 500);
           } catch {
             setIsGenerating(false);
-            Toast.show({ text: "Couldn't generate a plan. Try again.", variant: "error" });
+            Toast.show({ text: t("dietPlan.generateFailed"), variant: "error" });
           }
         })();
       }
@@ -256,7 +254,7 @@ export default function GenerateMealPlanScreen() {
     <OnboardingSectionLayout
       onNext={handleNext}
       onBack={handleBack}
-      nextButtonText={step === 3 ? "Generate Plan" : "Next"}
+      nextButtonText={step === 3 ? t("planGen.generate") : t("common.next")}
     >
       <Animated.View
         key={`mealplan-step-${step}`}
@@ -265,7 +263,7 @@ export default function GenerateMealPlanScreen() {
         exiting={exitingAnimation}
       >
         <OnboardingStepLayout
-          sectionName="Meal Plan"
+          sectionName={t("addMenu.mealPlan")}
           numSteps={4}
           currentStep={step}
           showHeader={true}
@@ -274,11 +272,11 @@ export default function GenerateMealPlanScreen() {
           {/* STEP 0: Dietary & Religious Guidelines */}
           {step === 0 && (
             <OnboardingStep
-              title="What's your dietary preference?"
-              description="Select your religious or cultural dietary lifestyle for strict ingredient compliance."
+              title={t("planGen.dietTitle")}
+              description={t("planGen.dietDesc")}
             >
               <Select
-                options={dietaryOptions}
+                options={getDietaryOptions()}
                 selectedOptions={[dietaryPreference]}
                 onSelectOption={handleSelectDiet}
                 animated
@@ -290,8 +288,8 @@ export default function GenerateMealPlanScreen() {
           {/* STEP 1: Regional Culinary Preference */}
           {step === 1 && (
             <OnboardingStep
-              title="Which culinary cuisine do you prefer?"
-              description="We'll select authentic regional staples, recipes, and seasonal flavors for your plan."
+              title={t("planGen.cuisineTitle")}
+              description={t("planGen.cuisineDesc")}
             >
               <Select
                 options={culinaryOptions}
@@ -306,11 +304,11 @@ export default function GenerateMealPlanScreen() {
           {/* STEP 2: Food Allergies & Intolerances */}
           {step === 2 && (
             <OnboardingStep
-              title="Any food allergies or intolerances?"
-              description="Excluded ingredients will never appear in your daily meals or recipes."
+              title={t("allergy.title")}
+              description={t("planGen.allergyDesc")}
             >
               <Select
-                options={allergyOptions}
+                options={getAllergyOptions()}
                 selectedOptions={selectedAllergies}
                 onSelectOption={handleSelectAllergy}
                 animated
@@ -318,12 +316,12 @@ export default function GenerateMealPlanScreen() {
               />
               <View style={styles.customAllergyWrapper}>
                 <Text size="14" weight="600" style={styles.customAllergyLabel}>
-                  Other Allergies (optional)
+                  {t("planGen.otherAllergies")}
                 </Text>
                 <TextInput
                   value={customAllergyText}
                   onChangeText={setCustomAllergyText}
-                  placeholder="e.g. sesame, mustard, corn (comma separated)"
+                  placeholder={t("planGen.otherAllergiesHint")}
                   containerStyle={{ width: "100%" }}
                 />
               </View>
@@ -333,8 +331,8 @@ export default function GenerateMealPlanScreen() {
           {/* STEP 3: Monthly Grocery Budget */}
           {step === 3 && (
             <OnboardingStep
-              title="What's your monthly grocery budget?"
-              description="We balance expensive superfoods vs economical staples to hit your target."
+              title={t("budgetTier.title")}
+              description={t("planGen.budgetDesc")}
             >
               <Select
                 options={budgetOptions}
@@ -345,12 +343,12 @@ export default function GenerateMealPlanScreen() {
               />
               <View style={styles.customAllergyWrapper}>
                 <Text size="14" weight="600" style={styles.customAllergyLabel}>
-                  Custom Monthly Budget (optional)
+                  {t("planGen.customBudget")}
                 </Text>
                 <TextInput
                   value={customBudgetText}
                   onChangeText={setCustomBudgetText}
-                  placeholder={`e.g. ${localeInfo.currencySymbol}${localeInfo.isIndianRegion ? "5000" : "250"}`}
+                  placeholder={t("planGen.budgetHint", { value: `${localeInfo.currencySymbol}${localeInfo.isIndianRegion ? "5000" : "250"}` })}
                   keyboardType="numeric"
                   containerStyle={{ width: "100%" }}
                 />

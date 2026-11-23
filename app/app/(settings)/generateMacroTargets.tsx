@@ -27,6 +27,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { useTranslation } from "@/lib/i18n";
 
 const steps: OnboardingSectionType["steps"] = [
   {
@@ -95,6 +96,7 @@ const steps: OnboardingSectionType["steps"] = [
 ];
 
 export default function GenerateMacroTargetsScreen() {
+  const { t } = useTranslation();
   const profile = useProfile();
   const context = useOnboardingContext();
   const { data, setData, targets } = context;
@@ -200,7 +202,7 @@ export default function GenerateMacroTargetsScreen() {
       onNext={handleNext}
       onBack={handleBack}
       isNextDisabled={isNextDisabled}
-      nextButtonText={step === steps.length - 1 ? "Save" : undefined}
+      nextButtonText={step === steps.length - 1 ? t("common.save") : undefined}
     >
       <Animated.View
         key={`step-${step}`}
@@ -209,7 +211,7 @@ export default function GenerateMacroTargetsScreen() {
         exiting={exitingAnimation}
       >
         <OnboardingStepLayout
-          sectionName={"Adjust Targets"}
+          sectionName={t("macroTargets.title")}
           numSteps={steps.length - 2}
           currentStep={step - 1}
           showHeader={currentStep?.showHeader ?? true}

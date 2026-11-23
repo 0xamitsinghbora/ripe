@@ -10,6 +10,7 @@ import cropImageToAspect from "@/lib/image/cropImageToAspect";
 import { getLocales } from "expo-localization";
 import { useMealWithItems } from "@/lib/db/hooks";
 import { analyzeMealPhoto, analyzeMealBarcode } from "@/lib/meal/analyzeMeal";
+import { t } from "@/lib/i18n/engine";
 
 export default function MealScreen() {
   const dimensions = useWindowDimensions();
@@ -66,7 +67,7 @@ export default function MealScreen() {
       }
     } catch (e) {
       logError("Start meal error", e);
-      Toast.show({ text: "Error analyzing meal", variant: "error" });
+      Toast.show({ text: t("meal.analyseError"), variant: "error" });
       router.replace("/app");
     }
   }, [

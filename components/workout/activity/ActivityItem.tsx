@@ -6,12 +6,14 @@ import EmptyState from "@/components/ui/EmptyState";
 import { CalendarXIcon } from "lucide-react-native";
 import ActivityLogItem from "./ActivityLogItem";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   item: ActivityEntry;
 };
 
 export default function ActivityItem({ item }: Props) {
+  const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const { logs, date } = item;
 
@@ -29,8 +31,8 @@ export default function ActivityItem({ item }: Props) {
         <View style={styles.noActivityView}>
           <EmptyState
             icon={CalendarXIcon}
-            title="No activity"
-            message="Sets you log on this day show up here."
+            title={t("activity.empty")}
+            message={t("activity.emptyMsg")}
             style={styles.empty}
           />
         </View>

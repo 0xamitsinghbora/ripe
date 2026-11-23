@@ -8,6 +8,8 @@
  * 4. Climate-Zone Hydration Multipliers (Tropical/Arid vs Temperate)
  */
 
+import { t } from "@/lib/i18n/engine";
+
 export type HealthCriteriaType = "asian" | "who_standard";
 
 export type BmiCategory = "underweight" | "normal" | "overweight" | "obese";
@@ -99,8 +101,8 @@ export function getBmiClassification(
 
   const criteria: HealthCriteriaType = useAsian ? "asian" : "who_standard";
   const criteriaName = useAsian
-    ? "WHO Asian Criteria (WHO / ICMR)"
-    : "WHO International Standard";
+    ? t("health.criteriaAsian")
+    : t("health.criteriaWho");
 
   if (useAsian) {
     // --- WHO Asian Classification (Lancet 2004; ICMR 2009) ---
@@ -115,16 +117,16 @@ export function getBmiClassification(
       return {
         bmi,
         category: "underweight",
-        label: "Underweight",
+        label: t("health.bmi.underweight"),
         criteria,
         criteriaName,
-        badgeText: "Underweight (Asian Health Criteria)",
+        badgeText: t("health.badge.underweight", { criteria: t("health.short.asian") }),
         healthyRange,
         healthyRangeText,
         riskLevel: "increased",
         colorToken: "yellow",
         description:
-          "Below recommended BMI threshold for Asian populations. May indicate nutritional or lean mass deficiency.",
+          t("health.desc.asianUnder"),
       };
     }
 
@@ -132,16 +134,16 @@ export function getBmiClassification(
       return {
         bmi,
         category: "normal",
-        label: "Normal Weight",
+        label: t("health.bmi.normal"),
         criteria,
         criteriaName,
-        badgeText: "Normal (Asian Health Criteria)",
+        badgeText: t("health.badge.normal", { criteria: t("health.short.asian") }),
         healthyRange,
         healthyRangeText,
         riskLevel: "standard",
         colorToken: "green",
         description:
-          "Optimal BMI within the WHO Asian healthy reference range (18.5–22.9). Associated with lowest metabolic and cardiovascular risk.",
+          t("health.desc.asianNormal"),
       };
     }
 
@@ -149,32 +151,32 @@ export function getBmiClassification(
       return {
         bmi,
         category: "overweight",
-        label: "Overweight (Increased Risk)",
+        label: t("health.bmi.overweightRisk"),
         criteria,
         criteriaName,
-        badgeText: "Overweight (Asian Health Criteria)",
+        badgeText: t("health.badge.overweight", { criteria: t("health.short.asian") }),
         healthyRange,
         healthyRangeText,
         riskLevel: "increased",
         colorToken: "amber",
         description:
-          "In Asian populations, cardiovascular and type 2 diabetes risk increases at BMI ≥ 23.0 due to higher central fat accumulation at lower body weights.",
+          t("health.desc.asianOver"),
       };
     }
 
     return {
       bmi,
       category: "obese",
-      label: bmi >= 30 ? "Obese Class II" : "Obese Class I",
+      label: t(bmi >= 30 ? "health.bmi.obese2" : "health.bmi.obese1"),
       criteria,
       criteriaName,
-      badgeText: "Obese (Asian Health Criteria)",
+      badgeText: t("health.badge.obese", { criteria: t("health.short.asian") }),
       healthyRange,
       healthyRangeText,
       riskLevel: "high",
       colorToken: "destructive",
       description:
-        "Above the Asian obesity threshold (≥ 25.0). Strongly correlated with elevated insulin resistance and visceral adiposity.",
+        t("health.desc.asianObese"),
     };
   }
 
@@ -190,16 +192,16 @@ export function getBmiClassification(
     return {
       bmi,
       category: "underweight",
-      label: "Underweight",
+      label: t("health.bmi.underweight"),
       criteria,
       criteriaName,
-      badgeText: "Underweight (WHO Standard)",
+      badgeText: t("health.badge.underweight", { criteria: t("health.short.who") }),
       healthyRange,
       healthyRangeText,
       riskLevel: "increased",
       colorToken: "yellow",
       description:
-        "Below international reference minimum. May require progressive caloric surplus to build lean structural tissue.",
+        t("health.desc.whoUnder"),
     };
   }
 
@@ -207,16 +209,16 @@ export function getBmiClassification(
     return {
       bmi,
       category: "normal",
-      label: "Normal Weight",
+      label: t("health.bmi.normal"),
       criteria,
       criteriaName,
-      badgeText: "Normal (WHO Standard)",
+      badgeText: t("health.badge.normal", { criteria: t("health.short.who") }),
       healthyRange,
       healthyRangeText,
       riskLevel: "standard",
       colorToken: "green",
       description:
-        "Within international reference range (18.5–24.9). Correlated with balanced cardiovascular health.",
+        t("health.desc.whoNormal"),
     };
   }
 
@@ -224,32 +226,32 @@ export function getBmiClassification(
     return {
       bmi,
       category: "overweight",
-      label: "Overweight",
+      label: t("health.bmi.overweight"),
       criteria,
       criteriaName,
-      badgeText: "Overweight (WHO Standard)",
+      badgeText: t("health.badge.overweight", { criteria: t("health.short.who") }),
       healthyRange,
       healthyRangeText,
       riskLevel: "increased",
       colorToken: "amber",
       description:
-        "Above international normal range (25.0–29.9). Consider dietary composition or resistance training to optimize body composition.",
+        t("health.desc.whoOver"),
     };
   }
 
   return {
     bmi,
     category: "obese",
-    label: bmi >= 40 ? "Obese Class III" : bmi >= 35 ? "Obese Class II" : "Obese Class I",
+    label: t(bmi >= 40 ? "health.bmi.obese3" : bmi >= 35 ? "health.bmi.obese2" : "health.bmi.obese1"),
     criteria,
     criteriaName,
-    badgeText: "Obese (WHO Standard)",
+    badgeText: t("health.badge.obese", { criteria: t("health.short.who") }),
     healthyRange,
     healthyRangeText,
     riskLevel: "high",
     colorToken: "destructive",
     description:
-      "Above international obesity threshold (≥ 30.0). Associated with elevated cardiovascular and metabolic strain.",
+      t("health.desc.whoObese"),
   };
 }
 
@@ -275,8 +277,8 @@ export function evaluateWaistRisk(
 ): WaistRiskClassification {
   const isAsian = isAsianHealthStandard(countryCode);
   const criteriaName = isAsian
-    ? "IDF Asian Regional Guideline"
-    : "IDF Europid / International Guideline";
+    ? t("health.idfAsian")
+    : t("health.idfIntl");
 
   // IDF Regional Cutoffs:
   // Asian Men: > 90 cm increased risk; > 100 cm substantially increased
@@ -292,10 +294,10 @@ export function evaluateWaistRisk(
       thresholdCm,
       substantialThresholdCm,
       status: "healthy",
-      badgeText: "Healthy Waist Circumference",
+      badgeText: t("health.waist.healthy"),
       criteriaName,
       colorToken: "green",
-      description: `Waist circumference (${waistCm} cm) is below the ${thresholdCm} cm metabolic risk threshold for ${criteriaName}.`,
+      description: t("health.waist.healthyDesc", { waist: waistCm, threshold: thresholdCm, criteria: criteriaName }),
     };
   }
 
@@ -306,10 +308,10 @@ export function evaluateWaistRisk(
       thresholdCm,
       substantialThresholdCm,
       status: "increased_risk",
-      badgeText: `Increased Risk (> ${thresholdCm} cm)`,
+      badgeText: t("health.waist.increased", { threshold: thresholdCm }),
       criteriaName,
       colorToken: "amber",
-      description: `Waist circumference (${waistCm} cm) exceeds the ${thresholdCm} cm threshold, indicating elevated visceral adiposity and insulin resistance risk.`,
+      description: t("health.waist.increasedDesc", { waist: waistCm, threshold: thresholdCm }),
     };
   }
 
@@ -319,10 +321,10 @@ export function evaluateWaistRisk(
     thresholdCm,
     substantialThresholdCm,
     status: "substantially_increased_risk",
-    badgeText: `High Risk (> ${substantialThresholdCm} cm)`,
+    badgeText: t("health.waist.high", { threshold: substantialThresholdCm }),
     criteriaName,
     colorToken: "destructive",
-    description: `Waist circumference (${waistCm} cm) exceeds ${substantialThresholdCm} cm, indicating substantially elevated cardiovascular risk.`,
+    description: t("health.waist.highDesc", { waist: waistCm, threshold: substantialThresholdCm }),
   };
 }
 
@@ -346,9 +348,9 @@ export function evaluateWaistToHeightRatio(
     return {
       ratio: 0,
       category: "healthy",
-      badgeText: "Healthy Shape",
+      badgeText: t("health.whtr.healthy"),
       colorToken: "green",
-      advice: "Maintain regular physical activity.",
+      advice: t("health.whtr.maintain"),
     };
   }
 
@@ -358,9 +360,9 @@ export function evaluateWaistToHeightRatio(
     return {
       ratio,
       category: "underweight",
-      badgeText: "Underweight Central Mass",
+      badgeText: t("health.whtr.under"),
       colorToken: "yellow",
-      advice: "Take care: ratio < 0.40 may indicate insufficient core mass.",
+      advice: t("health.whtr.underAdvice"),
     };
   }
 
@@ -368,9 +370,9 @@ export function evaluateWaistToHeightRatio(
     return {
       ratio,
       category: "healthy",
-      badgeText: "Healthy Shape",
+      badgeText: t("health.whtr.healthy"),
       colorToken: "green",
-      advice: "Ideal: waist circumference is less than half your height (ratio < 0.50).",
+      advice: t("health.whtr.healthyAdvice"),
     };
   }
 
@@ -378,18 +380,18 @@ export function evaluateWaistToHeightRatio(
     return {
       ratio,
       category: "increased_risk",
-      badgeText: "Increased Central Fat Risk",
+      badgeText: t("health.whtr.increased"),
       colorToken: "amber",
-      advice: "Consider action: waist exceeds half your height. Focus on visceral fat reduction.",
+      advice: t("health.whtr.increasedAdvice"),
     };
   }
 
   return {
     ratio,
     category: "high_risk",
-    badgeText: "Substantially Elevated Risk",
+    badgeText: t("health.whtr.high"),
     colorToken: "destructive",
-    advice: "Take action: ratio ≥ 0.60 is strongly linked to elevated cardiovascular risks.",
+    advice: t("health.whtr.highAdvice"),
   };
 }
 

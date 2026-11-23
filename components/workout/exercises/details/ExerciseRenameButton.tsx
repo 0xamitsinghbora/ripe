@@ -11,6 +11,7 @@ import { StyleSheet, View } from "react-native";
 import { z } from "zod";
 import { Toast } from "@/components/ui/Toast";
 import FullScreenModal from "@/components/workout/ui/FullScreenModal";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   exercise: Exercise;
@@ -18,6 +19,7 @@ type Props = {
 
 /** Header pencil button + full-screen form to rename an exercise. */
 export default function ExerciseRenameButton({ exercise }: Props) {
+  const { t } = useTranslation();
   const { workoutData, setWorkoutData } = useWorkoutContext();
 
   const [modalVisible, setModalVisible] = useState(false);
@@ -74,7 +76,7 @@ export default function ExerciseRenameButton({ exercise }: Props) {
     <>
       <ScreenHeaderButton
         Icon={PencilIcon}
-        accessibilityLabel="Rename exercise"
+        accessibilityLabel={t("exerciseList.rename")}
         onPress={() => {
           setName(exercise.name);
           setModalVisible(true);
@@ -87,13 +89,13 @@ export default function ExerciseRenameButton({ exercise }: Props) {
       >
         <View style={styles.modalContainer}>
           <View style={{ marginBottom: 24, gap: 4 }}>
-            <Title>Edit Exercise Name</Title>
+            <Title>{t("exerciseList.renameTitle")}</Title>
             <Description>{exercise.name}</Description>
           </View>
 
           <TextInput
             ref={inputRef}
-            placeholder="Exercise Name"
+            placeholder={t("exerciseList.name")}
             value={name}
             onChangeText={setName}
             onSubmitEditing={handleSubmit}
@@ -102,7 +104,7 @@ export default function ExerciseRenameButton({ exercise }: Props) {
             containerStyle={styles.confirmButtonContainer}
             onPress={handleSubmit}
           >
-            Confirm
+            {t("common.confirm")}
           </Button>
         </View>
       </FullScreenModal>

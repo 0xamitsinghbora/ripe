@@ -6,10 +6,12 @@ import * as Sharing from "expo-sharing";
 import { File, Paths } from "expo-file-system";
 import { Toast } from "@/components/ui/Toast";
 import { useWorkoutContext } from "@/context/WorkoutContext";
+import { useTranslation } from "@/lib/i18n";
 
 const exportFileName = "flow-workout-export.json";
 
 export default function ImportExportData() {
+  const { t } = useTranslation();
   const { exportData, importData } = useWorkoutContext();
 
   // Both actions hand off to another app. Latch before awaiting so a double tap
@@ -30,20 +32,20 @@ export default function ImportExportData() {
 
       const asset = res.assets.at(0);
       if (asset?.mimeType !== "application/json") {
-        Toast.show({ text: "Invalid file type", variant: "error" });
+        Toast.show({ text: t("dataIO.invalidType"), variant: "error" });
         return;
       }
 
       try {
         importData(await new File(asset.uri).text());
       } catch {
-        Toast.show({ text: "Invalid data", variant: "error" });
+        Toast.show({ text: t("dataIO.invalidData"), variant: "error" });
         return;
       }
 
-      Toast.show({ text: "Import successful", variant: "success" });
+      Toast.show({ text: t("dataIO.importOk"), variant: "success" });
     } catch {
-      Toast.show({ text: "Import failed", variant: "error" });
+      Toast.show({ text: t("dataIO.importFailed"), variant: "error" });
     } finally {
       isBusyRef.current = false;
     }
@@ -63,7 +65,7 @@ export default function ImportExportData() {
 
       await Sharing.shareAsync(file.uri, { mimeType: "application/json" });
     } catch {
-      Toast.show({ text: "Export failed", variant: "error" });
+      Toast.show({ text: t("dataIO.exportFailed"), variant: "error" });
     } finally {
       isBusyRef.current = false;
     }
@@ -72,13 +74,13 @@ export default function ImportExportData() {
   return (
     <SettingsGroup>
       <SettingsItem
-        text="Import Workout Data"
+        text={t("dataIO.import")}
         onPress={() => {
           void importWorkoutData();
         }}
       />
       <SettingsItem
-        text="Export Workout Data"
+        text={t("dataIO.export")}
         onPress={() => {
           void exportWorkoutData();
         }}

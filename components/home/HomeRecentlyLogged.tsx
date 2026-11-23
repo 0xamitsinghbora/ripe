@@ -69,7 +69,7 @@ function MealRow({ meal }: { meal: Meal }) {
               </Text>
             ) : (
               <Text variant="subhead" style={styles.name} numberOfLines={2}>
-                {meal.name ?? "Untitled meal"}
+                {meal.name ?? t("home.untitled")}
               </Text>
             )}
             <View style={[styles.time, { backgroundColor: color("fill") }]}>

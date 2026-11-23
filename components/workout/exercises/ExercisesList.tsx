@@ -5,12 +5,14 @@ import { useMemo } from "react";
 import ExerciseListItem from "./ExerciseListItem";
 import EmptyState from "@/components/ui/EmptyState";
 import { DumbbellIcon, SearchXIcon } from "lucide-react-native";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   search: string;
 }
 
 export default function ExercisesList({ search }: Props) {
+  const { t } = useTranslation();
   const {
     workoutData: { exercises, liftLogs },
   } = useWorkoutContext();
@@ -48,9 +50,9 @@ export default function ExercisesList({ search }: Props) {
       )}
       ListEmptyComponent={
         search.trim() ? (
-          <EmptyState icon={SearchXIcon} title="No matches" message={`Nothing matches “${search.trim()}”.`} />
+          <EmptyState icon={SearchXIcon} title={t("session.noMatches")} message={t("exerciseList.nothingMatches", { query: search.trim() })} />
         ) : (
-          <EmptyState icon={DumbbellIcon} title="No exercises yet" message="Add an exercise to start tracking it." />
+          <EmptyState icon={DumbbellIcon} title={t("exerciseList.emptyTitle")} message={t("exerciseList.emptyMsg")} />
         )
       }
       contentContainerStyle={styles.flatList}

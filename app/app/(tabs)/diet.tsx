@@ -22,25 +22,13 @@ import { useTranslation } from "@/lib/i18n";
 
 const localeInfo = getUserLocaleInfo();
 
-const generationStages = [
-  "Analyzing calorie & macro targets for your goal…",
-  "Applying your dietary preference…",
-  "Excluding allergens…",
-  `Optimizing local staples for your budget (${localeInfo.currencySymbol})…`,
-  "Calculating portion sizes in grams…",
-  "Meal plan ready!",
-];
-
-const stageChecklist = [
-  "Calories & macros for your goal",
-  "Dietary preference",
-  "Allergen exclusion",
-  "Budget-optimized ingredients",
-  "Portion sizes in grams",
-] as const;
+const STAGE_KEYS = ["macros", "diet", "allergens", "budget", "portions", "ready"] as const;
+const CHECK_KEYS = ["macros", "diet", "allergens", "budget", "portions"] as const;
 
 export default function DietTabScreen() {
   const { t } = useTranslation();
+  const generationStages = STAGE_KEYS.map((k) => t(`dietGen.stage.${k}`, { currency: localeInfo.currencySymbol }));
+  const stageChecklist = CHECK_KEYS.map((k) => t(`dietGen.check.${k}`));
   const plan = useMealPlan();
   const profile = useProfile();
   const currentData = profile.data;

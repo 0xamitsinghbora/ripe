@@ -8,25 +8,26 @@ import {
 } from "lucide-react-native";
 import Select, { SelectOption } from "@/components/ui/Select";
 import { useOnboardingContext } from "@/context/OnboardingContext";
+import { useTranslation } from "@/lib/i18n";
 import OnboardingStep from "../../OnboardingStep";
 
 const frequencyOptions: SelectOption[] = [
   {
     name: "0-2",
-    label: "1 - 2 Days / Week",
-    description: "Full body workouts or light routine",
+    label: "low",
+    description: "lowDesc",
     Icon: CalendarDaysIcon,
   },
   {
     name: "3-5",
-    label: "3 - 4 Days / Week",
-    description: "Balanced routine (Push/Pull/Legs or Upper/Lower)",
+    label: "mid",
+    description: "midDesc",
     Icon: CalendarDaysIcon,
   },
   {
     name: "6+",
-    label: "5+ Days / Week",
-    description: "Dedicated athlete split & high volume",
+    label: "high",
+    description: "highDesc",
     Icon: CalendarDaysIcon,
   },
 ];
@@ -34,26 +35,27 @@ const frequencyOptions: SelectOption[] = [
 const focusOptions: SelectOption[] = [
   {
     name: "hypertrophy",
-    label: "Muscle Building",
-    description: "Hypertrophy, aesthetics, and progressive volume",
+    label: "hypertrophy",
+    description: "hypertrophyDesc",
     Icon: DumbbellIcon,
   },
   {
     name: "strength",
-    label: "Strength & Power",
-    description: "Heavy compound lifts and maximum strength",
+    label: "strength",
+    description: "strengthDesc",
     Icon: ZapIcon,
   },
   {
     name: "fitness",
-    label: "General Fitness",
-    description: "Conditioning, endurance, and overall joint health",
+    label: "fitness",
+    description: "fitnessDesc",
     Icon: FlameIcon,
   },
 ];
 
 export default function OnboardingWorkoutFrequency() {
   const { data, setData } = useOnboardingContext();
+  const { t } = useTranslation();
 
   const selectedFrequency = data.weeklyWorkouts ?? "3-5";
 
@@ -64,10 +66,14 @@ export default function OnboardingWorkoutFrequency() {
   };
 
   return (
-    <OnboardingStep title="How many days per week can you train?">
+    <OnboardingStep title={t("trainFreq.title")}>
       <View style={styles.container}>
         <Select
-          options={frequencyOptions}
+          options={frequencyOptions.map((o) => ({
+            ...o,
+            label: t(`trainFreq.${o.label}`),
+            description: o.description && t(`trainFreq.${o.description}`),
+          }))}
           selectedOptions={[selectedFrequency]}
           onSelectOption={handleSelectOption}
           animated
@@ -80,6 +86,7 @@ export default function OnboardingWorkoutFrequency() {
 
 export function OnboardingWorkoutFocus() {
   const { data, setData } = useOnboardingContext();
+  const { t } = useTranslation();
 
   const selectedFocus = data.trainingFocus ?? "hypertrophy";
 
@@ -90,10 +97,14 @@ export function OnboardingWorkoutFocus() {
   };
 
   return (
-    <OnboardingStep title="What's your primary training focus?">
+    <OnboardingStep title={t("trainFocus.title")}>
       <View style={styles.container}>
         <Select
-          options={focusOptions}
+          options={focusOptions.map((o) => ({
+            ...o,
+            label: t(`trainFocus.${o.label}`),
+            description: o.description && t(`trainFocus.${o.description}`),
+          }))}
           selectedOptions={[selectedFocus]}
           onSelectOption={handleSelectOption}
           animated

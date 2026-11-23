@@ -27,6 +27,7 @@ import {
   setScaleUnit,
 } from "@/lib/db/repositories/settingsRepository";
 import { UNIT_LABEL, type ScaleUnit } from "@/lib/scale/units";
+import { useTranslation } from "@/lib/i18n";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 
 /**
@@ -37,24 +38,18 @@ import useLegacyColor from "@/lib/ui/useLegacyColor";
  * to OCR them off the panel.
  */
 
-const OPTIONS: { unit: ScaleUnit; description: string }[] = [
-  { unit: "g", description: "Grams" },
-  { unit: "kg", description: "Kilograms" },
-  { unit: "oz", description: "Ounces" },
-  { unit: "lb", description: "Pounds" },
-  { unit: "ml", description: "Millilitres (assumes 1 g/ml)" },
-  { unit: "floz", description: "Fluid ounces (assumes 1 g/ml)" },
-];
+const OPTIONS: ScaleUnit[] = ["g", "kg", "oz", "lb", "ml", "floz"];
 
 export default function ScaleUnitScreen() {
   const getColor = useLegacyColor();
   const router = useRouter();
   const { scrollY, onScroll } = useScrollY();
   const [selected, setSelected] = useState<ScaleUnit>(getScaleUnit);
+  const { t } = useTranslation();
 
   const handleSave = () => {
     setScaleUnit(selected);
-    Toast.show({ text: "Scale unit saved", variant: "success" });
+    Toast.show({ text: t("scaleUnit.saved"), variant: "success" });
     if (router.canGoBack()) {
       router.back();
     } else {
@@ -66,7 +61,7 @@ export default function ScaleUnitScreen() {
     <ScreenMain edges={[]}>
       <ScreenHeader scrollY={scrollY}>
         <ScreenHeaderBackButton />
-        <ScreenHeaderTitle revealOnScroll title="Scale Unit" />
+        <ScreenHeaderTitle revealOnScroll title={t("settings.scaleUnit")} />
       </ScreenHeader>
 
       <ScreenMainScrollView
@@ -74,27 +69,27 @@ export default function ScaleUnitScreen() {
         safeAreaProps={{ edges: ["left", "right"] }}
       >
         <ScreenMainTitle
-          title="Scale unit"
-          description="Set this to match your kitchen scale so scanned weights are read correctly."
+          title={t("settings.scaleUnit")}
+          description={t("scaleUnit.description")}
         />
 
         <View style={styles.options}>
           {OPTIONS.map((option) => {
-            const isSelected = option.unit === selected;
+            const isSelected = option === selected;
             return (
               <Button
-                key={`scale-unit-${option.unit}`}
+                key={`scale-unit-${option}`}
                 variant="base"
                 size="base"
                 onPress={() => {
-                  setSelected(option.unit);
+                  setSelected(option);
                 }}
               >
                 <Surface style={styles.card}>
                   <View style={styles.cardText}>
-                    <Text weight="600">{UNIT_LABEL[option.unit]}</Text>
+                    <Text weight="600">{UNIT_LABEL[option]}</Text>
                     <Text size="14" color={getColor("mutedForeground")}>
-                      {option.description}
+                      {t(`scaleUnit.unit.${option}`)}
                     </Text>
                   </View>
                   {isSelected && (
@@ -108,7 +103,7 @@ export default function ScaleUnitScreen() {
       </ScreenMainScrollView>
 
       <ScreenFooter>
-        <ScreenFooterButton onPress={handleSave}>Save</ScreenFooterButton>
+        <ScreenFooterButton onPress={handleSave}>{t("common.save")}</ScreenFooterButton>
       </ScreenFooter>
     </ScreenMain>
   );

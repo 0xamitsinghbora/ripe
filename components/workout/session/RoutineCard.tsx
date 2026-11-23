@@ -48,7 +48,7 @@ export default function RoutineCard({ routine, onStart, onDelete }: Props) {
       </View>
 
       <Text variant="subhead" tone="textSecondary" numberOfLines={2}>
-        {summary || "No exercises yet"}
+        {summary || t("routine.noExercises")}
       </Text>
 
       <Button

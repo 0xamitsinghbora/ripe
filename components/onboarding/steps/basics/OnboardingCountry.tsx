@@ -114,7 +114,7 @@ export default function OnboardingCountry() {
                 <View style={styles.autoBadge}>
                   <SparklesIcon size={12} color={getColor("primary")} />
                   <Text size="12" weight="600" color={getColor("primary")}>
-                    Selected
+                    {t("onboarding.country.selected")}
                   </Text>
                 </View>
               </View>
@@ -143,8 +143,8 @@ export default function OnboardingCountry() {
                 }
               >
                 {selectedCountry.measurementSystem === "imperial"
-                  ? "Imperial (lbs, ft/in)"
-                  : "Metric (kg, cm)"}
+                  ? t("settings.imperialOption")
+                  : t("settings.metricOption")}
               </Text>
             </View>
             <View style={styles.scaleBadge}>
@@ -243,8 +243,8 @@ export default function OnboardingCountry() {
                     </Text>
                     <Text size="12" color={getColor("mutedForeground")}>
                       {c.measurementSystem === "imperial"
-                        ? "Imperial (lbs, ft)"
-                        : "Metric (kg, cm)"} • {c.currencySymbol} ({c.currencyCode})
+                        ? t("settings.imperialOption")
+                        : t("settings.metricOption")} • {c.currencySymbol} ({c.currencyCode})
                     </Text>
                   </View>
                   {isSelected && (

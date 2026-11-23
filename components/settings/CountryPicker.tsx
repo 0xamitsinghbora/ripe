@@ -7,6 +7,7 @@ import PressableScale from "@/components/ui/PressableScale";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
+import { useTranslation } from "@/lib/i18n";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -19,11 +20,12 @@ type Props = {
   onSelect: (country: CountryInfo) => void;
 };
 
-const systemLabel = (c: CountryInfo) => (c.measurementSystem === "imperial" ? "Imperial" : "Metric");
 
 /** Current country card, search, popular chips, then the full list. */
 export default function CountryPicker({ selectedCode, onSelect }: Props) {
   const { color } = useColors();
+  const { t } = useTranslation();
+  const systemLabel = (c: CountryInfo) => t(c.measurementSystem === "imperial" ? "units.imperial" : "units.metric");
   const [search, setSearch] = useState("");
   const all = useMemo(() => getAllCountries(), []);
   const selected = getCountryByCode(selectedCode);
@@ -44,7 +46,7 @@ export default function CountryPicker({ selectedCode, onSelect }: Props) {
   return (
     <View style={styles.wrap}>
       <Text variant="subhead" tone="textSecondary" style={styles.heading}>
-        Country / region
+        {t("units.countryRegion")}
       </Text>
       <Surface style={styles.current}>
         <Text variant="title1">{selected.flag}</Text>
@@ -56,7 +58,7 @@ export default function CountryPicker({ selectedCode, onSelect }: Props) {
         </View>
       </Surface>
 
-      <TextInput placeholder="Search countries" value={search} onChangeText={setSearch} autoCorrect={false} />
+      <TextInput placeholder={t("units.searchCountries")} value={search} onChangeText={setSearch} autoCorrect={false} />
 
       {!search ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -101,7 +103,7 @@ export default function CountryPicker({ selectedCode, onSelect }: Props) {
       </ListSection>
       {filtered.length === 0 ? (
         <Text variant="subhead" tone="textSecondary" style={styles.none}>
-          No countries match “{search.trim()}”.
+          {t("units.noCountries", { query: search.trim() })}
         </Text>
       ) : null}
     </View>

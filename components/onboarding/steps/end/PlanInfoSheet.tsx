@@ -5,13 +5,15 @@ import { CircleQuestionMarkIcon } from "lucide-react-native";
 import Text from "@/components/ui/Text";
 import { View, Linking } from "react-native";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 export default function PlanInfoSheet() {
   const getColor = useLegacyColor();
+  const { t } = useTranslation();
   return (
     <BottomSheet
       Trigger={
-        <Button accessibilityLabel="How this plan works"
+        <Button accessibilityLabel={t("planInfo.howItWorks")}
           variant="base"
           size="base"
           style={{ position: "absolute", right: 0 }}
@@ -24,25 +26,23 @@ export default function PlanInfoSheet() {
       <View style={{ gap: 32 }}>
         <View style={{ gap: 8 }}>
           <Text size="16" weight="600">
-            Medical Disclaimer
+            {t("planInfo.disclaimerTitle")}
           </Text>
           <Text size="14">
-            This app provides estimates for informational purposes and is not a
-            substitute for professional medical advice. Always consult a doctor
-            before making changes to your diet or physical activity.
+            {t("planInfo.disclaimer")}
           </Text>
         </View>
         <View style={{ gap: 8 }}>
           <Text size="16" weight="600">
-            Methodology and Sources
+            {t("planInfo.methodTitle")}
           </Text>
           <View style={{ gap: 8 }}>
             <Text size="14">
               &bull;{" "}
               <Text size="14" weight="600">
-                Basal Metabolic Rate (BMR):
+                {t("planInfo.bmr")}
               </Text>{" "}
-              Calculated using the Mifflin-St Jeor equation.{" "}
+              {t("planInfo.bmrText")}{" "}
               <Text
                 size="14"
                 style={{ textDecorationLine: "underline" }}
@@ -59,9 +59,9 @@ export default function PlanInfoSheet() {
             <Text size="14">
               &bull;{" "}
               <Text size="14" weight="600">
-                Energy Expenditure:
+                {t("planInfo.energy")}
               </Text>{" "}
-              Estimated using the Compendium of Physical Activities.{" "}
+              {t("planInfo.energyText")}{" "}
               <Text
                 size="14"
                 style={{ textDecorationLine: "underline" }}
@@ -78,9 +78,9 @@ export default function PlanInfoSheet() {
             <Text size="14">
               &bull;{" "}
               <Text size="14" weight="600">
-                Safety:
+                {t("planInfo.safety")}
               </Text>{" "}
-              Minimum calorie limits are based on the{" "}
+              {t("planInfo.safetyText")}{" "}
               <Text
                 size="14"
                 style={{ textDecorationLine: "underline" }}

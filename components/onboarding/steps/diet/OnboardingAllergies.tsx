@@ -7,49 +7,50 @@ import {
 } from "lucide-react-native";
 import Select, { SelectOption } from "@/components/ui/Select";
 import { useOnboardingContext } from "@/context/OnboardingContext";
+import { useTranslation } from "@/lib/i18n";
 import OnboardingStep from "../../OnboardingStep";
 
 const allergyOptions: SelectOption[] = [
   {
     name: "none",
-    label: "No Allergies",
-    description: "No known food allergies or intolerances.",
+    label: "none",
+    description: "noneDesc",
     Icon: CheckIcon,
   },
   {
     name: "lactose",
-    label: "Lactose / Dairy",
-    description: "No milk, cheese, yogurt, whey, butter, or paneer.",
+    label: "lactose",
+    description: "lactoseDesc",
     Icon: ShieldAlertIcon,
   },
   {
     name: "gluten",
-    label: "Gluten / Wheat",
-    description: "No wheat, barley, rye, or traditional flour products.",
+    label: "gluten",
+    description: "glutenDesc",
     Icon: WheatIcon,
   },
   {
     name: "nuts",
-    label: "Peanuts & Tree Nuts",
-    description: "No peanuts, almonds, walnuts, cashews, or nut butters.",
+    label: "nuts",
+    description: "nutsDesc",
     Icon: ShieldAlertIcon,
   },
   {
     name: "shellfish",
-    label: "Shellfish & Seafood",
-    description: "No shrimp, crab, lobster, fish, or mollusks.",
+    label: "shellfish",
+    description: "shellfishDesc",
     Icon: ShieldAlertIcon,
   },
   {
     name: "eggs",
-    label: "Eggs",
-    description: "No whole eggs, egg whites, or egg-based ingredients.",
+    label: "eggs",
+    description: "eggsDesc",
     Icon: ShieldAlertIcon,
   },
   {
     name: "soy",
-    label: "Soy & Soybeans",
-    description: "No tofu, edamame, soy milk, or soy sauce.",
+    label: "soy",
+    description: "soyDesc",
     Icon: ShieldAlertIcon,
   },
 ];
@@ -57,6 +58,7 @@ const allergyOptions: SelectOption[] = [
 export default function OnboardingAllergies() {
   const { data, setData } = useOnboardingContext();
 
+  const { t } = useTranslation();
   const selectedAllergies =
     data.allergies && data.allergies.length > 0 ? data.allergies : ["none"];
 
@@ -84,10 +86,14 @@ export default function OnboardingAllergies() {
   };
 
   return (
-    <OnboardingStep title="Any food allergies or intolerances?">
+    <OnboardingStep title={t("allergy.title")}>
       <View style={styles.container}>
         <Select
-          options={allergyOptions}
+          options={allergyOptions.map((o) => ({
+            ...o,
+            label: t(`allergy.${o.label}`),
+            description: o.description && t(`allergy.${o.description}`),
+          }))}
           selectedOptions={selectedAllergies}
           onSelectOption={handleSelectOption}
           animated

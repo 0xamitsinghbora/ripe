@@ -10,62 +10,64 @@ import {
   SparklesIcon,
   UtensilsIcon,
 } from "lucide-react-native";
+import { useTranslation } from "@/lib/i18n";
 import OnboardingStep from "../../OnboardingStep";
 import type { DietaryPreference } from "@/lib/mealPlan/regionalDatabases";
 
 const options: SelectOption[] = [
   {
     name: "none",
-    label: "No Preference",
-    description: "Balanced omnivore diet with poultry, fish, eggs, dairy & plants.",
+    label: "none",
+    description: "noneDesc",
     Icon: UtensilsIcon,
   },
   {
     name: "vegetarian",
-    label: "Vegetarian",
-    description: "Plant-based foods, dairy, paneer & legumes. No meat, fish, or poultry.",
+    label: "vegetarian",
+    description: "vegetarianDesc",
     Icon: SaladIcon,
   },
   {
     name: "vegan",
-    label: "Vegan",
-    description: "100% plant-powered. No meat, dairy, eggs, or animal products.",
+    label: "vegan",
+    description: "veganDesc",
     Icon: LeafIcon,
   },
   {
     name: "eggetarian",
-    label: "Eggetarian",
-    description: "Vegetarian diet with whole eggs & egg whites permitted. No meat or seafood.",
+    label: "eggetarian",
+    description: "eggetarianDesc",
     Icon: EggIcon,
   },
   {
     name: "jain",
-    label: "Jain Vegetarian",
-    description: "Lacto-vegetarian with complete exclusion of root vegetables (potatoes, onions, garlic).",
+    label: "jain",
+    description: "jainDesc",
     Icon: SparklesIcon,
   },
   {
     name: "pescatarian",
-    label: "Pescatarian",
-    description: "Plant-based and vegetarian foods plus fish and seafood. No poultry or red meat.",
+    label: "pescatarian",
+    description: "pescatarianDesc",
     Icon: FishIcon,
   },
   {
     name: "halal",
-    label: "Halal",
-    description: "Halal guidelines with strict exclusion of pork, lard, gelatin, and alcohol.",
+    label: "halal",
+    description: "halalDesc",
     Icon: ShieldCheckIcon,
   },
   {
     name: "kosher",
-    label: "Kosher",
-    description: "Kosher rules with strict separation of meat and dairy, and kosher seafood.",
+    label: "kosher",
+    description: "kosherDesc",
     Icon: ScaleIcon,
   },
 ];
 
 export default function OnboardingDietaryPreference() {
   const { data, setData } = useOnboardingContext();
+  const { t } = useTranslation();
 
   const currentPref =
     data.dietaryPreference === "veg"
@@ -83,11 +85,15 @@ export default function OnboardingDietaryPreference() {
 
   return (
     <OnboardingStep
-      title="Any dietary or religious preferences?"
-      description="We'll tailor your meal plan ingredients, recipes, and cultural staples to your exact dietary lifestyle."
+      title={t("dietPref.title")}
+      description={t("dietPref.description")}
     >
       <Select
-        options={options}
+        options={options.map((o) => ({
+          ...o,
+          label: t(`dietPref.${o.label}`),
+          description: o.description && t(`dietPref.${o.description}`),
+        }))}
         selectedOptions={selectedOptions}
         onSelectOption={setSelectedOption}
         animated

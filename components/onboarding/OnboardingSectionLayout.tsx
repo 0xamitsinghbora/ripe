@@ -3,6 +3,7 @@ import Button from "../ui/Button";
 import { ArrowLeftIcon } from "lucide-react-native";
 import { ScreenFooter } from "../ui/screen/ScreenFooter";
 import SafeArea from "../ui/SafeArea";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   children: React.ReactNode;
@@ -18,15 +19,16 @@ export default function OnboardingSectionLayout({
   onNext,
   onBack,
   isNextDisabled = false,
-  nextButtonText = "Next",
+  nextButtonText,
   hideBack = false,
 }: Props) {
+  const { t } = useTranslation();
   return (
     <View style={styles.container}>
       <SafeArea edges={[]}>{children}</SafeArea>
       <ScreenFooter style={{ boxShadow: [] }}>
         {!hideBack && (
-          <Button accessibilityLabel="Go back"
+          <Button accessibilityLabel={t("common.back")}
             variant="secondary"
             size="md"
             style={styles.backButton}
@@ -42,7 +44,7 @@ export default function OnboardingSectionLayout({
           onPress={onNext}
           disabled={isNextDisabled}
         >
-          {nextButtonText}
+          {nextButtonText ?? t("common.next")}
         </Button>
       </ScreenFooter>
     </View>

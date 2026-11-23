@@ -23,6 +23,7 @@ import {
 } from "@/lib/workout/equipment";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
+import { useTranslation } from "@/lib/i18n";
 
 type PlateCalculatorModalProps = {
   visible: boolean;
@@ -40,6 +41,7 @@ export default function PlateCalculatorModal({
   onApplyWeight,
 }: PlateCalculatorModalProps) {
   const getColor = useLegacyColor();
+  const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const barbells = unit === "lbs" ? STANDARD_BARBELLS_IMPERIAL : STANDARD_BARBELLS_METRIC;
   const [selectedBarbell, setSelectedBarbell] = useState<BarbellSpec>(() =>
@@ -106,9 +108,9 @@ export default function PlateCalculatorModal({
         <View style={styles.header}>
           <View style={styles.headerTitleRow}>
             <DumbbellIcon size={22} color={getColor("primary")} />
-            <Title>Plate Calculator</Title>
+            <Title>{t("plate.title")}</Title>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.closeButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={onClose} style={styles.closeButton}>
             <XIcon size={20} color={getColor("mutedForeground")} />
           </Pressable>
         </View>
@@ -175,7 +177,7 @@ export default function PlateCalculatorModal({
                       isSelected && styles.barbellTabTextActive,
                     ]}
                   >
-                    {bar.shortName}
+                    {t(`plate.bar.${bar.id.startsWith("olympic") ? "olympic" : bar.id.startsWith("ez") ? "ezCurl" : "training"}`, { weight: bar.weight, unit })}
                   </Text>
                 </Pressable>
               );
@@ -198,7 +200,7 @@ export default function PlateCalculatorModal({
           containerStyle={styles.applyButton}
           onPress={handleApply}
         >
-          Use {calculation.totalLoadedWeight} {unit}
+          {t("plate.use", { weight: calculation.totalLoadedWeight, unit })}
         </Button>
       </ScrollView>
     </FullScreenModal>

@@ -4,8 +4,10 @@ import useDailyBodyweight from "@/lib/workout/hooks/bodyweight/useDailyBodyweigh
 import useMonthlyBodyweight from "@/lib/workout/hooks/bodyweight/useMonthlyBodyweight";
 import useWeeklyBodyweight from "@/lib/workout/hooks/bodyweight/useWeeklyBodyweight";
 import { useMemo } from "react";
+import { useTranslation } from "@/lib/i18n";
 
 export default function BodyweightStatisticsScreen() {
+  const { t } = useTranslation();
   const daily = useDailyBodyweight();
   const weekly = useWeeklyBodyweight();
   const monthly = useMonthlyBodyweight();
@@ -13,12 +15,12 @@ export default function BodyweightStatisticsScreen() {
 
   return (
     <TrendStatisticsScreen
-      title="Bodyweight"
+      title={t("workout.bodyweight")}
       buckets={buckets}
       unit={useWeightUnit()}
       goodDirection="down"
-      emptyLabel="Log your bodyweight to see a trend"
-      footnote="Weekly and monthly points are averages of your logs."
+      emptyLabel={t("bodyweightStats.empty")}
+      footnote={t("bodyweightStats.foot")}
     />
   );
 }

@@ -12,8 +12,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import RTLMirror from "@/components/ui/RTLMirror";
+import { useTranslation } from "@/lib/i18n";
 
 export default function WorkoutExercisesScreen() {
+  const { t } = useTranslation();
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
   const [search, setSearch] = useState("");
@@ -34,7 +36,7 @@ export default function WorkoutExercisesScreen() {
             <Button
               variant="ghost"
               text={false}
-              accessibilityLabel="Go back"
+              accessibilityLabel={t("common.back")}
               containerStyle={styles.backContainer}
               pressableStyle={styles.backPressable}
               onPress={() => {
@@ -47,7 +49,7 @@ export default function WorkoutExercisesScreen() {
             >
               <RTLMirror><ChevronLeftIcon color={getColor("foreground")} /></RTLMirror>
             </Button>
-            <Title>Exercises</Title>
+            <Title>{t("workout.exercises")}</Title>
           </View>
 
           <ExercisesSearchBar search={search} setSearch={setSearch} />

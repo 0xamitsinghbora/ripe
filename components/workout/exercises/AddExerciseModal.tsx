@@ -7,12 +7,14 @@ import TextInput, { TextInputHandle } from "../ui/TextInput";
 import Title from "../ui/Title";
 import { Toast } from "@/components/ui/Toast";
 import uuidv4 from "@/lib/utils/uuidv4";
+import { useTranslation } from "@/lib/i18n";
 
 type Props = {
   onClose: () => void;
 }
 
 export default function AddExerciseModal({ onClose }: Props) {
+  const { t } = useTranslation();
   const { workoutData, setWorkoutData } = useWorkoutContext();
   const [name, setName] = useState("");
   const inputRef = useRef<TextInputHandle>(null);
@@ -55,11 +57,11 @@ export default function AddExerciseModal({ onClose }: Props) {
 
   return (
     <View style={styles.container}>
-      <Title style={styles.title}>Add Exercise</Title>
+      <Title style={styles.title}>{t("session.addExercise")}</Title>
 
       <TextInput
         ref={inputRef}
-        placeholder="Exercise Name"
+        placeholder={t("exerciseList.name")}
         value={name}
         onChangeText={setName}
         onSubmitEditing={handleAdd}
@@ -68,7 +70,7 @@ export default function AddExerciseModal({ onClose }: Props) {
         containerStyle={styles.confirmButtonContainer}
         onPress={handleAdd}
       >
-        Add
+        {t("exerciseList.add")}
       </Button>
     </View>
   );

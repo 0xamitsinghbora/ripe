@@ -19,7 +19,9 @@
     "yearsOld": "{count} years old",
     "more": "More options",
     "discard": "Discard",
-    "finish": "Finish"
+    "finish": "Finish",
+    "clearSearch": "Clear search",
+    "clear": "Clear"
   },
   "tabs": {
     "today": "Today",
@@ -40,7 +42,8 @@
       "currentRegion": "Current Region",
       "popularCountries": "Popular Countries",
       "allCountries": "All Countries & Regions",
-      "noCountriesFound": "No countries match your search"
+      "noCountriesFound": "No countries match your search",
+      "selected": "Selected"
     },
     "sex": {
       "title": "What's your sex?",
@@ -204,7 +207,8 @@
     "generatePlanSub": "Customized for diet, allergies & monthly budget",
     "waterLogged": "Logged {amount} water",
     "waterUndone": "Removed last water entry",
-    "undoWater": "Undo last entry"
+    "undoWater": "Undo last entry",
+    "untitled": "Untitled meal"
   },
   "meal": {
     "servings": "Servings",
@@ -218,7 +222,10 @@
     "stagePortions": "Estimating portions…",
     "stageNutrition": "Calculating nutrition…",
     "stageAlmost": "Almost there…",
-    "analyseError": "Couldn't analyse this meal"
+    "analyseError": "Couldn't analyse this meal",
+    "whatsWrong": "What's wrong?",
+    "fixHint": "Describe the fix in plain words — Flow re-analyses the meal.",
+    "update": "Update"
   },
   "workoutTab": {
     "quickStart": "Quick start",
@@ -232,7 +239,8 @@
     "noHistoryMsg": "Start an empty workout or a routine to log your first session.",
     "startRoutine": "Start routine",
     "repeatWorkout": "Repeat workout",
-    "deleteRoutine": "Delete routine?"
+    "deleteRoutine": "Delete routine?",
+    "quickWorkout": "Quick Workout"
   },
   "session": {
     "duration": "Duration",
@@ -275,7 +283,8 @@
     "prsCount": "New personal records · {count}",
     "previousValue": "Previous {value}",
     "setCount_one": "{count} set",
-    "setCount_other": "{count} sets"
+    "setCount_other": "{count} sets",
+    "keepGoing": "Keep going"
   },
   "routine": {
     "new": "New routine",
@@ -320,10 +329,641 @@
       "budget": "Budget-friendly",
       "moderate": "Moderate",
       "premium": "Premium"
-    }
+    },
+    "allergyFree": "Free of: {list}"
   },
   "trend": {
     "last30": "Last 30 days",
-    "dailyAverage": "Daily average · {period}"
+    "dailyAverage": "Daily average · {period}",
+    "last3m": "Last 3 months",
+    "last12m": "Last 12 months",
+    "allTime": "All time",
+    "skippedDays": "Days without logged meals are skipped, not counted as zero.",
+    "noData": "No data yet"
+  },
+  "units": {
+    "metric": "Metric",
+    "metricSub": "Kilograms, centimeters, grams",
+    "imperial": "Imperial",
+    "imperialSub": "Pounds, feet & inches, ounces",
+    "automatic": "Automatic ({value})",
+    "followsCountry": "Follows your country",
+    "day": {
+      "monday": "Monday",
+      "sunday": "Sunday",
+      "saturday": "Saturday"
+    },
+    "mondaySub": "ISO standard; UK, Europe, Australia",
+    "sundaySub": "US, Canada, Japan, India",
+    "saturdaySub": "UAE, Saudi Arabia, Egypt",
+    "clock12": "12-hour",
+    "clock24": "24-hour",
+    "saved": "Saved · {summary}",
+    "description": "Your country sets sensible defaults for units, week start and clock. Change any of them below.",
+    "measurementSystem": "Measurement system",
+    "firstDay": "First day of the week",
+    "timeFormat": "Time format",
+    "countryRegion": "Country / region",
+    "searchCountries": "Search countries",
+    "noCountries": "No countries match “{query}”."
+  },
+  "scaleUnit": {
+    "saved": "Scale unit saved",
+    "description": "Set this to match your kitchen scale so scanned weights are read correctly.",
+    "unit": {
+      "g": "Grams",
+      "kg": "Kilograms",
+      "oz": "Ounces",
+      "lb": "Pounds",
+      "ml": "Millilitres (assumes 1 g/ml)",
+      "floz": "Fluid ounces (assumes 1 g/ml)"
+    }
+  },
+  "theme": {
+    "description": "Choose how the app looks. System uses your device's light or dark setting.",
+    "system": "System",
+    "systemDesc": "Follow device setting",
+    "light": "Light",
+    "lightDesc": "Always light",
+    "dark": "Dark",
+    "darkDesc": "Always dark"
+  },
+  "health": {
+    "criteriaAsian": "WHO Asian Criteria (WHO / ICMR)",
+    "criteriaWho": "WHO International Standard",
+    "idfAsian": "IDF Asian Regional Guideline",
+    "idfIntl": "IDF Europid / International Guideline",
+    "short": {
+      "asian": "Asian Health Criteria",
+      "who": "WHO Standard"
+    },
+    "bmi": {
+      "underweight": "Underweight",
+      "normal": "Normal Weight",
+      "overweightRisk": "Overweight (Increased Risk)",
+      "overweight": "Overweight",
+      "obese1": "Obese Class I",
+      "obese2": "Obese Class II",
+      "obese3": "Obese Class III"
+    },
+    "badge": {
+      "underweight": "Underweight ({criteria})",
+      "normal": "Normal ({criteria})",
+      "overweight": "Overweight ({criteria})",
+      "obese": "Obese ({criteria})"
+    },
+    "desc": {
+      "asianUnder": "Below recommended BMI threshold for Asian populations. May indicate nutritional or lean mass deficiency.",
+      "asianNormal": "Optimal BMI within the WHO Asian healthy reference range (18.5–22.9). Associated with lowest metabolic and cardiovascular risk.",
+      "asianOver": "In Asian populations, cardiovascular and type 2 diabetes risk increases at BMI ≥ 23.0 due to higher central fat accumulation at lower body weights.",
+      "asianObese": "Above the Asian obesity threshold (≥ 25.0). Strongly correlated with elevated insulin resistance and visceral adiposity.",
+      "whoUnder": "Below international reference minimum. May require progressive caloric surplus to build lean structural tissue.",
+      "whoNormal": "Within international reference range (18.5–24.9). Correlated with balanced cardiovascular health.",
+      "whoOver": "Above international normal range (25.0–29.9). Consider dietary composition or resistance training to optimize body composition.",
+      "whoObese": "Above international obesity threshold (≥ 30.0). Associated with elevated cardiovascular and metabolic strain."
+    },
+    "waist": {
+      "healthy": "Healthy Waist Circumference",
+      "healthyDesc": "Waist circumference ({waist} cm) is below the {threshold} cm metabolic risk threshold for {criteria}.",
+      "increased": "Increased Risk (> {threshold} cm)",
+      "increasedDesc": "Waist circumference ({waist} cm) exceeds the {threshold} cm threshold, indicating elevated visceral adiposity and insulin resistance risk.",
+      "high": "High Risk (> {threshold} cm)",
+      "highDesc": "Waist circumference ({waist} cm) exceeds {threshold} cm, indicating substantially elevated cardiovascular risk."
+    },
+    "whtr": {
+      "healthy": "Healthy Shape",
+      "maintain": "Maintain regular physical activity.",
+      "under": "Underweight Central Mass",
+      "underAdvice": "Take care: ratio < 0.40 may indicate insufficient core mass.",
+      "healthyAdvice": "Ideal: waist circumference is less than half your height (ratio < 0.50).",
+      "increased": "Increased Central Fat Risk",
+      "increasedAdvice": "Consider action: waist exceeds half your height. Focus on visceral fat reduction.",
+      "high": "Substantially Elevated Risk",
+      "highAdvice": "Take action: ratio ≥ 0.60 is strongly linked to elevated cardiovascular risks."
+    },
+    "bmiShort": {
+      "underweight": "Underweight",
+      "normal": "Normal",
+      "overweight": "Overweight",
+      "obese": "Obese"
+    }
+  },
+  "physique": {
+    "lean": {
+      "label": "Lean",
+      "appearance": "Visible abs, cut and defined",
+      "pros": [
+        "Good to great aesthetics"
+      ],
+      "cons": [
+        "Requires planning, consistency, skillful eating"
+      ]
+    },
+    "fit": {
+      "label": "Fit",
+      "appearance": "Slightly visible abs or no abs, muscular fullness",
+      "pros": [
+        "Easy maintenance",
+        "Looks bigger in clothes",
+        "Absolute strength when combined with high muscle mass"
+      ],
+      "cons": [
+        "Less visual impact naked",
+        "Requires significant muscle mass to look impressive"
+      ]
+    },
+    "average": {
+      "label": "Average",
+      "appearance": "Fat when naked, soft midsection",
+      "pros": [
+        "Average lifestyle, relaxed eating"
+      ],
+      "cons": [
+        "Unhealthy, second class quality of life"
+      ]
+    },
+    "obese": {
+      "label": "Obese",
+      "appearance": "Excess body fat, rounded silhouette",
+      "pros": [
+        "No restrictions"
+      ],
+      "cons": [
+        "Lifestyle diseases",
+        "Psychological problems",
+        "Poor fitness",
+        "Reduced life span"
+      ]
+    }
+  },
+  "bodyGoal": {
+    "title": "Select Your Physique Goal",
+    "planLose": "Fat Loss Plan",
+    "asYouAre": "As you are now",
+    "prevGoal": "Previous goal",
+    "nextGoal": "Next goal",
+    "bf": "{value}% BF",
+    "bfShort": "BF",
+    "bodyFat": "{value}% body fat",
+    "target": "Target: {value}",
+    "inspect3d": "Inspect 3D",
+    "pros": "Pros",
+    "cons": "Cons",
+    "almostThere": "Almost there!",
+    "about4Weeks": "~4 weeks",
+    "aboutMonths_one": "~{count} month",
+    "aboutMonths_other": "~{count} months"
+  },
+  "bodyProfile": {
+    "title": "Your Body Profile",
+    "bodyFat": "Body Fat",
+    "category": "Category",
+    "waistToHip": "Waist-to-Hip",
+    "note": "Estimated from your measurements. Accuracy improves with body tape measurements."
+  },
+  "physiqueModal": {
+    "title": "Stylized Digital Twin Studio",
+    "subtitle": "Personalized Physiological Twin • Tap measurements to toggle",
+    "targetTab": "Target Physique ({value}% Fat)",
+    "currentTab": "As You Are Now ({value}% Fat)",
+    "measurementsOn": "Measurements Active",
+    "showMeasurements": "Show Measurements",
+    "targetWeight": "Target Weight",
+    "currentWeight": "Current Weight",
+    "estBodyFat": "Est. Body Fat",
+    "archetype": "Physique Archetype",
+    "healthCriteria": "Health criteria & standards",
+    "healthyTarget": "Healthy Target: {value}",
+    "waist": "Waist {value} cm",
+    "archetypeOf": "{name} archetype"
+  },
+  "dietPref": {
+    "none": "No Preference",
+    "noneDesc": "Balanced omnivore diet with poultry, fish, eggs, dairy & plants.",
+    "vegetarian": "Vegetarian",
+    "vegetarianDesc": "Plant-based foods, dairy, paneer & legumes. No meat, fish, or poultry.",
+    "vegan": "Vegan",
+    "veganDesc": "100% plant-powered. No meat, dairy, eggs, or animal products.",
+    "eggetarian": "Eggetarian",
+    "eggetarianDesc": "Vegetarian diet with whole eggs & egg whites permitted. No meat or seafood.",
+    "jain": "Jain Vegetarian",
+    "jainDesc": "Lacto-vegetarian with complete exclusion of root vegetables (potatoes, onions, garlic).",
+    "pescatarian": "Pescatarian",
+    "pescatarianDesc": "Plant-based and vegetarian foods plus fish and seafood. No poultry or red meat.",
+    "halal": "Halal",
+    "halalDesc": "Halal guidelines with strict exclusion of pork, lard, gelatin, and alcohol.",
+    "kosher": "Kosher",
+    "kosherDesc": "Kosher rules with strict separation of meat and dairy, and kosher seafood.",
+    "title": "Any dietary or religious preferences?",
+    "description": "We'll tailor your meal plan ingredients, recipes, and cultural staples to your exact dietary lifestyle."
+  },
+  "training": {
+    "beginner": "Beginner (0–1 year)",
+    "beginnerDesc": "New to lifting or building routine (< 1 year)",
+    "intermediate": "Intermediate (1–3 years)",
+    "intermediateDesc": "Consistent lifting, solid strength & muscle base",
+    "advanced": "Advanced (3+ years)",
+    "advancedDesc": "Years of heavy lifting, high muscle mass",
+    "title": "Resistance Training Experience"
+  },
+  "onboardingSections": {
+    "title": "Let's get started!",
+    "subtitle": "Your personalized program awaits",
+    "basics": "Basics",
+    "basicsDesc": "We'll start by getting to know you and understanding your metabolism to lay the foundation for your personalized program.",
+    "measurements": "Measurements",
+    "measurementsDesc": "Your body measurements help us estimate body composition and fine-tune your calorie targets.",
+    "goal": "Goal",
+    "goalDesc": "See where you stand and choose the physique you want to work toward."
+  },
+  "targetWeight": {
+    "title": "What weight would you like to reach?"
+  },
+  "weightRate": {
+    "title": "How fast do you want to reach your goal?",
+    "slow": "Slow",
+    "fast": "Fast (Use Caution)",
+    "recommended": "Standard (Recommended)",
+    "standard": "Standard",
+    "perWeek": "Per Week",
+    "perMonth": "Per Month"
+  },
+  "measure": {
+    "inches": "Inches",
+    "hipTitle": "What's your hip circumference?",
+    "hipHint": "Measure horizontally at the widest part of the hips and buttocks",
+    "neckTitle": "What's your neck circumference?",
+    "neckHintFemale": "Measure at the narrowest point of the neck",
+    "neckHintMale": "Measure just below the Adam's apple",
+    "waistTitle": "What's your waist circumference?",
+    "waistHintFemale": "Measure horizontally at the narrowest point",
+    "waistHintMale": "Measure horizontally directly over the navel",
+    "tapeTitle": "Do you have a measuring tape?",
+    "tape": {
+      "yes": "Yes, let's measure",
+      "skip": "Skip, remind me later"
+    }
+  },
+  "allergy": {
+    "none": "No Allergies",
+    "noneDesc": "No known food allergies or intolerances.",
+    "lactose": "Lactose / Dairy",
+    "lactoseDesc": "No milk, cheese, yogurt, whey, butter, or paneer.",
+    "gluten": "Gluten / Wheat",
+    "glutenDesc": "No wheat, barley, rye, or traditional flour products.",
+    "nuts": "Peanuts & Tree Nuts",
+    "nutsDesc": "No peanuts, almonds, walnuts, cashews, or nut butters.",
+    "shellfish": "Shellfish & Seafood",
+    "shellfishDesc": "No shrimp, crab, lobster, fish, or mollusks.",
+    "eggs": "Eggs",
+    "eggsDesc": "No whole eggs, egg whites, or egg-based ingredients.",
+    "soy": "Soy & Soybeans",
+    "soyDesc": "No tofu, edamame, soy milk, or soy sauce.",
+    "title": "Any food allergies or intolerances?"
+  },
+  "budgetTier": {
+    "title": "What's your monthly grocery budget?",
+    "budget": "Budget-Friendly",
+    "moderate": "Balanced / Moderate",
+    "premium": "Flexible / Premium",
+    "perDay": "/ day"
+  },
+  "creatingPlan": {
+    "calories": "Calories",
+    "carbs": "Carbs",
+    "protein": "Protein",
+    "fat": "Fat",
+    "micronutrients": "Micronutrients",
+    "calculating": "Calculating {name}...",
+    "created": "Personalized Plan Created",
+    "dailyRecommendations": "Daily Recommendations",
+    "ready": "Congratulations! Your personalized plan is ready",
+    "changeAnytime": "You can change them whenever you want"
+  },
+  "planInfo": {
+    "howItWorks": "How this plan works",
+    "disclaimerTitle": "Medical Disclaimer",
+    "disclaimer": "This app provides estimates for informational purposes and is not a substitute for professional medical advice. Always consult a doctor before making changes to your diet or physical activity.",
+    "methodTitle": "Methodology and Sources",
+    "bmr": "Basal Metabolic Rate (BMR):",
+    "bmrText": "Calculated using the Mifflin-St Jeor equation.",
+    "energy": "Energy Expenditure:",
+    "energyText": "Estimated using the Compendium of Physical Activities.",
+    "safety": "Safety:",
+    "safetyText": "Minimum calorie limits are based on the"
+  },
+  "trainFocus": {
+    "hypertrophy": "Muscle Building",
+    "hypertrophyDesc": "Hypertrophy, aesthetics, and progressive volume",
+    "strength": "Strength & Power",
+    "strengthDesc": "Heavy compound lifts and maximum strength",
+    "fitness": "General Fitness",
+    "fitnessDesc": "Conditioning, endurance, and overall joint health",
+    "title": "What's your primary training focus?"
+  },
+  "trainFreq": {
+    "title": "How many days per week can you train?",
+    "low": "1 - 2 Days / Week",
+    "lowDesc": "Full body workouts or light routine",
+    "mid": "3 - 4 Days / Week",
+    "midDesc": "Balanced routine (Push/Pull/Legs or Upper/Lower)",
+    "high": "5+ Days / Week",
+    "highDesc": "Dedicated athlete split & high volume"
+  },
+  "cuisine": {
+    "east_asian": "East Asian Cuisine",
+    "east_asianDesc": "Rice, soba noodles, silken/firm tofu, edamame, salmon, mackerel, miso soup, bok choy & nori.",
+    "east_asianShort": "East Asian",
+    "mediterranean": "Mediterranean Cuisine",
+    "mediterraneanDesc": "Extra virgin olive oil, lentils, chickpeas, Greek yogurt, feta, sardines, wild tuna & sourdough.",
+    "mediterraneanShort": "Mediterranean",
+    "latin_american": "Latin American Cuisine",
+    "latin_americanDesc": "Black beans, pinto beans, corn tortillas, plantains, flank steak, avocado & queso fresco.",
+    "latin_americanShort": "Latin American",
+    "middle_eastern": "Middle Eastern Cuisine",
+    "middle_easternDesc": "Hummus, tahini, lentil soup (shorbat adas), mujaddara, labneh, chicken shish tawook & halloumi.",
+    "middle_easternShort": "Middle Eastern",
+    "indian": "South Asian / Indian Cuisine",
+    "indianDesc": "Whole wheat roti, dals, chole, rajma, paneer, curd, khichdi, poha & wholesome desi staples.",
+    "indianShort": "South Asian / Indian",
+    "global": "Global / Western Cuisine",
+    "globalDesc": "Rolled oats, quinoa, grilled chicken, Atlantic salmon, sweet potato, Greek yogurt & greens.",
+    "globalShort": "Global / Western",
+    "auto": "Auto-Detect ({name})",
+    "autoDesc": "Tailored to your current country region ({name})"
+  },
+  "planGen": {
+    "check": {
+      "macros": "Caloric & Macro Calculation as per Goal",
+      "diet": "Dietary Preference & Religious Guidelines",
+      "cuisine": "Regional Cuisine & Localized Staples",
+      "allergens": "Allergen Exclusion (Lactose, Gluten, etc.)",
+      "budget": "Budget-Optimized Portion Sizing in Grams"
+    },
+    "stage": {
+      "macros": "Analyzing Caloric & Macro Targets for Goal...",
+      "diet": "Applying {name} Dietary Guidelines...",
+      "cuisine": "Selecting Authentic {name} Staples...",
+      "allergens": "Excluding Allergens (Lactose, Gluten, etc.)...",
+      "budget": "Optimizing Portion Sizing for Monthly Budget ({currency})...",
+      "ready": "Meal Plan Ready!"
+    },
+    "generate": "Generate Plan",
+    "dietTitle": "What's your dietary preference?",
+    "dietDesc": "Select your religious or cultural dietary lifestyle for strict ingredient compliance.",
+    "cuisineTitle": "Which culinary cuisine do you prefer?",
+    "cuisineDesc": "We'll select authentic regional staples, recipes, and seasonal flavors for your plan.",
+    "allergyDesc": "Excluded ingredients will never appear in your daily meals or recipes.",
+    "otherAllergies": "Other Allergies (optional)",
+    "otherAllergiesHint": "e.g. sesame, mustard, corn (comma separated)",
+    "budgetDesc": "We balance expensive superfoods vs economical staples to hit your target.",
+    "customBudget": "Custom Monthly Budget (optional)",
+    "budgetHint": "e.g. {value}"
+  },
+  "dietGen": {
+    "stage": {
+      "macros": "Analyzing calorie & macro targets for your goal…",
+      "diet": "Applying your dietary preference…",
+      "allergens": "Excluding allergens…",
+      "budget": "Optimizing local staples for your budget ({currency})…",
+      "portions": "Calculating portion sizes in grams…",
+      "ready": "Meal plan ready!"
+    },
+    "check": {
+      "macros": "Calories & macros for your goal",
+      "diet": "Dietary preference",
+      "allergens": "Allergen exclusion",
+      "budget": "Budget-optimized ingredients",
+      "portions": "Portion sizes in grams"
+    },
+    "emptyTitle": "No meal plan yet",
+    "emptyMsg": "Get daily meals built around your calorie target, diet, allergies and grocery budget."
+  },
+  "scanner": {
+    "permTitle": "Camera Access Required",
+    "permMsg": "Please allow camera access to scan food barcodes.",
+    "grant": "Grant Permission",
+    "title": "Scan Food Barcode",
+    "align": "Align barcode within frame",
+    "querying": "Querying Open Food Facts...",
+    "fetching": "Fetching global nutritional data",
+    "notFound": "Barcode Not Found",
+    "scanAgain": "Scan Again",
+    "enterManually": "Enter Manually",
+    "recentHint": "Instant offline re-access",
+    "portionSize": "Portion size (metric)",
+    "standard100": "100g Standard",
+    "custom": "Custom",
+    "grams": "grams",
+    "protein": "Protein",
+    "carbs": "Carbs",
+    "fat": "Fat",
+    "fiber": "Fiber",
+    "notFoundMsg": "Product not found in Open Food Facts catalog (barcode: {barcode}).",
+    "fetchFailed": "Failed to fetch product data. Check connection and retry.",
+    "logFailed": "Could not log meal",
+    "recent": "Recent Scans",
+    "packaged": "Packaged Item",
+    "serving": "Serving ({grams}g)",
+    "log": "Log {grams}g"
+  },
+  "plate": {
+    "title": "Plate Calculator",
+    "use": "Use {weight} {unit}",
+    "bar": {
+      "olympic": "{weight} {unit} Olympic",
+      "training": "{weight} {unit} Training",
+      "ezCurl": "{weight} {unit} EZ-Curl"
+    },
+    "eachSide": "Each Side: {value}",
+    "emptyBar": "Empty Bar",
+    "barWeight": "Bar: {weight} {unit}",
+    "remainder": "Note: Loaded to {weight} {unit} (+{remainder} {unit} remainder)"
+  },
+  "camera": {
+    "food": "Scan food",
+    "barcode": "Barcode",
+    "scale": "Scale",
+    "gallery": "Gallery",
+    "flashOff": "Turn flash off",
+    "flashOn": "Turn flash on",
+    "takePhoto": "Take photo",
+    "describeInstead": "Describe instead",
+    "close": "Close camera",
+    "barcodeHint": "Point at a barcode — it scans automatically",
+    "foodHint": "Scan one raw ingredient for best accuracy"
+  },
+  "scaleReader": {
+    "preparingPct": "Preparing reader… {percent}%",
+    "preparing": "Preparing reader…",
+    "locked": "Locked: {value}",
+    "lineUp": "Line up the display, then tap to read",
+    "holding": "{value} — holding {streak}/{required}",
+    "looking": "Looking for digits…"
+  },
+  "mealType": {
+    "breakfast": "Breakfast",
+    "lunch": "Lunch",
+    "dinner": "Dinner",
+    "snack": "Snack",
+    "pre_workout": "Pre-Workout",
+    "post_workout": "Post-Workout"
+  },
+  "manualMeal": {
+    "describeFood": "Describe food",
+    "enterNutrition": "Enter nutrition",
+    "mealType": "Meal type",
+    "calorieOverride": "Calorie override (optional)",
+    "nutrition": "Nutrition",
+    "blankCalories": "Leave calories blank to calculate them from the macros.",
+    "identifyFailed": "Could not identify foods. Try being more specific.",
+    "addMeal": "Add Meal",
+    "title": "Log a meal",
+    "description": "Describe what you ate or enter nutrition manually.",
+    "whatAte": "What did you eat?",
+    "whatAteHint": "e.g. 200g chicken breast, cup of rice, 2 eggs",
+    "describeHint": "Describe ingredients with amounts. Nutrition is looked up automatically from our food database.",
+    "auto": "Auto",
+    "overrideHint": "Leave blank to use database values. Set a value to scale portions to match.",
+    "mealOrIngredients": "Meal or ingredients",
+    "mealHint": "e.g. Grilled chicken with rice",
+    "saving": "Saving...",
+    "save": "Save Meal"
+  },
+  "aiSplit": {
+    "creating": "Creating your personalized workout routine",
+    "generateTitle": "Generate Your Workout Routine",
+    "generateMsg": "Customized for your lifting experience, training days & fitness goal.",
+    "generate": "Generate Routine",
+    "logWorkout": "Log Workout",
+    "stage": {
+      "split": "Structuring Weekly Split...",
+      "lifts": "Selecting Compound & Accessory Movements...",
+      "reps": "Setting Rep Schemes & Volume...",
+      "rest": "Optimizing Rest Periods...",
+      "ready": "Workout Routine Ready!"
+    },
+    "check": {
+      "split": "Weekly Split & Frequency Alignment",
+      "lifts": "Compound Lift Selection",
+      "reps": "Target Sets & Rep Schemes",
+      "rest": "Progressive Overload Rest Times"
+    },
+    "freq": "{value} days/wk",
+    "failed": "Could not generate workout routine. Please try again.",
+    "regenerate": "Regenerate workout",
+    "active": "Active workout routine",
+    "splitTitle": "{days}-Day {focus} Split",
+    "rest": "{seconds}s rest"
+  },
+  "wsetup": {
+    "exp": {
+      "none": "No Experience",
+      "noneDesc": "Brand new to resistance training and weightlifting",
+      "beginner": "Beginner",
+      "beginnerDesc": "Under 1 year of consistent gym or home training",
+      "intermediate": "Intermediate",
+      "intermediateDesc": "1 to 3 years of structured lifting & progressive overload",
+      "advanced": "Advanced",
+      "advancedDesc": "3+ years of dedicated, heavy strength training"
+    },
+    "freq": {
+      "low": "1 - 2 Days / Week",
+      "lowDesc": "Light schedule or full-body workouts",
+      "mid": "3 - 4 Days / Week",
+      "midDesc": "Balanced split (Upper/Lower or Push/Pull/Legs)",
+      "high": "5+ Days / Week",
+      "highDesc": "High volume or dedicated split routine"
+    },
+    "focus": {
+      "hypertrophy": "Muscle Building",
+      "hypertrophyDesc": "Hypertrophy, aesthetics, and progressive volume",
+      "strength": "Strength & Power",
+      "strengthDesc": "Heavy compound lifts and maximum 1RM power",
+      "fitness": "General Fitness",
+      "fitnessDesc": "Conditioning, endurance, and overall joint health"
+    },
+    "title": "Workout Profile & Goals",
+    "subtitle": "Personalize your training volume, lifts & recommendations",
+    "expHeading": "Lifting experience",
+    "freqHeading": "Weekly workout days",
+    "focusHeading": "Primary training focus",
+    "save": "Save Workout Profile",
+    "settingsItem": "Lifting Experience & Routine"
+  },
+  "activity": {
+    "editLift": "Edit Lift",
+    "editBodyweight": "Edit Bodyweight",
+    "deleteTitle": "Delete log",
+    "deleteMsg": "Are you sure you want to delete this log?",
+    "log": "Log activity",
+    "addLift": "Add Lift",
+    "addBodyweight": "Add Bodyweight",
+    "empty": "No activity",
+    "emptyMsg": "Sets you log on this day show up here."
+  },
+  "exerciseDetail": {
+    "notLogged": "Not logged yet",
+    "sessions_one": "{count} session",
+    "sessions_other": "{count} sessions",
+    "noHistory": "No history yet",
+    "noHistoryMsg": "Sets you log for this exercise show up here."
+  },
+  "dataIO": {
+    "invalidType": "Invalid file type",
+    "invalidData": "Invalid data",
+    "importOk": "Import successful",
+    "importFailed": "Import failed",
+    "exportFailed": "Export failed",
+    "import": "Import Workout Data",
+    "export": "Export Workout Data"
+  },
+  "logLift": {
+    "title": "Log Lift",
+    "exercise": "Exercise",
+    "weight": "Weight ({value})",
+    "repsWith": "Repetitions ({value})",
+    "reps": "Repetitions",
+    "log": "Log"
+  },
+  "logBodyweight": {
+    "title": "Log Bodyweight",
+    "field": "Bodyweight ({value})"
+  },
+  "score": {
+    "what": "What is score?",
+    "empty": "Log this exercise to see your score",
+    "explain": "Your score shows how strong you are for your body weight. It’s your max lift divided by your body weight, shown as a percent.",
+    "oneRepMax": "1 Rep Max",
+    "overall": "Overall score",
+    "emptyStats": "Log a workout to see your progress",
+    "footScore": "Score is your estimated max lift divided by your bodyweight, as a percent.",
+    "footOrm": "Estimated one-rep max, averaged across each day's sets."
+  },
+  "bodyweightStats": {
+    "empty": "Log your bodyweight to see a trend",
+    "foot": "Weekly and monthly points are averages of your logs."
+  },
+  "exerciseList": {
+    "deleted": "{name} has been deleted.",
+    "unfavorite": "Remove from favorites",
+    "favorite": "Add to favorites",
+    "deleteName": "Delete {name}",
+    "deleteTitle": "Delete Exercise",
+    "deleteWithLogs_one": "Deleting this exercise will remove {count} log. Are you sure?",
+    "deleteWithLogs_other": "Deleting this exercise will remove {count} logs. Are you sure?",
+    "deleteMsg": "Are you sure you want to delete this exercise?",
+    "rename": "Rename exercise",
+    "renameTitle": "Edit Exercise Name",
+    "name": "Exercise Name",
+    "add": "Add",
+    "nothingMatches": "Nothing matches “{query}”.",
+    "emptyTitle": "No exercises yet",
+    "emptyMsg": "Add an exercise to start tracking it.",
+    "new": "New exercise"
+  },
+  "macroTargets": {
+    "title": "Adjust Targets",
+    "generate": "Generate Automatically"
   }
 }
