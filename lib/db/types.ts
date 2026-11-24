@@ -266,8 +266,43 @@ export type ProfileData = {
   neck?: number;
   waist?: number;
   hip?: number;
+  /** Weight when the tape was last used. */
+  tapeWeight?: number;
+  /** The picture the user said looks most like them, and their weight then. */
+  look?: { key: "lean" | "fit" | "average" | "obese"; weight: number };
   goal: "lose" | "maintain" | "gain";
   targetWeight: number;
+  /** Body fat percent shaped on the digital twin; unset when maintaining. */
+  targetBodyFat?: number;
+  /** Muscle the user wants, as a training level. */
+  targetMuscle?: "beginner" | "intermediate" | "advanced";
+  /** Reasons not to change weight; see `isProtected`. */
+  safety?: "none" | "pregnant" | "eating_disorder";
+  /** Which goal body was tapped. */
+  goalOption?: "stay" | "slim" | "toned" | "muscular";
+  /** Steps of the plan still ahead, current one first; empty once finished. */
+  phases?: {
+    plan: "lose" | "gain" | "recomp";
+    goal: "lose" | "maintain" | "gain";
+    targetWeight: number;
+    weeklyRateKg: number;
+    weeks?: number;
+  }[];
+  /** The goal body itself, so a better look at today's can plan for it again. */
+  goalBodyFat?: number;
+  goalExtraMuscle?: number;
+  /** Steps of the plan finished so far. */
+  stepsDone?: number;
+  /** Times more fat loss was added after a picture or a tape. */
+  extensions?: number;
+  /** A step ended: ask which body looks like theirs now. */
+  asksLook?: boolean;
+  /** Set once the last step is done; the plan stops changing itself. */
+  goalReachedAt?: number;
+  /** When the current step began. */
+  phaseStartedAt?: number;
+  /** Measured burn over the formula's, for the activity it was measured at. */
+  energyFactor?: { value: number; activityLevel: ProfileData["activityLevel"] };
   weightChangeRate: number;
   weeklyWorkouts?: "0-2" | "3-5" | "6+";
   trainingFocus?: "hypertrophy" | "strength" | "fitness";
@@ -285,7 +320,7 @@ export type NutritionProfileData = {
   weight: number;
   weightTrend: "lose" | "maintain" | "gain" | "unsure";
   weeklyWorkouts: "0-2" | "3-5" | "6+";
-  activityLevel: "low" | "medium" | "high";
+  activityLevel: ProfileData["activityLevel"];
   liftingExperience: "none" | "beginner" | "intermediate" | "advanced";
   cardioExperience: "none" | "beginner" | "intermediate" | "advanced";
   goal: "lose" | "maintain" | "gain";
@@ -297,6 +332,26 @@ export type NutritionProfileData = {
 export type Profile = {
   targets: Targets;
   hasCompletedOnboarding: boolean;
+  /** Calorie targets since the plan was made, oldest first. */
+  targetHistory?: { at: number; kcal: number }[];
+  /** Last time the plan was made or updated itself. */
+  planUpdatedAt?: number;
+  /** Last time a weigh-in reminder was put off. */
+  weighInAskedAt?: number;
+  /** The tape suggestion was put off for good. */
+  hasDeclinedTape?: boolean;
+  /** The latest automatic change, until the user has seen it. */
+  planNotice?: {
+    /** `stopped`: ended early because weight got too low. */
+    kind: "update" | "phase" | "goal" | "stopped" | "extended";
+    weight: number;
+    fromKcal: number;
+    toKcal: number;
+    isMeasured: boolean;
+    /** Where the current step leads, when it was worked out again. */
+    goalWeight?: number;
+    nextPlan?: "lose" | "gain" | "recomp" | "maintain";
+  };
   data?: ProfileData;
 };
 

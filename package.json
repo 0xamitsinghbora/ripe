@@ -21,6 +21,7 @@
     "eas:prod": "eas build --profile production",
     "lint": "npx eslint .",
     "tsc": "tsc",
+    "test": "tsx --test lib/nutrition/*.test.ts",
     "tsc:scripts": "tsc --project scripts/tsconfig.json",
     "food-db:build": "tsx scripts/food-db/build.ts",
     "food-db:inspect": "tsx scripts/food-db/inspect.ts",

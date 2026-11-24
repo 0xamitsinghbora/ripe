@@ -5,6 +5,8 @@ export const BodyweightSchema = z
     id: z.uuid(),
     date: z.coerce.date(),
     bodyweight: z.number().positive(),
+    /** Absent on old logs: the unit in use then. */
+    unit: z.enum(["kg", "lbs"]).optional(),
   })
   .strict();
 

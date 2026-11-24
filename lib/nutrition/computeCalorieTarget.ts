@@ -6,9 +6,10 @@ type Params = {
   maintenanceCalories: number;
   sex: ProfileData["sex"];
   bmr: number;
+  age: number;
 };
 
-const kcalPerKg = 7700;
+export const kcalPerKg = 7700;
 const minKcalMale = 1600;
 const minKcalFemale = 1200;
 
@@ -18,8 +19,9 @@ export default function computeCalorieTarget({
   maintenanceCalories,
   sex,
   bmr,
+  age,
 }: Params) {
-  const safeRate = Math.min(Math.max(weightChangeRate, 0.1), 1.5);
+  const safeRate = Math.min(Math.max(weightChangeRate, 0), 1.5);
   const rateKgPerWeek = goal === "maintain" ? 0 : safeRate;
   const dailyDelta = rateKgPerWeek * (kcalPerKg / 7);
 
@@ -41,8 +43,10 @@ export default function computeCalorieTarget({
   }
 
   const minAbsolute = sex === "male" ? minKcalMale : minKcalFemale;
-  const minDynamic = bmr * 1.15;
+  // Adults never go under resting needs; people still growing stay above them.
+  const minDynamic = bmr * (age < 18 ? 1.15 : 1);
   const targetCalories = Math.max(minAbsolute, minDynamic, rawTargetCalories);
 
-  return targetCalories;
+  // A floor may shrink a deficit, but never turn it into a surplus.
+  return goal === "lose" ? Math.min(targetCalories, maintenanceCalories) : targetCalories;
 }

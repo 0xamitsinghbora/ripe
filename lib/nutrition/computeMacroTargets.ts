@@ -1,27 +1,21 @@
 import { NutritionProfileData } from "@/lib/db/types";
-import estimateBodyFatPercentage from "./estimateBodyFatPercentage";
 
 type Params = {
   weight: number;
-  height: number;
-  age: number;
-  sex: NutritionProfileData["sex"];
   training: NutritionProfileData["training"];
   goal: NutritionProfileData["goal"];
   calorieTarget: number;
+  bodyFat: number;
 };
 
 export default function computeMacroTargets({
   weight,
-  height,
-  age,
-  sex,
   training,
   goal,
   calorieTarget,
+  bodyFat,
 }: Params) {
-  const bfEstimate = estimateBodyFatPercentage({ weight, height, age, sex });
-  const lbm = weight * (1 - bfEstimate / 100);
+  const lbm = weight * (1 - bodyFat / 100);
 
   let trainingBias = -0.1;
   if (training === "lifting" || training === "both") {
@@ -30,12 +24,7 @@ export default function computeMacroTargets({
     trainingBias = 0.0;
   }
 
-  let basePerKgLbm = 2.4;
-  if (goal === "lose") {
-    basePerKgLbm = 2.6;
-  } else if (goal === "gain") {
-    basePerKgLbm = 2.2;
-  }
+  const basePerKgLbm = goal === "lose" ? 2.6 : 2.4;
 
   const maxProteinPerKgLbm = 2.6;
   const minProteinPerKgLbm = 2.0;

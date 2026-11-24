@@ -1,10 +1,9 @@
-import { useWorkoutContext } from "@/context/WorkoutContext";
+import useBodyweightLogs from "./useBodyweightLogs";
 import { eachDayOfInterval, format } from "date-fns";
 import { useMemo } from "react";
 
 export default function useDailyBodyweight(): Record<string, number | null> {
-  const { workoutData } = useWorkoutContext();
-  const { bodyweightLogs } = workoutData;
+  const bodyweightLogs = useBodyweightLogs();
 
   return useMemo(() => {
     const logs = [...bodyweightLogs].sort(

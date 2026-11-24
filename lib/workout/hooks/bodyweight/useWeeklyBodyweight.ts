@@ -1,4 +1,4 @@
-import { useWorkoutContext } from "@/context/WorkoutContext";
+import useBodyweightLogs from "./useBodyweightLogs";
 import { first } from "@/lib/workout/utils/safeAccess";
 import { eachWeekOfInterval, format, startOfWeek } from "date-fns";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
@@ -8,8 +8,7 @@ import { useMemo } from "react";
 type Bucket = { sum: number; count: number };
 
 export default function useWeeklyBodyweight(): Record<string, number | null> {
-  const { workoutData } = useWorkoutContext();
-  const { bodyweightLogs } = workoutData;
+  const bodyweightLogs = useBodyweightLogs();
   return useMemo(() => {
     const logs = [...bodyweightLogs].sort(
       (a, b) => a.date.getTime() - b.date.getTime()
