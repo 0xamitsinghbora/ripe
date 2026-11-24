@@ -12,19 +12,16 @@ const options: SelectOption[] = [
   {
     name: "beginner",
     label: "beginner",
-    description: "beginnerDesc",
     Icon: DumbbellIcon,
   },
   {
     name: "intermediate",
     label: "intermediate",
-    description: "intermediateDesc",
     Icon: FlameIcon,
   },
   {
     name: "advanced",
     label: "advanced",
-    description: "advancedDesc",
     Icon: TrophyIcon,
   },
 ];
@@ -56,8 +53,7 @@ export default function OnboardingResistanceTraining() {
       <Select
         options={options.map((o) => ({
           ...o,
-          label: t(`training.${o.label}`),
-          description: o.description && t(`training.${o.description}`),
+          label: t(`twinBody.training.${o.label}`),
         }))}
         selectedOptions={selectedOptions}
         onSelectOption={setSelectedOption}

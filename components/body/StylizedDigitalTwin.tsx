@@ -5,10 +5,12 @@ import {
   Image,
   Animated,
   Easing,
-  type ImageSourcePropType,
 } from "react-native";
 import Text from "@/components/ui/Text";
 import getColor from "@/lib/ui/getColor";
+import { useTranslation } from "@/lib/i18n";
+import { getAvatar } from "@/lib/body/avatars";
+import { UNDERWEIGHT_BMI } from "@/lib/nutrition/bodyProjection";
 import type { BodyGoal } from "@/lib/nutrition/bodyGoal";
 import inToFtIn from "@/lib/units/inToFtIn";
 import mToIn from "@/lib/units/mToIn";
@@ -16,54 +18,11 @@ import kgToLbs from "@/lib/units/kgToLbs";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 
-type Img = ImageSourcePropType;
-
-export const DIGITAL_TWIN_ASSETS = {
-  male: {
-    lean: {
-      beginner: require("@/assets/images/digital_twin/male_lean_beginner.jpg") as Img,
-      intermediate: require("@/assets/images/digital_twin/male_lean_intermediate.jpg") as Img,
-      advanced: require("@/assets/images/digital_twin/male_lean_advanced.jpg") as Img,
-    },
-    fit: {
-      beginner: require("@/assets/images/digital_twin/male_fit_beginner.jpg") as Img,
-      intermediate: require("@/assets/images/digital_twin/male_fit_intermediate.jpg") as Img,
-      advanced: require("@/assets/images/digital_twin/male_fit_advanced.jpg") as Img,
-    },
-    average: {
-      beginner: require("@/assets/images/digital_twin/male_average_beginner.jpg") as Img,
-      intermediate: require("@/assets/images/digital_twin/male_average_intermediate.jpg") as Img,
-      advanced: require("@/assets/images/digital_twin/male_average_advanced.jpg") as Img,
-    },
-    obese: {
-      beginner: require("@/assets/images/digital_twin/male_obese_beginner.jpg") as Img,
-      intermediate: require("@/assets/images/digital_twin/male_obese_intermediate.jpg") as Img,
-      advanced: require("@/assets/images/digital_twin/male_obese_advanced.jpg") as Img,
-    },
-  },
-  female: {
-    lean: {
-      beginner: require("@/assets/images/digital_twin/female_lean_beginner.jpg") as Img,
-      intermediate: require("@/assets/images/digital_twin/female_lean_intermediate.jpg") as Img,
-      advanced: require("@/assets/images/digital_twin/female_lean_advanced.jpg") as Img,
-    },
-    fit: {
-      beginner: require("@/assets/images/digital_twin/female_fit_beginner.jpg") as Img,
-      intermediate: require("@/assets/images/digital_twin/female_fit_intermediate.jpg") as Img,
-      advanced: require("@/assets/images/digital_twin/female_fit_advanced.jpg") as Img,
-    },
-    average: {
-      beginner: require("@/assets/images/digital_twin/female_average_beginner.jpg") as Img,
-      intermediate: require("@/assets/images/digital_twin/female_average_intermediate.jpg") as Img,
-      advanced: require("@/assets/images/digital_twin/female_average_advanced.jpg") as Img,
-    },
-    obese: {
-      beginner: require("@/assets/images/digital_twin/female_obese_beginner.jpg") as Img,
-      intermediate: require("@/assets/images/digital_twin/female_obese_intermediate.jpg") as Img,
-      advanced: require("@/assets/images/digital_twin/female_obese_advanced.jpg") as Img,
-    },
-  },
-};
+/** Where each measurement sits on the picture, from the top. */
+const CALLOUTS = {
+  male: { neck: "19%", chest: "27%", waist: "37%", hips: "44%", thighs: "57%", calves: "72%", ankles: "82%" },
+  female: { neck: "25%", chest: "32%", waist: "39%", hips: "47%", thighs: "58%", calves: "73%", ankles: "83%" },
+} as const;
 
 export type TrainingStage = "beginner" | "intermediate" | "advanced";
 export type ArchetypeType = "lean" | "fit" | "average" | "obese";
@@ -104,10 +63,14 @@ export type StylizedTwinProps = {
   bodyFatPercent?: number;
   goal?: BodyGoal;
   trainingExperience?: "none" | "beginner" | "intermediate" | "advanced";
+  /** Muscle on the body shown; defaults to what the training suggests. */
+  muscleLevel?: TrainingStage;
   width?: number;
   height?: number;
   showMeasurements?: boolean;
   showBioCard?: boolean;
+  /** Off for goal bodies: their muscle is a target, not a training history. */
+  showExperience?: boolean;
   age?: number;
   heightCm?: number;
   weightKg?: number;
@@ -122,25 +85,13 @@ export function getTwinAsset(
   sex: "male" | "female",
   bodyFat = 22,
   goal?: BodyGoal,
-  trainingExp?: "none" | "beginner" | "intermediate" | "advanced"
+  trainingExp?: "none" | "beginner" | "intermediate" | "advanced",
+  bmi?: number
 ) {
   const stage = resolveStage(trainingExp);
   const archetype = resolveArchetype(sex, bodyFat, goal);
-  return DIGITAL_TWIN_ASSETS[sex][archetype][stage];
-}
-
-export function formatExpLabel(exp?: string): string {
-  switch (exp) {
-    case "beginner":
-    case "none":
-      return "0–1 Year";
-    case "intermediate":
-      return "1–3 Years";
-    case "advanced":
-      return "3+ Years";
-    default:
-      return "0–1 Year";
-  }
+  const isThin = bmi !== undefined && bmi < UNDERWEIGHT_BMI && archetype !== "average" && archetype !== "obese";
+  return getAvatar(sex, isThin ? "thin" : archetype, stage).source;
 }
 
 export default function StylizedDigitalTwin({
@@ -148,10 +99,12 @@ export default function StylizedDigitalTwin({
   bodyFatPercent = 22,
   goal,
   trainingExperience = "beginner",
+  muscleLevel,
   width = 240,
   height = 360,
   showMeasurements = false,
   showBioCard = false,
+  showExperience = true,
   age = 24,
   heightCm = 175,
   weightKg = 80,
@@ -163,13 +116,21 @@ export default function StylizedDigitalTwin({
 }: StylizedTwinProps) {
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
+  const { t } = useTranslation();
+  const at = CALLOUTS[sex];
   const isImperial = measurementSystem === "imperial";
   const formatCaliper = (cm: number) =>
     isImperial ? `${Math.round(cm / 2.54)} in` : `${cm} cm`;
   const breathAnim = useRef(new Animated.Value(1)).current;
   const fadeAnim = useRef(new Animated.Value(1)).current;
 
-  const imageSource = getTwinAsset(sex, bodyFatPercent, goal, trainingExperience);
+  const imageSource = getTwinAsset(
+    sex,
+    bodyFatPercent,
+    goal,
+    muscleLevel ?? trainingExperience,
+    weightKg / (heightCm / 100) ** 2
+  );
 
   useEffect(() => {
     Animated.timing(fadeAnim, {
@@ -224,7 +185,7 @@ export default function StylizedDigitalTwin({
         <Image
           source={imageSource}
           style={[styles.image, { width, height }]}
-          resizeMode="contain"
+          resizeMode="cover"
         />
       </Animated.View>
 
@@ -232,71 +193,71 @@ export default function StylizedDigitalTwin({
       {showMeasurements && (
         <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
           {/* Neck measurement */}
-          <View style={[styles.caliperRow, { top: "18%" }]}>
+          <View style={[styles.caliperRow, { top: at.neck }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
               <Text size="10" weight="600" color={getColor("white")}>
-                {formatCaliper(neckCm)}
+                {t("twinBody.neck")}: {formatCaliper(neckCm)}
               </Text>
             </View>
           </View>
 
           {/* Chest measurement */}
-          <View style={[styles.caliperRow, { top: "27%" }]}>
+          <View style={[styles.caliperRow, { top: at.chest }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
               <Text size="10" weight="600" color={getColor("white")}>
-                Chest: {formatCaliper(estChest)}
+                {t("twinBody.chest")}: {formatCaliper(estChest)}
               </Text>
             </View>
           </View>
 
           {/* Waist measurement */}
-          <View style={[styles.caliperRow, { top: "43%" }]}>
+          <View style={[styles.caliperRow, { top: at.waist }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
               <Text size="10" weight="600" color={getColor("white")}>
-                Waist: {formatCaliper(waistCm)}
+                {t("twinBody.waist")}: {formatCaliper(waistCm)}
               </Text>
             </View>
           </View>
 
           {/* Hips measurement */}
-          <View style={[styles.caliperRow, { top: "52%" }]}>
+          <View style={[styles.caliperRow, { top: at.hips }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
               <Text size="10" weight="600" color={getColor("white")}>
-                Hips: {formatCaliper(hipCm)}
+                {t("twinBody.hips")}: {formatCaliper(hipCm)}
               </Text>
             </View>
           </View>
 
           {/* Thighs measurement */}
-          <View style={[styles.caliperRow, { top: "64%" }]}>
+          <View style={[styles.caliperRow, { top: at.thighs }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
               <Text size="10" weight="600" color={getColor("white")}>
-                Thighs: {formatCaliper(estThigh)}
+                {t("twinBody.thighs")}: {formatCaliper(estThigh)}
               </Text>
             </View>
           </View>
 
           {/* Calves measurement */}
-          <View style={[styles.caliperRow, { top: "77%" }]}>
+          <View style={[styles.caliperRow, { top: at.calves }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
               <Text size="10" weight="600" color={getColor("white")}>
-                Calves: {formatCaliper(estCalf)}
+                {t("twinBody.calves")}: {formatCaliper(estCalf)}
               </Text>
             </View>
           </View>
 
           {/* Ankles measurement */}
-          <View style={[styles.caliperRow, { top: "87%" }]}>
+          <View style={[styles.caliperRow, { top: at.ankles }]}>
             <View style={styles.caliperLine} />
             <View style={styles.measureTag}>
               <Text size="10" weight="600" color={getColor("white")}>
-                Ankles: {formatCaliper(estAnkle)}
+                {t("twinBody.ankles")}: {formatCaliper(estAnkle)}
               </Text>
             </View>
           </View>
@@ -308,14 +269,16 @@ export default function StylizedDigitalTwin({
         <View style={styles.bioCardContainer} pointerEvents="none">
           <View style={styles.bioBracketLine} />
           <View style={styles.bioContent}>
-            <Text size="10" weight="700" color={getColor("white")}>
-              {formatExpLabel(trainingExperience)} of Resistance Training
+            {showExperience && (
+              <Text size="10" weight="700" color={getColor("white")}>
+                {t(`twinBody.training.${resolveStage(trainingExperience)}`)}
+              </Text>
+            )}
+            <Text size="10" color={getColor("white", 0.75)}>
+              {t("twinBody.age")}: <Text size="10" weight="600" color={getColor("white")}>{age}</Text>
             </Text>
             <Text size="10" color={getColor("white", 0.75)}>
-              Age: <Text size="10" weight="600" color={getColor("white")}>{age}</Text>
-            </Text>
-            <Text size="10" color={getColor("white", 0.75)}>
-              Height:{" "}
+              {t("twinBody.height")}:{" "}
               <Text size="10" weight="600" color={getColor("white")}>
                 {isImperial
                   ? (() => {
@@ -326,7 +289,7 @@ export default function StylizedDigitalTwin({
               </Text>
             </Text>
             <Text size="10" color={getColor("white", 0.75)}>
-              Weight:{" "}
+              {t("twinBody.weight")}:{" "}
               <Text size="10" weight="600" color={getColor("white")}>
                 {isImperial
                   ? `${Math.round(kgToLbs(weightKg))} lbs`
@@ -334,7 +297,7 @@ export default function StylizedDigitalTwin({
               </Text>
             </Text>
             <Text size="10" color={getColor("white", 0.75)}>
-              Body Fat: <Text size="10" weight="600" color={getColor("white")}>{bodyFatPercent.toFixed(1)}%</Text>
+              {t("twinBody.bodyFat")}: <Text size="10" weight="600" color={getColor("white")}>{bodyFatPercent.toFixed(1)}%</Text>
             </Text>
           </View>
         </View>
@@ -386,8 +349,9 @@ const makeStyles = () =>
   },
   bioCardContainer: {
     position: "absolute",
+    // Beside the legs, so the torso stays clear.
     right: 8,
-    top: "22%",
+    top: "55%",
     flexDirection: "row",
     alignItems: "stretch",
     gap: 8,
@@ -404,6 +368,7 @@ const makeStyles = () =>
     borderRadius: 1,
   },
   bioContent: {
+    maxWidth: 92,
     gap: 2,
   },
 });

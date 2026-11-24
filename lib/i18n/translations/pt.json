@@ -32,6 +32,9 @@
     "add": "Adicionar"
   },
   "onboarding": {
+    "body": {
+      "title": "Sua altura e peso"
+    },
     "quickSetup": "Configuração Rápida",
     "getStarted": "Começar",
     "continue": "Continuar",
@@ -98,7 +101,7 @@
     "unitsAndRegion": "Unidades e Região",
     "scaleUnit": "Unidade da Balança",
     "appearance": "Aparência",
-    "adjustMacros": "Ajustar Macros",
+    "changeGoal": "Mudar meu objetivo",
     "workoutRoutine": "Rotina e Experiência de Treino",
     "physique": "Físico 3D e Medidas",
     "mealPlanDiet": "Plano de Refeições IA e Dieta",
@@ -484,6 +487,129 @@
       ]
     }
   },
+  "twinBody": {
+    "neck": "Pescoço",
+    "chest": "Peito",
+    "waist": "Cintura",
+    "hips": "Quadril",
+    "thighs": "Coxas",
+    "calves": "Panturrilhas",
+    "ankles": "Tornozelos",
+    "age": "Idade",
+    "height": "Altura",
+    "weight": "Peso",
+    "bodyFat": "Gordura",
+    "training": {
+      "beginner": "0–1 ano de musculação",
+      "intermediate": "1–3 anos de musculação",
+      "advanced": "3+ anos de musculação"
+    }
+  },
+  "look": {
+    "title": "Qual corpo mais se parece com o seu?",
+    "description": "Toque no mais parecido.",
+    "again": "Qual corpo se parece com o seu agora?",
+    "options": {
+      "lean": "Magro",
+      "fit": "Em forma",
+      "average": "Médio",
+      "obese": "Robusto"
+    }
+  },
+  "safety": {
+    "title": "Algo disto se aplica a você?",
+    "none": "Nenhum destes",
+    "pregnant": "Grávida ou amamentando",
+    "eatingDisorder": "Transtorno alimentar, agora ou antes",
+    "note": "Manteremos suas calorias estáveis. Pergunte ao seu médico o que é certo para você."
+  },
+  "planReveal": {
+    "creating": "Estamos criando seu plano personalizado",
+    "auto": "Pese-se algumas vezes por semana e o app ajusta tudo para você.",
+    "arrival": "Chegada prevista: {date}"
+  },
+  "checkIn": {
+    "lookBody": "Um toque mantém sua meta certa.",
+    "lookButton": "Ver imagens",
+    "titles": {
+      "extended": "Falta só mais um pouco",
+      "update": "Seu plano foi atualizado",
+      "phase": "Você concluiu esta etapa",
+      "goal": "Você alcançou seu objetivo!",
+      "stopped": "Perda de gordura interrompida: seu peso está baixo"
+    },
+    "next": "Próximo: {plan}",
+    "measured": "Ajustado à mudança do seu peso.",
+    "notNow": "Agora não",
+    "logTitle": "Quanto você pesa hoje?",
+    "logBody": "Pesar-se algumas vezes por semana mantém suas calorias precisas."
+  },
+  "twinGoal": {
+    "recommended": "Recomendado",
+    "minorNote": "Seu corpo ainda está crescendo, por isso não definimos metas de perda de peso. Se o peso preocupa você, fale com um médico.",
+    "weeksRange": "{low}–{high} semanas",
+    "monthsRange": "{low}–{high} meses",
+    "title": "Qual corpo você quer?",
+    "today": "Hoje",
+    "goal": "Objetivo",
+    "options": {
+      "stay": {
+        "label": "Igual",
+        "pros": [
+          "Sem mudança ao comer",
+          "Fácil de manter"
+        ],
+        "cons": [
+          "Seu corpo continua igual"
+        ]
+      },
+      "slim": {
+        "label": "Magro",
+        "pros": [
+          "Sensação de leveza",
+          "O mais rápido"
+        ],
+        "cons": [
+          "Comer um pouco menos"
+        ]
+      },
+      "toned": {
+        "label": "Tonificado",
+        "pros": [
+          "Firme e saudável",
+          "Fácil de manter"
+        ],
+        "cons": [
+          "Treinar 2–3 vezes por semana"
+        ]
+      },
+      "muscular": {
+        "label": "Musculoso",
+        "labelFemale": "Forte",
+        "pros": [
+          "Forte, preenche a roupa",
+          "Pode comer mais"
+        ],
+        "cons": [
+          "Um ano ou mais de treino constante"
+        ]
+      }
+    },
+    "muscleChange": "{amount} músculo",
+    "fatChange": "{amount} gordura",
+    "stayUnderweight": "Continua abaixo do peso saudável",
+    "staySummary": "Mantenha {weight}",
+    "weeks_one": "cerca de {count} semana",
+    "weeks_other": "cerca de {count} semanas",
+    "months_one": "cerca de {count} mês",
+    "months_other": "cerca de {count} meses",
+    "plan": {
+      "lose": "Perder gordura",
+      "maintain": "Ficar como está",
+      "gain": "Ganhar Músculo",
+      "recomp": "Perder gordura e ganhar músculo"
+    }
+  },
   "bodyGoal": {
     "title": "Escolha seu objetivo de físico",
     "planLose": "Plano de perda de gordura",
@@ -552,7 +678,7 @@
     "intermediateDesc": "Treino constante, boa base de força e músculo",
     "advanced": "Avançado (3+ anos)",
     "advancedDesc": "Anos de treino pesado, muita massa muscular",
-    "title": "Experiência em musculação"
+    "title": "Há quanto tempo você levanta pesos?"
   },
   "onboardingSections": {
     "title": "Vamos começar!",
@@ -586,10 +712,13 @@
     "waistTitle": "Qual é a circunferência da sua cintura?",
     "waistHintFemale": "Meça na horizontal no ponto mais estreito",
     "waistHintMale": "Meça na horizontal logo sobre o umbigo",
+    "accurate": "Deixar meu plano mais preciso",
+    "accurateBody": "Tem uma fita métrica? Leva um minuto.",
+    "button": "Medir",
     "tapeTitle": "Você tem uma fita métrica?",
     "tape": {
       "yes": "Sim, vamos medir",
-      "skip": "Pular, lembrar depois"
+      "skip": "Pular por enquanto"
     }
   },
   "allergy": {
@@ -953,8 +1082,7 @@
     "new": "Novo exercício"
   },
   "macroTargets": {
-    "title": "Ajustar metas",
-    "generate": "Gerar automaticamente"
+    "title": "Mudar meu objetivo"
   },
   "addMenu": {
     "scanFood": "Escanear comida",

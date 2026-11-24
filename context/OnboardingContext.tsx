@@ -1,5 +1,5 @@
 import { profilesConfig } from "@/config/profilesConfig";
-import { ProfileData, Targets } from "@/lib/db/types";
+import { ProfileData } from "@/lib/db/types";
 import { getProfile } from "@/lib/db/repositories/profileRepository";
 import Optional from "@/lib/typescript/optional";
 import React, { createContext, useContext, useState } from "react";
@@ -15,12 +15,8 @@ export type OnboardingData = Optional<
 export type OnboardingContextValue = {
   data: OnboardingData;
   setData: React.Dispatch<React.SetStateAction<OnboardingData>>;
-  hasMeasuringTape: boolean | undefined;
-  setHasMeasuringTape: React.Dispatch<React.SetStateAction<boolean | undefined>>;
   hasCreatedPlan: boolean;
   setHasCreatedPlan: React.Dispatch<React.SetStateAction<boolean>>;
-  targets: Targets;
-  setTargets: React.Dispatch<React.SetStateAction<Targets>>;
 };
 
 const OnboardingContext = createContext<OnboardingContextValue | undefined>(
@@ -35,23 +31,15 @@ export default function OnboardingContextProvider({ children }: Props) {
   const [data, setData] = useState<OnboardingData>(
     () => getProfile().data ?? profilesConfig.defaultDataValues
   );
-  const [hasMeasuringTape, setHasMeasuringTape] = useState<boolean | undefined>(undefined);
   const [hasCreatedPlan, setHasCreatedPlan] = useState(false);
-  const [targets, setTargets] = useState<Targets>(
-    profilesConfig.defaultValues.targets
-  );
 
   return (
     <OnboardingContext.Provider
       value={{
         data,
         setData,
-        hasMeasuringTape,
-        setHasMeasuringTape,
         hasCreatedPlan,
         setHasCreatedPlan,
-        targets,
-        setTargets,
       }}
     >
       {children}

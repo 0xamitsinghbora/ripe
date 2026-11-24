@@ -1,3 +1,4 @@
+import RTLMirror from "@/components/ui/RTLMirror";
 import { StyleSheet, View } from "react-native";
 import Button from "../ui/Button";
 import { ArrowLeftIcon } from "lucide-react-native";
@@ -34,7 +35,7 @@ export default function OnboardingSectionLayout({
             style={styles.backButton}
             onPress={onBack}
           >
-            <ArrowLeftIcon />
+            <RTLMirror><ArrowLeftIcon /></RTLMirror>
           </Button>
         )}
         <Button

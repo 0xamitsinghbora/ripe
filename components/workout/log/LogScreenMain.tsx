@@ -83,7 +83,7 @@ export default function LogScreenMain({
       ...prev,
       bodyweightLogs: [
         ...prev.bodyweightLogs,
-        { id: uuidv4(), date: logDate, bodyweight },
+        { id: uuidv4(), date: logDate, bodyweight, unit: weightUnit },
       ],
     }));
 

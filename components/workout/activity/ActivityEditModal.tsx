@@ -1,5 +1,6 @@
 import { useWorkoutContext } from "@/context/WorkoutContext";
 import { LogType } from "@/lib/workout/hooks/useActivity";
+import { bodyweightIn } from "@/lib/workout/hooks/bodyweight/useBodyweightLogs";
 import { Exercise } from "@/zod/schemas/workout/ExerciseSchema";
 import { formatLocalDate } from "@/lib/units/temporal";
 import { useState } from "react";
@@ -56,7 +57,7 @@ export default function ActivityEditModal({ log, visible, onClose }: Props) {
     setWorkoutData((prev) => ({
       ...prev,
       bodyweightLogs: prev.bodyweightLogs.map((l) =>
-        l.id === log.id ? { ...l, bodyweight } : l
+        l.id === log.id ? { ...l, bodyweight, unit: weightUnit } : l
       ),
     }));
 
@@ -105,7 +106,7 @@ export default function ActivityEditModal({ log, visible, onClose }: Props) {
         )}
         {log.type === "bodyweight" && (
           <LogBodyweight
-            startingValues={{ bodyweight: log.bodyweight.toString() }}
+            startingValues={{ bodyweight: bodyweightIn(log, weightUnit, weightUnit).toString() }}
             handleLog={handleLogBodyweight}
             onClose={onClose}
             title={t("activity.editBodyweight")}

@@ -32,6 +32,9 @@
     "add": "Add"
   },
   "onboarding": {
+    "body": {
+      "title": "Your height and weight"
+    },
     "quickSetup": "Quick Setup",
     "getStarted": "Get Started",
     "continue": "Continue",
@@ -98,7 +101,7 @@
     "unitsAndRegion": "Units & Region",
     "scaleUnit": "Scale Unit",
     "appearance": "Appearance",
-    "adjustMacros": "Adjust Macros",
+    "changeGoal": "Change my goal",
     "workoutRoutine": "Workout Routine & Experience",
     "physique": "3D Physique & Measurements",
     "mealPlanDiet": "AI Meal Plan & Diet",
@@ -452,7 +455,7 @@
   "physique": {
     "lean": {
       "label": "Lean",
-      "appearance": "Visible abs, cut and defined",
+      "appearance": "Visible abs",
       "pros": [
         "Good to great aesthetics"
       ],
@@ -462,7 +465,7 @@
     },
     "fit": {
       "label": "Fit",
-      "appearance": "Slightly visible abs or no abs, muscular fullness",
+      "appearance": "Slightly visible abs or no abs",
       "pros": [
         "Easy maintenance",
         "Looks bigger in clothes",
@@ -475,9 +478,9 @@
     },
     "average": {
       "label": "Average",
-      "appearance": "Fat when naked, soft midsection",
+      "appearance": "Fat when naked",
       "pros": [
-        "Average lifestyle, relaxed eating"
+        "Average lifestyle"
       ],
       "cons": [
         "Unhealthy, second class quality of life"
@@ -495,6 +498,129 @@
         "Poor fitness",
         "Reduced life span"
       ]
+    }
+  },
+  "twinBody": {
+    "neck": "Neck",
+    "chest": "Chest",
+    "waist": "Waist",
+    "hips": "Hips",
+    "thighs": "Thighs",
+    "calves": "Calves",
+    "ankles": "Ankles",
+    "age": "Age",
+    "height": "Height",
+    "weight": "Weight",
+    "bodyFat": "Body fat",
+    "training": {
+      "beginner": "0–1 year of lifting",
+      "intermediate": "1–3 years of lifting",
+      "advanced": "3+ years of lifting"
+    }
+  },
+  "look": {
+    "title": "Which body looks most like yours?",
+    "description": "Tap the closest one.",
+    "again": "Which body looks like yours now?",
+    "options": {
+      "lean": "Lean",
+      "fit": "Fit",
+      "average": "Average",
+      "obese": "Heavy"
+    }
+  },
+  "safety": {
+    "title": "Does any of this apply to you?",
+    "none": "None of these",
+    "pregnant": "Pregnant or breastfeeding",
+    "eatingDisorder": "Eating disorder, now or before",
+    "note": "We'll keep your calories steady. Ask your doctor what's right for you."
+  },
+  "planReveal": {
+    "creating": "We're creating your personalized plan",
+    "auto": "Weigh in a few times a week and the app adjusts everything for you.",
+    "arrival": "You should get there: {date}"
+  },
+  "checkIn": {
+    "lookBody": "One tap keeps your goal right.",
+    "lookButton": "Show pictures",
+    "titles": {
+      "extended": "A little more to go",
+      "update": "Your plan was updated",
+      "phase": "You've finished this step",
+      "goal": "You reached your goal!",
+      "stopped": "Fat loss stopped: your weight is low"
+    },
+    "next": "Next: {plan}",
+    "measured": "Adjusted to how your weight changed.",
+    "notNow": "Not now",
+    "logTitle": "How much do you weigh today?",
+    "logBody": "A few weigh-ins a week keep your calories accurate."
+  },
+  "twinGoal": {
+    "recommended": "Recommended",
+    "minorNote": "You're still growing, so we don't set weight-loss goals. If you're worried about your weight, talk to a doctor.",
+    "weeksRange": "{low}–{high} weeks",
+    "monthsRange": "{low}–{high} months",
+    "title": "Which body do you want?",
+    "today": "Today",
+    "goal": "Goal",
+    "options": {
+      "stay": {
+        "label": "Stay",
+        "pros": [
+          "No change to how you eat",
+          "Easy to keep up"
+        ],
+        "cons": [
+          "Your body stays the same"
+        ]
+      },
+      "slim": {
+        "label": "Slim",
+        "pros": [
+          "Feel lighter",
+          "Quickest to reach"
+        ],
+        "cons": [
+          "Eating a little less"
+        ]
+      },
+      "toned": {
+        "label": "Toned",
+        "pros": [
+          "Firm, healthy look",
+          "Easy to maintain"
+        ],
+        "cons": [
+          "Train 2–3 times a week"
+        ]
+      },
+      "muscular": {
+        "label": "Muscular",
+        "labelFemale": "Strong",
+        "pros": [
+          "Strong and fills out clothes",
+          "Can eat more"
+        ],
+        "cons": [
+          "Needs a year or more of steady training"
+        ]
+      }
+    },
+    "muscleChange": "{amount} muscle",
+    "fatChange": "{amount} fat",
+    "stayUnderweight": "Stays below a healthy weight",
+    "staySummary": "Hold steady at {weight}",
+    "weeks_one": "about {count} week",
+    "weeks_other": "about {count} weeks",
+    "months_one": "about {count} month",
+    "months_other": "about {count} months",
+    "plan": {
+      "lose": "Lose fat",
+      "maintain": "Stay as you are",
+      "gain": "Build muscle",
+      "recomp": "Lose fat, build muscle"
     }
   },
   "bodyGoal": {
@@ -565,7 +691,7 @@
     "intermediateDesc": "Consistent lifting, solid strength & muscle base",
     "advanced": "Advanced (3+ years)",
     "advancedDesc": "Years of heavy lifting, high muscle mass",
-    "title": "Resistance Training Experience"
+    "title": "How long have you lifted weights?"
   },
   "onboardingSections": {
     "title": "Let's get started!",
@@ -599,10 +725,13 @@
     "waistTitle": "What's your waist circumference?",
     "waistHintFemale": "Measure horizontally at the narrowest point",
     "waistHintMale": "Measure horizontally directly over the navel",
+    "accurate": "Make my plan more accurate",
+    "accurateBody": "Got a measuring tape? It takes a minute.",
+    "button": "Measure",
     "tapeTitle": "Do you have a measuring tape?",
     "tape": {
       "yes": "Yes, let's measure",
-      "skip": "Skip, remind me later"
+      "skip": "Skip for now"
     }
   },
   "allergy": {
@@ -966,7 +1095,6 @@
     "new": "New exercise"
   },
   "macroTargets": {
-    "title": "Adjust Targets",
-    "generate": "Generate Automatically"
+    "title": "Change my goal"
   }
 }

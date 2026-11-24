@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  OnboardingContextValue,
-  useOnboardingContext,
-} from "@/context/OnboardingContext";
-import OnboardingSex from "./steps/basics/OnboardingSex";
-import OnboardingBirthDate from "./steps/basics/OnboardingBirthDate";
-import OnboardingHeight from "./steps/basics/OnboardingHeight";
-import OnboardingWeight from "./steps/basics/OnboardingWeight";
-import OnboardingActivityLevel from "./steps/basics/OnboardingActivityLevel";
-import OnboardingGoal from "./steps/goal/OnboardingGoal";
+import { useOnboardingContext } from "@/context/OnboardingContext";
+import { planSteps, revealStep, type OnboardingStepType } from "./planSteps";
 import OnboardingDietaryPreference from "./steps/basics/OnboardingDietaryPreference";
 import { Href, useRouter } from "expo-router";
 import OnboardingSectionLayout from "./OnboardingSectionLayout";
@@ -26,68 +18,19 @@ import { completeOnboarding as saveOnboarding } from "@/lib/db/repositories/prof
 import type { ProfileData, Targets } from "@/lib/db/types";
 import { useTranslation } from "@/lib/i18n";
 import { detectUserCountry } from "@/lib/units/countries";
-import computeNutritionTargets, {
-  NutritionInputs,
-} from "@/lib/nutrition/computeNutritionTargets";
+import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
+import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
 
-export type OnboardingSectionType = {
+type OnboardingSectionType = {
   name: string;
-  steps: {
-    screen: React.ReactElement;
-    completed: (context: OnboardingContextValue) => boolean;
-    skip: (context: OnboardingContextValue) => boolean;
-    showHeader: boolean;
-    scrollView: boolean;
-    isFullScreen?: boolean;
-  }[];
+  steps: OnboardingStepType[];
 };
 
 const sections: OnboardingSectionType[] = [
   {
     name: "Quick Setup",
     steps: [
-      {
-        screen: <OnboardingSex key="sex" />,
-        completed: ({ data }) => data.sex !== undefined,
-        skip: () => false,
-        showHeader: true,
-        scrollView: true,
-      },
-      {
-        screen: <OnboardingBirthDate key="birth-date" />,
-        completed: () => true,
-        skip: () => false,
-        showHeader: true,
-        scrollView: false,
-      },
-      {
-        screen: <OnboardingHeight key="height" />,
-        completed: () => true,
-        skip: () => false,
-        showHeader: true,
-        scrollView: false,
-      },
-      {
-        screen: <OnboardingWeight key="weight" />,
-        completed: () => true,
-        skip: () => false,
-        showHeader: true,
-        scrollView: false,
-      },
-      {
-        screen: <OnboardingActivityLevel key="activity-level" />,
-        completed: ({ data }) => data.activityLevel !== undefined,
-        skip: () => false,
-        showHeader: true,
-        scrollView: true,
-      },
-      {
-        screen: <OnboardingGoal key="goal" />,
-        completed: ({ data }) => data.goal !== undefined,
-        skip: () => false,
-        showHeader: true,
-        scrollView: true,
-      },
+      ...planSteps,
       {
         screen: <OnboardingDietaryPreference key="dietary-preference" />,
         completed: () => true,
@@ -95,63 +38,10 @@ const sections: OnboardingSectionType[] = [
         showHeader: true,
         scrollView: true,
       },
+      revealStep,
     ],
   },
 ];
-
-function deriveWeeklyWorkouts(
-  activityLevel:
-    | "sedentary"
-    | "lightly_active"
-    | "moderately_active"
-    | "very_active",
-): "0-2" | "3-5" | "6+" {
-  switch (activityLevel) {
-    case "sedentary":
-    case "lightly_active":
-      return "0-2";
-    case "moderately_active":
-      return "3-5";
-    case "very_active":
-      return "6+";
-  }
-}
-
-function deriveLegacyActivityLevel(
-  activityLevel:
-    | "sedentary"
-    | "lightly_active"
-    | "moderately_active"
-    | "very_active",
-): "low" | "medium" | "high" {
-  switch (activityLevel) {
-    case "sedentary":
-      return "low";
-    case "lightly_active":
-    case "moderately_active":
-      return "medium";
-    case "very_active":
-      return "high";
-  }
-}
-
-function buildNutritionArgs(data: ProfileData): NutritionInputs {
-  const { sex, activityLevel, goal } = data;
-
-  return {
-    sex,
-    birthDate: data.birthDate,
-    height: data.height,
-    weight: data.weight,
-    activityLevel: deriveLegacyActivityLevel(activityLevel),
-    weeklyWorkouts: data.weeklyWorkouts ?? deriveWeeklyWorkouts(activityLevel),
-    training: "both",
-    goal,
-    liftingExperience: data.resistanceTrainingExperience ?? "beginner",
-    cardioExperience: "beginner",
-    weightChangeRate: data.weightChangeRate,
-  };
-}
 
 export default function Onboarding() {
   const context = useOnboardingContext();
@@ -195,6 +85,8 @@ export default function Onboarding() {
       activityLevel: data.activityLevel ?? "moderately_active",
       goal: data.goal ?? "maintain",
       targetWeight: data.targetWeight,
+      targetBodyFat: data.targetBodyFat,
+      targetMuscle: data.targetMuscle,
       weightChangeRate: data.weightChangeRate,
       resistanceTrainingExperience:
         data.resistanceTrainingExperience ?? "beginner",
@@ -207,12 +99,19 @@ export default function Onboarding() {
       neck: data.neck,
       waist: data.waist,
       hip: data.hip,
+      look: data.look,
+      safety: data.safety,
+      goalOption: data.goalOption,
+      goalBodyFat: data.goalBodyFat,
+      goalExtraMuscle: data.goalExtraMuscle,
+      tapeWeight: data.tapeWeight,
+      phases: data.phases,
     };
 
     let calculatedTargets: Targets;
     try {
       calculatedTargets = computeNutritionTargets(
-        buildNutritionArgs(finalData),
+        buildNutritionInputs(finalData),
       );
     } catch {
       calculatedTargets = {

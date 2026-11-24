@@ -32,6 +32,9 @@
     "add": "追加"
   },
   "onboarding": {
+    "body": {
+      "title": "身長と体重"
+    },
     "quickSetup": "クイックセットアップ",
     "getStarted": "始める",
     "continue": "次へ進む",
@@ -98,7 +101,7 @@
     "unitsAndRegion": "単位と地域",
     "scaleUnit": "スケール単位",
     "appearance": "外観テーマ",
-    "adjustMacros": "マクロ栄養素の調整",
+    "changeGoal": "目標を変更",
     "workoutRoutine": "ワークアウトルーティンと経験",
     "physique": "3D体型と身体測定",
     "mealPlanDiet": "AI食事プランとダイエット",
@@ -484,6 +487,129 @@
       ]
     }
   },
+  "twinBody": {
+    "neck": "首",
+    "chest": "胸",
+    "waist": "ウエスト",
+    "hips": "ヒップ",
+    "thighs": "太もも",
+    "calves": "ふくらはぎ",
+    "ankles": "足首",
+    "age": "年齢",
+    "height": "身長",
+    "weight": "体重",
+    "bodyFat": "体脂肪",
+    "training": {
+      "beginner": "筋トレ歴0〜1年",
+      "intermediate": "筋トレ歴1〜3年",
+      "advanced": "筋トレ歴3年以上"
+    }
+  },
+  "look": {
+    "title": "あなたに一番近い体型はどれですか？",
+    "description": "一番近いものをタップしてください。",
+    "again": "今の体に近いのはどれですか？",
+    "options": {
+      "lean": "細め",
+      "fit": "引き締まった",
+      "average": "標準",
+      "obese": "大きめ"
+    }
+  },
+  "safety": {
+    "title": "当てはまるものはありますか？",
+    "none": "どれもない",
+    "pregnant": "妊娠中または授乳中",
+    "eatingDisorder": "摂食障害（現在または過去）",
+    "note": "カロリーは一定に保ちます。適切な量は医師に相談してください。"
+  },
+  "planReveal": {
+    "creating": "あなた専用のプランを作成しています",
+    "auto": "週に数回体重を記録すれば、アプリがすべて調整します。",
+    "arrival": "達成の目安：{date}"
+  },
+  "checkIn": {
+    "lookBody": "ワンタップで目標を正確に保てます。",
+    "lookButton": "画像を見る",
+    "titles": {
+      "extended": "あと少しです",
+      "update": "プランを更新しました",
+      "phase": "このステップを達成しました",
+      "goal": "目標を達成しました！",
+      "stopped": "減量を停止しました：体重が少なすぎます"
+    },
+    "next": "次：{plan}",
+    "measured": "体重の変化に合わせて調整しました。",
+    "notNow": "あとで",
+    "logTitle": "今日の体重は？",
+    "logBody": "週に数回の記録でカロリー目標が正確になります。"
+  },
+  "twinGoal": {
+    "recommended": "おすすめ",
+    "minorNote": "成長期のため、減量の目標は設定しません。体重が気になる場合は医師に相談してください。",
+    "weeksRange": "{low}〜{high}週間",
+    "monthsRange": "{low}〜{high}か月",
+    "title": "どの体になりたいですか？",
+    "today": "今日",
+    "goal": "目標",
+    "options": {
+      "stay": {
+        "label": "今のまま",
+        "pros": [
+          "食事を変えなくてよい",
+          "続けやすい"
+        ],
+        "cons": [
+          "体は変わらない"
+        ]
+      },
+      "slim": {
+        "label": "スリム",
+        "pros": [
+          "体が軽くなる",
+          "いちばん早い"
+        ],
+        "cons": [
+          "食事を少し減らす"
+        ]
+      },
+      "toned": {
+        "label": "引き締め",
+        "pros": [
+          "健康的で締まった体",
+          "維持しやすい"
+        ],
+        "cons": [
+          "週2〜3回の運動"
+        ]
+      },
+      "muscular": {
+        "label": "筋肉質",
+        "labelFemale": "たくましい",
+        "pros": [
+          "力強く服が映える",
+          "多く食べられる"
+        ],
+        "cons": [
+          "1年以上の継続的な運動が必要"
+        ]
+      }
+    },
+    "muscleChange": "筋肉 {amount}",
+    "fatChange": "脂肪 {amount}",
+    "stayUnderweight": "健康的な体重を下回ったまま",
+    "staySummary": "{weight}を維持",
+    "weeks_one": "約{count}週間",
+    "weeks_other": "約{count}週間",
+    "months_one": "約{count}か月",
+    "months_other": "約{count}か月",
+    "plan": {
+      "lose": "脂肪を落とす",
+      "maintain": "今のまま維持",
+      "gain": "筋肉増量",
+      "recomp": "脂肪を落として筋肉を増やす"
+    }
+  },
   "bodyGoal": {
     "title": "目標の体型を選ぶ",
     "planLose": "減量プラン",
@@ -552,7 +678,7 @@
     "intermediateDesc": "継続的に鍛えていて、筋力と筋肉の土台がある",
     "advanced": "上級者（3年以上）",
     "advancedDesc": "長年の高重量トレーニング、筋肉量が多い",
-    "title": "筋トレ経験"
+    "title": "筋トレ歴はどのくらいですか？"
   },
   "onboardingSections": {
     "title": "さあ、始めましょう！",
@@ -586,10 +712,13 @@
     "waistTitle": "ウエスト周囲径は？",
     "waistHintFemale": "一番細い部分を水平に測ります",
     "waistHintMale": "おへその位置で水平に測ります",
+    "accurate": "プランをより正確にする",
+    "accurateBody": "メジャーはありますか？1分で終わります。",
+    "button": "測る",
     "tapeTitle": "メジャーはありますか？",
     "tape": {
       "yes": "はい、測ります",
-      "skip": "スキップして後で通知"
+      "skip": "今はスキップ"
     }
   },
   "allergy": {
@@ -953,8 +1082,7 @@
     "new": "新しい種目"
   },
   "macroTargets": {
-    "title": "目標を調整",
-    "generate": "自動で作成"
+    "title": "目標を変更"
   },
   "addMenu": {
     "scanFood": "食事をスキャン",

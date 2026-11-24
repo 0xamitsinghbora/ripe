@@ -5,7 +5,7 @@ import Button from "../ui/Button";
 import Description from "../ui/Description";
 import TextInput, { TextInputHandle } from "../ui/TextInput";
 import Title from "../ui/Title";
-import { useWorkoutContext } from "@/context/WorkoutContext";
+import useBodyweightLogs from "@/lib/workout/hooks/bodyweight/useBodyweightLogs";
 import { last } from "@/lib/workout/utils/safeAccess";
 import { useProfile } from "@/lib/db/hooks";
 import { getUserLocaleInfo } from "@/lib/units/localization";
@@ -36,17 +36,17 @@ export default function LogBodyweight({
     startingValues?.bodyweight ?? ""
   );
   const inputRef = useRef<TextInputHandle>(null);
-  const { workoutData } = useWorkoutContext();
   const profile = useProfile();
   const isImperial =
     (profile.data?.measurementSystem ?? getUserLocaleInfo().measurementSystem) ===
     "imperial";
   const unit = isImperial ? "lbs" : "kg";
-  const lastLog = last(workoutData.bodyweightLogs);
+  const lastLog = last(useBodyweightLogs());
 
   const LogBodyweightForm = z.object({
     bodyweight: z.preprocess(
-      (v) => parseFloat(v as string),
+      // Many keyboards only offer a decimal comma.
+      (v) => parseFloat((v as string).replace(",", ".")),
       z.number().positive()
     ),
   });

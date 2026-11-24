@@ -7,11 +7,14 @@ import {
   TouchableOpacity,
   Pressable,
   Platform,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Title from "@/components/ui/Title";
 import getColor from "@/lib/ui/getColor";
+import estimateMeasurements from "@/lib/body/estimateMeasurements";
+import { computeFfmi } from "@/lib/nutrition/bodyProjection";
 import StylizedDigitalTwin from "./StylizedDigitalTwin";
 import {
   type BodyGoal,
@@ -44,6 +47,10 @@ type Props = {
   targetProportions?: BodyProportions;
   targetWeight?: number;
   currentWeight?: number;
+  /** Muscle on the body today. */
+  currentMuscle?: "beginner" | "intermediate" | "advanced";
+  /** Muscle level aimed for, when it differs from today. */
+  targetMuscle?: "beginner" | "intermediate" | "advanced";
   resistanceTrainingExperience?:
     | "none"
     | "beginner"
@@ -67,6 +74,8 @@ export default function PhysiqueInspectionModal({
   targetBf,
   targetWeight,
   currentWeight,
+  currentMuscle,
+  targetMuscle,
   resistanceTrainingExperience = "beginner",
   age,
   height,
@@ -78,6 +87,7 @@ export default function PhysiqueInspectionModal({
 }: Props) {
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
+  const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<"goal" | "current">("goal");
@@ -109,9 +119,13 @@ export default function PhysiqueInspectionModal({
     countryCode: country,
   });
 
-  const activeWaistCm = isGoal
-    ? Math.round((waist ?? 85) * 0.91)
-    : (waist ?? 85);
+  const heightM = heightCm / 100;
+  const measure = (kg: number, fat: number) =>
+    estimateMeasurements(sex, heightM, fat, computeFfmi(kg, fat, heightM));
+  const now = measure(currentWeight ?? 75, currentBf);
+  const shown = measure(activeWeightKg, isGoal ? targetBf : currentBf);
+  // A tape measurement beats the estimate; a goal keeps the same difference.
+  const activeWaistCm = Math.round((waist ?? now.waist) + shown.waist - now.waist);
   const waistRisk = waist ? evaluateWaistRisk(activeWaistCm, sex, country) : null;
   const whtr = waist ? evaluateWaistToHeightRatio(activeWaistCm, heightCm) : null;
 
@@ -209,20 +223,20 @@ export default function PhysiqueInspectionModal({
                 goal={isGoal ? currentGoal : undefined}
                 bodyFatPercent={isGoal ? targetBf : currentBf}
                 trainingExperience={resistanceTrainingExperience}
-                width={290}
+                muscleLevel={isGoal ? (targetMuscle ?? currentMuscle) : currentMuscle}
+                width={windowWidth - 40}
                 height={380}
                 showMeasurements={showMeasurements}
                 showBioCard={true}
+                showExperience={!isGoal}
                 age={age ?? 24}
                 heightCm={heightCm}
                 weightKg={
                   isGoal && targetWeight ? targetWeight : (currentWeight ?? 80)
                 }
-                waistCm={
-                  isGoal ? Math.round((waist ?? 85) * 0.91) : (waist ?? 85)
-                }
-                hipCm={isGoal ? Math.round((hip ?? 95) * 0.95) : (hip ?? 95)}
-                neckCm={neck ?? 39}
+                waistCm={activeWaistCm}
+                hipCm={Math.round((hip ?? now.hip) + shown.hip - now.hip)}
+                neckCm={Math.round((neck ?? now.neck) + shown.neck - now.neck)}
                 animated={true}
                 measurementSystem={isImperial ? "imperial" : "metric"}
               />
@@ -240,20 +254,12 @@ export default function PhysiqueInspectionModal({
               >
                 <RulerIcon
                   size={13}
-                  color={
-                    showMeasurements
-                      ? getColor("primary")
-                      : getColor("mutedForeground")
-                  }
+                  color={getColor("white", showMeasurements ? 1 : 0.7)}
                 />
                 <Text
                   size="10"
                   weight={showMeasurements ? "600" : "400"}
-                  color={
-                    showMeasurements
-                      ? getColor("primary")
-                      : getColor("mutedForeground")
-                  }
+                  color={getColor("white", showMeasurements ? 1 : 0.7)}
                 >
                   {t(showMeasurements ? "physiqueModal.measurementsOn" : "physiqueModal.showMeasurements")}
                 </Text>

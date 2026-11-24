@@ -2,6 +2,10 @@ import React, { useMemo, useState } from "react";
 import SettingsGroup from "@/components/settings/SettingsGroup";
 import SettingsItem from "@/components/settings/SettingsItem";
 import TrendCard from "@/components/workout/charts/TrendCard";
+import useCheckIn from "@/lib/nutrition/useCheckIn";
+import BodyweightOverview from "@/components/workout/exercises/bodyweight/BodyweightOverview";
+import LogWeightModal from "@/components/weight/LogWeightModal";
+import Button from "@/components/ui/Button";
 import useCalorieBuckets from "@/lib/nutrition/useCalorieBuckets";
 import useMacroBuckets from "@/lib/nutrition/useMacroBuckets";
 import { lookup } from "@/lib/workout/utils/safeAccess";
@@ -38,7 +42,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { useTranslation, SUPPORTED_LANGUAGES } from "@/lib/i18n";
 import WorkoutSetupModal from "@/components/workout/WorkoutSetupModal";
 import PhysiqueInspectionModal from "@/components/body/PhysiqueInspectionModal";
-import estimateBodyFatPercentage from "@/lib/nutrition/estimateBodyFatPercentage";
+import assessBody from "@/lib/body/assessBody";
 import { getTargetBfRange, BodyGoal } from "@/lib/nutrition/bodyGoal";
 import getAge from "@/lib/utils/getAge";
 import {
@@ -96,14 +100,8 @@ export default function ProfileScreen() {
 
   const age = data ? getAge(new Date(data.birthDate)) : 25;
   const sex = data?.sex ?? "male";
-  const currentBf = data
-    ? estimateBodyFatPercentage({
-        weight: data.weight,
-        height: data.height,
-        age,
-        sex,
-      })
-    : 18;
+  const body = data ? assessBody(data) : undefined;
+  const currentBf = body?.bodyFat ?? 18;
 
   const bodyGoalKey = (data?.bodyGoal ?? "fit") as BodyGoal;
   const targetBfRange = getTargetBfRange(bodyGoalKey, sex);
@@ -122,8 +120,10 @@ export default function ProfileScreen() {
     gain: t("profile.muscleGain"),
   };
 
-  const bmi = data ? calculateBmi(data.weight, data.height) : 0;
+  const { trendWeight } = useCheckIn();
+  const bmi = data ? calculateBmi(trendWeight ?? data.weight, data.height) : 0;
 
+  const [weightModalVisible, setWeightModalVisible] = useState(false);
   const calorieBuckets = useCalorieBuckets();
   const calorieSeries = useMemo(() => rangeSeries("1M", calorieBuckets), [calorieBuckets]);
   const proteinBuckets = useMacroBuckets("protein");
@@ -153,10 +153,20 @@ export default function ProfileScreen() {
             </View>
 
             <View style={styles.stats}>
-              <StatTile label={t("profile.weight")} value={formatWeight(data.weight, data.measurementSystem)} />
+              <StatTile label={t("profile.weight")} value={formatWeight(trendWeight ?? data.weight, data.measurementSystem)} />
               <StatTile label="BMI" value={String(bmi)} />
-              <StatTile label={t("profile.goalWeight")} value={formatWeight(data.targetWeight, data.measurementSystem)} />
+              <StatTile label={t("profile.goalWeight")} value={formatWeight(data.phases?.at(0)?.targetWeight ?? data.targetWeight, data.measurementSystem)} />
             </View>
+
+            <BodyweightOverview />
+            <Button
+              variant="secondary"
+              onPress={() => {
+                setWeightModalVisible(true);
+              }}
+            >
+              {t("logBodyweight.title")}
+            </Button>
 
             <TrendCard
               title={t("nutrition.calories")}
@@ -238,8 +248,11 @@ export default function ProfileScreen() {
           <Link href={"/app/(mealPlan)" as Href} asChild>
             <SettingsItem text={t("settings.mealPlanDiet")} Icon={UtensilsIcon} />
           </Link>
-          <Link href="/app/(settings)/adjustMacroTargets" asChild>
-            <SettingsItem text={t("settings.adjustMacros")} Icon={PieChartIcon} />
+          <Link href={"/app/(settings)/tape" as Href} asChild>
+            <SettingsItem text={t("measure.accurate")} Icon={RulerIcon} />
+          </Link>
+          <Link href="/app/(settings)/generateMacroTargets" asChild>
+            <SettingsItem text={t("settings.changeGoal")} Icon={PieChartIcon} />
           </Link>
         </SettingsGroup>
         <SettingsGroup title={t("profile.sections.preferences")}>
@@ -290,6 +303,7 @@ export default function ProfileScreen() {
       </ScrollView>
 
       {/* Modular progressive input sheets */}
+      <LogWeightModal visible={weightModalVisible} setVisible={setWeightModalVisible} />
       <WorkoutSetupModal
         visible={workoutModalVisible}
         onClose={() => {
@@ -306,9 +320,11 @@ export default function ProfileScreen() {
           sex={sex}
           currentGoal={bodyGoalKey}
           currentBf={currentBf}
-          targetBf={targetBf}
+          targetBf={data.targetBodyFat ?? targetBf}
           currentWeight={data.weight}
           targetWeight={data.targetWeight}
+          currentMuscle={body?.muscle}
+          targetMuscle={data.targetMuscle}
           resistanceTrainingExperience={
             data.resistanceTrainingExperience ?? "beginner"
           }

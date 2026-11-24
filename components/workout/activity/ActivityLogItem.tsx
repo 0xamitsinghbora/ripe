@@ -1,4 +1,5 @@
 import getColor from "@/lib/workout/getColor";
+import { bodyweightIn } from "@/lib/workout/hooks/bodyweight/useBodyweightLogs";
 import { LogType } from "@/lib/workout/hooks/useActivity";
 import { formatTime, formatLocalDate } from "@/lib/units/temporal";
 import { DumbbellIcon, WeightIcon } from "lucide-react-native";
@@ -34,7 +35,7 @@ export default function ActivityLogItem({ log, showDate = false }: Props) {
   const secondaryText =
     log.type === "lift"
       ? `${log.weight} ${weightUnit} x ${log.reps} reps`
-      : `${log.bodyweight} ${weightUnit}`;
+      : `${bodyweightIn(log, weightUnit, weightUnit)} ${weightUnit}`;
   const date = showDate
     ? formatLocalDate(log.date, { month: "short", day: "numeric" })
     : formatTime(log.date);

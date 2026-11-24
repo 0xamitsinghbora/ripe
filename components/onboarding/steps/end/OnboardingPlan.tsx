@@ -1,8 +1,16 @@
 import CircularProgress from "@/components/ui/CircularProgress";
-import Description from "@/components/ui/Description";
+import Surface from "@/components/ui/Surface";
+import Text from "@/components/ui/Text";
 import Title from "@/components/ui/Title";
 import getColor from "@/lib/ui/getColor";
-import { useMemo } from "react";
+import { isProtected } from "@/lib/body/safety";
+import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
+import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
+import { formatPlanTime, PLAN_RANGE } from "@/lib/nutrition/planTime";
+import { space } from "@/lib/ui/tokens";
+import kgToLbs from "@/lib/units/kgToLbs";
+import { formatLocalDate } from "@/lib/units/temporal";
+import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import AnimateableText from "react-native-animateable-text";
 import { useAnimatedProps, useDerivedValue } from "react-native-reanimated";
@@ -60,9 +68,39 @@ function MacroCard({
 export default function OnboardingPlan() {
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
-  const { targets } = useOnboardingContext();
+  const { data } = useOnboardingContext();
   const { t } = useTranslation();
-  const { calories, carbs, protein, fat } = targets;
+  const [now] = useState(() => Date.now());
+
+  // Worked out here, so going back and changing an answer shows up.
+  const inputs = buildNutritionInputs({
+    ...data,
+    sex: data.sex ?? "male",
+    activityLevel: data.activityLevel ?? "moderately_active",
+    goal: data.goal ?? "maintain",
+  });
+  const { calories, carbs, protein, fat } = computeNutritionTargets(inputs);
+
+  const isMetric = data.measurementSystem !== "imperial";
+  const formatKg = (kg: number) =>
+    isMetric ? `${Math.round(kg * 10) / 10} kg` : `${Math.round(kgToLbs(kg) * 10) / 10} lbs`;
+  const phases = data.phases ?? [];
+  const steps = phases.map((phase, i) => ({
+    ...phase,
+    from: i === 0 ? data.weight : phases[i - 1].targetWeight,
+  }));
+  const totalWeeks = phases.reduce<number | undefined>(
+    (sum, p) => (sum === undefined || p.weeks === undefined ? undefined : sum + p.weeks),
+    0,
+  );
+  const month = (weeks: number) =>
+    formatLocalDate(now + weeks * 7 * 86_400_000, { month: "short", year: "numeric" });
+  const arrival =
+    totalWeeks === undefined || totalWeeks === 0
+      ? undefined
+      : [...new Set([totalWeeks * PLAN_RANGE.early, totalWeeks * PLAN_RANGE.late].map(month))].join(
+          " – ",
+        );
 
   const macros = useMemo(
     () => [
@@ -119,9 +157,6 @@ export default function OnboardingPlan() {
             <Title size="18" style={{ marginRight: 22 }}>
               {t("creatingPlan.dailyRecommendations")}
             </Title>
-            <Description size="14">
-              {t("creatingPlan.changeAnytime")}
-            </Description>
           </View>
           <View style={styles.macrosContainer}>
             {Array(2)
@@ -138,6 +173,26 @@ export default function OnboardingPlan() {
               ))}
           </View>
         </View>
+        {steps.length > 0 && (
+          <Surface style={styles.card}>
+            {steps.map((step, i) => (
+              <View key={step.plan}>
+                <Text variant="headline" numeric>
+                  {`${steps.length > 1 ? `${i + 1}. ` : ""}${formatKg(step.from)} → ${formatKg(step.targetWeight)}`}
+                </Text>
+                <Text variant="subhead" tone="textSecondary" numeric>
+                  {formatPlanTime(t, step.weeks) ?? ""}
+                </Text>
+              </View>
+            ))}
+            {arrival !== undefined && (
+              <Text variant="subhead">{t("planReveal.arrival", { date: arrival })}</Text>
+            )}
+          </Surface>
+        )}
+        <Text variant="subhead" tone="textSecondary" style={styles.centered}>
+          {t(isProtected(data) ? "safety.note" : "planReveal.auto")}
+        </Text>
       </View>
     </OnboardingStep>
   );
@@ -149,6 +204,14 @@ const makeStyles = () =>
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    gap: space.md,
+  },
+  centered: {
+    textAlign: "center",
+  },
+  card: {
+    width: "100%",
+    gap: space.md,
   },
   recommendationsContainer: {
     backgroundColor: getColor("muted"),

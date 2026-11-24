@@ -1,3 +1,4 @@
+import HomeCheckIn from "@/components/home/HomeCheckIn";
 import HomeDaySelector from "@/components/home/HomeDaySelector";
 import HomeHeader from "@/components/home/HomeHeader";
 import HomeMacroSummary from "@/components/home/HomeMacroSummary";
@@ -81,6 +82,7 @@ export default function HomeScreen() {
             />
           </View>
         </GestureDetector>
+        <HomeCheckIn />
         <Carousel showIndicators>
           <HomeMacroSummary totalMacros={dayTotals.macros} />
           <HomeMicroSummary

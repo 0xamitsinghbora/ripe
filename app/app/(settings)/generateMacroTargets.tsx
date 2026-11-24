@@ -1,15 +1,8 @@
-import { OnboardingSectionType } from "@/components/onboarding/Onboarding";
+import { planSteps, revealStep } from "@/components/onboarding/planSteps";
 import OnboardingSectionLayout from "@/components/onboarding/OnboardingSectionLayout";
 import OnboardingStepLayout from "@/components/onboarding/OnboardingStepLayout";
-import OnboardingActivityLevel from "@/components/onboarding/steps/basics/OnboardingActivityLevel";
-import OnboardingBirthDate from "@/components/onboarding/steps/basics/OnboardingBirthDate";
-import OnboardingHeight from "@/components/onboarding/steps/basics/OnboardingHeight";
-import OnboardingSex from "@/components/onboarding/steps/basics/OnboardingSex";
-import OnboardingWeight from "@/components/onboarding/steps/basics/OnboardingWeight";
-import OnboardingCreatingPlan from "@/components/onboarding/steps/end/OnboardingCreatingPlan";
-import OnboardingBodyGoal from "@/components/onboarding/steps/goal/OnboardingBodyGoal";
-import OnboardingTargetWeight from "@/components/onboarding/steps/goal/OnboardingTargetWeight";
-import OnboardingWeightChangeRate from "@/components/onboarding/steps/goal/OnboardingWeightChangeRate";
+import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
+import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
 import {
   useOnboardingContext,
   isOnboardingDataComplete,
@@ -29,77 +22,13 @@ import Animated, {
 } from "react-native-reanimated";
 import { useTranslation } from "@/lib/i18n";
 
-const steps: OnboardingSectionType["steps"] = [
-  {
-    screen: <OnboardingSex key="sex" />,
-    completed: ({ data }) => data.sex !== undefined,
-    skip: () => false,
-    showHeader: true,
-    scrollView: true,
-  },
-  {
-    screen: <OnboardingBirthDate key="birth-date" />,
-    completed: () => true,
-    skip: () => false,
-    showHeader: true,
-    scrollView: false,
-  },
-  {
-    screen: <OnboardingHeight key="height" />,
-    completed: () => true,
-    skip: () => false,
-    showHeader: true,
-    scrollView: false,
-  },
-  {
-    screen: <OnboardingWeight key="weight" />,
-    completed: () => true,
-    skip: () => false,
-    showHeader: true,
-    scrollView: false,
-  },
-  {
-    screen: <OnboardingActivityLevel key="activity-level" />,
-    completed: ({ data }) => data.activityLevel !== undefined,
-    skip: () => false,
-    showHeader: true,
-    scrollView: true,
-  },
-  {
-    screen: <OnboardingBodyGoal key="body-goal" />,
-    completed: ({ data }) => data.goal !== undefined,
-    skip: () => false,
-    showHeader: true,
-    scrollView: true,
-  },
-  {
-    screen: <OnboardingTargetWeight key="target-weight" />,
-    completed: () => true,
-    skip: ({ data }) => data.goal === "maintain",
-    showHeader: true,
-    scrollView: false,
-  },
-  {
-    screen: <OnboardingWeightChangeRate key="weight-change-rate" />,
-    completed: () => true,
-    skip: ({ data }) => data.goal !== "lose",
-    showHeader: true,
-    scrollView: false,
-  },
-  {
-    screen: <OnboardingCreatingPlan key="creating-plan" />,
-    completed: ({ hasCreatedPlan }) => hasCreatedPlan,
-    skip: () => false,
-    showHeader: false,
-    scrollView: true,
-  },
-];
+const steps = [...planSteps, revealStep];
 
 export default function GenerateMacroTargetsScreen() {
   const { t } = useTranslation();
   const profile = useProfile();
   const context = useOnboardingContext();
-  const { data, setData, targets } = context;
+  const { data, setData } = context;
   const router = useRouter();
   const transitionDirection = useSharedValue<-1 | 0 | 1>(0);
   const isDone = useRef(false);
@@ -118,7 +47,7 @@ export default function GenerateMacroTargetsScreen() {
     isDone.current = true;
     setIsUpdatingTargets(true);
     if (!isOnboardingDataComplete(data)) return;
-    saveOnboarding({ data, targets });
+    saveOnboarding({ data, targets: computeNutritionTargets(buildNutritionInputs(data)) });
 
     router.dismissTo("/app");
   };
@@ -212,8 +141,8 @@ export default function GenerateMacroTargetsScreen() {
       >
         <OnboardingStepLayout
           sectionName={t("macroTargets.title")}
-          numSteps={steps.length - 2}
-          currentStep={step - 1}
+          numSteps={steps.length}
+          currentStep={step}
           showHeader={currentStep?.showHeader ?? true}
           scrollView={currentStep?.scrollView ?? true}
         >

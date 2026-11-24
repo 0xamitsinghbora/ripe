@@ -20,12 +20,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import {
-  useOnboardingContext,
-  type OnboardingData,
-} from "@/context/OnboardingContext";
+import { useOnboardingContext } from "@/context/OnboardingContext";
 import OnboardingPlan from "./OnboardingPlan";
-import computeNutritionTargets, { NutritionInputs } from "@/lib/nutrition/computeNutritionTargets";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import { useTranslation } from "@/lib/i18n";
@@ -82,20 +78,13 @@ function LucideSpinner({ color, size = 18 }: LucideSpinnerProps) {
 export default function OnboardingCreatingPlan() {
   const getColor = useLegacyColor();
   const styles = useThemedStyles(makeStyles);
-  const { data, setData, setTargets, hasCreatedPlan, setHasCreatedPlan } =
-    useOnboardingContext();
+  const { hasCreatedPlan, setHasCreatedPlan } = useOnboardingContext();
   const { t } = useTranslation();
   const dailyRecommendations = RECOMMENDATION_KEYS.map((k) => t(`creatingPlan.${k}`));
   const descriptions = [
     ...dailyRecommendations.map((name) => t("creatingPlan.calculating", { name })),
     t("creatingPlan.created"),
   ];
-
-  useEffect(() => {
-    if (hasNutritionInputs(data) && !hasCreatedPlan) {
-      setTargets(computeNutritionTargets(buildNutritionArgs(data)));
-    }
-  }, [data, hasCreatedPlan, setTargets]);
 
   const progress = useSharedValue(0);
   const progressWidth = useSharedValue(0);
@@ -179,7 +168,7 @@ export default function OnboardingCreatingPlan() {
       isCancelled = true;
       cancelAnimation(progress);
     };
-  }, [hasCreatedPlan, progress, setData, setHasCreatedPlan]);
+  }, [hasCreatedPlan, progress, setHasCreatedPlan]);
 
   if (hasCreatedPlan) {
     return <OnboardingPlan />;
@@ -193,7 +182,7 @@ export default function OnboardingCreatingPlan() {
           style={styles.progressText}
         />
         <Title size="28" style={styles.title}>
-          We&apos;re creating your personalized plan
+          {t("planReveal.creating")}
         </Title>
       </View>
 
@@ -259,67 +248,6 @@ export default function OnboardingCreatingPlan() {
       </View>
     </View>
   );
-}
-
-/** Onboarding data once the fields the nutrition engine needs are answered. */
-type NutritionReadyData = OnboardingData & {
-  sex: NonNullable<OnboardingData["sex"]>;
-  activityLevel: NonNullable<OnboardingData["activityLevel"]>;
-  goal: NonNullable<OnboardingData["goal"]>;
-};
-
-function hasNutritionInputs(data: OnboardingData): data is NutritionReadyData {
-  return (
-    data.sex !== undefined &&
-    data.activityLevel !== undefined &&
-    data.goal !== undefined
-  );
-}
-
-function deriveWeeklyWorkouts(
-  activityLevel: "sedentary" | "lightly_active" | "moderately_active" | "very_active"
-): "0-2" | "3-5" | "6+" {
-  switch (activityLevel) {
-    case "sedentary":
-    case "lightly_active":
-      return "0-2";
-    case "moderately_active":
-      return "3-5";
-    case "very_active":
-      return "6+";
-  }
-}
-
-function deriveLegacyActivityLevel(
-  activityLevel: "sedentary" | "lightly_active" | "moderately_active" | "very_active"
-): "low" | "medium" | "high" {
-  switch (activityLevel) {
-    case "sedentary":
-      return "low";
-    case "lightly_active":
-    case "moderately_active":
-      return "medium";
-    case "very_active":
-      return "high";
-  }
-}
-
-function buildNutritionArgs(data: NutritionReadyData): NutritionInputs {
-  const { sex, activityLevel, goal } = data;
-
-  return {
-    sex,
-    birthDate: data.birthDate,
-    height: data.height,
-    weight: data.weight,
-    activityLevel: deriveLegacyActivityLevel(activityLevel),
-    weeklyWorkouts: deriveWeeklyWorkouts(activityLevel),
-    training: "both",
-    goal,
-    liftingExperience: "beginner",
-    cardioExperience: "beginner",
-    weightChangeRate: data.weightChangeRate,
-  };
 }
 
 const makeStyles = () =>

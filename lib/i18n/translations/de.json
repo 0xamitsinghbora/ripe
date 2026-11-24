@@ -32,6 +32,9 @@
     "add": "Hinzufügen"
   },
   "onboarding": {
+    "body": {
+      "title": "Größe und Gewicht"
+    },
     "quickSetup": "Schnellstart",
     "getStarted": "Loslegen",
     "continue": "Fortfahren",
@@ -98,7 +101,7 @@
     "unitsAndRegion": "Einheiten & Region",
     "scaleUnit": "Küchenwaagen-Einheit",
     "appearance": "Erscheinungsbild",
-    "adjustMacros": "Makros anpassen",
+    "changeGoal": "Mein Ziel ändern",
     "workoutRoutine": "Trainingsroutine & Erfahrung",
     "physique": "3D-Körper & Maße",
     "mealPlanDiet": "KI-Ernährungsplan & Diät",
@@ -484,6 +487,129 @@
       ]
     }
   },
+  "twinBody": {
+    "neck": "Hals",
+    "chest": "Brust",
+    "waist": "Taille",
+    "hips": "Hüfte",
+    "thighs": "Schenkel",
+    "calves": "Waden",
+    "ankles": "Knöchel",
+    "age": "Alter",
+    "height": "Größe",
+    "weight": "Gewicht",
+    "bodyFat": "Körperfett",
+    "training": {
+      "beginner": "0–1 Jahr Krafttraining",
+      "intermediate": "1–3 Jahre Krafttraining",
+      "advanced": "3+ Jahre Krafttraining"
+    }
+  },
+  "look": {
+    "title": "Welcher Körper ähnelt deinem am meisten?",
+    "description": "Tippe auf den ähnlichsten.",
+    "again": "Welcher Körper ähnelt deinem jetzt?",
+    "options": {
+      "lean": "Schlank",
+      "fit": "Fit",
+      "average": "Durchschnittlich",
+      "obese": "Kräftig"
+    }
+  },
+  "safety": {
+    "title": "Trifft etwas davon auf dich zu?",
+    "none": "Nichts davon",
+    "pregnant": "Schwanger oder stillend",
+    "eatingDisorder": "Essstörung, jetzt oder früher",
+    "note": "Wir halten deine Kalorien konstant. Frag ärztlich nach, was für dich richtig ist."
+  },
+  "planReveal": {
+    "creating": "Wir erstellen deinen persönlichen Plan",
+    "auto": "Wiege dich ein paarmal pro Woche, die App passt alles für dich an.",
+    "arrival": "Voraussichtlich am Ziel: {date}"
+  },
+  "checkIn": {
+    "lookBody": "Ein Tippen hält dein Ziel genau.",
+    "lookButton": "Bilder zeigen",
+    "titles": {
+      "extended": "Noch ein kleines Stück",
+      "update": "Dein Plan wurde aktualisiert",
+      "phase": "Du hast diese Etappe geschafft",
+      "goal": "Du hast dein Ziel erreicht!",
+      "stopped": "Fettabbau beendet: Dein Gewicht ist niedrig"
+    },
+    "next": "Als Nächstes: {plan}",
+    "measured": "An deinen Gewichtsverlauf angepasst.",
+    "notNow": "Jetzt nicht",
+    "logTitle": "Wie viel wiegst du heute?",
+    "logBody": "Mehrmals pro Woche wiegen hält deine Kalorien genau."
+  },
+  "twinGoal": {
+    "recommended": "Empfohlen",
+    "minorNote": "Du wächst noch, deshalb setzen wir keine Abnehmziele. Wenn dir dein Gewicht Sorgen macht, sprich mit einem Arzt oder einer Ärztin.",
+    "weeksRange": "{low}–{high} Wochen",
+    "monthsRange": "{low}–{high} Monate",
+    "title": "Welchen Körper möchtest du?",
+    "today": "Heute",
+    "goal": "Ziel",
+    "options": {
+      "stay": {
+        "label": "Gleich",
+        "pros": [
+          "Keine Umstellung beim Essen",
+          "Leicht zu halten"
+        ],
+        "cons": [
+          "Dein Körper bleibt gleich"
+        ]
+      },
+      "slim": {
+        "label": "Schlank",
+        "pros": [
+          "Leichteres Gefühl",
+          "Am schnellsten erreicht"
+        ],
+        "cons": [
+          "Etwas weniger essen"
+        ]
+      },
+      "toned": {
+        "label": "Straff",
+        "pros": [
+          "Fester, gesunder Look",
+          "Leicht zu halten"
+        ],
+        "cons": [
+          "2–3 Mal pro Woche trainieren"
+        ]
+      },
+      "muscular": {
+        "label": "Muskulös",
+        "labelFemale": "Kräftig",
+        "pros": [
+          "Stark, füllt Kleidung aus",
+          "Du darfst mehr essen"
+        ],
+        "cons": [
+          "Ein Jahr oder mehr regelmäßiges Training"
+        ]
+      }
+    },
+    "muscleChange": "{amount} Muskeln",
+    "fatChange": "{amount} Fett",
+    "stayUnderweight": "Bleibt unter einem gesunden Gewicht",
+    "staySummary": "{weight} halten",
+    "weeks_one": "etwa {count} Woche",
+    "weeks_other": "etwa {count} Wochen",
+    "months_one": "etwa {count} Monat",
+    "months_other": "etwa {count} Monate",
+    "plan": {
+      "lose": "Fett verlieren",
+      "maintain": "So bleiben",
+      "gain": "Muskeln aufbauen",
+      "recomp": "Fett verlieren, Muskeln aufbauen"
+    }
+  },
   "bodyGoal": {
     "title": "Wähle dein Körperziel",
     "planLose": "Fettabbau-Plan",
@@ -552,7 +678,7 @@
     "intermediateDesc": "Regelmäßiges Training, solide Kraft- und Muskelbasis",
     "advanced": "Erfahren (3+ Jahre)",
     "advancedDesc": "Jahre schweren Trainings, viel Muskelmasse",
-    "title": "Erfahrung im Krafttraining"
+    "title": "Wie lange trainierst du schon mit Gewichten?"
   },
   "onboardingSections": {
     "title": "Los geht's!",
@@ -586,10 +712,13 @@
     "waistTitle": "Wie groß ist dein Taillenumfang?",
     "waistHintFemale": "Waagerecht an der schmalsten Stelle messen",
     "waistHintMale": "Waagerecht direkt über dem Bauchnabel messen",
+    "accurate": "Meinen Plan genauer machen",
+    "accurateBody": "Maßband zur Hand? Es dauert eine Minute.",
+    "button": "Messen",
     "tapeTitle": "Hast du ein Maßband?",
     "tape": {
       "yes": "Ja, los geht's",
-      "skip": "Überspringen, später erinnern"
+      "skip": "Vorerst überspringen"
     }
   },
   "allergy": {
@@ -953,8 +1082,7 @@
     "new": "Neue Übung"
   },
   "macroTargets": {
-    "title": "Ziele anpassen",
-    "generate": "Automatisch erstellen"
+    "title": "Mein Ziel ändern"
   },
   "addMenu": {
     "scanFood": "Essen scannen",

@@ -1,4 +1,5 @@
 import TrendCard from "@/components/workout/charts/TrendCard";
+import { useProfile } from "@/lib/db/hooks";
 import useWeightUnit from "@/lib/units/useWeightUnit";
 import { rangeSeries } from "@/lib/workout/chart/rangeSeries";
 import useDailyBodyweight from "@/lib/workout/hooks/bodyweight/useDailyBodyweight";
@@ -12,6 +13,7 @@ export default function BodyweightOverview() {
   const bodyweight = useDailyBodyweight();
   const unit = useWeightUnit();
   const router = useRouter();
+  const goal = useProfile().data?.goal;
 
   const data = useMemo(() => {
     const end = new Date();
@@ -28,7 +30,7 @@ export default function BodyweightOverview() {
       title={t("workout.bodyweight")}
       data={data}
       unit={unit}
-      goodDirection="down"
+      goodDirection={goal === "gain" ? "up" : goal === "lose" ? "down" : "none"}
       onExpand={() => {
         router.navigate("/app/(workout)/statistics/bodyweight");
       }}
