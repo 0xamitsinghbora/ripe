@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import type { SyncChange } from "../../shared/api";
-import { fakeAi, makeServer } from "./helpers";
+import { fakeAi, makeServer, WEBHOOK_AUTH } from "./helpers";
 
 type Server = Awaited<ReturnType<typeof makeServer>>;
 
@@ -299,6 +299,121 @@ describe("plans", () => {
     const res = await server.call("POST", "/v1/plans/workout", { token: tokens.accessToken, body: { daysPerWeek: 4 } });
     assert.equal(res.status, 200);
     assert.equal(res.json.plan.days.length, 4);
+    await server.close();
+  });
+});
+
+describe("subscription", () => {
+  const PHOTO_REPLY = { name: "toast", items: [{ name: "white bread", grams: 60 }], alternatives: [], confidence: 0.8 };
+
+  function photoForm() {
+    const form = new FormData();
+    form.append("photo", new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], "meal.jpg", { type: "image/jpeg" }));
+    return form;
+  }
+
+  test("a free account gets its daily photos, then a typed 402", async () => {
+    const server = await makeServer(fakeAi([PHOTO_REPLY, PHOTO_REPLY, PHOTO_REPLY]), { freePhotosPerDay: 2 });
+    const { tokens } = await server.guest();
+    const token = tokens.accessToken;
+
+    const before = await server.call("GET", "/v1/subscription", { token });
+    assert.deepEqual(before.json, { isPro: false, expiresAt: null, periodType: null, willRenew: false, freePhotosLeft: 2 });
+
+    for (let i = 0; i < 2; i++) {
+      const res = await server.call("POST", "/v1/analyze/photo", { token, body: photoForm() });
+      assert.equal(res.status, 200, JSON.stringify(res.json));
+    }
+    const blocked = await server.call("POST", "/v1/analyze/photo", { token, body: photoForm() });
+    assert.equal(blocked.status, 402);
+    assert.equal(blocked.json.error.code, "payment_required");
+    const after = await server.call("GET", "/v1/subscription", { token });
+    assert.equal(after.json.freePhotosLeft, 0);
+    await server.close();
+  });
+
+  test("a failed analysis doesn't use up the free allowance", async () => {
+    const server = await makeServer(fakeAi(), { freePhotosPerDay: 1 });
+    const { tokens } = await server.guest();
+    const res = await server.call("POST", "/v1/analyze/photo", { token: tokens.accessToken, body: photoForm() });
+    assert.equal(res.status, 503);
+    const status = await server.call("GET", "/v1/subscription", { token: tokens.accessToken });
+    assert.equal(status.json.freePhotosLeft, 1);
+    await server.close();
+  });
+
+  test("a refresh after purchase reads RevenueCat and lifts the limit", async () => {
+    const server = await makeServer(fakeAi([PHOTO_REPLY]), { freePhotosPerDay: 0 });
+    const { tokens, account } = await server.guest();
+    const token = tokens.accessToken;
+    const blocked = await server.call("POST", "/v1/analyze/photo", { token, body: photoForm() });
+    assert.equal(blocked.status, 402);
+
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    server.entitlements.set(account.id, { expiresAt, periodType: "trial", productId: "ripe_pro:yearly", willRenew: true });
+    const status = await server.call("POST", "/v1/subscription/refresh", { token });
+    assert.deepEqual(status.json, {
+      isPro: true,
+      expiresAt: expiresAt.getTime(),
+      periodType: "trial",
+      willRenew: true,
+      freePhotosLeft: null,
+    });
+    const res = await server.call("POST", "/v1/analyze/photo", { token, body: photoForm() });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    await server.close();
+  });
+
+  test("the webhook needs its secret, then mirrors RevenueCat, including expiry", async () => {
+    const server = await makeServer();
+    const { tokens, account } = await server.guest();
+    const body = { event: { type: "INITIAL_PURCHASE", app_user_id: account.id } };
+    server.entitlements.set(account.id, {
+      expiresAt: new Date(Date.now() + 60_000),
+      periodType: "normal",
+      productId: "ripe_pro:monthly",
+      willRenew: true,
+    });
+
+    const forged = await server.call("POST", "/v1/webhooks/revenuecat", { body, authorization: "Bearer wrong" });
+    assert.equal(forged.status, 401);
+    let status = await server.call("GET", "/v1/subscription", { token: tokens.accessToken });
+    assert.equal(status.json.isPro, false);
+
+    const ok = await server.call("POST", "/v1/webhooks/revenuecat", { body, authorization: WEBHOOK_AUTH });
+    assert.equal(ok.status, 200);
+    status = await server.call("GET", "/v1/subscription", { token: tokens.accessToken });
+    assert.equal(status.json.isPro, true);
+
+    // Cancelled and lapsed: RevenueCat drops the entitlement.
+    server.entitlements.delete(account.id);
+    await server.call("POST", "/v1/webhooks/revenuecat", {
+      body: { event: { type: "EXPIRATION", app_user_id: account.id } },
+      authorization: WEBHOOK_AUTH,
+    });
+    status = await server.call("GET", "/v1/subscription", { token: tokens.accessToken });
+    assert.equal(status.json.isPro, false);
+
+    // RevenueCat's dashboard test event names no Ripe user and is just acknowledged.
+    const test = await server.call("POST", "/v1/webhooks/revenuecat", {
+      body: { event: { type: "TEST", app_user_id: "$RCAnonymousID:abc" } },
+      authorization: WEBHOOK_AUTH,
+    });
+    assert.equal(test.status, 200);
+    await server.close();
+  });
+
+  test("past the free plan allowance, plans come from templates instead of the model", async () => {
+    const modelPlan = { days: [{ name: "Day 1", focus: "Full body", exercises: [{ name: "Squat", sets: 3, reps: "5", restSeconds: 120 }] }] };
+    const ai = fakeAi([modelPlan, modelPlan, modelPlan]);
+    const server = await makeServer(ai);
+    const { tokens } = await server.guest();
+    for (let i = 0; i < 3; i++) {
+      const res = await server.call("POST", "/v1/plans/workout", { token: tokens.accessToken, body: { daysPerWeek: 4 } });
+      assert.equal(res.status, 200);
+    }
+    // Two free model plans a day; the third was a preset.
+    assert.equal(ai.prompts.length, 2);
     await server.close();
   });
 });

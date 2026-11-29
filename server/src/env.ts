@@ -21,6 +21,14 @@ const EnvSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("Ripe <login@example.com>"),
   DATA_DIR: z.string().default("./data"),
+  /** RevenueCat secret API key (sk_...). Unset: nobody is Pro. */
+  REVENUECAT_SECRET_KEY: z.string().optional(),
+  /** The Authorization header value set on the RevenueCat webhook. */
+  REVENUECAT_WEBHOOK_AUTH: z.string().optional(),
+  REVENUECAT_ENTITLEMENT: z.string().default("pro"),
+  /** What a free account gets per UTC day before the paywall. */
+  FREE_PHOTOS_PER_DAY: z.coerce.number().int().nonnegative().default(3),
+  FREE_PLANS_PER_DAY: z.coerce.number().int().nonnegative().default(2),
 });
 
 export type Env = z.infer<typeof EnvSchema> & {

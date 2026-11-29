@@ -26,6 +26,8 @@ export type ApiErrorCode =
   | "forbidden"
   | "not_found"
   | "rate_limited"
+  /** The free allowance is used up: the app shows the paywall. */
+  | "payment_required"
   | "invalid_code"
   | "ai_unavailable"
   | "upstream_failed"
@@ -173,3 +175,21 @@ export type WorkoutPlanRequest = {
 };
 
 export type WorkoutPlanResponse = { plan: WorkoutPlan };
+
+// --- Subscription ------------------------------------------------------------
+
+/**
+ * Pro status as the server sees it (RevenueCat is the source of truth; the
+ * server mirrors it so model-backed endpoints can check it).
+ */
+export type SubscriptionStatus = {
+  isPro: boolean;
+  /** Epoch ms when Pro ends (or renews). Null when not Pro or it never ends. */
+  expiresAt: number | null;
+  /** "trial" during the free trial. */
+  periodType: "trial" | "intro" | "normal" | null;
+  /** False once the user cancelled: Pro still runs until `expiresAt`. */
+  willRenew: boolean;
+  /** Free photo analyses left today. Null for Pro (no daily allowance). */
+  freePhotosLeft: number | null;
+};

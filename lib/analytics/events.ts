@@ -36,7 +36,17 @@ export type AnalyticsEvents = {
   signed_in: { mode: EmailVerifyResponse["mode"] };
   signed_out: Record<string, never>;
   account_deleted: Record<string, never>;
+
+  paywall_viewed: { source: PaywallSource };
+  purchase_started: { source: PaywallSource; package: string; has_trial: boolean };
+  purchase_completed: { source: PaywallSource; package: string; has_trial: boolean };
+  purchase_cancelled: { source: PaywallSource; package: string };
+  purchase_failed: { source: PaywallSource; package: string };
+  purchases_restored: { is_pro: boolean };
 };
+
+/** Where the paywall was opened from. */
+export type PaywallSource = "onboarding" | "photo_limit" | "profile";
 
 export type MealMethod = "photo" | "barcode" | "description";
 

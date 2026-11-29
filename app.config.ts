@@ -71,6 +71,10 @@ export default (): ExpoConfig => ({
     // design (it can only send events). Unset = analytics off.
     posthogKey: process.env.POSTHOG_PROJECT_TOKEN,
     posthogHost: process.env.POSTHOG_HOST ?? "https://us.i.posthog.com",
+    // RevenueCat's public Google Play SDK key (goog_...). Public by design:
+    // it can only start purchases, the server decides who is Pro. Unset =
+    // no paywall (everyone stays on the free allowance).
+    revenueCatAndroidKey: process.env.REVENUECAT_ANDROID_API_KEY,
     eas: {
       projectId: "824c3b7e-6700-4f5d-8961-280b98eb9e74",
     },

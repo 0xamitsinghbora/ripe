@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { Href, useRouter } from "expo-router";
 import { AlertCircleIcon, UtensilsIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -14,6 +14,7 @@ import Text from "../ui/Text";
 import { Toast } from "../ui/Toast";
 import MealImage from "../meal/MealImage";
 import { retryMealPhoto } from "@/lib/meal/analyzeMeal";
+import { isPaymentRequired } from "@/lib/subscription/subscription";
 import { Meal } from "@/lib/db/types";
 import { formatTime } from "@/lib/units/temporal";
 import { radius, space } from "@/lib/ui/tokens";
@@ -68,7 +69,11 @@ function MealRow({ meal }: { meal: Meal }) {
       onPress={() => {
         // A photo that failed to analyse (usually: taken offline) is retried in place.
         if (failed && meal.photoUri) {
-          retryMealPhoto(meal.id).catch(() => {
+          retryMealPhoto(meal.id).catch((error: unknown) => {
+            if (isPaymentRequired(error)) {
+              router.push("/app/paywall?source=photo_limit" as Href);
+              return;
+            }
             Toast.show({ text: t("home.analyseFailed"), variant: "error" });
           });
           return;

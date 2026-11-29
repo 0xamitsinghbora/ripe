@@ -17,6 +17,7 @@ import SafeArea from "@/components/ui/SafeArea";
 import Text from "@/components/ui/Text";
 import { useProfile } from "@/lib/db/hooks";
 import { useAccount } from "@/lib/account/account";
+import { useSubscription } from "@/lib/subscription/subscription";
 import { resetProfile } from "@/lib/db/repositories/profileRepository";
 import { resetMeals } from "@/lib/db/repositories/mealRepository";
 import { resetPlanLog } from "@/lib/db/repositories/planLogRepository";
@@ -41,6 +42,7 @@ import {
   RulerIcon,
   ScaleIcon,
   CircleUserIcon,
+  SparklesIcon,
   Trash2Icon,
   UserRoundIcon,
   UtensilsIcon,
@@ -96,6 +98,7 @@ export default function ProfileScreen() {
   const data = profile.data;
   const { t, language, preference, systemLanguage } = useTranslation();
   const account = useAccount();
+  const subscription = useSubscription();
 
   const [workoutModalVisible, setWorkoutModalVisible] = useState(false);
   const [physiqueModalVisible, setPhysiqueModalVisible] = useState(false);
@@ -309,6 +312,19 @@ export default function ProfileScreen() {
           </Link>
         </SettingsGroup>
         <SettingsGroup title={t("profile.sections.data")}>
+          <Link href={"/app/paywall?source=profile" as Href} asChild>
+            <SettingsItem
+              text={t("pro.title")}
+              Icon={SparklesIcon}
+              rightText={
+                subscription?.isPro
+                  ? subscription.periodType === "trial"
+                    ? t("pro.trial")
+                    : t("pro.active")
+                  : t("pro.upgrade")
+              }
+            />
+          </Link>
           <Link href={"/app/(settings)/account" as Href} asChild>
             <SettingsItem
               text={t("account.title")}

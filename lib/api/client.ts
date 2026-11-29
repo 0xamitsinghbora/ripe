@@ -9,6 +9,7 @@ import type {
   MealSwapResponse,
   FoodRequest,
   PhotoAnalysis,
+  SubscriptionStatus,
   SyncChange,
   SyncPullResponse,
   SyncPushResponse,
@@ -165,6 +166,17 @@ export async function generateWorkoutPlan(options: WorkoutPlanRequest): Promise<
     timeoutMs: apiConfig.planTimeoutMs,
   });
   return plan;
+}
+
+// --- Subscription -------------------------------------------------------------
+
+export function getSubscription(): Promise<SubscriptionStatus> {
+  return request("/v1/subscription");
+}
+
+/** Asks the server to re-read RevenueCat, right after a purchase or restore. */
+export function refreshSubscription(): Promise<SubscriptionStatus> {
+  return request("/v1/subscription/refresh", { method: "POST" });
 }
 
 // --- Photos -------------------------------------------------------------------

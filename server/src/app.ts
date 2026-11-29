@@ -10,13 +10,14 @@ import type {
   MealPlanResponse,
   MealSwapResponse,
   PhotoAnalysis,
+  SubscriptionStatus,
   SyncPullResponse,
   SyncPushResponse,
   WorkoutPlanResponse,
 } from "../../shared/api";
 import type { ProfileData } from "../../shared/domain";
 import { SUPPORTED_IMAGE_TYPES, type Ai, type SupportedImageType } from "./ai/model";
-import { revokeRefreshToken, rotateRefreshToken, verifyAccessToken } from "./auth/tokens";
+import { revokeRefreshToken, rotateRefreshToken, safeEqual, verifyAccessToken } from "./auth/tokens";
 import type { Db } from "./db/client";
 import { foodRequests } from "./db/schema";
 import { ApiError, errorHandler, readJson } from "./http";
@@ -26,6 +27,7 @@ import { createRateLimiter } from "./rateLimit";
 import type { AccountService } from "./services/accounts";
 import type { FoodService } from "./services/foods";
 import { MAX_PHOTO_BYTES, type PhotoStore } from "./services/photos";
+import type { SubscriptionService } from "./services/subscriptions";
 import type { SyncService } from "./services/sync";
 
 export type AppDeps = {
@@ -36,6 +38,9 @@ export type AppDeps = {
   foods: FoodService;
   photos: PhotoStore;
   sync: SyncService;
+  subscriptions: SubscriptionService;
+  /** The Authorization header RevenueCat's webhook must send. Unset: webhook off. */
+  revenueCatWebhookAuth?: string;
   /** Log each request. Off in tests. */
   logRequests?: boolean;
 };
@@ -137,12 +142,14 @@ const WorkoutPlanSchema = z.object({
 // --- App ------------------------------------------------------------------------
 
 export function createApp(deps: AppDeps) {
-  const { accounts, foods, photos, sync, ai, db, jwtSecret } = deps;
+  const { accounts, foods, photos, sync, subscriptions, ai, db, jwtSecret } = deps;
 
   // Per-user limits on the expensive (model-backed) endpoints, and per-IP on sign-up.
   const aiLimit = createRateLimiter({ limit: 30, windowMs: 60 * 60 * 1000 });
   const guestLimit = createRateLimiter({ limit: 20, windowMs: 60 * 60 * 1000 });
   const foodRequestLimit = createRateLimiter({ limit: 30, windowMs: 24 * 60 * 60 * 1000 });
+  // Each refresh is a RevenueCat API call.
+  const refreshLimit = createRateLimiter({ limit: 20, windowMs: 60 * 60 * 1000 });
 
   const app = new Hono<AppEnv>();
   app.onError(errorHandler);
@@ -227,6 +234,7 @@ export function createApp(deps: AppDeps) {
     async (c) => {
       const userId = c.get("userId");
       aiLimit(userId);
+      await subscriptions.assertAllowance(userId, "photo");
       const form = await c.req.formData().catch(() => {
         throw new ApiError("bad_request", "Expected multipart form data");
       });
@@ -238,6 +246,7 @@ export function createApp(deps: AppDeps) {
       const bytes = new Uint8Array(await photo.arrayBuffer());
       const photoId = await photos.save(userId, bytes, mediaType);
       const analysis = await foods.analyzePhoto({ data: bytes, mediaType });
+      await subscriptions.recordUse(userId, "photo");
       return c.json<PhotoAnalysis>({ ...analysis, photoId });
     }
   );
@@ -273,10 +282,16 @@ export function createApp(deps: AppDeps) {
 
   // --- Plans ----------------------------------------------------------------
 
+  // Free accounts past today's allowance still get a plan, from the template
+  // engine instead of the model, so nobody is left without one.
   app.post("/v1/plans/meal", requireUser, async (c) => {
-    aiLimit(c.get("userId"));
+    const userId = c.get("userId");
+    aiLimit(userId);
     const options = await readJson(c, MealPlanSchema);
-    return c.json<MealPlanResponse>({ plan: await generateMealPlan(ai, options) });
+    const planAi = (await subscriptions.hasAllowance(userId, "plan")) ? ai : templatesOnly;
+    const plan = await generateMealPlan(planAi, options);
+    await subscriptions.recordUse(userId, "plan");
+    return c.json<MealPlanResponse>({ plan });
   });
 
   // Template-made, so no model limit: swapping is meant to be tapped freely.
@@ -286,9 +301,36 @@ export function createApp(deps: AppDeps) {
   });
 
   app.post("/v1/plans/workout", requireUser, async (c) => {
-    aiLimit(c.get("userId"));
+    const userId = c.get("userId");
+    aiLimit(userId);
     const options = await readJson(c, WorkoutPlanSchema);
-    return c.json<WorkoutPlanResponse>({ plan: await generateWorkoutPlan(ai, options) });
+    const planAi = (await subscriptions.hasAllowance(userId, "plan")) ? ai : templatesOnly;
+    const plan = await generateWorkoutPlan(planAi, options);
+    await subscriptions.recordUse(userId, "plan");
+    return c.json<WorkoutPlanResponse>({ plan });
+  });
+
+  // --- Subscription ---------------------------------------------------------
+
+  app.get("/v1/subscription", requireUser, async (c) =>
+    c.json<SubscriptionStatus>(await subscriptions.status(c.get("userId")))
+  );
+
+  /** The app calls this right after a purchase or restore. */
+  app.post("/v1/subscription/refresh", requireUser, async (c) => {
+    const userId = c.get("userId");
+    refreshLimit(userId);
+    return c.json<SubscriptionStatus>(await subscriptions.refreshAndGetStatus(userId));
+  });
+
+  app.post("/v1/webhooks/revenuecat", async (c) => {
+    const expected = deps.revenueCatWebhookAuth;
+    if (!expected) throw new ApiError("not_found", "No such endpoint");
+    if (!safeEqual(c.req.header("Authorization") ?? "", expected)) {
+      throw new ApiError("unauthorized", "Bad webhook authorization");
+    }
+    await subscriptions.handleWebhook(await c.req.json().catch(() => null));
+    return c.body(null, 200);
   });
 
   // --- Photos ---------------------------------------------------------------
@@ -304,6 +346,11 @@ export function createApp(deps: AppDeps) {
 
   return app;
 }
+
+/** Stands in for the model so the plan generators fall back to their templates. */
+const templatesOnly: Ai = {
+  json: () => Promise.reject(new ApiError("ai_unavailable", "Free plans use templates")),
+};
 
 function isSupportedImage(type: string): type is SupportedImageType {
   return (SUPPORTED_IMAGE_TYPES as readonly string[]).includes(type);

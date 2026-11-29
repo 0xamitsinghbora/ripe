@@ -72,4 +72,25 @@ export const MIGRATIONS: { name: string; statements: string[] }[] = [
       `CREATE INDEX food_requests_created_idx ON food_requests(created_at)`,
     ],
   },
+  {
+    name: "0003_subscriptions",
+    statements: [
+      `CREATE TABLE subscriptions (
+        user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        active boolean NOT NULL,
+        expires_at timestamptz,
+        period_type text,
+        product_id text,
+        will_renew boolean NOT NULL DEFAULT false,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      )`,
+      `CREATE TABLE ai_usage (
+        user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        day text NOT NULL,
+        kind text NOT NULL,
+        count integer NOT NULL DEFAULT 0,
+        PRIMARY KEY (user_id, day, kind)
+      )`,
+    ],
+  },
 ];

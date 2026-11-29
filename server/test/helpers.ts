@@ -11,6 +11,7 @@ import { createAccountService } from "../src/services/accounts";
 import { createLookupCache } from "../src/services/cache";
 import { createFoodService } from "../src/services/foods";
 import { createPhotoStore } from "../src/services/photos";
+import { createSubscriptionService, type Entitlement } from "../src/services/subscriptions";
 import { createSyncService } from "../src/services/sync";
 
 const JWT_SECRET = "test-secret-at-least-16-chars";
@@ -29,11 +30,15 @@ export function fakeAi(replies: unknown[] = []): Ai & { prompts: string[] } {
   };
 }
 
-export async function makeServer(ai: Ai = fakeAi()) {
+export const WEBHOOK_AUTH = "Bearer test-webhook-secret";
+
+export async function makeServer(ai: Ai = fakeAi(), options: { freePhotosPerDay?: number } = {}) {
   const { db, close } = await openDb({ pgliteDir: "memory://" });
   const { store } = await foodDb;
   const codes = new Map<string, string>();
   const photoDir = await mkdtemp(path.join(tmpdir(), "ripe-photos-"));
+  /** What the fake RevenueCat reports, by app user id. */
+  const entitlements = new Map<string, Entitlement>();
 
   const app = createApp({
     db,
@@ -50,11 +55,22 @@ export async function makeServer(ai: Ai = fakeAi()) {
     foods: createFoodService({ store, ai, cache: createLookupCache(db) }),
     photos: createPhotoStore({ db, directory: photoDir }),
     sync: createSyncService(db),
+    subscriptions: createSubscriptionService({
+      db,
+      fetchEntitlement: (userId) => Promise.resolve(entitlements.get(userId) ?? null),
+      freeAllowance: { photo: options.freePhotosPerDay ?? 3, plan: 2 },
+    }),
+    revenueCatWebhookAuth: WEBHOOK_AUTH,
   });
 
-  async function call(method: string, url: string, options: { token?: string; body?: unknown } = {}) {
+  async function call(
+    method: string,
+    url: string,
+    options: { token?: string; body?: unknown; authorization?: string } = {}
+  ) {
     const headers: Record<string, string> = {};
     if (options.token) headers.Authorization = `Bearer ${options.token}`;
+    if (options.authorization) headers.Authorization = options.authorization;
     let body: FormData | string | undefined;
     if (options.body instanceof FormData) {
       body = options.body;
@@ -72,5 +88,5 @@ export async function makeServer(ai: Ai = fakeAi()) {
     return res.json as AuthResponse;
   }
 
-  return { app, call, guest, codes, close };
+  return { app, call, guest, codes, entitlements, close };
 }

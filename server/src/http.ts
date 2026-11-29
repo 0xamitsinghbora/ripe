@@ -9,6 +9,7 @@ const STATUS_BY_CODE: Record<ApiErrorCode, ContentfulStatusCode> = {
   forbidden: 403,
   not_found: 404,
   rate_limited: 429,
+  payment_required: 402,
   invalid_code: 400,
   ai_unavailable: 503,
   upstream_failed: 502,

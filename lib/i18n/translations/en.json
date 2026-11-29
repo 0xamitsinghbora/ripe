@@ -1248,5 +1248,47 @@
       "lowCarb": "Low carb",
       "highCarb": "High carb"
     }
+  },
+  "paywall": {
+    "title": "Unlock Ripe Pro",
+    "description": "Log every meal with a photo and get plans made for your body and goal.",
+    "benefit": {
+      "photos": "Unlimited photo meal logging",
+      "plans": "AI meal and workout plans, remade whenever you like",
+      "free": "Typing meals, barcodes and workouts stay free"
+    },
+    "annual": "Yearly",
+    "monthly": "Monthly",
+    "perYear": "{price} / year",
+    "perMonth": "{price} / month",
+    "perMonthBilledYearly": "{price} / month, billed yearly",
+    "save": "Save {percent}%",
+    "trialBadge": "{days} days free",
+    "startTrial": "Start {days}-day free trial",
+    "subscribe": "Subscribe",
+    "trialTerms": "Free for {days} days, then {price}. Cancel anytime in Google Play before the trial ends and you won't be charged.",
+    "terms": "{price}, renews automatically. Cancel anytime in Google Play.",
+    "restore": "Restore purchase",
+    "restored": "Welcome back. Ripe Pro is on.",
+    "nothingToRestore": "No Ripe Pro purchase found for this Google account.",
+    "notNow": "Not now",
+    "loadError": "Couldn't load the plans. Check your connection and try again.",
+    "retry": "Try again",
+    "purchaseError": "The purchase didn't go through. You haven't been charged.",
+    "welcome": "You're on Ripe Pro. Enjoy!",
+    "trialStarted": "Your free trial has started.",
+    "limitReached": "You've used today's free photo analyses. They come back tomorrow, or go unlimited with Pro.",
+    "unavailable": "Purchases aren't available on this device yet.",
+    "activeTitle": "You're on Ripe Pro",
+    "activeTrial": "Free trial until {date}.",
+    "activeRenews": "Renews on {date}.",
+    "activeEnds": "Ends on {date}. It won't renew.",
+    "manage": "Manage subscription"
+  },
+  "pro": {
+    "title": "Ripe Pro",
+    "upgrade": "Upgrade",
+    "active": "Active",
+    "trial": "Free trial"
   }
 }

@@ -26,6 +26,7 @@ import { startSync } from "@/lib/sync/engine";
 import { PostHogProvider } from "posthog-react-native";
 import { identifyAccount, posthog } from "@/lib/analytics";
 import { getAccount } from "@/lib/api/session";
+import { startSubscriptions } from "@/lib/subscription/subscription";
 
 type Props = {
   children: React.ReactNode;
@@ -41,7 +42,12 @@ export default function RootLayoutProvider({ children }: Props) {
     void cleanLegacyApiKey();
     const account = getAccount();
     if (account) identifyAccount(account);
-    return startSync();
+    const stopSync = startSync();
+    const stopSubscriptions = startSubscriptions();
+    return () => {
+      stopSync();
+      stopSubscriptions();
+    };
   }, []);
 
   return (

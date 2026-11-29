@@ -1,6 +1,6 @@
 import Meal from "@/components/meal/Meal";
 import macrosToKcal from "@/shared/nutrition/macrosToKcal";
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { Href, Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useWindowDimensions } from "react-native";
 import { Toast } from "@/components/ui/Toast";
@@ -11,6 +11,7 @@ import { getLocales } from "expo-localization";
 import { useMealWithItems } from "@/lib/db/hooks";
 import { analyzeMealPhoto, analyzeMealBarcode } from "@/lib/meal/analyzeMeal";
 import { t } from "@/lib/i18n/engine";
+import { isPaymentRequired } from "@/lib/subscription/subscription";
 
 export default function MealScreen() {
   const dimensions = useWindowDimensions();
@@ -66,6 +67,12 @@ export default function MealScreen() {
         setMealId(await createMealFromBarcode(barcode));
       }
     } catch (e) {
+      // Out of free photo analyses: the meal and its photo are kept (failed),
+      // so it can be retried from Home after upgrading.
+      if (isPaymentRequired(e)) {
+        router.replace("/app/paywall?source=photo_limit" as Href);
+        return;
+      }
       logError("Start meal error", e);
       Toast.show({ text: t("meal.analyseError"), variant: "error" });
       router.replace("/app");

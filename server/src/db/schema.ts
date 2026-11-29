@@ -115,3 +115,39 @@ export const photos = pgTable(
   },
   (t) => [index("photos_user_idx").on(t.userId)]
 );
+
+/**
+ * The user's Pro entitlement as RevenueCat last reported it. Written only by
+ * the subscription service (webhook or refresh), never by the app, so a
+ * modified client can't grant itself Pro.
+ */
+export const subscriptions = pgTable("subscriptions", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** RevenueCat listed the entitlement at all (it may still have expired). */
+  active: boolean("active").notNull(),
+  /** Null with `active` means it never expires (a lifetime purchase). */
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  /** "trial", "intro" or "normal". */
+  periodType: text("period_type"),
+  productId: text("product_id"),
+  willRenew: boolean("will_renew").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Free-tier usage of model-backed features, counted per UTC day. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** UTC date, "YYYY-MM-DD". */
+    day: text("day").notNull(),
+    /** "photo" or "plan". */
+    kind: text("kind").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day, t.kind] })]
+);

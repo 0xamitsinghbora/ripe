@@ -22,6 +22,7 @@ import { useTranslation } from "@/lib/i18n";
 import { detectUserCountry } from "@/lib/units/countries";
 import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
 import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
+import { getSubscriptionStatus, isPurchasingAvailable } from "@/lib/subscription/subscription";
 
 type OnboardingSectionType = {
   name: string;
@@ -132,7 +133,9 @@ export default function Onboarding() {
     });
 
     if (router.canDismiss()) router.dismissAll();
-    router.replace("/app/(tabs)" as Href);
+    // The plan was just revealed: the best moment to offer the free trial.
+    const showPaywall = isPurchasingAvailable() && !getSubscriptionStatus()?.isPro;
+    router.replace((showPaywall ? "/app/paywall?source=onboarding" : "/app/(tabs)") as Href);
   }, [isCompletingOnboarding, data, router]);
 
   const handleNext = useCallback(() => {

@@ -10,6 +10,7 @@ import { createAccountService } from "./services/accounts";
 import { createLookupCache } from "./services/cache";
 import { createFoodService } from "./services/foods";
 import { createPhotoStore } from "./services/photos";
+import { createSubscriptionService, revenueCatFetcher } from "./services/subscriptions";
 import { createSyncService } from "./services/sync";
 
 const env = loadEnv();
@@ -35,6 +36,14 @@ const app = createApp({
   foods: createFoodService({ store, ai, cache: createLookupCache(db) }),
   photos: createPhotoStore({ db, directory: env.paths.photos }),
   sync: createSyncService(db),
+  subscriptions: createSubscriptionService({
+    db,
+    fetchEntitlement: env.REVENUECAT_SECRET_KEY
+      ? revenueCatFetcher({ secretKey: env.REVENUECAT_SECRET_KEY, entitlementId: env.REVENUECAT_ENTITLEMENT })
+      : undefined,
+    freeAllowance: { photo: env.FREE_PHOTOS_PER_DAY, plan: env.FREE_PLANS_PER_DAY },
+  }),
+  revenueCatWebhookAuth: env.REVENUECAT_WEBHOOK_AUTH,
   logRequests: env.NODE_ENV !== "test",
 });
 
