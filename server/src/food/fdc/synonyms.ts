@@ -1,4 +1,4 @@
-import { tokenize, tokenMatches } from "../fdc/tokenize";
+import { tokenize, tokenMatches } from "./tokenize";
 
 /**
  * Regional Food Synonym Clusters:

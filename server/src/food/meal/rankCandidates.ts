@@ -1,6 +1,6 @@
-import type { MacroNutrients } from "../db/types";
+import type { MacroNutrients } from "../../../../shared/domain";
 import { headTokens, tokenize } from "../fdc/tokenize";
-import { tokenMatchesWithSynonyms } from "../nutrition/synonyms";
+import { tokenMatchesWithSynonyms } from "../fdc/synonyms";
 
 /**
  * Deterministic ranking of FDC candidates against a detected item name.

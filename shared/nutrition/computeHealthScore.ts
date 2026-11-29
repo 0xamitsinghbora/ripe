@@ -1,5 +1,5 @@
-import type { FdcRawNutrients, MacroNutrients } from "../db/types";
-import macrosToKcal from "../utils/macrosToKcal";
+import type { FdcRawNutrients, MacroNutrients } from "../domain";
+import macrosToKcal from "./macrosToKcal";
 
 /**
  * Deterministic 1–100 health score computed from a food's per-100g nutrients.

@@ -32,7 +32,7 @@
  * simply had no measurement.
  */
 
-import type { FdcRawNutrients, FoodIdentity } from "../db/types";
+import type { FdcRawNutrients, FoodIdentity } from "../../../../shared/domain";
 import { NUTRIENT_COLUMNS, NUTRIENT_COLUMN_COUNT } from "./nutrientSpec";
 
 export const FDC_BINARY_MAGIC = "HOSFDC01";

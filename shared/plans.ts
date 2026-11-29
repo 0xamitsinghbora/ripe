@@ -1,46 +1,26 @@
-import type {
-  MacroNutrients,
-  Nutrients,
-  ProfileData,
-} from "../db/types";
+import type { MacroNutrients } from "./domain";
 
-export type ServerFoodResult = {
-  name: string;
-  macroNutrientsPer100g: MacroNutrients;
-  nutrients: Nutrients;
-  confidence: number;
-};
+/** Generated meal and workout plans, as stored on the profile and synced. */
 
-export type NutrientData = {
-  name: string;
-  macroNutrientsPer100g: MacroNutrients;
-  nutrients: Nutrients;
-};
+export type DietaryPreference =
+  | "none"
+  | "vegetarian"
+  | "veg"
+  | "vegan"
+  | "eggetarian"
+  | "jain"
+  | "pescatarian"
+  | "halal"
+  | "kosher";
 
-export type DietPlanRequest = {
-  profile: ProfileData;
-  targetCalories: number;
-  mealsPerDay: number;
-  dietaryPreference?:
-    | "none"
-    | "vegetarian"
-    | "veg"
-    | "vegan"
-    | "eggetarian"
-    | "jain"
-    | "pescatarian"
-    | "halal"
-    | "kosher";
-  culinaryPreference?: string;
-  allergies?: string[];
-  monthlyBudget?: string;
-  currencySymbol?: string;
-  isIndianRegion?: boolean;
-  targetMacros?: MacroNutrients;
-  goal?: "lose" | "maintain" | "gain";
-  excludedFoods?: string[];
-  preferredFoods?: string[];
-};
+export type CulinaryPreference =
+  | "auto"
+  | "east_asian"
+  | "mediterranean"
+  | "latin_american"
+  | "middle_eastern"
+  | "indian"
+  | "global";
 
 export type DietPlanMealFood = {
   name: string;
@@ -62,16 +42,7 @@ export type DietPlanMeal = {
 export type DietPlan = {
   id?: string;
   createdAt?: number;
-  dietaryPreference?:
-    | "none"
-    | "vegetarian"
-    | "veg"
-    | "vegan"
-    | "eggetarian"
-    | "jain"
-    | "pescatarian"
-    | "halal"
-    | "kosher";
+  dietaryPreference?: DietaryPreference;
   culinaryPreference?: string;
   allergies?: string[];
   monthlyBudget?: string;
@@ -86,14 +57,6 @@ export type DietPlan = {
     budgetTier?: string;
     costSavingTips?: string[];
   };
-};
-
-export type WorkoutPlanRequest = {
-  fitnessLevel: "beginner" | "intermediate" | "advanced";
-  goal: "strength" | "hypertrophy" | "endurance" | "fat_loss" | "general";
-  daysPerWeek: number;
-  availableEquipment: string[];
-  sessionDurationMinutes?: number;
 };
 
 export type WorkoutExercise = {
@@ -113,19 +76,4 @@ export type WorkoutDay = {
 export type WorkoutPlan = {
   days: WorkoutDay[];
   notes?: string;
-};
-
-export type HealthContext = {
-  profile: ProfileData;
-  recentCalories?: number[];
-  recentWorkouts?: number;
-  sleepHours?: number;
-  waterIntakeMl?: number;
-};
-
-export type HealthRecommendation = {
-  category: "nutrition" | "exercise" | "recovery" | "hydration" | "general";
-  title: string;
-  body: string;
-  priority: "low" | "medium" | "high";
 };

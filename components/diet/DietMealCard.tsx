@@ -4,7 +4,7 @@ import Animated, { ZoomIn } from "react-native-reanimated";
 import Button from "../ui/Button";
 import Surface from "../ui/Surface";
 import Text from "../ui/Text";
-import type { DietPlanMeal } from "@/lib/server/types";
+import type { DietPlanMeal } from "@/shared/plans";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { useTranslation } from "@/lib/i18n";

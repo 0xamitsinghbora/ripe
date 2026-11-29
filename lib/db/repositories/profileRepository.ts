@@ -1,5 +1,5 @@
 import { storage } from "../../storage/mmkv";
-import macrosToKcal from "../../utils/macrosToKcal";
+import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 import type { Profile, ProfileData, Targets } from "../types";
 
 /** MMKV-backed persistence for the single local user profile. */

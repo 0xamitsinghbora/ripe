@@ -22,7 +22,7 @@ import WorkoutCompletedModal from "@/components/workout/session/WorkoutCompleted
 import ThemeProvider from "@/context/ThemeContext";
 import { TranslationProvider } from "@/lib/i18n";
 import { cleanLegacyApiKey } from "@/lib/db/repositories/settingsRepository";
-import { loadSeedCache } from "@/lib/nutrition/nutrientCache";
+import { startSync } from "@/lib/sync/engine";
 
 type Props = {
   children: React.ReactNode;
@@ -30,12 +30,13 @@ type Props = {
 
 void SplashScreen.preventAutoHideAsync();
 
+// Only the scale reader still runs a model on the device (live camera OCR).
 initExecutorch({ resourceFetcher: ExpoResourceFetcher });
 
 export default function RootLayoutProvider({ children }: Props) {
   useEffect(() => {
     void cleanLegacyApiKey();
-    loadSeedCache();
+    return startSync();
   }, []);
 
   return (

@@ -16,6 +16,7 @@ import Surface from "@/components/ui/Surface";
 import SafeArea from "@/components/ui/SafeArea";
 import Text from "@/components/ui/Text";
 import { useProfile } from "@/lib/db/hooks";
+import { useAccount } from "@/lib/account/account";
 import { resetProfile } from "@/lib/db/repositories/profileRepository";
 import { resetMeals } from "@/lib/db/repositories/mealRepository";
 import useColors from "@/lib/ui/useColors";
@@ -34,6 +35,7 @@ import {
   PieChartIcon,
   RulerIcon,
   ScaleIcon,
+  CircleUserIcon,
   Trash2Icon,
   UserRoundIcon,
   UtensilsIcon,
@@ -49,7 +51,7 @@ import {
   getDietaryPreferenceLabel,
   getCulinaryMeta,
   CulinaryPreference,
-} from "@/lib/mealPlan/regionalDatabases";
+} from "@/lib/mealPlan/labels";
 import {
   calculateBmi,
   getBmiClassification,
@@ -87,6 +89,7 @@ export default function ProfileScreen() {
   const profile = useProfile();
   const data = profile.data;
   const { t, language, preference, systemLanguage } = useTranslation();
+  const account = useAccount();
 
   const [workoutModalVisible, setWorkoutModalVisible] = useState(false);
   const [physiqueModalVisible, setPhysiqueModalVisible] = useState(false);
@@ -286,6 +289,13 @@ export default function ProfileScreen() {
           </Link>
         </SettingsGroup>
         <SettingsGroup title={t("profile.sections.data")}>
+          <Link href={"/app/(settings)/account" as Href} asChild>
+            <SettingsItem
+              text={t("account.title")}
+              Icon={CircleUserIcon}
+              rightText={account?.email ?? t("account.addEmail")}
+            />
+          </Link>
           <AlertDialog
             trigger={
               <SettingsItem

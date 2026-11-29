@@ -12,7 +12,7 @@ import {
 } from "lucide-react-native";
 import { useTranslation } from "@/lib/i18n";
 import OnboardingStep from "../../OnboardingStep";
-import type { DietaryPreference } from "@/lib/mealPlan/regionalDatabases";
+import type { DietaryPreference } from "@/lib/mealPlan/labels";
 
 const options: SelectOption[] = [
   {

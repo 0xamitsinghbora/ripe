@@ -49,12 +49,12 @@ import {
   getAllCachedBarcodeProducts,
   openFoodFactsProductToFood,
   type OpenFoodFactsProduct,
-} from "@/lib/nutrition/openFoodFacts";
+} from "@/lib/nutrition/barcodes";
 import {
   createMeal,
   replaceMealItems,
 } from "@/lib/db/repositories/mealRepository";
-import { buildMealItemInput } from "@/lib/meal/pipeline";
+import buildMealItemInput from "@/shared/nutrition/buildMealItemInput";
 import CarbIcon from "@/components/icons/macros/CarbIcon";
 import ProteinIcon from "@/components/icons/macros/ProteinIcon";
 import FatIcon from "@/components/icons/macros/FatIcon";

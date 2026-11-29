@@ -1,0 +1,31 @@
+{
+  "name": "@ripe/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "start": "tsx --env-file-if-exists=.env src/index.ts",
+    "tsc": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "food-db:build": "tsx scripts/food-db/build.ts",
+    "food-db:inspect": "tsx scripts/food-db/inspect.ts",
+    "food-db:pins": "tsx scripts/food-db/pinCatalog.ts",
+    "food-db:verify": "tsx scripts/food-db/verify.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@electric-sql/pglite": "^0.3.16",
+    "@google/genai": "^3.6.1",
+    "@hono/node-server": "^1.19.19",
+    "drizzle-orm": "^0.44.7",
+    "hono": "^4.13.23",
+    "postgres": "^3.4.9",
+    "tsx": "^4.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "5.9"
+  }
+}

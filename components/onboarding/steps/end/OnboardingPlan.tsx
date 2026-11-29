@@ -15,7 +15,7 @@ import { StyleSheet, View } from "react-native";
 import AnimateableText from "react-native-animateable-text";
 import { useAnimatedProps, useDerivedValue } from "react-native-reanimated";
 import OnboardingStep from "../../OnboardingStep";
-import macrosToKcal from "@/lib/utils/macrosToKcal";
+import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 import calcRatio from "@/lib/utils/calcRatio";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import PlanInfoSheet from "./PlanInfoSheet";

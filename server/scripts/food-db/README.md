@@ -1,8 +1,8 @@
 # FDC Food Database Build Pipeline
 
-Builds the bundled FDC (USDA FoodData Central) food database that ships with the
-app. The database provides offline nutrient lookups for all foods identified by
-the CLIP food recognition system.
+Builds the FDC (USDA FoodData Central) food database the server loads at
+startup. It backs every nutrient lookup: recognized photos, typed
+descriptions, corrections and catalog dishes. Run these from `server/`.
 
 ## Refresh workflow
 
@@ -17,15 +17,15 @@ FDC publishes new releases roughly twice a year. To update:
    npm run food-db:build
    ```
    Downloads the CSVs (cached in `.food-db-cache/`), joins/filters/projects them,
-   and writes `assets/food/fdc-nutrients.bin`, `assets/food/fdc-index.bin`, and
-   `assets/food/fdc-manifest.json`.
+   and writes `data/food/fdc-nutrients.bin`, `data/food/fdc-index.bin`, and
+   `data/food/fdc-manifest.json`.
 
 3. **Regenerate pins:**
    ```
    npm run food-db:pins -- --write
    ```
    Resolves every food catalog query against the new database and writes
-   `lib/fdc/queryPins.ts`. Review the diff — a changed pin means a food now
+   `src/food/fdc/queryPins.ts`. Review the diff — a changed pin means a food now
    resolves to different nutrients.
 
 4. **Verify against the live API** (optional, requires a free FDC API key):
@@ -59,9 +59,9 @@ FDC publishes new releases roughly twice a year. To update:
 
 | File | Contents |
 |------|----------|
-| `assets/food/fdc-nutrients.bin` | Binary nutrient block — Float32 array, 37 nutrients per row |
-| `assets/food/fdc-index.bin` | JSON text index — names, tokens, categories, fdcIds |
-| `assets/food/fdc-manifest.json` | Metadata — format version, release dates, row count |
+| `data/food/fdc-nutrients.bin` | Binary nutrient block — Float32 array, 37 nutrients per row |
+| `data/food/fdc-index.bin` | JSON text index — names, tokens, categories, fdcIds |
+| `data/food/fdc-manifest.json` | Metadata — format version, release dates, row count |
 
 ## Data sources
 

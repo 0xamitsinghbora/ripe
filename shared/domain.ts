@@ -1,12 +1,12 @@
 /**
- * Local domain types for the fully-offline app.
+ * Domain types shared by the app and the server.
  *
- * These replace the Convex-generated `Doc<>` / `Id<>` types. All persistence
- * now happens on-device:
- *  - User data (profile, meals, meal items, settings) -> MMKV
- *  - Read-only USDA FDC food database (+ embeddings) -> bundled SQLite
+ * The app keeps user data in MMKV and syncs it to the server (see
+ * docs/adr/0001-backend-server.md). The FDC food database lives on the server.
  *
- * IDs are locally generated UUID strings (see lib/db/id.ts).
+ * IDs are client-generated UUID strings, so records can be created offline.
+ *
+ * This folder must stay dependency-free: no React Native, Expo, or Node imports.
  */
 
 /** A locally generated identifier (UUID v4 string). */
@@ -180,8 +180,10 @@ export type Meal = {
   mealType?: MealType;
   /** Recognition runner-ups, best first. Absent for text and barcode meals. */
   alternatives?: MealAlternative[];
-  /** Local file URI of the meal photo (replaces Convex storage id). */
+  /** Local file URI of the meal photo. Only meaningful on the device that took it. */
   photoUri?: string;
+  /** Server-stored copy of the photo, viewable from any signed-in device. */
+  photoId?: string;
   totalMacros?: Macros;
   totalMicros?: Micros;
   totalNutrients?: Nutrients;
@@ -615,3 +617,6 @@ export type FdcRawNutrients = {
   vitaminA?: number;
   glutathione?: number;
 };
+
+/** A meal item before it is attached to a meal (no ids yet). */
+export type MealItemInput = Omit<MealItem, "id" | "mealId">;

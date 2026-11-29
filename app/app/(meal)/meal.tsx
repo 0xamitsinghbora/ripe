@@ -1,5 +1,5 @@
 import Meal from "@/components/meal/Meal";
-import macrosToKcal from "@/lib/utils/macrosToKcal";
+import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useWindowDimensions } from "react-native";
@@ -124,6 +124,7 @@ export default function MealScreen() {
       mealType={meal?.mealType}
       mealId={meal?.id}
       photoUri={meal?.photoUri ?? photoUri}
+      photoId={meal?.photoId}
       totalMacros={meal?.totalMacros}
       totalMicros={meal?.totalMicros}
       mealItems={items}

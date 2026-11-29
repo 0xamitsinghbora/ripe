@@ -21,8 +21,8 @@ import {
   type CulinaryPreference,
   getCulinaryMeta,
   getDietaryPreferenceLabel,
-} from "@/lib/mealPlan/regionalDatabases";
-import type { DietPlan, DietPlanMeal } from "@/lib/server/types";
+} from "@/lib/mealPlan/labels";
+import type { DietPlan, DietPlanMeal } from "@/shared/plans";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";

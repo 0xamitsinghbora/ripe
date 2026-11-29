@@ -1,5 +1,5 @@
-import macrosToKcal from "../utils/macrosToKcal";
-import { Food, MacrosType } from "@/lib/db/types";
+import macrosToKcal from "./macrosToKcal";
+import { Food, MacrosType } from "../domain";
 
 export default function getFoodMacros(food: Food): MacrosType {
   return {

@@ -21,7 +21,7 @@ import { t } from "@/lib/i18n/engine";
 import {
   type CulinaryPreference,
   getCulinaryMeta,
-} from "@/lib/mealPlan/regionalDatabases";
+} from "@/lib/mealPlan/labels";
 import { getLocalizedBudgetOptions } from "@/lib/units/localization";
 
 /** Option lists for the meal-plan preferences flow (`app/app/(mealPlan)/generate.tsx`). */

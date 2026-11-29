@@ -1,0 +1,62 @@
+/**
+ * Schema migrations, applied in order at startup and tracked in `_migrations`.
+ *
+ * Append only: never edit a migration that has shipped. Keep these in step
+ * with schema.ts.
+ */
+export const MIGRATIONS: { name: string; statements: string[] }[] = [
+  {
+    name: "0001_init",
+    statements: [
+      `CREATE TABLE users (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        email text UNIQUE,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        sync_seq bigint NOT NULL DEFAULT 0
+      )`,
+      `CREATE TABLE refresh_tokens (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        token_hash text NOT NULL UNIQUE,
+        expires_at timestamptz NOT NULL,
+        revoked_at timestamptz,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX refresh_tokens_user_idx ON refresh_tokens(user_id)`,
+      `CREATE TABLE email_codes (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        email text NOT NULL,
+        code_hash text NOT NULL,
+        attempts integer NOT NULL DEFAULT 0,
+        expires_at timestamptz NOT NULL,
+        consumed_at timestamptz,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX email_codes_email_idx ON email_codes(email, created_at)`,
+      `CREATE TABLE records (
+        user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        collection text NOT NULL,
+        id text NOT NULL,
+        data jsonb,
+        deleted boolean NOT NULL DEFAULT false,
+        updated_at bigint NOT NULL,
+        seq bigint NOT NULL,
+        PRIMARY KEY (user_id, collection, id)
+      )`,
+      `CREATE INDEX records_user_seq_idx ON records(user_id, seq)`,
+      `CREATE TABLE lookup_cache (
+        key text PRIMARY KEY,
+        value jsonb NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`,
+      `CREATE TABLE photos (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        content_type text NOT NULL,
+        bytes integer NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX photos_user_idx ON photos(user_id)`,
+    ],
+  },
+];

@@ -1,4 +1,4 @@
-import type { CatalogEntry } from "../vision/foodCatalog";
+import type { CatalogEntry } from "../catalog/foodCatalog";
 import { DEFAULT_PORTION_GRAMS, itemToGrams } from "./portionPriors";
 import type { DetectedItem } from "./parseDescription";
 

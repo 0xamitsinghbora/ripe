@@ -11,7 +11,7 @@
  * retry, rate-limit spacing, or 404-fallback machinery.
  */
 
-import type { Food } from "../db/types";
+import type { Food } from "../../../../shared/domain";
 import type { Candidate } from "../meal/rankCandidates";
 import {
   dataTypeFromCode,
@@ -21,7 +21,7 @@ import {
 import type { FdcTextIndex } from "./indexFormat";
 import { deriveMacros } from "./nutrientSpec";
 import { tokenize } from "./tokenize";
-import { expandTokensWithSynonyms } from "../nutrition/synonyms";
+import { expandTokensWithSynonyms } from "./synonyms";
 
 /**
  * `dataType` strings as the FDC API spelled them.

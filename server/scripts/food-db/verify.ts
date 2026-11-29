@@ -13,13 +13,13 @@
  * API's relevance ranking are expected and become manual pins.
  */
 
-import { FOOD_CATALOG } from "../../lib/vision/foodCatalog";
-import { rankAcceptableCandidates } from "../../lib/meal/rankCandidates";
-import { pinnedFdcId } from "../../lib/fdc/queryPins";
+import { FOOD_CATALOG } from "../../src/food/catalog/foodCatalog";
+import { rankAcceptableCandidates } from "../../src/food/meal/rankCandidates";
+import { pinnedFdcId } from "../../src/food/fdc/queryPins";
 import loadBuilt from "./loadBuilt";
-import type { FoodStore } from "../../lib/fdc/foodStore";
-import type { MacroNutrients } from "../../lib/db/types";
-import { first } from "../../lib/workout/utils/safeAccess";
+import type { FoodStore } from "../../src/food/fdc/foodStore";
+import type { MacroNutrients } from "../../../shared/domain";
+import { first } from "../../src/lib/safeAccess";
 
 const FDC_BASE = "https://api.nal.usda.gov/fdc/v1";
 const RATE_LIMIT_MS = 500;
@@ -60,7 +60,7 @@ function macrosToKcal(macros: MacroNutrients): number {
 }
 
 function getApiKey(): string {
-  const key = process.env.FDC_API_KEY as string | undefined;
+  const key = process.env.FDC_API_KEY;
   if (!key) {
     throw new Error(
       "Set FDC_API_KEY environment variable. Get a free key at https://api.data.gov/signup/"

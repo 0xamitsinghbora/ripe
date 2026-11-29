@@ -1,0 +1,76 @@
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import type { AuthResponse } from "../../shared/api";
+import type { Ai } from "../src/ai/model";
+import { createApp } from "../src/app";
+import { openDb } from "../src/db/client";
+import loadFoodStore from "../src/food/fdc/loadStore";
+import { ApiError } from "../src/http";
+import { createAccountService } from "../src/services/accounts";
+import { createLookupCache } from "../src/services/cache";
+import { createFoodService } from "../src/services/foods";
+import { createPhotoStore } from "../src/services/photos";
+import { createSyncService } from "../src/services/sync";
+
+const JWT_SECRET = "test-secret-at-least-16-chars";
+const foodDb = loadFoodStore(path.join(import.meta.dirname, "..", "data", "food"));
+
+/** A model stand-in: answers from `replies` in order, or fails like an unreachable model. */
+export function fakeAi(replies: unknown[] = []): Ai & { prompts: string[] } {
+  const prompts: string[] = [];
+  return {
+    prompts,
+    json(prompt) {
+      prompts.push(prompt);
+      if (replies.length === 0) return Promise.reject(new ApiError("ai_unavailable", "fake model is down"));
+      return Promise.resolve(replies.shift());
+    },
+  };
+}
+
+export async function makeServer(ai: Ai = fakeAi()) {
+  const { db, close } = await openDb({ pgliteDir: "memory://" });
+  const { store } = await foodDb;
+  const codes = new Map<string, string>();
+  const photoDir = await mkdtemp(path.join(tmpdir(), "ripe-photos-"));
+
+  const app = createApp({
+    db,
+    ai,
+    jwtSecret: JWT_SECRET,
+    accounts: createAccountService({
+      db,
+      jwtSecret: JWT_SECRET,
+      mailer: (to, code) => {
+        codes.set(to, code);
+        return Promise.resolve();
+      },
+    }),
+    foods: createFoodService({ store, ai, cache: createLookupCache(db) }),
+    photos: createPhotoStore({ db, directory: photoDir }),
+    sync: createSyncService(db),
+  });
+
+  async function call(method: string, url: string, options: { token?: string; body?: unknown } = {}) {
+    const headers: Record<string, string> = {};
+    if (options.token) headers.Authorization = `Bearer ${options.token}`;
+    let body: FormData | string | undefined;
+    if (options.body instanceof FormData) {
+      body = options.body;
+    } else if (options.body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify(options.body);
+    }
+    const response = await app.request(url, { method, headers, body });
+    const text = await response.text();
+    return { status: response.status, json: text ? (JSON.parse(text)) : null };
+  }
+
+  async function guest(): Promise<AuthResponse> {
+    const res = await call("POST", "/v1/auth/guest");
+    return res.json as AuthResponse;
+  }
+
+  return { app, call, guest, codes, close };
+}

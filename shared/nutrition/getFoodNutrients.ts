@@ -1,4 +1,4 @@
-import { Food, NutrientsType } from "@/lib/db/types";
+import { Food, NutrientsType } from "../domain";
 
 export default function getFoodNutrients(food: Food): NutrientsType {
   const n = food.nutrients;

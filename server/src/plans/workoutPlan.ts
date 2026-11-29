@@ -1,14 +1,9 @@
-import type { ProfileData } from "../db/types";
-import { generateWorkoutPlan as generateFromServer } from "../server/api";
-import type { WorkoutDay, WorkoutExercise, WorkoutPlan } from "../server/types";
+import type { WorkoutPlanRequest } from "../../../shared/api";
+import type { WorkoutDay, WorkoutExercise, WorkoutPlan } from "../../../shared/plans";
+import type { Ai } from "../ai/model";
+import { workoutPlanPrompt } from "../ai/prompts";
 
-export type WorkoutPlanOptions = {
-  fitnessLevel?: "beginner" | "intermediate" | "advanced";
-  goal?: "strength" | "hypertrophy" | "fitness" | "fat_loss" | "general";
-  daysPerWeek?: number;
-  focus?: "hypertrophy" | "strength" | "fitness";
-  profile?: ProfileData;
-};
+type WorkoutPlanOptions = WorkoutPlanRequest;
 
 // Preset routines for offline generation
 const FULL_BODY_DAY_A: WorkoutExercise[] = [
@@ -74,7 +69,12 @@ const LOWER_DAY: WorkoutExercise[] = [
   { name: "Cable Woodchoppers / Pallof Press", sets: 3, reps: "12 / side", restSeconds: 45, notes: "Rotational core stability" },
 ];
 
-export async function generatePersonalizedWorkoutPlan(
+/**
+ * Generates a weekly plan: the model first, the preset splits below when the
+ * model is down or replies with something unusable.
+ */
+export async function generateWorkoutPlan(
+  ai: Ai,
   options: WorkoutPlanOptions = {}
 ): Promise<WorkoutPlan> {
   const fitnessLevel =
@@ -101,20 +101,21 @@ export async function generatePersonalizedWorkoutPlan(
   const serverGoal: "strength" | "hypertrophy" | "endurance" | "fat_loss" | "general" =
     goalStr === "fitness" ? "endurance" : goalStr;
 
-  // Try server generation first if configured
   try {
-    const serverResult = await generateFromServer({
-      fitnessLevel,
-      goal: serverGoal,
-      daysPerWeek,
-      availableEquipment: ["barbell", "dumbbells", "cables", "machines", "bodyweight"],
-      sessionDurationMinutes: 50,
-    });
-    if (serverResult?.days.length) {
-      return serverResult;
-    }
+    const reply = await ai.json(
+      workoutPlanPrompt({
+        fitnessLevel,
+        goal: serverGoal,
+        daysPerWeek,
+        equipment: ["barbell", "dumbbells", "cables", "machines", "bodyweight"],
+        sessionMinutes: 50,
+      }),
+      { timeoutMs: 90_000 }
+    );
+    const plan = normalizeModelPlan(reply);
+    if (plan) return plan;
   } catch {
-    // Fall back to local template below
+    // Model unavailable: fall back to the preset splits below.
   }
 
   // Adjust rep ranges & rest based on focus
@@ -244,4 +245,39 @@ export async function generatePersonalizedWorkoutPlan(
     days: mapDays(generatedDays),
     notes: `Program optimized for ${fitnessLevel.toUpperCase()} lifters with a focus on ${focusLabel}. Rest 1-2 days between heavy sessions and apply progressive overload weekly.`,
   };
+}
+
+/** Model output is untrusted: keep only well-formed days and exercises. */
+function normalizeModelPlan(raw: unknown): WorkoutPlan | null {
+  const plan = raw as { days?: unknown; notes?: unknown } | null;
+  if (!plan || !Array.isArray(plan.days)) return null;
+
+  const days: WorkoutDay[] = plan.days.flatMap((rawDay): WorkoutDay[] => {
+    const day = rawDay as Record<string, unknown>;
+    if (typeof day.name !== "string" || !Array.isArray(day.exercises)) return [];
+    const exercises: WorkoutExercise[] = day.exercises.flatMap((rawExercise): WorkoutExercise[] => {
+      const ex = rawExercise as Record<string, unknown>;
+      if (typeof ex.name !== "string") return [];
+      return [
+        {
+          name: ex.name,
+          sets: clampInt(ex.sets, 1, 10, 3),
+          reps: typeof ex.reps === "string" || typeof ex.reps === "number" ? String(ex.reps) : "8-12",
+          restSeconds: clampInt(ex.restSeconds, 15, 600, 90),
+          notes: typeof ex.notes === "string" ? ex.notes : undefined,
+        },
+      ];
+    });
+    if (exercises.length === 0) return [];
+    return [{ name: day.name, focus: typeof day.focus === "string" ? day.focus : "", exercises }];
+  });
+
+  if (days.length === 0) return null;
+  return { days, notes: typeof plan.notes === "string" ? plan.notes : undefined };
+}
+
+function clampInt(value: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof value === "number" ? value : typeof value === "string" ? parseInt(value, 10) : NaN;
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n)));
 }

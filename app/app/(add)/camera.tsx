@@ -23,7 +23,6 @@ import ScaleOverlay from "@/components/camera/ScaleOverlay";
 import { getScaleUnit } from "@/lib/db/repositories/settingsRepository";
 import useScaleReader from "@/lib/scale/useScaleReader";
 import type { ScaleReading } from "@/lib/scale/parseScaleReading";
-import { prepareFoodRecognition } from "@/lib/vision/identifyFood";
 import { useTranslation } from "@/lib/i18n";
 
 export default function CameraScreen() {
@@ -59,11 +58,6 @@ export default function CameraScreen() {
     }
   }, [permission?.granted, requestPermission]);
 
-  useEffect(() => {
-    prepareFoodRecognition().catch((error: unknown) => {
-      logError("Food recognition warm-up failed", error);
-    });
-  }, []);
 
   const takePhoto = async () => {
     if (!cameraRef.current || isBusyRef.current) return;

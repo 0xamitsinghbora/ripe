@@ -1,6 +1,6 @@
 import type { NutritionProfileData, Targets } from "@/lib/db/types";
 import getAge from "../utils/getAge";
-import macrosToKcal from "../utils/macrosToKcal";
+import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 import computeBmr from "./computeBmr";
 import computeCalorieTarget from "./computeCalorieTarget";
 import computeExerciseCalories from "./computeExerciseCalories";

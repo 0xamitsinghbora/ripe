@@ -1,5 +1,5 @@
 import { OnboardingData } from "@/context/OnboardingContext";
-import macrosToKcal from "@/lib/utils/macrosToKcal";
+import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 import { Profile } from "@/lib/db/types";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 

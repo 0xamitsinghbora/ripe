@@ -1,5 +1,9 @@
-import type { MacroNutrients } from "../db/types";
-import { t } from "@/lib/i18n/engine";
+import type { MacroNutrients } from "../../../shared/domain";
+import type { CulinaryPreference, DietaryPreference } from "../../../shared/plans";
+import { getDefaultCulinaryPreference } from "../../../shared/culinary";
+
+export type { CulinaryPreference, DietaryPreference };
+export { getDefaultCulinaryPreference };
 
 export type FoodCategory =
   | "grain"
@@ -11,26 +15,6 @@ export type FoodCategory =
   | "fat";
 
 export type BaseDietary = "veg" | "vegan" | "none";
-
-export type DietaryPreference =
-  | "none"
-  | "vegetarian"
-  | "veg"
-  | "vegan"
-  | "eggetarian"
-  | "jain"
-  | "pescatarian"
-  | "halal"
-  | "kosher";
-
-export type CulinaryPreference =
-  | "auto"
-  | "east_asian"
-  | "mediterranean"
-  | "latin_american"
-  | "middle_eastern"
-  | "indian"
-  | "global";
 
 export type FoodTemplate = {
   name: string;
@@ -1893,164 +1877,6 @@ export const GLOBAL_FOOD_DATABASE: FoodTemplate[] = [
 // ---------------------------------------------------------------------------
 // Helper Functions for Culinary & Religious Dietary Filtering
 // ---------------------------------------------------------------------------
-
-/**
- * Automatically determine the default culinary style based on country code.
- */
-export function getDefaultCulinaryPreference(
-  countryCode?: string
-): "east_asian" | "mediterranean" | "latin_american" | "middle_eastern" | "indian" | "global" {
-  if (!countryCode) return "global";
-  const code = countryCode.toUpperCase();
-
-  // South Asia / Indian
-  if (["IN", "PK", "BD", "LK", "NP", "BT"].includes(code)) {
-    return "indian";
-  }
-
-  // East & Southeast Asia
-  if (
-    ["JP", "KR", "CN", "TW", "HK", "VN", "TH", "SG", "MY", "PH", "ID"].includes(
-      code
-    )
-  ) {
-    return "east_asian";
-  }
-
-  // Mediterranean
-  if (["GR", "IT", "ES", "PT", "CY", "HR", "MT"].includes(code)) {
-    return "mediterranean";
-  }
-
-  // Latin America
-  if (
-    [
-      "MX",
-      "BR",
-      "AR",
-      "CO",
-      "CL",
-      "PE",
-      "VE",
-      "EC",
-      "GT",
-      "CU",
-      "DO",
-      "CR",
-      "PA",
-      "UY",
-      "BO",
-      "PY",
-    ].includes(code)
-  ) {
-    return "latin_american";
-  }
-
-  // Middle East & North Africa
-  if (
-    [
-      "AE",
-      "SA",
-      "QA",
-      "KW",
-      "OM",
-      "BH",
-      "EG",
-      "TR",
-      "LB",
-      "JO",
-      "IL",
-      "IQ",
-      "MA",
-      "DZ",
-      "TN",
-      "YE",
-    ].includes(code)
-  ) {
-    return "middle_eastern";
-  }
-
-  // Global / Western default (US, CA, GB, AU, NZ, DE, FR, etc.)
-  return "global";
-}
-
-/**
- * Returns human-readable metadata for each culinary preference.
- */
-export function getCulinaryMeta(
-  culinary: CulinaryPreference,
-  countryCode?: string
-): {
-  id: CulinaryPreference;
-  label: string;
-  shortLabel: string;
-  description: string;
-  flag: string;
-} {
-  switch (culinary) {
-    case "auto": {
-      const defaultResolved = getDefaultCulinaryPreference(countryCode);
-      const sub = getCulinaryMeta(defaultResolved, countryCode);
-      return {
-        id: "auto",
-        label: t("cuisine.auto", { name: sub.label }),
-        shortLabel: sub.shortLabel,
-        description: t("cuisine.autoDesc", { name: sub.label }),
-        flag: "🌐",
-      };
-    }
-    case "east_asian":
-      return {
-        id: "east_asian",
-        label: t("cuisine.east_asian"),
-        shortLabel: t("cuisine.east_asianShort"),
-        description: t("cuisine.east_asianDesc"),
-        flag: "🥢",
-      };
-    case "mediterranean":
-      return {
-        id: "mediterranean",
-        label: t("cuisine.mediterranean"),
-        shortLabel: t("cuisine.mediterraneanShort"),
-        description: t("cuisine.mediterraneanDesc"),
-        flag: "🫒",
-      };
-    case "latin_american":
-      return {
-        id: "latin_american",
-        label: t("cuisine.latin_american"),
-        shortLabel: t("cuisine.latin_americanShort"),
-        description: t("cuisine.latin_americanDesc"),
-        flag: "🥑",
-      };
-    case "middle_eastern":
-      return {
-        id: "middle_eastern",
-        label: t("cuisine.middle_eastern"),
-        shortLabel: t("cuisine.middle_easternShort"),
-        description: t("cuisine.middle_easternDesc"),
-        flag: "🧆",
-      };
-    case "indian":
-      return {
-        id: "indian",
-        label: t("cuisine.indian"),
-        shortLabel: t("cuisine.indianShort"),
-        description: t("cuisine.indianDesc"),
-        flag: "🍛",
-      };
-    case "global":
-    default:
-      return {
-        id: "global",
-        label: t("cuisine.global"),
-        shortLabel: t("cuisine.globalShort"),
-        description: t("cuisine.globalDesc"),
-        flag: "🥗",
-      };
-  }
-}
-
 /**
  * Resolves the food database and culinary id based on preference and country.
  */
@@ -2240,17 +2066,4 @@ export function isFoodAllowed(
   }
 
   return true;
-}
-
-/**
- * Returns a friendly display name for a dietary preference key.
- */
-export function getDietaryPreferenceLabel(pref?: string): string {
-  const key =
-    pref === "veg"
-      ? "vegetarian"
-      : pref && ["vegan", "vegetarian", "eggetarian", "jain", "pescatarian", "halal", "kosher"].includes(pref)
-        ? pref
-        : "none";
-  return t(`dietPref.${key}`);
 }

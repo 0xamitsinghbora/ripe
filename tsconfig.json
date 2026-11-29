@@ -15,9 +15,9 @@
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
   ],
-  // Build-time scripts target Node, not React Native. They are checked
-  // separately via `npm run tsc:scripts` (see scripts/tsconfig.json).
-  "exclude": ["node_modules", "scripts"],
+  // Build-time scripts and the API server target Node, not React Native. They
+  // are checked separately (`npm run tsc:scripts`, `cd server && npm run tsc`).
+  "exclude": ["node_modules", "scripts", "server"],
   "ts-node": {
     "compilerOptions": {
       "module": "commonjs",

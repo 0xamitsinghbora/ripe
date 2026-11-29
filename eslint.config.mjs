@@ -61,6 +61,20 @@ export default defineConfig(
     },
   },
   {
+    // Server integration tests read untyped JSON responses on purpose, and
+    // node:test's describe/test return promises the runner awaits itself.
+    files: ["server/test/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
+      "@typescript-eslint/no-floating-promises": "off",
+    },
+  },
+  {
     // `.testimg` holds downloaded test fixtures and throwaway helper scripts
     // that sit outside the app's tsconfig project.
     // `assets/vendor` is third-party minified code; `.agents` holds tooling config.

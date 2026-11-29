@@ -1,86 +1,5 @@
-import Constants from "expo-constants";
-import { storage } from "../storage/mmkv";
-import type { FdcRawNutrients, Food, MacroNutrients } from "../db/types";
-
-export type OpenFoodFactsProduct = {
-  barcode: string;
-  name: string;
-  brand?: string;
-  fullName: string;
-  servingSize?: string;
-  servingGrams: number;
-  imageUrl?: string;
-  macrosPer100g: MacroNutrients;
-  macrosPerServing: MacroNutrients;
-  nutrients: FdcRawNutrients;
-  caloriesPer100g: number;
-  caloriesPerServing: number;
-  rawNutriments: Record<string, unknown>;
-  ingredientsText?: string;
-  cachedAt: number;
-};
-
-const CACHE_PREFIX = "off_product_";
-const CACHE_INDEX_KEY = "off_cached_barcodes_index";
-const MAX_CACHED_ITEMS = 100;
-
-/**
- * Retrieves a cached Open Food Facts product from local MMKV storage.
- */
-export function getCachedOpenFoodFactsProduct(
-  barcode: string
-): OpenFoodFactsProduct | null {
-  try {
-    const raw = storage.getString(`${CACHE_PREFIX}${barcode}`);
-    if (!raw) return null;
-    return JSON.parse(raw) as OpenFoodFactsProduct;
-  } catch (error) {
-    console.warn("Failed to parse cached OpenFoodFacts product:", error);
-    return null;
-  }
-}
-
-/**
- * Saves an Open Food Facts product to local MMKV storage for instant offline access.
- */
-export function cacheOpenFoodFactsProduct(
-  product: OpenFoodFactsProduct
-): void {
-  try {
-    storage.set(`${CACHE_PREFIX}${product.barcode}`, JSON.stringify(product));
-
-    // Update index of cached barcodes
-    const indexRaw = storage.getString(CACHE_INDEX_KEY);
-    let index = indexRaw ? (JSON.parse(indexRaw) as string[]) : [];
-    index = [product.barcode, ...index.filter((b) => b !== product.barcode)].slice(
-      0,
-      MAX_CACHED_ITEMS
-    );
-    storage.set(CACHE_INDEX_KEY, JSON.stringify(index));
-  } catch (error) {
-    console.warn("Failed to cache OpenFoodFacts product:", error);
-  }
-}
-
-/**
- * Returns all locally cached Open Food Facts products (most recently scanned first).
- */
-export function getAllCachedBarcodeProducts(): OpenFoodFactsProduct[] {
-  try {
-    const indexRaw = storage.getString(CACHE_INDEX_KEY);
-    if (!indexRaw) return [];
-    const barcodes = JSON.parse(indexRaw) as string[];
-    const products: OpenFoodFactsProduct[] = [];
-    for (const barcode of barcodes) {
-      const p = getCachedOpenFoodFactsProduct(barcode);
-      if (p) products.push(p);
-    }
-    return products;
-  } catch (error) {
-    console.warn("Failed to load cached barcodes index:", error);
-    return [];
-  }
-}
+import type { FdcRawNutrients, MacroNutrients } from "../../../../shared/domain";
+import type { BarcodeProduct } from "../../../../shared/barcode";
 
 /**
  * Extracts numeric serving grams from Open Food Facts serving fields.
@@ -185,31 +104,30 @@ function extractMacrosPer100g(
   };
 }
 
+/** Strips everything but digits; returns "" for an unusable barcode. */
+export function cleanBarcode(barcode: string): string {
+  return barcode.trim().replace(/[^0-9]/g, "");
+}
+
 /**
- * Fetches a product by barcode from Open Food Facts REST API v2
- * (`https://world.openfoodfacts.org/api/v2/product/{barcode}.json`),
- * with instant local MMKV caching.
+ * Fetches a product by barcode from the Open Food Facts REST API v2
+ * (`https://world.openfoodfacts.org/api/v2/product/{barcode}.json`).
+ *
+ * Caching is the caller's job (see services/barcodes.ts), so every device
+ * shares one cache instead of each phone hitting Open Food Facts.
  */
 export async function fetchOpenFoodFactsProduct(
   barcode: string,
   locale = "en-US"
-): Promise<OpenFoodFactsProduct | null> {
-  const cleanBarcode = barcode.trim().replace(/[^0-9]/g, "");
-  if (!cleanBarcode) return null;
+): Promise<BarcodeProduct | null> {
+  const clean = cleanBarcode(barcode);
+  if (!clean) return null;
 
-  // 1. Check local MMKV offline cache first for instant response
-  const cached = getCachedOpenFoodFactsProduct(cleanBarcode);
-  if (cached) {
-    return cached;
-  }
-
-  // 2. Fetch from Open Food Facts REST API
   const lang = locale.split("-")[0]?.toLowerCase() || "en";
   const country = locale.split("-")[1]?.toLowerCase() || "us";
 
-  const appName = Constants.expoConfig?.name ?? "Ripe";
-  const appVersion = Constants.expoConfig?.version ?? "1.2.1";
-  const userAgent = `${appName}/${appVersion} (support@flowhealth.app)`;
+  // Open Food Facts asks API clients to identify themselves.
+  const userAgent = "Ripe-Server/0.1";
 
   const fields = [
     "code",
@@ -227,8 +145,8 @@ export async function fetchOpenFoodFactsProduct(
   ].join(",");
 
   const endpoints = [
-    `https://world.openfoodfacts.org/api/v2/product/${cleanBarcode}.json`,
-    `https://world.openfoodfacts.net/api/v2/product/${cleanBarcode}.json`,
+    `https://world.openfoodfacts.org/api/v2/product/${clean}.json`,
+    `https://world.openfoodfacts.net/api/v2/product/${clean}.json`,
   ];
 
   for (const endpoint of endpoints) {
@@ -316,8 +234,8 @@ export async function fetchOpenFoodFactsProduct(
           ? p.ingredients_text.trim()
           : undefined;
 
-      const productResult: OpenFoodFactsProduct = {
-        barcode: cleanBarcode,
+      const productResult: BarcodeProduct = {
+        barcode: clean,
         name: localizedName,
         brand,
         fullName,
@@ -329,13 +247,9 @@ export async function fetchOpenFoodFactsProduct(
         nutrients,
         caloriesPer100g,
         caloriesPerServing,
-        rawNutriments: nutriments,
         ingredientsText,
         cachedAt: Date.now(),
       };
-
-      // Cache locally in MMKV for instant offline re-access
-      cacheOpenFoodFactsProduct(productResult);
 
       return productResult;
     } catch (error) {
@@ -344,24 +258,4 @@ export async function fetchOpenFoodFactsProduct(
   }
 
   return null;
-}
-
-/**
- * Converts an OpenFoodFactsProduct to the internal domain Food model.
- */
-export function openFoodFactsProductToFood(
-  product: OpenFoodFactsProduct
-): Food {
-  return {
-    identity: { source: "off", id: product.barcode },
-    name: { en: product.fullName },
-    macroNutrients: product.macrosPer100g,
-    nutrients: {
-      energy: product.caloriesPer100g,
-      protein: product.macrosPer100g.protein,
-      totalLipidFat: product.macrosPer100g.fat,
-      carbohydrateByDifference: product.macrosPer100g.carbs,
-      ...product.nutrients,
-    },
-  };
 }

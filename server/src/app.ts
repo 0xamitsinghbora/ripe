@@ -1,0 +1,275 @@
+import { Hono, type MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { logger } from "hono/logger";
+import { z } from "zod";
+import type {
+  AuthResponse,
+  BarcodeResponse,
+  EmailVerifyResponse,
+  MealAnalysis,
+  MealPlanResponse,
+  PhotoAnalysis,
+  SyncPullResponse,
+  SyncPushResponse,
+  WorkoutPlanResponse,
+} from "../../shared/api";
+import type { ProfileData } from "../../shared/domain";
+import { SUPPORTED_IMAGE_TYPES, type Ai, type SupportedImageType } from "./ai/model";
+import { revokeRefreshToken, rotateRefreshToken, verifyAccessToken } from "./auth/tokens";
+import type { Db } from "./db/client";
+import { ApiError, errorHandler, readJson } from "./http";
+import { generateMealPlan } from "./plans/mealPlan";
+import { generateWorkoutPlan } from "./plans/workoutPlan";
+import { createRateLimiter } from "./rateLimit";
+import type { AccountService } from "./services/accounts";
+import type { FoodService } from "./services/foods";
+import { MAX_PHOTO_BYTES, type PhotoStore } from "./services/photos";
+import type { SyncService } from "./services/sync";
+
+export type AppDeps = {
+  db: Db;
+  ai: Ai;
+  jwtSecret: string;
+  accounts: AccountService;
+  foods: FoodService;
+  photos: PhotoStore;
+  sync: SyncService;
+  /** Log each request. Off in tests. */
+  logRequests?: boolean;
+};
+
+type AppEnv = { Variables: { userId: string } };
+
+const MAX_SYNC_BATCH = 500;
+
+// --- Request schemas -----------------------------------------------------------
+
+const RefreshSchema = z.object({ refreshToken: z.string().min(1) });
+const EmailStartSchema = z.object({ email: z.email() });
+const EmailVerifySchema = z.object({ email: z.email(), code: z.string().regex(/^\s*\d{6}\s*$/) });
+
+const SyncPushSchema = z.object({
+  changes: z
+    .array(
+      z.object({
+        collection: z.string().min(1).max(64),
+        id: z.string().min(1).max(200),
+        data: z.unknown(),
+        deleted: z.boolean(),
+        updatedAt: z.number().int().nonnegative(),
+      })
+    )
+    .max(MAX_SYNC_BATCH),
+});
+
+const TextSchema = z.object({ description: z.string().trim().min(1).max(2000) });
+const CorrectionSchema = z.object({
+  items: z
+    .array(z.object({ name: z.string().min(1).max(200), grams: z.number().positive().max(5000) }))
+    .max(50),
+  correction: z.string().trim().min(1).max(1000),
+});
+const LabelSchema = z.object({ label: z.string().trim().min(1).max(200) });
+
+const MacrosSchema = z.object({ protein: z.number(), fat: z.number(), carbs: z.number() });
+// Profiles are owned by the app's domain types; the generators only read a
+// few optional fields, each defensively, so the shape is not re-validated here.
+const ProfileSchema = z.looseObject({}) as unknown as z.ZodType<ProfileData>;
+
+const MealPlanSchema = z.object({
+  locale: z.object({
+    countryCode: z.string().max(3).optional(),
+    currencySymbol: z.string().min(1).max(8),
+    isIndianRegion: z.boolean(),
+  }),
+  dietaryPreference: z.enum([
+    "none", "vegetarian", "veg", "vegan", "eggetarian", "jain", "pescatarian", "halal", "kosher",
+  ]),
+  culinaryPreference: z
+    .enum(["auto", "east_asian", "mediterranean", "latin_american", "middle_eastern", "indian", "global"])
+    .optional(),
+  allergies: z.array(z.string().max(60)).max(30),
+  monthlyBudget: z.string().max(40),
+  mealsPerDay: z.number().int().min(1).max(8).optional(),
+  targetCalories: z.number().min(800).max(8000).optional(),
+  targetMacros: MacrosSchema.optional(),
+  profile: ProfileSchema.optional(),
+});
+
+const WorkoutPlanSchema = z.object({
+  fitnessLevel: z.enum(["beginner", "intermediate", "advanced"]).optional(),
+  goal: z.enum(["strength", "hypertrophy", "fitness", "fat_loss", "general"]).optional(),
+  daysPerWeek: z.number().int().min(1).max(7).optional(),
+  focus: z.enum(["hypertrophy", "strength", "fitness"]).optional(),
+  profile: ProfileSchema.optional(),
+});
+
+// --- App ------------------------------------------------------------------------
+
+export function createApp(deps: AppDeps) {
+  const { accounts, foods, photos, sync, ai, db, jwtSecret } = deps;
+
+  // Per-user limits on the expensive (model-backed) endpoints, and per-IP on sign-up.
+  const aiLimit = createRateLimiter({ limit: 30, windowMs: 60 * 60 * 1000 });
+  const guestLimit = createRateLimiter({ limit: 20, windowMs: 60 * 60 * 1000 });
+
+  const app = new Hono<AppEnv>();
+  app.onError(errorHandler);
+  app.notFound(() => {
+    throw new ApiError("not_found", "No such endpoint");
+  });
+  if (deps.logRequests) app.use(logger());
+
+  const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
+    const token = bearer(c.req.header("Authorization"));
+    if (!token) throw new ApiError("unauthorized", "Sign-in required");
+    c.set("userId", await verifyAccessToken(jwtSecret, token));
+    await next();
+  };
+
+  app.get("/health", (c) => c.json({ status: "ok" }));
+
+  // --- Auth -----------------------------------------------------------------
+
+  app.post("/v1/auth/guest", async (c) => {
+    guestLimit(clientIp(c.req.header("x-forwarded-for"), c.req.header("cf-connecting-ip")));
+    return c.json<AuthResponse>(await accounts.createGuest(), 201);
+  });
+
+  app.post("/v1/auth/refresh", async (c) => {
+    const { refreshToken } = await readJson(c, RefreshSchema);
+    const { userId, tokens } = await rotateRefreshToken(db, jwtSecret, refreshToken);
+    return c.json<AuthResponse>({ account: await accounts.account(userId), tokens });
+  });
+
+  app.post("/v1/auth/logout", async (c) => {
+    const { refreshToken } = await readJson(c, RefreshSchema);
+    await revokeRefreshToken(db, refreshToken);
+    return c.body(null, 204);
+  });
+
+  app.post("/v1/auth/email/start", async (c) => {
+    const { email } = await readJson(c, EmailStartSchema);
+    await accounts.startEmail(email);
+    return c.body(null, 204);
+  });
+
+  app.post("/v1/auth/email/verify", async (c) => {
+    const { email, code } = await readJson(c, EmailVerifySchema);
+    // Optional: a signed-in guest gets the email linked instead of a new account.
+    const token = bearer(c.req.header("Authorization"));
+    const currentUserId = token ? await verifyAccessToken(jwtSecret, token).catch(() => null) : null;
+    return c.json<EmailVerifyResponse>(await accounts.verifyEmail(email, code, currentUserId));
+  });
+
+  // --- Account --------------------------------------------------------------
+
+  app.get("/v1/me", requireUser, async (c) => c.json(await accounts.account(c.get("userId"))));
+
+  app.delete("/v1/me", requireUser, async (c) => {
+    const userId = c.get("userId");
+    await accounts.deleteAccount(userId);
+    await photos.removeAll(userId);
+    return c.body(null, 204);
+  });
+
+  // --- Sync -----------------------------------------------------------------
+
+  app.post("/v1/sync/push", requireUser, bodyLimit({ maxSize: 8 * 1024 * 1024 }), async (c) => {
+    const { changes } = await readJson(c, SyncPushSchema);
+    const applied = await sync.push(c.get("userId"), changes);
+    return c.json<SyncPushResponse>({ applied });
+  });
+
+  app.get("/v1/sync/pull", requireUser, async (c) => {
+    const cursor = Math.max(0, Number(c.req.query("cursor") ?? 0) || 0);
+    const limit = Math.min(MAX_SYNC_BATCH, Math.max(1, Number(c.req.query("limit") ?? MAX_SYNC_BATCH) || MAX_SYNC_BATCH));
+    return c.json<SyncPullResponse>(await sync.pull(c.get("userId"), cursor, limit));
+  });
+
+  // --- Meal analysis --------------------------------------------------------
+
+  app.post(
+    "/v1/analyze/photo",
+    requireUser,
+    bodyLimit({ maxSize: MAX_PHOTO_BYTES + 64 * 1024 }),
+    async (c) => {
+      const userId = c.get("userId");
+      aiLimit(userId);
+      const form = await c.req.formData().catch(() => {
+        throw new ApiError("bad_request", "Expected multipart form data");
+      });
+      const photo = form.get("photo");
+      if (!(photo instanceof File) || !isSupportedImage(photo.type)) {
+        throw new ApiError("bad_request", "Field 'photo' must be a JPEG, PNG, GIF or WebP image");
+      }
+      const mediaType = photo.type;
+      const bytes = new Uint8Array(await photo.arrayBuffer());
+      const photoId = await photos.save(userId, bytes, mediaType);
+      const analysis = await foods.analyzePhoto({ data: bytes, mediaType });
+      return c.json<PhotoAnalysis>({ ...analysis, photoId });
+    }
+  );
+
+  app.post("/v1/analyze/text", requireUser, async (c) => {
+    const { description } = await readJson(c, TextSchema);
+    return c.json<MealAnalysis>(await foods.analyzeText(description));
+  });
+
+  app.post("/v1/analyze/correct", requireUser, async (c) => {
+    const { items, correction } = await readJson(c, CorrectionSchema);
+    return c.json<MealAnalysis>(await foods.analyzeCorrection(items, correction));
+  });
+
+  app.post("/v1/analyze/label", requireUser, async (c) => {
+    const { label } = await readJson(c, LabelSchema);
+    return c.json<MealAnalysis>(await foods.analyzeLabel(label));
+  });
+
+  // --- Foods ----------------------------------------------------------------
+
+  app.get("/v1/foods/barcode/:code", requireUser, async (c) => {
+    const locale = c.req.query("locale") ?? "en-US";
+    return c.json<BarcodeResponse>({ product: await foods.barcode(c.req.param("code"), locale) });
+  });
+
+  // --- Plans ----------------------------------------------------------------
+
+  app.post("/v1/plans/meal", requireUser, async (c) => {
+    aiLimit(c.get("userId"));
+    const options = await readJson(c, MealPlanSchema);
+    return c.json<MealPlanResponse>({ plan: await generateMealPlan(ai, options) });
+  });
+
+  app.post("/v1/plans/workout", requireUser, async (c) => {
+    aiLimit(c.get("userId"));
+    const options = await readJson(c, WorkoutPlanSchema);
+    return c.json<WorkoutPlanResponse>({ plan: await generateWorkoutPlan(ai, options) });
+  });
+
+  // --- Photos ---------------------------------------------------------------
+
+  app.get("/v1/photos/:id", requireUser, async (c) => {
+    const photo = await photos.load(c.get("userId"), c.req.param("id"));
+    if (!photo) throw new ApiError("not_found", "No such photo");
+    return c.body(new Uint8Array(photo.bytes), 200, {
+      "Content-Type": photo.contentType,
+      "Cache-Control": "private, max-age=31536000, immutable",
+    });
+  });
+
+  return app;
+}
+
+function isSupportedImage(type: string): type is SupportedImageType {
+  return (SUPPORTED_IMAGE_TYPES as readonly string[]).includes(type);
+}
+
+function bearer(header: string | undefined): string | null {
+  const match = header ? /^Bearer\s+(.+)$/i.exec(header) : null;
+  return match?.[1] ?? null;
+}
+
+function clientIp(forwardedFor?: string, cloudflare?: string): string {
+  return cloudflare ?? forwardedFor?.split(",")[0]?.trim() ?? "unknown";
+}

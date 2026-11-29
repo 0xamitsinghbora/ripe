@@ -17,7 +17,7 @@
  * must therefore stay free of React Native and Node specifics.
  */
 
-import type { FdcRawNutrients, MacroNutrients } from "../db/types";
+import type { FdcRawNutrients, MacroNutrients } from "../../../../shared/domain";
 
 /**
  * Stored nutrient columns, in binary order.

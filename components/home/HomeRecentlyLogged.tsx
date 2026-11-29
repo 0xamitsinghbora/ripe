@@ -1,4 +1,3 @@
-import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { AlertCircleIcon, UtensilsIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
@@ -12,6 +11,9 @@ import SafeArea from "../ui/SafeArea";
 import Skeleton from "../ui/Skeleton";
 import Surface from "../ui/Surface";
 import Text from "../ui/Text";
+import { Toast } from "../ui/Toast";
+import MealImage from "../meal/MealImage";
+import { retryMealPhoto } from "@/lib/meal/analyzeMeal";
 import { Meal } from "@/lib/db/types";
 import { formatTime } from "@/lib/units/temporal";
 import { radius, space } from "@/lib/ui/tokens";
@@ -23,8 +25,16 @@ const THUMB = 88;
 
 function MealThumb({ meal }: { meal: Meal }) {
   const { color } = useColors();
-  if (meal.photoUri) {
-    return <Image source={{ uri: meal.photoUri }} style={styles.thumb} contentFit="cover" transition={150} />;
+  if (meal.photoUri || meal.photoId) {
+    return (
+      <MealImage
+        photoUri={meal.photoUri}
+        photoId={meal.photoId}
+        style={styles.thumb}
+        contentFit="cover"
+        transition={150}
+      />
+    );
   }
   return (
     <View style={[styles.thumb, styles.thumbEmpty, { backgroundColor: color("fill") }]}>
@@ -56,6 +66,13 @@ function MealRow({ meal }: { meal: Meal }) {
     <PressableScale
       scaleTo={0.98}
       onPress={() => {
+        // A photo that failed to analyse (usually: taken offline) is retried in place.
+        if (failed && meal.photoUri) {
+          retryMealPhoto(meal.id).catch(() => {
+            Toast.show({ text: t("home.analyseFailed"), variant: "error" });
+          });
+          return;
+        }
         router.push({ pathname: "/app/(meal)/meal", params: { mealId: meal.id } });
       }}
     >

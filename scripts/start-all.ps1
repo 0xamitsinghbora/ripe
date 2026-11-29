@@ -6,10 +6,7 @@ Write-Host "==========================================================" -Foregro
 Write-Host "  Flow: Launching Full Stack in Visible Windows           " -ForegroundColor Green
 Write-Host "==========================================================" -ForegroundColor Cyan
 
-Write-Host "Opening Ollama AI window..." -ForegroundColor Cyan
-Start-Process -FilePath "$Runners\run-ollama.bat"
-
-Write-Host "Opening FastAPI Backend window..." -ForegroundColor Green
+Write-Host "Opening Ripe API server window..." -ForegroundColor Green
 Start-Process -FilePath "$Runners\run-backend.bat"
 
 Write-Host "Opening Cloudflare Tunnel window..." -ForegroundColor Magenta

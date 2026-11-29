@@ -1,4 +1,4 @@
-import { Food, MicrosType } from "@/lib/db/types";
+import { Food, MicrosType } from "../domain";
 
 export default function getFoodMicros(food: Food): MicrosType {
   return {

@@ -8,13 +8,13 @@
  * pipeline would resolve for that query.
  */
 
-import { deriveMacros } from "../../lib/fdc/nutrientSpec";
-import getFoodMacros from "../../lib/food/getFoodMacros";
-import getFoodNutrients from "../../lib/food/getFoodNutrients";
-import { rankAcceptableCandidates } from "../../lib/meal/rankCandidates";
-import computeHealthScore from "../../lib/nutrition/computeHealthScore";
+import { deriveMacros } from "../../src/food/fdc/nutrientSpec";
+import getFoodMacros from "../../../shared/nutrition/getFoodMacros";
+import getFoodNutrients from "../../../shared/nutrition/getFoodNutrients";
+import { rankAcceptableCandidates } from "../../src/food/meal/rankCandidates";
+import computeHealthScore from "../../../shared/nutrition/computeHealthScore";
 import loadBuilt from "./loadBuilt";
-import { first } from "../../lib/workout/utils/safeAccess";
+import { first } from "../../src/lib/safeAccess";
 
 function printFood(store: Awaited<ReturnType<typeof loadBuilt>>["store"], fdcId: number): void {
   const food = store.getFood(fdcId);

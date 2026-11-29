@@ -1,0 +1,255 @@
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+import type { SyncChange } from "../../shared/api";
+import { fakeAi, makeServer } from "./helpers";
+
+type Server = Awaited<ReturnType<typeof makeServer>>;
+
+describe("auth", () => {
+  let server: Server;
+  before(async () => void (server = await makeServer()));
+  after(() => server.close());
+
+  test("a guest account can read itself", async () => {
+    const { tokens, account } = await server.guest();
+    assert.equal(account.email, null);
+    const me = await server.call("GET", "/v1/me", { token: tokens.accessToken });
+    assert.equal(me.status, 200);
+    assert.equal(me.json.id, account.id);
+  });
+
+  test("requests without a token get a typed 401", async () => {
+    const res = await server.call("GET", "/v1/me");
+    assert.equal(res.status, 401);
+    assert.equal(res.json.error.code, "unauthorized");
+  });
+
+  test("refresh rotates, and reusing an old refresh token signs out everywhere", async () => {
+    const { tokens } = await server.guest();
+    const first = await server.call("POST", "/v1/auth/refresh", { body: { refreshToken: tokens.refreshToken } });
+    assert.equal(first.status, 200);
+    const rotated = first.json.tokens.refreshToken as string;
+    assert.notEqual(rotated, tokens.refreshToken);
+
+    const replay = await server.call("POST", "/v1/auth/refresh", { body: { refreshToken: tokens.refreshToken } });
+    assert.equal(replay.status, 401);
+    // The theft response also revoked the rotated token.
+    const after = await server.call("POST", "/v1/auth/refresh", { body: { refreshToken: rotated } });
+    assert.equal(after.status, 401);
+  });
+
+  test("an email links to the guest, then a second device switches into that account", async () => {
+    const phone = await server.guest();
+    await server.call("POST", "/v1/auth/email/start", { body: { email: "Sam@Example.com" } });
+    const code = server.codes.get("sam@example.com");
+    assert.ok(code);
+
+    const linked = await server.call("POST", "/v1/auth/email/verify", {
+      token: phone.tokens.accessToken,
+      body: { email: "sam@example.com", code },
+    });
+    assert.equal(linked.status, 200);
+    assert.equal(linked.json.mode, "linked");
+    assert.equal(linked.json.account.id, phone.account.id);
+
+    const tablet = await server.guest();
+    await server.call("POST", "/v1/auth/email/start", { body: { email: "sam@example.com" } });
+    const switched = await server.call("POST", "/v1/auth/email/verify", {
+      token: tablet.tokens.accessToken,
+      body: { email: "sam@example.com", code: server.codes.get("sam@example.com") },
+    });
+    assert.equal(switched.json.mode, "switched");
+    assert.equal(switched.json.account.id, phone.account.id);
+  });
+
+  test("a wrong code is rejected and does not sign in", async () => {
+    await server.call("POST", "/v1/auth/email/start", { body: { email: "kim@example.com" } });
+    const res = await server.call("POST", "/v1/auth/email/verify", {
+      body: { email: "kim@example.com", code: "000000" === server.codes.get("kim@example.com") ? "111111" : "000000" },
+    });
+    assert.equal(res.status, 400);
+    assert.equal(res.json.error.code, "invalid_code");
+  });
+});
+
+describe("sync", () => {
+  let server: Server;
+  before(async () => void (server = await makeServer()));
+  after(() => server.close());
+
+  const change = (id: string, updatedAt: number, data: unknown, deleted = false): SyncChange => ({
+    collection: "meals",
+    id,
+    data,
+    deleted,
+    updatedAt,
+  });
+
+  test("pushes are pulled back in order, with paging", async () => {
+    const { tokens } = await server.guest();
+    const token = tokens.accessToken;
+    const push = await server.call("POST", "/v1/sync/push", {
+      token,
+      body: { changes: [change("a", 1, { n: 1 }), change("b", 1, { n: 2 }), change("c", 1, { n: 3 })] },
+    });
+    assert.equal(push.json.applied, 3);
+
+    const page1 = await server.call("GET", "/v1/sync/pull?cursor=0&limit=2", { token });
+    assert.deepEqual(page1.json.changes.map((c: SyncChange) => c.id), ["a", "b"]);
+    assert.equal(page1.json.hasMore, true);
+
+    const page2 = await server.call("GET", `/v1/sync/pull?cursor=${page1.json.cursor}&limit=2`, { token });
+    assert.deepEqual(page2.json.changes.map((c: SyncChange) => c.id), ["c"]);
+    assert.equal(page2.json.hasMore, false);
+  });
+
+  test("last write wins, deletions sync as tombstones", async () => {
+    const { tokens } = await server.guest();
+    const token = tokens.accessToken;
+    await server.call("POST", "/v1/sync/push", { token, body: { changes: [change("m", 200, { v: "new" })] } });
+    const stale = await server.call("POST", "/v1/sync/push", { token, body: { changes: [change("m", 100, { v: "old" })] } });
+    assert.equal(stale.json.applied, 0);
+
+    await server.call("POST", "/v1/sync/push", { token, body: { changes: [change("m", 300, null, true)] } });
+    const pulled = await server.call("GET", "/v1/sync/pull?cursor=0", { token });
+    assert.equal(pulled.json.changes.length, 1);
+    assert.equal(pulled.json.changes[0].deleted, true);
+    assert.equal(pulled.json.changes[0].data, null);
+  });
+
+  test("users never see each other's records", async () => {
+    const alice = await server.guest();
+    const bob = await server.guest();
+    await server.call("POST", "/v1/sync/push", {
+      token: alice.tokens.accessToken,
+      body: { changes: [change("secret", 1, { mine: true })] },
+    });
+    const pulled = await server.call("GET", "/v1/sync/pull?cursor=0", { token: bob.tokens.accessToken });
+    assert.deepEqual(pulled.json.changes, []);
+  });
+
+  test("deleting the account removes its records", async () => {
+    const { tokens } = await server.guest();
+    await server.call("POST", "/v1/sync/push", { token: tokens.accessToken, body: { changes: [change("x", 1, {})] } });
+    const deleted = await server.call("DELETE", "/v1/me", { token: tokens.accessToken });
+    assert.equal(deleted.status, 204);
+    const me = await server.call("GET", "/v1/me", { token: tokens.accessToken });
+    assert.equal(me.status, 401);
+  });
+});
+
+describe("meal analysis", () => {
+  test("a typed description resolves to nutrient-complete items from FDC", async () => {
+    const server = await makeServer();
+    const { tokens } = await server.guest();
+    const res = await server.call("POST", "/v1/analyze/text", {
+      token: tokens.accessToken,
+      body: { description: "2 eggs and 1 cup of white rice" },
+    });
+    assert.equal(res.status, 200);
+    assert.ok(res.json.items.length >= 2, JSON.stringify(res.json));
+    for (const item of res.json.items) {
+      assert.equal(item.foodIdentity.source, "fdc");
+      assert.ok(item.macrosPer100g.calories > 0);
+      assert.ok(item.grams > 0);
+    }
+    await server.close();
+  });
+
+  test("a correction swaps one food for another", async () => {
+    const server = await makeServer();
+    const { tokens } = await server.guest();
+    const res = await server.call("POST", "/v1/analyze/correct", {
+      token: tokens.accessToken,
+      body: { items: [{ name: "chicken breast", grams: 150 }], correction: "it's not chicken, it's tofu" },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.json.items.length, 1);
+    assert.match(res.json.items[0].name.en.toLowerCase(), /tofu/);
+    assert.equal(res.json.items[0].grams, 150);
+    await server.close();
+  });
+
+  test("a photo is stored and its recognized foods resolve against FDC", async () => {
+    const ai = fakeAi([
+      {
+        name: "eggs and toast",
+        items: [{ name: "fried egg", grams: 100 }, { name: "white bread", grams: 60 }],
+        alternatives: ["omelette", "eggs and toast"],
+        confidence: 0.8,
+      },
+    ]);
+    const server = await makeServer(ai);
+    const { tokens } = await server.guest();
+    const form = new FormData();
+    form.append("photo", new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], "meal.jpg", { type: "image/jpeg" }));
+
+    const res = await server.call("POST", "/v1/analyze/photo", { token: tokens.accessToken, body: form });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.equal(res.json.name, "Eggs And Toast");
+    assert.equal(res.json.items.length, 2);
+    assert.deepEqual(res.json.alternatives.map((a: { label: string }) => a.label), ["omelette"]);
+
+    const photo = await server.app.request(`/v1/photos/${res.json.photoId}`, {
+      headers: { Authorization: `Bearer ${tokens.accessToken}` },
+    });
+    assert.equal(photo.status, 200);
+    assert.equal(photo.headers.get("content-type"), "image/jpeg");
+    await server.close();
+  });
+
+  test("photo analysis reports a typed 503 when the model is down", async () => {
+    const server = await makeServer(fakeAi());
+    const { tokens } = await server.guest();
+    const form = new FormData();
+    form.append("photo", new File([new Uint8Array([1, 2, 3])], "meal.jpg", { type: "image/jpeg" }));
+    const res = await server.call("POST", "/v1/analyze/photo", { token: tokens.accessToken, body: form });
+    assert.equal(res.status, 503);
+    assert.equal(res.json.error.code, "ai_unavailable");
+    await server.close();
+  });
+});
+
+describe("plans", () => {
+  test("a meal plan falls back to the template engine when the model is down", async () => {
+    const server = await makeServer(fakeAi());
+    const { tokens } = await server.guest();
+    const res = await server.call("POST", "/v1/plans/meal", {
+      token: tokens.accessToken,
+      body: {
+        locale: { countryCode: "IN", currencySymbol: "₹", isIndianRegion: true },
+        dietaryPreference: "vegetarian",
+        allergies: ["peanuts"],
+        monthlyBudget: "moderate",
+        mealsPerDay: 3,
+        targetCalories: 2200,
+      },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    const plan = res.json.plan;
+    assert.equal(plan.meals.length, 3);
+    assert.ok(plan.totalCalories > 1500 && plan.totalCalories < 3000, String(plan.totalCalories));
+    assert.match(plan.budgetAnalysis.estimatedMonthlyTotal, /₹/);
+    await server.close();
+  });
+
+  test("a workout plan uses the model's answer when it is well formed", async () => {
+    const server = await makeServer(
+      fakeAi([{ days: [{ name: "Day 1", focus: "Full body", exercises: [{ name: "Squat", sets: 3, reps: "5", restSeconds: 120 }] }] }])
+    );
+    const { tokens } = await server.guest();
+    const res = await server.call("POST", "/v1/plans/workout", { token: tokens.accessToken, body: { daysPerWeek: 3 } });
+    assert.equal(res.status, 200);
+    assert.equal(res.json.plan.days[0].exercises[0].name, "Squat");
+    await server.close();
+  });
+
+  test("a workout plan falls back to presets when the model is down", async () => {
+    const server = await makeServer(fakeAi());
+    const { tokens } = await server.guest();
+    const res = await server.call("POST", "/v1/plans/workout", { token: tokens.accessToken, body: { daysPerWeek: 4 } });
+    assert.equal(res.status, 200);
+    assert.equal(res.json.plan.days.length, 4);
+    await server.close();
+  });
+});

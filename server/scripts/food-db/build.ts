@@ -4,13 +4,13 @@
  *   npm run food-db:build                  Foundation + SR Legacy (default)
  *   npm run food-db:build -- --datasets foundation,srLegacy,survey
  *
- * Emits three files into `assets/food/`:
+ * Emits three files into `data/food/`:
  *
- * - `fdc-nutrients.bin`  Float32 nutrient matrix (see lib/fdc/binary.ts)
+ * - `fdc-nutrients.bin`  Float32 nutrient matrix (see src/food/fdc/binary.ts)
  * - `fdc-index.bin`      UTF-8 JSON names, categories and search index
  * - `fdc-manifest.json`  small, human-readable summary for code review
  *
- * The first two are the runtime assets. The manifest is not loaded by the app; it
+ * The first two are the runtime assets. The manifest is not loaded by the server; it
  * exists so a data refresh shows up as a readable diff instead of two binary
  * blobs.
  */
@@ -21,18 +21,18 @@ import path from "node:path";
 import {
   encodeNutrientBlock,
   type EncodableFood,
-} from "../../lib/fdc/binary";
+} from "../../src/food/fdc/binary";
 import {
   FDC_INDEX_FORMAT_VERSION,
   type FdcTextIndex,
-} from "../../lib/fdc/indexFormat";
+} from "../../src/food/fdc/indexFormat";
 import {
   COLUMN_INDEX_BY_NUTRIENT_ID,
   NUTRIENT_COLUMNS,
   NUTRIENT_COLUMN_COUNT,
   normalizeToGrams,
-} from "../../lib/fdc/nutrientSpec";
-import { tokenize } from "../../lib/fdc/tokenize";
+} from "../../src/food/fdc/nutrientSpec";
+import { tokenize } from "../../src/food/fdc/tokenize";
 import { ensureArchive } from "./archive";
 import { columnIndexes, forEachCsvRecord } from "./csv";
 import {
@@ -46,7 +46,7 @@ import {
 } from "./sources";
 import { findZipEntry, readZipEntries, readZipEntry, type ZipEntry } from "./zip";
 
-const OUTPUT_DIRECTORY = path.join("assets", "food");
+const OUTPUT_DIRECTORY = path.join("data", "food");
 const NUTRIENT_ASSET = "fdc-nutrients.bin";
 const INDEX_ASSET = "fdc-index.bin";
 const MANIFEST = "fdc-manifest.json";

@@ -9,7 +9,7 @@
  * https://fdc.nal.usda.gov/download-datasets when bumping.
  */
 
-import type { FoodIdentity } from "../../lib/db/types";
+import type { FoodIdentity } from "../../../shared/domain";
 
 type FdcDataType = Extract<FoodIdentity, { source: "fdc" }>["dataType"];
 

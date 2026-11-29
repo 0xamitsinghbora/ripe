@@ -1,5 +1,5 @@
 import { storage } from "../../storage/mmkv";
-import type { DietPlan, DietPlanMeal } from "../../server/types";
+import type { DietPlan, DietPlanMeal } from "@/shared/plans";
 import {
   createMeal,
   replaceMealItems,
@@ -8,7 +8,7 @@ import {
 } from "./mealRepository";
 import generateId from "../id";
 import { getEmptyNutrients } from "@/config/nutrientsConfig";
-import macrosToKcal from "../../utils/macrosToKcal";
+import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 
 const ACTIVE_MEAL_PLAN_KEY = "active_meal_plan";
 

@@ -6,6 +6,7 @@ import type {
   MealItem,
   MealStatus,
   MealType,
+  MealItemInput,
   MealWithItems,
   Micros,
   Nutrients,
@@ -187,7 +188,7 @@ export function deleteMeal(mealId: string): void {
 
 // --- Meal item operations ---------------------------------------------------
 
-export type MealItemInput = Omit<MealItem, "id" | "mealId">;
+export type { MealItemInput };
 
 export function replaceMealItems(
   mealId: string,

@@ -1,5 +1,5 @@
 import { workoutConfig } from "@/config/workoutConfig";
-import { storage } from "@/lib/storage/mmkv";
+import { storage, subscribeToKey } from "@/lib/storage/mmkv";
 import uuidv4 from "@/lib/utils/uuidv4";
 import type { Exercise } from "@/zod/schemas/workout/ExerciseSchema";
 import {
@@ -56,6 +56,26 @@ export default function WorkoutContextProvider({ children }: Props) {
   useEffect(() => {
     storage.set(workoutConfig.storageKey, JSON.stringify(workoutData));
   }, [workoutData]);
+
+  // Follow writes from elsewhere (sync pulling another device's logs). A
+  // cleared key means the account changed: start empty, don't re-seed, or the
+  // seeds would be pushed into the account being restored.
+  useEffect(
+    () =>
+      subscribeToKey(workoutConfig.storageKey, () => {
+        const raw = storage.getString(workoutConfig.storageKey);
+        setWorkoutData((current) => {
+          if (raw === JSON.stringify(current)) return current;
+          if (!raw) return { ...defaultState };
+          try {
+            return WorkoutDataSchema.parse(JSON.parse(raw));
+          } catch {
+            return current;
+          }
+        });
+      }),
+    []
+  );
 
   return (
     <WorkoutContext.Provider

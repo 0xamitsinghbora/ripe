@@ -1,61 +1,45 @@
-import type {
-  DietPlan,
-  DietPlanMeal,
-  DietPlanMealFood,
-} from "../server/types";
-import { generateDietPlan as generateDietPlanFromServer } from "../server/api";
-import generateId from "../db/id";
-import type { MacroNutrients, ProfileData } from "../db/types";
+import { randomUUID } from "node:crypto";
+import type { MealPlanRequest, PlanLocale } from "../../../shared/api";
+import type { MacroNutrients } from "../../../shared/domain";
+import type { DietPlan, DietPlanMeal, DietPlanMealFood } from "../../../shared/plans";
+import type { Ai } from "../ai/model";
+import { mealPlanPrompt } from "../ai/prompts";
 import {
-  formatCurrency,
-  getUserLocaleInfo,
-} from "../units/localization";
-import {
-  FoodTemplate,
-  FoodCategory,
-  DietaryPreference,
-  CulinaryPreference,
-  EAST_ASIAN_FOOD_DATABASE,
-  MEDITERRANEAN_FOOD_DATABASE,
-  LATIN_AMERICAN_FOOD_DATABASE,
-  MIDDLE_EASTERN_FOOD_DATABASE,
-  INDIAN_FOOD_DATABASE,
-  GLOBAL_FOOD_DATABASE,
-  getDefaultCulinaryPreference,
-  getCulinaryMeta,
+  type CulinaryPreference,
+  type DietaryPreference,
+  type FoodCategory,
+  type FoodTemplate,
   getFoodDatabaseForCulinary,
   isFoodAllowed,
-  getDietaryPreferenceLabel,
 } from "./regionalDatabases";
 
-export {
-  FoodTemplate,
-  FoodCategory,
-  DietaryPreference,
-  CulinaryPreference,
-  EAST_ASIAN_FOOD_DATABASE,
-  MEDITERRANEAN_FOOD_DATABASE,
-  LATIN_AMERICAN_FOOD_DATABASE,
-  MIDDLE_EASTERN_FOOD_DATABASE,
-  INDIAN_FOOD_DATABASE,
-  GLOBAL_FOOD_DATABASE,
-  getDefaultCulinaryPreference,
-  getCulinaryMeta,
-  getFoodDatabaseForCulinary,
-  isFoodAllowed,
-  getDietaryPreferenceLabel,
+const generateId = randomUUID;
+
+type MealPlanOptions = MealPlanRequest;
+
+/** English labels for the generated notes. The app shows localized labels elsewhere. */
+const CULINARY_LABEL: Record<Exclude<CulinaryPreference, "auto">, string> = {
+  east_asian: "East Asian",
+  mediterranean: "Mediterranean",
+  latin_american: "Latin American",
+  middle_eastern: "Middle Eastern",
+  indian: "Indian",
+  global: "Global",
 };
 
-export type MealPlanOptions = {
-  dietaryPreference: DietaryPreference;
-  culinaryPreference?: CulinaryPreference;
-  allergies: string[];
-  monthlyBudget: string;
-  mealsPerDay?: number;
-  targetCalories?: number;
-  targetMacros?: MacroNutrients;
-  profile?: ProfileData;
-};
+function dietaryLabel(pref: DietaryPreference): string {
+  if (pref === "veg" || pref === "vegetarian") return "Vegetarian";
+  if (pref === "none") return "Balanced";
+  return pref.charAt(0).toUpperCase() + pref.slice(1);
+}
+
+function formatCurrency(amount: number, locale: PlanLocale): string {
+  if (locale.isIndianRegion) {
+    return `${locale.currencySymbol}${Math.round(amount).toLocaleString("en-IN")}`;
+  }
+  if (amount < 10) return `${locale.currencySymbol}${amount.toFixed(2)}`;
+  return `${locale.currencySymbol}${Math.round(amount).toLocaleString("en-US")}`;
+}
 
 function calculateFoodCalories(macros: MacroNutrients): number {
   return Math.round(macros.protein * 4 + macros.carbs * 4 + macros.fat * 9);
@@ -690,8 +674,8 @@ function generateLocalMealPlan(options: MealPlanOptions): DietPlan {
         }
   );
 
-  const userCountry = profile?.country;
-  const localeInfo = getUserLocaleInfo(userCountry);
+  const userCountry = profile?.country ?? options.locale.countryCode;
+  const localeInfo = options.locale;
 
   // Resolve culinary preference & database
   const selectedCulinaryPref =
@@ -700,7 +684,7 @@ function generateLocalMealPlan(options: MealPlanOptions): DietPlan {
     selectedCulinaryPref,
     userCountry
   );
-  const culinaryMeta = getCulinaryMeta(resolvedCulinary, userCountry);
+  const culinaryMeta = { label: CULINARY_LABEL[resolvedCulinary] };
 
   // Currency normalization factor:
   // If user locale is India (INR), but cuisine is non-Indian (USD-based), scale by ~80
@@ -1034,7 +1018,7 @@ function generateLocalMealPlan(options: MealPlanOptions): DietPlan {
         fat: Math.round(mealMacros.fat * 10) / 10,
         carbs: Math.round(mealMacros.carbs * 10) / 10,
       },
-      estimatedCost: formatCurrency(mealCost, userCountry),
+      estimatedCost: formatCurrency(mealCost, localeInfo),
     });
   });
 
@@ -1075,7 +1059,6 @@ function generateLocalMealPlan(options: MealPlanOptions): DietPlan {
       ? `Anabolic surplus with high complex carbs (${finalTargetMacros.carbs}g) and optimal protein (${finalTargetMacros.protein}g) to fuel hypertrophy.`
       : `Balanced energy and macronutrients (${finalTargetMacros.protein}g P / ${finalTargetMacros.carbs}g C / ${finalTargetMacros.fat}g F) for body recomposition.`;
 
-  const dietaryLabel = getDietaryPreferenceLabel(dietaryPreference);
 
   return {
     id: generateId(),
@@ -1089,9 +1072,9 @@ function generateLocalMealPlan(options: MealPlanOptions): DietPlan {
     meals,
     totalCalories,
     totalMacros,
-    notes: `${goalBadgeName}: ${goalSummary} Tailored for ${dietaryLabel} lifestyle with authentic ${culinaryMeta.label} staples (~${formatCurrency(estimatedDailyCost, userCountry)} / day).`,
+    notes: `${goalBadgeName}: ${goalSummary} Tailored for ${dietaryLabel(dietaryPreference)} lifestyle with authentic ${culinaryMeta.label} staples (~${formatCurrency(estimatedDailyCost, localeInfo)} / day).`,
     budgetAnalysis: {
-      estimatedMonthlyTotal: `~${formatCurrency(monthlyEst, userCountry)} / mo`,
+      estimatedMonthlyTotal: `~${formatCurrency(monthlyEst, localeInfo)} / mo`,
       budgetTier: budgetTierName,
       costSavingTips,
     },
@@ -1099,12 +1082,10 @@ function generateLocalMealPlan(options: MealPlanOptions): DietPlan {
 }
 
 /**
- * Main export: generates a meal plan either from the local AI server if running,
- * or using the local nutritional optimization engine.
+ * Generates a meal plan: the model first, the template engine when the model is
+ * down or replies with something unusable. Either way the caller gets a plan.
  */
-export async function generatePersonalizedMealPlan(
-  options: MealPlanOptions
-): Promise<DietPlan> {
+export async function generateMealPlan(ai: Ai, options: MealPlanOptions): Promise<DietPlan> {
   const {
     dietaryPreference = "none",
     culinaryPreference,
@@ -1112,118 +1093,51 @@ export async function generatePersonalizedMealPlan(
     monthlyBudget = "moderate",
     mealsPerDay = 3,
     targetCalories = 2000,
-    targetMacros,
     profile,
+    locale,
   } = options;
 
   const userGoal = profile?.goal ?? "maintain";
-  const finalTargetMacros: MacroNutrients = targetMacros ?? (
-    userGoal === "lose"
-      ? {
-          protein: Math.round((targetCalories * 0.32) / 4),
-          fat: Math.round((targetCalories * 0.22) / 9),
-          carbs: Math.round((targetCalories * 0.46) / 4),
-        }
-      : userGoal === "gain"
-      ? {
-          protein: Math.round((targetCalories * 0.25) / 4),
-          fat: Math.round((targetCalories * 0.25) / 9),
-          carbs: Math.round((targetCalories * 0.50) / 4),
-        }
-      : {
-          protein: Math.round((targetCalories * 0.28) / 4),
-          fat: Math.round((targetCalories * 0.24) / 9),
-          carbs: Math.round((targetCalories * 0.48) / 4),
-        }
-  );
+  const finalTargetMacros = options.targetMacros ?? defaultMacros(targetCalories, userGoal);
 
-  const userCountry = profile?.country;
-  const localeInfo = getUserLocaleInfo(userCountry);
-
-  // 1. Attempt server generation if server is reachable
   try {
-    const serverResult = await generateDietPlanFromServer({
-      profile: profile ?? {
-        measurementSystem: localeInfo.measurementSystem,
-        sex: "male",
-        birthDate: Date.now() - 25 * 365 * 24 * 3600 * 1000,
-        height: 1.75,
-        weight: 75,
-        activityLevel: "moderately_active",
-        goal: userGoal,
-        targetWeight: 75,
-        weightChangeRate: 0.5,
+    const reply = (await ai.json(
+      mealPlanPrompt({
+        profile,
+        targetCalories,
+        mealsPerDay,
         dietaryPreference,
-        culinaryPreference,
         allergies,
         monthlyBudget,
-      },
-      targetCalories,
-      targetMacros: finalTargetMacros,
-      goal: userGoal,
-      mealsPerDay,
-      dietaryPreference,
-      allergies,
-      monthlyBudget,
-      currencySymbol: localeInfo.currencySymbol,
-      isIndianRegion: localeInfo.isIndianRegion,
-    });
+        currencySymbol: locale.currencySymbol,
+        isIndianRegion: locale.isIndianRegion,
+        targetMacros: finalTargetMacros,
+        goal: userGoal,
+      }),
+      { timeoutMs: 90_000 }
+    )) as Partial<DietPlan> | null;
 
-    if (serverResult?.meals && serverResult.meals.length > 0) {
-      const budgetTierName =
-        monthlyBudget === "budget"
-          ? "Budget-Friendly"
-          : monthlyBudget === "premium"
-          ? "Flexible / Premium"
-          : monthlyBudget === "moderate"
-          ? "Balanced / Moderate"
-          : monthlyBudget;
-
-      const fallbackMonthlyAmount =
-        monthlyBudget === "budget"
-          ? localeInfo.isIndianRegion ? 3500 : 150
-          : monthlyBudget === "premium"
-          ? localeInfo.isIndianRegion ? 15000 : 500
-          : localeInfo.isIndianRegion ? 7500 : 300;
-
-      const normalizedMeals: DietPlanMeal[] = serverResult.meals.map((meal) => {
-        let p = meal.totalMacros?.protein ?? 0;
-        let f = meal.totalMacros?.fat ?? 0;
-        let c = meal.totalMacros?.carbs ?? 0;
-        // Server output is untrusted: foods or per-food macros may be missing.
-        const foods = meal.foods as { macros?: Partial<MacroNutrients> }[] | undefined;
-        if ((!meal.totalMacros || (p === 0 && f === 0 && c === 0)) && foods) {
-          foods.forEach((food) => {
-            p += food.macros?.protein ?? 0;
-            f += food.macros?.fat ?? 0;
-            c += food.macros?.carbs ?? 0;
-          });
-        }
-        return {
-          ...meal,
-          id: meal.id ?? generateId(),
-          totalMacros: {
-            protein: Math.round(p * 10) / 10,
-            fat: Math.round(f * 10) / 10,
-            carbs: Math.round(c * 10) / 10,
-          },
-        };
-      });
-
+    const meals = normalizeModelMeals(reply?.meals);
+    if (reply && meals.length > 0) {
+      const totalMacros = sumMacros(meals);
       return {
-        ...serverResult,
+        ...reply,
         id: generateId(),
         createdAt: Date.now(),
         dietaryPreference,
-        culinaryPreference: culinaryPreference ?? (profile?.culinaryPreference as CulinaryPreference | undefined) ?? "auto",
+        culinaryPreference: culinaryPreference ?? profile?.culinaryPreference ?? "auto",
         allergies,
         monthlyBudget,
-        meals: normalizedMeals,
+        meals,
+        totalCalories:
+          num(reply.totalCalories) ||
+          Math.round(totalMacros.protein * 4 + totalMacros.carbs * 4 + totalMacros.fat * 9),
+        totalMacros,
         goal: userGoal,
         targetMacros: finalTargetMacros,
-        budgetAnalysis: serverResult.budgetAnalysis ?? {
-          estimatedMonthlyTotal: `~${formatCurrency(fallbackMonthlyAmount, userCountry)} / mo`,
-          budgetTier: budgetTierName,
+        budgetAnalysis: reply.budgetAnalysis ?? {
+          estimatedMonthlyTotal: `~${formatCurrency(fallbackMonthlyAmount(monthlyBudget, locale), locale)} / mo`,
+          budgetTier: budgetTierLabel(monthlyBudget),
           costSavingTips: [
             "Batch-cook staple grains and beans for weekly convenience.",
             "Use seasonal vegetables to minimize monthly grocery bills.",
@@ -1232,12 +1146,97 @@ export async function generatePersonalizedMealPlan(
       };
     }
   } catch {
-    // Server is offline, fallback to on-device engine
+    // Model unavailable: fall through to the template engine.
   }
 
-  // 2. On-device local engine fallback
-  return generateLocalMealPlan({
-    ...options,
-    targetMacros: finalTargetMacros,
+  return generateLocalMealPlan({ ...options, targetMacros: finalTargetMacros });
+}
+
+function defaultMacros(targetCalories: number, goal: string): MacroNutrients {
+  const split =
+    goal === "lose"
+      ? { protein: 0.32, fat: 0.22, carbs: 0.46 }
+      : goal === "gain"
+        ? { protein: 0.25, fat: 0.25, carbs: 0.5 }
+        : { protein: 0.28, fat: 0.24, carbs: 0.48 };
+  return {
+    protein: Math.round((targetCalories * split.protein) / 4),
+    fat: Math.round((targetCalories * split.fat) / 9),
+    carbs: Math.round((targetCalories * split.carbs) / 4),
+  };
+}
+
+/** Model output is untrusted: drop malformed meals and foods, fill in totals. */
+function normalizeModelMeals(raw: unknown): DietPlanMeal[] {
+  if (!Array.isArray(raw)) return [];
+  const mealTypes = new Set(["breakfast", "lunch", "dinner", "snack"]);
+
+  return raw.flatMap((entry): DietPlanMeal[] => {
+    const meal = entry as Record<string, unknown>;
+    if (typeof meal.name !== "string" || !Array.isArray(meal.foods)) return [];
+
+    const foods: DietPlanMealFood[] = meal.foods.flatMap((rawFood): DietPlanMealFood[] => {
+      const food = rawFood as Record<string, unknown>;
+      if (typeof food.name !== "string") return [];
+      const macros = (food.macros ?? {}) as Record<string, unknown>;
+      return [
+        {
+          name: food.name,
+          grams: num(food.grams),
+          macros: { protein: num(macros.protein), fat: num(macros.fat), carbs: num(macros.carbs) },
+        },
+      ];
+    });
+    if (foods.length === 0) return [];
+
+    const totalMacros = sumMacros([{ foods }]);
+    return [
+      {
+        id: generateId(),
+        name: meal.name,
+        mealType: mealTypes.has(meal.mealType as string)
+          ? (meal.mealType as DietPlanMeal["mealType"])
+          : undefined,
+        foods,
+        totalMacros,
+        totalCalories:
+          num(meal.totalCalories) ||
+          Math.round(totalMacros.protein * 4 + totalMacros.carbs * 4 + totalMacros.fat * 9),
+        estimatedCost: typeof meal.estimatedCost === "string" ? meal.estimatedCost : undefined,
+      },
+    ];
   });
+}
+
+function sumMacros(meals: { foods: DietPlanMealFood[] }[]): MacroNutrients {
+  let protein = 0;
+  let fat = 0;
+  let carbs = 0;
+  for (const meal of meals) {
+    for (const food of meal.foods) {
+      protein += food.macros.protein;
+      fat += food.macros.fat;
+      carbs += food.macros.carbs;
+    }
+  }
+  const round = (n: number) => Math.round(n * 10) / 10;
+  return { protein: round(protein), fat: round(fat), carbs: round(carbs) };
+}
+
+function budgetTierLabel(monthlyBudget: string): string {
+  if (monthlyBudget === "budget") return "Budget-Friendly";
+  if (monthlyBudget === "premium") return "Flexible / Premium";
+  if (monthlyBudget === "moderate") return "Balanced / Moderate";
+  return monthlyBudget;
+}
+
+function fallbackMonthlyAmount(monthlyBudget: string, locale: PlanLocale): number {
+  if (monthlyBudget === "budget") return locale.isIndianRegion ? 3500 : 150;
+  if (monthlyBudget === "premium") return locale.isIndianRegion ? 15000 : 500;
+  return locale.isIndianRegion ? 7500 : 300;
+}
+
+function num(value: unknown): number {
+  const n = typeof value === "number" ? value : typeof value === "string" ? parseFloat(value) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : 0;
 }

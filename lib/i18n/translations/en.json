@@ -228,7 +228,8 @@
     "analyseError": "Couldn't analyse this meal",
     "whatsWrong": "What's wrong?",
     "fixHint": "Describe the fix in plain words — Ripe re-analyses the meal.",
-    "update": "Update"
+    "update": "Update",
+    "retryAnalysis": "Try again"
   },
   "workoutTab": {
     "quickStart": "Quick start",
@@ -1096,5 +1097,41 @@
   },
   "macroTargets": {
     "title": "Change my goal"
+  },
+  "account": {
+    "title": "Account",
+    "guestTitle": "Save your progress",
+    "guestDescription": "You're using Ripe as a guest. Add your email to keep your meals, workouts and plan safe and to use them on another phone.",
+    "signedInAs": "Signed in as {email}",
+    "signedInDescription": "Your data is backed up and syncs across your devices.",
+    "addEmail": "Add email",
+    "signIn": "Sign in",
+    "haveAccount": "Already have an account? Sign in",
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@example.com",
+    "sendCode": "Send code",
+    "codeTitle": "Check your email",
+    "codeDescription": "Enter the 6-digit code we sent to {email}.",
+    "resend": "Send a new code",
+    "invalidEmail": "Enter a valid email address.",
+    "invalidCode": "That code didn't work. Check it or request a new one.",
+    "offline": "Can't reach Ripe right now. Check your connection and try again.",
+    "linked": "Email added. Your data is backed up.",
+    "restored": "Welcome back. Your data is restored.",
+    "replaceWarning": "If this email already has an account, its data replaces what's on this phone.",
+    "signOut": "Sign out",
+    "signOutTitle": "Sign out?",
+    "signOutDescription": "Your data stays in your account. This phone is cleared until you sign in again.",
+    "deleteAccount": "Delete account",
+    "deleteTitle": "Delete your account?",
+    "deleteDescription": "This permanently deletes your account and all of your data on our servers and on this phone. It can't be undone.",
+    "deleted": "Your account was deleted.",
+    "sync": {
+      "idle": "Synced",
+      "syncing": "Syncing…",
+      "offline": "Offline — changes will sync later",
+      "error": "Sync problem — retrying",
+      "pending": "{count} changes waiting to sync"
+    }
   }
 }

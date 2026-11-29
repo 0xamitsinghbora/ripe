@@ -30,7 +30,7 @@ import {
   CulinaryPreference,
   getCulinaryMeta,
   getDietaryPreferenceLabel,
-} from "@/lib/mealPlan/regionalDatabases";
+} from "@/lib/mealPlan/labels";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 

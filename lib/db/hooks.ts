@@ -5,7 +5,7 @@ import { storage } from "../storage/mmkv";
 import { defaultProfile } from "./repositories/profileRepository";
 import { getFirstDayOfWeek } from "./repositories/settingsRepository";
 import type { Meal, MealItem, MealWithItems, Profile } from "./types";
-import type { DietPlan, WorkoutPlan } from "../server/types";
+import type { DietPlan, WorkoutPlan } from "@/shared/plans";
 
 /**
  * Reactive read hooks over the MMKV-backed local stores. These re-render

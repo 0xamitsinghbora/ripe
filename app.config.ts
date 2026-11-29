@@ -64,14 +64,9 @@ export default (): ExpoConfig => ({
     reactCompiler: true,
   },
   extra: {
-    serverUrl:
-      process.env.FLOW_SERVER_URL ??
-      process.env.HEALTH_OS_SERVER_URL ??
-      "http://localhost:8000/api",
-    serverApiKey:
-      process.env.FLOW_API_KEY ??
-      process.env.HEALTH_OS_API_KEY ??
-      "",
+    // The Ripe API (server/). No secret ships in the app: each install signs
+    // in as its own guest account.
+    apiUrl: process.env.RIPE_API_URL ?? "http://localhost:8000",
     eas: {
       projectId: "824c3b7e-6700-4f5d-8961-280b98eb9e74",
     },

@@ -11,7 +11,7 @@ if ($adbDevice) {
 }
 
 # Kill known processes
-$processes = @("cloudflared", "qemu-system-x86_64", "emulator", "ollama")
+$processes = @("cloudflared", "qemu-system-x86_64", "emulator")
 foreach ($proc in $processes) {
     $found = Get-Process -Name $proc -ErrorAction SilentlyContinue
     if ($found) {
@@ -20,10 +20,10 @@ foreach ($proc in $processes) {
     }
 }
 
-# Stop any process listening on port 8000 (FastAPI server)
+# Stop any process listening on port 8000 (Ripe API server)
 $port8000 = Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue
 if ($port8000) {
-    Write-Host "Freeing Port 8000 (FastAPI)..." -ForegroundColor DarkYellow
+    Write-Host "Freeing Port 8000 (API server)..." -ForegroundColor DarkYellow
     $port8000 | ForEach-Object {
         Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue
     }
@@ -34,15 +34,6 @@ $port8081 = Get-NetTCPConnection -LocalPort 8081 -State Listen -ErrorAction Sile
 if ($port8081) {
     Write-Host "Freeing Port 8081 (Metro Bundler)..." -ForegroundColor DarkYellow
     $port8081 | ForEach-Object {
-        Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue
-    }
-}
-
-# Stop any process listening on port 11434 (Ollama)
-$port11434 = Get-NetTCPConnection -LocalPort 11434 -State Listen -ErrorAction SilentlyContinue
-if ($port11434) {
-    Write-Host "Freeing Port 11434 (Ollama)..." -ForegroundColor DarkYellow
-    $port11434 | ForEach-Object {
         Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue
     }
 }

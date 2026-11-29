@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { storage } from "@/lib/storage/mmkv";
+import { storage, subscribeToKey } from "@/lib/storage/mmkv";
 import uuidv4 from "@/lib/utils/uuidv4";
 import { useWorkoutContext } from "@/context/WorkoutContext";
 import type { LiftLog } from "@/zod/schemas/workout/LiftLogSchema";
@@ -138,6 +138,30 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
   useEffect(() => {
     storage.set(WORKOUT_ROUTINES_KEY, JSON.stringify(routines));
   }, [routines]);
+
+  // Follow writes from elsewhere (sync pulling another device's history and
+  // routines). A cleared key means the account changed: start empty.
+  useEffect(() => {
+    const follow = <T,>(key: string, set: React.Dispatch<React.SetStateAction<T[]>>) =>
+      subscribeToKey(key, () => {
+        const raw = storage.getString(key);
+        set((current) => {
+          if (raw === JSON.stringify(current)) return current;
+          if (!raw) return [];
+          try {
+            return JSON.parse(raw) as T[];
+          } catch {
+            return current;
+          }
+        });
+      });
+    const unsubscribeHistory = follow<WorkoutSession>(WORKOUT_HISTORY_KEY, setWorkoutHistory);
+    const unsubscribeRoutines = follow<WorkoutRoutine>(WORKOUT_ROUTINES_KEY, setRoutines);
+    return () => {
+      unsubscribeHistory();
+      unsubscribeRoutines();
+    };
+  }, []);
 
   // Live Timer ticker for Active Workout duration
   const sessionStart = activeSession?.startTime;

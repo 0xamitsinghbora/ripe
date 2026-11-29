@@ -15,12 +15,5 @@
   // Override the root `exclude` (which lists "scripts"); inherited, it would
   // exclude every file here.
   "exclude": ["../node_modules"],
-  "include": [
-    "**/*.ts",
-    "../lib/fdc/**/*.ts",
-    "../lib/vision/foodCatalog.ts",
-    "../lib/db/types.ts",
-    "../lib/meal/rankCandidates.ts",
-    "../lib/nutrition/synonyms.ts"
-  ]
+  "include": ["**/*.ts"]
 }

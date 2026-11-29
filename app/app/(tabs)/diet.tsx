@@ -13,7 +13,7 @@ import { Toast } from "@/components/ui/Toast";
 import { useMealPlan, useProfile } from "@/lib/db/hooks";
 import { saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
 import { generatePersonalizedMealPlan } from "@/lib/mealPlan/generateMealPlan";
-import type { CulinaryPreference, DietaryPreference } from "@/lib/mealPlan/regionalDatabases";
+import type { CulinaryPreference, DietaryPreference } from "@/lib/mealPlan/labels";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";

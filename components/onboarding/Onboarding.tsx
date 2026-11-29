@@ -3,6 +3,7 @@ import { useOnboardingContext } from "@/context/OnboardingContext";
 import { planSteps, revealStep, type OnboardingStepType } from "./planSteps";
 import OnboardingDietaryPreference from "./steps/basics/OnboardingDietaryPreference";
 import { Href, useRouter } from "expo-router";
+import Button from "@/components/ui/Button";
 import OnboardingSectionLayout from "./OnboardingSectionLayout";
 import OnboardingStepLayout from "./OnboardingStepLayout";
 import Animated, {
@@ -256,6 +257,17 @@ export default function Onboarding() {
         >
           {currentStep?.screen}
         </OnboardingStepLayout>
+        {isFirstStep ? (
+          <Button
+            variant="text"
+            size="sm"
+            onPress={() => {
+              router.push("/sign-in" as Href);
+            }}
+          >
+            {t("account.haveAccount")}
+          </Button>
+        ) : null}
       </Animated.View>
     </OnboardingSectionLayout>
   );

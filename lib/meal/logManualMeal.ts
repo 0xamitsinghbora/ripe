@@ -7,7 +7,7 @@ import {
 } from "../db/repositories/mealRepository";
 import generateId from "../db/id";
 import type { Macros, MealType, Micros } from "../db/types";
-import macrosToKcal from "../utils/macrosToKcal";
+import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 import logError from "../utils/logError";
 
 export type ManualMealInput = {

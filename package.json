@@ -10,9 +10,8 @@
     "dev:all": "start-all.bat",
     "stop:all": "stop-all.bat",
     "dev:client": "npx expo start",
-    "dev:server": "cd server && python main.py",
+    "dev:server": "npm --prefix server run dev",
     "dev:tunnel": "cloudflared tunnel --url http://localhost:8000",
-    "dev:ollama": "\"%LOCALAPPDATA%\\Programs\\Ollama\\ollama.exe\" serve",
     "prebuild": "npx expo prebuild",
     "emulator": "\"%LOCALAPPDATA%\\Android\\Sdk\\emulator\\emulator\" @Small_Phone -ports 6300,6301",
     "android": "expo run:android",
@@ -21,14 +20,9 @@
     "eas:prod": "eas build --profile production",
     "lint": "npx eslint .",
     "tsc": "tsc",
-    "test": "tsx --test lib/nutrition/*.test.ts",
+    "test": "tsx --test lib/nutrition/*.test.ts && npm --prefix server test",
     "tsc:scripts": "tsc --project scripts/tsconfig.json",
-    "food-db:build": "tsx scripts/food-db/build.ts",
-    "food-db:inspect": "tsx scripts/food-db/inspect.ts",
-    "food-db:pins": "tsx scripts/food-db/pinCatalog.ts",
-    "food-db:verify": "tsx scripts/food-db/verify.ts",
-    "nutrition:build": "tsx scripts/nutrition/buildSeedCache.ts",
-    "vision:build": "tsx scripts/vision/buildEmbeddings.ts"
+    "tsc:server": "npm --prefix server run tsc"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

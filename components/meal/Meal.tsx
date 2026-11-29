@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import { I18nManager, StyleSheet, View } from "react-native";
-import { Image } from "expo-image";
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
 import {
@@ -15,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MealMacros from "./MealMacros";
 import MealItems from "./MealItems";
 import MealMicros from "./MealMicros";
+import MealImage from "./MealImage";
 import MealAlternatives from "./MealAlternatives";
 import AnalysingStatus from "./AnalysingStatus";
 import ServingsStepper from "./ServingsStepper";
@@ -54,6 +54,8 @@ type Props = {
   mealId?: string;
   /** Meal photo. When present the screen uses the full-bleed photo layout. */
   photoUri?: string;
+  /** Server copy of the photo, for meals synced from another device. */
+  photoId?: string;
   totalMacros?: MacrosType;
   totalMicros?: MicrosType;
   mealItems?: React.ComponentProps<typeof MealItems>["items"];
@@ -70,6 +72,7 @@ export default function Meal({
   mealType,
   mealId,
   photoUri,
+  photoId,
   totalMacros,
   totalMicros,
   mealItems,
@@ -120,7 +123,7 @@ export default function Meal({
       <SafeArea edges={["left", "right"]} style={styles.flex0}>
         {loading ? (
           <AnalysingStatus />
-        ) : photoUri ? (
+        ) : photoUri || photoId ? (
           <View style={styles.titleBlock}>
             {mealType ? (
               <Text variant="caption" tone="textSecondary">
@@ -164,7 +167,7 @@ export default function Meal({
     </ScreenFooter>
   );
 
-  if (!photoUri) {
+  if (!photoUri && !photoId) {
     return (
       <ScreenMain edges={[]}>
         <ScreenHeader scrollY={scrollY}>
@@ -183,6 +186,7 @@ export default function Meal({
   return (
     <PhotoLayout
       photoUri={photoUri}
+      photoId={photoId}
       title={loading ? "" : (name ?? "")}
       scrollY={scrollY}
       onScroll={onScroll}
@@ -197,7 +201,8 @@ export default function Meal({
 }
 
 type PhotoLayoutProps = {
-  photoUri: string;
+  photoUri?: string;
+  photoId?: string;
   title: string;
   scrollY: ReturnType<typeof useScrollY>["scrollY"];
   onScroll: ReturnType<typeof useScrollY>["onScroll"];
@@ -215,6 +220,7 @@ type PhotoLayoutProps = {
  */
 function PhotoLayout({
   photoUri,
+  photoId,
   title,
   scrollY,
   onScroll,
@@ -250,7 +256,7 @@ function PhotoLayout({
         contentContainerStyle={styles.scrollContent}
       >
         <Animated.View style={[styles.hero, photoStyle]}>
-          <Image source={{ uri: photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+          <MealImage photoUri={photoUri} photoId={photoId} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
         </Animated.View>
         <View style={[styles.sheet, { backgroundColor: color("bg") }]}>{children}</View>
       </Animated.ScrollView>

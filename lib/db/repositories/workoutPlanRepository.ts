@@ -1,5 +1,5 @@
 import { storage } from "../../storage/mmkv";
-import type { WorkoutPlan } from "../../server/types";
+import type { WorkoutPlan } from "@/shared/plans";
 
 const ACTIVE_WORKOUT_PLAN_KEY = "active_workout_plan";
 
