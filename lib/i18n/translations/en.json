@@ -335,7 +335,33 @@
       "moderate": "Moderate",
       "premium": "Premium"
     },
-    "allergyFree": "Free of: {list}"
+    "allergyFree": "Free of: {list}",
+    "ateIt": "Ate it",
+    "skip": "Skip",
+    "swap": "Swap",
+    "undo": "Undo",
+    "eatenToday": "Eaten today",
+    "skippedToday": "Skipped today",
+    "swapTitle": "Swap this meal",
+    "swapSubtitle": "Instead of {name} · about {kcal} kcal, same diet",
+    "swapFailed": "Couldn't find other meals right now. Check your connection.",
+    "swapNone": "No other meals fit this slot with your diet and allergies.",
+    "tryAgain": "Try again",
+    "showOthers": "Show others",
+    "useThisMeal": "Use this meal",
+    "swapped": "Swapped in {name}",
+    "meatDaysTag_one": "Meat {count} day a week",
+    "meatDaysTag_other": "Meat {count} days a week",
+    "vegDayToday": "Vegetarian day",
+    "meatDayToday": "Non-veg day",
+    "consistency": {
+      "title": "This week",
+      "empty": "Tap \"Ate it\" or \"Skip\" on each meal to see how closely you follow your plan.",
+      "great": "Great consistency. Keep it up.",
+      "good": "Good effort. Aim for one more planned meal tomorrow.",
+      "low": "Let's get back on track. Small steps count.",
+      "detail": "{eaten} eaten · {skipped} skipped · last {days} days"
+    }
   },
   "trend": {
     "last30": "Last 30 days",
@@ -1132,6 +1158,95 @@
       "offline": "Offline — changes will sync later",
       "error": "Sync problem — retrying",
       "pending": "{count} changes waiting to sync"
+    }
+  },
+  "shopping": {
+    "title": "Shopping list",
+    "linkSubtitle": "A week of groceries for this plan",
+    "emptyTitle": "Nothing to buy yet",
+    "emptyMsg": "Make a meal plan and its groceries show up here.",
+    "summary_one": "Next {days} days · {count} item",
+    "summary_other": "Next {days} days · {count} items",
+    "untickAll": "Untick all",
+    "footnote": "Amounts are cooked or ready-to-eat weights from your plan. Raw rice, dal and grains weigh about a third as much.",
+    "aisle": {
+      "veg": "Vegetables",
+      "fruit": "Fruit",
+      "protein": "Protein",
+      "dairy": "Dairy",
+      "grain": "Grains & breads",
+      "fat": "Oils, nuts & seeds",
+      "other": "Other"
+    }
+  },
+  "recipes": {
+    "myRecipes": "My recipes",
+    "saveAsRecipe": "Save as recipe",
+    "saved": "Saved \"{name}\" to your recipes",
+    "alreadySaved": "Already in your recipes",
+    "saveEmpty": "This meal has no foods to save yet.",
+    "howToSave": "To save a meal, open it and choose Save as recipe from the ⋮ menu.",
+    "emptyTitle": "No recipes yet",
+    "emptyMsg": "Save meals you eat often, like your usual dal or office lunch, and log them again in one tap.",
+    "logRecipe": "Log {name}",
+    "deleteTitle": "Delete recipe?",
+    "deleteDescription": "\"{name}\" will be removed from your recipes. Meals you've already logged stay."
+  },
+  "requestFood": {
+    "link": "Can't find a food? Request it",
+    "title": "Request a food",
+    "description": "Tell us what's missing and we'll add it to the food database.",
+    "name": "Food name",
+    "namePlaceholder": "e.g. Thalipeeth",
+    "note": "Details (optional)",
+    "notePlaceholder": "Brand, region, how it's made",
+    "send": "Send request",
+    "sending": "Sending...",
+    "sent": "Thanks! We'll look into adding it.",
+    "failed": "Couldn't send your request. Check your connection."
+  },
+  "meatDays": {
+    "title": "Days you eat meat, fish or eggs",
+    "description": "Untick days you keep vegetarian. Your plan serves a vegetarian day on those.",
+    "everyDay": "Every day",
+    "noneSelected": "No days: your plan will be vegetarian every day.",
+    "vegDays_one": "{count} vegetarian day a week",
+    "vegDays_other": "{count} vegetarian days a week",
+    "short": {
+      "sun": "S",
+      "mon": "M",
+      "tue": "T",
+      "wed": "W",
+      "thu": "T",
+      "fri": "F",
+      "sat": "S"
+    },
+    "long": {
+      "sun": "Sunday",
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday"
+    }
+  },
+  "macroSplit": {
+    "title": "Macro split",
+    "description": "Choose how your calories divide between protein, fat and carbs.",
+    "dailyCalories": "Daily calories",
+    "caloriesNote": "Calories follow your goal and update with your weight. Your split stays.",
+    "planDefault": "Plan default",
+    "saved": "Macro split saved",
+    "reset": "Use the plan's split",
+    "resetDone": "Back to the plan's split",
+    "less": "Less {macro}",
+    "more": "More {macro}",
+    "preset": {
+      "balanced": "Balanced",
+      "highProtein": "High protein",
+      "lowCarb": "Low carb",
+      "highCarb": "High carb"
     }
   }
 }

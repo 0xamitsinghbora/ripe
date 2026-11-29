@@ -9,6 +9,7 @@ import generateId from "../db/id";
 import type { Macros, MealType, Micros } from "../db/types";
 import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 import logError from "../utils/logError";
+import { track } from "../analytics/events";
 
 export type ManualMealInput = {
   /** Meal slot; optional. */
@@ -99,6 +100,7 @@ export function logManualMeal(input: ManualMealInput): string {
   try {
     replaceMealItems(meal.id, [buildManualMealItem({ ...input, name })]);
     updateMeal(meal.id, { status: "done" });
+    track("meal_logged", { method: "manual", item_count: 1 });
     return meal.id;
   } catch (error) {
     logError("logManualMeal error", error);

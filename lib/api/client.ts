@@ -5,6 +5,9 @@ import type {
   MealAnalysis,
   MealPlanRequest,
   MealPlanResponse,
+  MealSwapRequest,
+  MealSwapResponse,
+  FoodRequest,
   PhotoAnalysis,
   SyncChange,
   SyncPullResponse,
@@ -13,7 +16,7 @@ import type {
   WorkoutPlanResponse,
 } from "@/shared/api";
 import type { BarcodeProduct } from "@/shared/barcode";
-import type { DietPlan, WorkoutPlan } from "@/shared/plans";
+import type { DietPlan, DietPlanMeal, WorkoutPlan } from "@/shared/plans";
 import { apiConfig } from "./config";
 import { ApiRequestError, parseError } from "./errors";
 import { timeoutSignal } from "./timeout";
@@ -136,7 +139,17 @@ export async function lookupBarcode(barcode: string, locale: string): Promise<Ba
   return product;
 }
 
+/** Tells the server about a food search couldn't find. */
+export function requestFood(food: FoodRequest): Promise<void> {
+  return request("/v1/foods/requests", { body: food });
+}
+
 // --- Plans --------------------------------------------------------------------
+
+export async function suggestMealSwaps(options: MealSwapRequest): Promise<DietPlanMeal[]> {
+  const { alternatives } = await request<MealSwapResponse>("/v1/plans/meal/swap", { body: options });
+  return alternatives;
+}
 
 export async function generateMealPlan(options: MealPlanRequest): Promise<DietPlan> {
   const { plan } = await request<MealPlanResponse>("/v1/plans/meal", {

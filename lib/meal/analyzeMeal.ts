@@ -10,6 +10,7 @@ import {
 import persistMealImage from "../image/persistMealImage";
 import { lookupBarcodeProduct } from "../nutrition/barcodes";
 import logError from "../utils/logError";
+import { track, type MealMethod } from "../analytics/events";
 
 /**
  * Meal logging that needs the server: recognition, parsing and lookups all run
@@ -20,9 +21,24 @@ import logError from "../utils/logError";
 
 const UNIDENTIFIED_MEAL_NAME = "Untitled meal";
 
+/** Times one analysis and reports how it went. */
+function startAnalysis(method: MealMethod) {
+  const startedAt = Date.now();
+  track("meal_analysis_started", { method });
+  return {
+    succeeded: (itemCount: number) => {
+      track("meal_analysis_succeeded", { method, item_count: itemCount, duration_ms: Date.now() - startedAt });
+    },
+    failed: () => {
+      track("meal_analysis_failed", { method, duration_ms: Date.now() - startedAt });
+    },
+  };
+}
+
 /** Creates a meal from a photo. */
 export async function analyzeMealPhoto(photoUri: string): Promise<string> {
   const meal = createMeal({ status: "processing" });
+  const analysis = startAnalysis("photo");
   try {
     const persistedUri = await persistMealImage(photoUri, meal.id);
     updateMeal(meal.id, { photoUri: persistedUri });
@@ -35,8 +51,10 @@ export async function analyzeMealPhoto(photoUri: string): Promise<string> {
       photoId: result.photoId,
       alternatives: result.alternatives,
     });
+    analysis.succeeded(result.items.length);
     return meal.id;
   } catch (error) {
+    analysis.failed();
     logError("analyzeMealPhoto error", error);
     updateMeal(meal.id, { status: "error" });
     throw error;
@@ -50,6 +68,7 @@ export async function retryMealPhoto(mealId: string): Promise<void> {
   if (!photoUri) return;
 
   updateMeal(mealId, { status: "processing" });
+  const analysis = startAnalysis("photo");
   try {
     const result = await api.analyzePhoto(photoUri);
     replaceMealItems(mealId, result.items);
@@ -59,7 +78,9 @@ export async function retryMealPhoto(mealId: string): Promise<void> {
       photoId: result.photoId,
       alternatives: result.alternatives,
     });
+    analysis.succeeded(result.items.length);
   } catch (error) {
+    analysis.failed();
     logError("retryMealPhoto error", error);
     updateMeal(mealId, { status: "error" });
     throw error;
@@ -68,13 +89,16 @@ export async function retryMealPhoto(mealId: string): Promise<void> {
 
 export async function analyzeMealBarcode(barcode: string, locale: string): Promise<string> {
   const meal = createMeal({ status: "processing" });
+  const analysis = startAnalysis("barcode");
   try {
     const product = await lookupBarcodeProduct(barcode, locale);
     const item = buildMealItemInput(barcodeProductToFood(product), 100);
     replaceMealItems(meal.id, [item]);
     updateMeal(meal.id, { status: "done", name: product.name });
+    analysis.succeeded(1);
     return meal.id;
   } catch (error) {
+    analysis.failed();
     logError("analyzeMealBarcode error", error);
     updateMeal(meal.id, { status: "error" });
     throw error;
@@ -98,6 +122,7 @@ export async function correctMeal(mealId: string, correction: string): Promise<v
     const name =
       existing.meal.name && existing.meal.name !== UNIDENTIFIED_MEAL_NAME ? existing.meal.name : result.name;
     updateMeal(mealId, { status: "done", name });
+    track("meal_corrected", { kind: "text" });
   } catch (error) {
     logError("correctMeal error", error);
     updateMeal(mealId, { status: "done" });
@@ -124,6 +149,7 @@ export async function reidentifyMeal(mealId: string, label: string): Promise<voi
         .filter((alternative) => alternative.label !== label)
         .concat(previousName ? [{ label: previousName.toLowerCase(), score: 0 }] : []),
     });
+    track("meal_corrected", { kind: "alternative" });
   } catch (error) {
     logError("reidentifyMeal error", error);
     updateMeal(mealId, { status: "done" });

@@ -25,6 +25,7 @@ import {
   type CatalogExercise,
 } from "@/lib/workout/workoutCatalog";
 import { last } from "@/lib/workout/utils/safeAccess";
+import { track } from "@/lib/analytics";
 
 const ACTIVE_SESSION_KEY = "hevy_active_workout_session";
 const WORKOUT_HISTORY_KEY = "hevy_workout_history";
@@ -352,6 +353,14 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       totalReps,
       prs,
     };
+
+    track("workout_completed", {
+      duration_s: durationSeconds,
+      exercise_count: completedSession.exercises.length,
+      set_count: totalSets,
+      pr_count: prs.length,
+      from_routine: completedSession.routineId !== undefined,
+    });
 
     // Update history
     setWorkoutHistory((prev) => [completedSession, ...prev]);

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { MealPlanRequest, PlanLocale } from "../../../shared/api";
+import type { MealPlanRequest, MealSwapRequest, PlanLocale } from "../../../shared/api";
 import type { MacroNutrients } from "../../../shared/domain";
-import type { DietPlan, DietPlanMeal, DietPlanMealFood } from "../../../shared/plans";
+import type { DietPlan, DietPlanMeal, DietPlanMealFood, FoodAisle } from "../../../shared/plans";
 import type { Ai } from "../ai/model";
 import { mealPlanPrompt } from "../ai/prompts";
 import {
@@ -40,6 +40,16 @@ function formatCurrency(amount: number, locale: PlanLocale): string {
   if (amount < 10) return `${locale.currencySymbol}${amount.toFixed(2)}`;
   return `${locale.currencySymbol}${Math.round(amount).toLocaleString("en-US")}`;
 }
+
+const AISLE: Record<FoodCategory, FoodAisle> = {
+  protein: "protein",
+  plant_protein: "protein",
+  dairy: "dairy",
+  grain: "grain",
+  veg: "veg",
+  fruit: "fruit",
+  fat: "fat",
+};
 
 function calculateFoodCalories(macros: MacroNutrients): number {
   return Math.round(macros.protein * 4 + macros.carbs * 4 + macros.fat * 9);
@@ -640,8 +650,15 @@ function getMealSlotsForCulinary(
 /**
  * Generates an offline personalized meal plan adhering to localized region,
  * culinary style, religious dietary guidelines, allergies, and budget.
+ *
+ * `variant` picks different foods from the same pools (0 is the usual plan);
+ * foods named in `avoid` (lowercase) are left out while others remain.
  */
-function generateLocalMealPlan(options: MealPlanOptions): DietPlan {
+function generateLocalMealPlan(
+  options: MealPlanOptions,
+  variant = 0,
+  avoid: ReadonlySet<string> = new Set()
+): DietPlan {
   const {
     dietaryPreference = "none",
     culinaryPreference,
@@ -768,8 +785,10 @@ function generateLocalMealPlan(options: MealPlanOptions): DietPlan {
       if (pool.length === 0) {
         pool = allowedFoods;
       }
-      const sortedPool = sortByBudget(pool);
-      const selected = sortedPool[(slotIdx * 2 + catIdx) % sortedPool.length];
+      const fresh = pool.filter((f) => !avoid.has(f.name.toLowerCase()));
+      const sortedPool = sortByBudget(fresh.length > 0 ? fresh : pool);
+      const pick = slotIdx * 2 + catIdx + variant * (catIdx + 1);
+      const selected = sortedPool[pick % sortedPool.length];
       return { template: selected, category: catSpec.category };
     });
 
@@ -992,6 +1011,7 @@ function generateLocalMealPlan(options: MealPlanOptions): DietPlan {
         grams: finalGrams,
         macros,
         calories: cal,
+        aisle: AISLE[it.category],
       });
 
       mealCalories += cal;
@@ -1152,6 +1172,94 @@ export async function generateMealPlan(ai: Ai, options: MealPlanOptions): Promis
   return generateLocalMealPlan({ ...options, targetMacros: finalTargetMacros });
 }
 
+const MAX_SWAP_VARIANTS = 12;
+
+/**
+ * Other meals that could take `meal`'s place: same slot, diet, allergies and
+ * budget, sized to the same calories. Made by the template engine, so they
+ * are instant and work when the model is down.
+ */
+export function suggestMealSwaps(request: MealSwapRequest, count = 3): DietPlanMeal[] {
+  const { meal, slotIndex, mealsPerDay } = request;
+  const mealMacros = meal.totalMacros ?? sumMacros([meal]);
+  const mealCalories = meal.totalCalories || calculateFoodCalories(mealMacros);
+  if (mealCalories <= 0) return [];
+
+  const avoid = new Set(
+    [...(request.avoidFoods ?? []), ...meal.foods.map((f) => f.name)].map((n) => n.toLowerCase())
+  );
+  const seen = new Set<string>([signature(meal.foods)]);
+  const alternatives: DietPlanMeal[] = [];
+
+  for (let variant = 1; variant <= MAX_SWAP_VARIANTS && alternatives.length < count; variant++) {
+    // A day of meals like this one, so the chosen slot lands near its size.
+    const plan = generateLocalMealPlan(
+      {
+        ...request,
+        mealsPerDay,
+        targetCalories: Math.min(8000, Math.max(800, mealCalories * mealsPerDay)),
+        targetMacros: {
+          protein: mealMacros.protein * mealsPerDay,
+          fat: mealMacros.fat * mealsPerDay,
+          carbs: mealMacros.carbs * mealsPerDay,
+        },
+      },
+      variant,
+      avoid
+    );
+    const candidate =
+      plan.meals.find((m) => meal.mealType !== undefined && m.mealType === meal.mealType) ??
+      plan.meals[Math.min(slotIndex, plan.meals.length - 1)];
+    if (!candidate) continue;
+
+    const resized = resizeMeal(candidate, mealCalories);
+    const key = signature(resized.foods);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    alternatives.push({ ...resized, id: generateId(), name: nameFromFoods(resized.foods, meal.name) });
+  }
+  return alternatives;
+}
+
+/** Scales every food so the meal comes to about `calories`. */
+function resizeMeal(meal: DietPlanMeal, calories: number): DietPlanMeal {
+  const current = meal.foods.reduce((sum, f) => sum + (f.calories ?? calculateFoodCalories(f.macros)), 0);
+  const factor = current > 0 ? Math.min(2, Math.max(0.5, calories / current)) : 1;
+  const foods = meal.foods.map((food): DietPlanMealFood => {
+    const grams = Math.max(5, Math.round((food.grams * factor) / 5) * 5);
+    const scale = food.grams > 0 ? grams / food.grams : 1;
+    const macros: MacroNutrients = {
+      protein: Math.round(food.macros.protein * scale * 10) / 10,
+      fat: Math.round(food.macros.fat * scale * 10) / 10,
+      carbs: Math.round(food.macros.carbs * scale * 10) / 10,
+    };
+    return { ...food, grams, macros, calories: calculateFoodCalories(macros) };
+  });
+  return {
+    ...meal,
+    foods,
+    totalMacros: sumMacros([{ foods }]),
+    totalCalories: foods.reduce((sum, f) => sum + (f.calories ?? 0), 0),
+  };
+}
+
+function signature(foods: DietPlanMealFood[]): string {
+  return foods
+    .map((f) => f.name.toLowerCase())
+    .sort()
+    .join("|");
+}
+
+/** "Paneer Bhurji & Whole Wheat Roti": the two biggest foods that aren't sides. */
+function nameFromFoods(foods: DietPlanMealFood[], fallback: string): string {
+  const mains = foods
+    .filter((f) => f.aisle !== "veg" && f.aisle !== "fat")
+    .sort((a, b) => (b.calories ?? 0) - (a.calories ?? 0))
+    .slice(0, 2)
+    .map((f) => f.name.replace(/\s*\(.*?\)/g, "").trim());
+  return mains.length > 0 ? mains.join(" & ") : fallback;
+}
+
 function defaultMacros(targetCalories: number, goal: string): MacroNutrients {
   const split =
     goal === "lose"
@@ -1165,6 +1273,8 @@ function defaultMacros(targetCalories: number, goal: string): MacroNutrients {
     carbs: Math.round((targetCalories * split.carbs) / 4),
   };
 }
+
+const AISLES = new Set<FoodAisle>(["protein", "dairy", "grain", "veg", "fruit", "fat", "other"]);
 
 /** Model output is untrusted: drop malformed meals and foods, fill in totals. */
 function normalizeModelMeals(raw: unknown): DietPlanMeal[] {
@@ -1184,6 +1294,7 @@ function normalizeModelMeals(raw: unknown): DietPlanMeal[] {
           name: food.name,
           grams: num(food.grams),
           macros: { protein: num(macros.protein), fat: num(macros.fat), carbs: num(macros.carbs) },
+          aisle: AISLES.has(food.aisle as FoodAisle) ? (food.aisle as FoodAisle) : undefined,
         },
       ];
     });

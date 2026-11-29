@@ -86,6 +86,22 @@ export const lookupCache = pgTable("lookup_cache", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * Foods people looked for and couldn't find. Kept when the account is
+ * deleted (without the link to it): it's a to-do list for the catalog.
+ */
+export const foodRequests = pgTable(
+  "food_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("food_requests_created_idx").on(t.createdAt)]
+);
+
 export const photos = pgTable(
   "photos",
   {

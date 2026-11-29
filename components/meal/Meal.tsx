@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
+  BookmarkPlusIcon,
   EllipsisVerticalIcon,
   SparklesIcon,
   TrashIcon,
@@ -38,6 +39,8 @@ import {
 import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "../ui/screen/ScreenMain";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
 import { setMealServings, updateMeal } from "@/lib/db/repositories/mealRepository";
+import { getRecipeSavedFrom, saveMealAsRecipe } from "@/lib/db/repositories/recipeRepository";
+import { Toast } from "../ui/Toast";
 import { MacrosType, MealAlternative, MealType, MicrosType } from "@/lib/db/types";
 import { reidentifyMeal } from "@/lib/meal/analyzeMeal";
 import { mealTypeLabel } from "@/lib/meal/mealTypes";
@@ -116,7 +119,25 @@ export default function Meal({
     else router.replace("/app");
   };
 
-  const deleteOption = [{ Icon: TrashIcon, text: t("common.delete"), onPress: handleDelete, destructive: true }];
+  const handleSaveRecipe = () => {
+    if (!mealId) return;
+    const alreadySaved = getRecipeSavedFrom(mealId) !== null;
+    const recipe = saveMealAsRecipe(mealId, name);
+    if (!recipe) {
+      Toast.show({ text: t("recipes.saveEmpty"), variant: "error" });
+      return;
+    }
+    haptic.success();
+    Toast.show({
+      text: alreadySaved ? t("recipes.alreadySaved") : t("recipes.saved", { name: recipe.name }),
+      variant: "success",
+    });
+  };
+
+  const deleteOption = [
+    ...(loading ? [] : [{ Icon: BookmarkPlusIcon, text: t("recipes.saveAsRecipe"), onPress: handleSaveRecipe }]),
+    { Icon: TrashIcon, text: t("common.delete"), onPress: handleDelete, destructive: true },
+  ];
 
   const content = (
     <>

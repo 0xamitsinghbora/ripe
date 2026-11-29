@@ -233,6 +233,55 @@ describe("plans", () => {
     await server.close();
   });
 
+  test("a meal swap offers different meals of about the same size, within the diet", async () => {
+    const server = await makeServer(fakeAi());
+    const { tokens } = await server.guest();
+    const preferences = {
+      locale: { countryCode: "IN", currencySymbol: "₹", isIndianRegion: true },
+      dietaryPreference: "vegetarian",
+      allergies: ["peanuts"],
+      monthlyBudget: "moderate",
+    };
+    const planRes = await server.call("POST", "/v1/plans/meal", {
+      token: tokens.accessToken,
+      body: { ...preferences, mealsPerDay: 3, targetCalories: 2200 },
+    });
+    const meal = planRes.json.plan.meals[1];
+    assert.ok(meal.foods.every((f: { aisle?: string }) => typeof f.aisle === "string"));
+
+    const res = await server.call("POST", "/v1/plans/meal/swap", {
+      token: tokens.accessToken,
+      body: { ...preferences, meal, slotIndex: 1, mealsPerDay: 3 },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    const alternatives = res.json.alternatives as { id: string; name: string; totalCalories: number; foods: { name: string }[] }[];
+    assert.ok(alternatives.length >= 2, `only ${alternatives.length} alternatives`);
+
+    const signature = (foods: { name: string }[]) => foods.map((f) => f.name).sort().join("|");
+    const signatures = new Set(alternatives.map((a) => signature(a.foods)));
+    assert.equal(signatures.size, alternatives.length, "alternatives repeat");
+    assert.ok(!signatures.has(signature(meal.foods)), "the meal itself was offered");
+    for (const alt of alternatives) {
+      assert.ok(Math.abs(alt.totalCalories - meal.totalCalories) / meal.totalCalories < 0.25, `${alt.totalCalories} vs ${meal.totalCalories}`);
+      assert.ok(!alt.foods.some((f) => /chicken|fish|egg|mutton|peanut/i.test(f.name)), alt.name);
+      assert.notEqual(alt.id, meal.id);
+    }
+    await server.close();
+  });
+
+  test("a missing food can be requested", async () => {
+    const server = await makeServer(fakeAi());
+    const { tokens } = await server.guest();
+    const res = await server.call("POST", "/v1/foods/requests", {
+      token: tokens.accessToken,
+      body: { name: "Thalipeeth", note: "Maharashtrian multigrain flatbread" },
+    });
+    assert.equal(res.status, 204);
+    const empty = await server.call("POST", "/v1/foods/requests", { token: tokens.accessToken, body: { name: "  " } });
+    assert.equal(empty.status, 400);
+    await server.close();
+  });
+
   test("a workout plan uses the model's answer when it is well formed", async () => {
     const server = await makeServer(
       fakeAi([{ days: [{ name: "Day 1", focus: "Full body", exercises: [{ name: "Squat", sets: 3, reps: "5", restSeconds: 120 }] }] }])

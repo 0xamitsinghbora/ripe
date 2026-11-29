@@ -90,7 +90,7 @@ Respond with ONLY a valid JSON object with this exact structure:
     {
       "name": "meal name",
       "mealType": "breakfast" | "lunch" | "dinner" | "snack",
-      "foods": [{ "name": "food", "grams": number, "macros": { "protein": number, "fat": number, "carbs": number } }],
+      "foods": [{ "name": "food", "grams": number, "macros": { "protein": number, "fat": number, "carbs": number }, "aisle": "protein" | "dairy" | "grain" | "veg" | "fruit" | "fat" | "other" }],
       "totalCalories": number,
       "estimatedCost": "${c}XX"
     }

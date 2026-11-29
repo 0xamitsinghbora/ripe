@@ -254,6 +254,11 @@ export type ProfileData = {
     | "global";
   allergies?: string[];
   monthlyBudget?: string;
+  /**
+   * Days of the week meat, fish or eggs are eaten (0 = Sunday), for diets
+   * that include them. Unset means every day.
+   */
+  meatDays?: number[];
   bodyGoal?:
     | "lean"
     | "fit"
@@ -342,6 +347,12 @@ export type Profile = {
   weighInAskedAt?: number;
   /** The tape suggestion was put off for good. */
   hasDeclinedTape?: boolean;
+  /**
+   * Share of calories from protein and fat, in percent, chosen by the user.
+   * Carbs get the rest. Kept through automatic plan updates; unset means the
+   * plan picks the split.
+   */
+  macroSplit?: { protein: number; fat: number };
   /** The latest automatic change, until the user has seen it. */
   planNotice?: {
     /** `stopped`: ended early because weight got too low. */

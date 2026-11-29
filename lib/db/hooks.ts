@@ -1,11 +1,13 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMMKVString } from "react-native-mmkv";
-import { addDays, startOfDay, startOfWeek } from "date-fns";
+import { addDays, format, startOfDay, startOfWeek } from "date-fns";
 import { storage } from "../storage/mmkv";
 import { defaultProfile } from "./repositories/profileRepository";
 import { getFirstDayOfWeek } from "./repositories/settingsRepository";
 import type { Meal, MealItem, MealWithItems, Profile } from "./types";
-import type { DietPlan, WorkoutPlan } from "@/shared/plans";
+import type { DietPlan, PlanDayLog, WorkoutPlan } from "@/shared/plans";
+import { getPlanDay, PLAN_LOG_PREFIX } from "./repositories/planLogRepository";
+import { RECIPES_KEY, sortRecipes, type Recipe } from "./repositories/recipeRepository";
 
 /**
  * Reactive read hooks over the MMKV-backed local stores. These re-render
@@ -118,4 +120,43 @@ export function useMealPlan(): DietPlan | null {
 export function useWorkoutPlan(): WorkoutPlan | null {
   const [raw] = useMMKVString("active_workout_plan", storage);
   return useMemo(() => parse<WorkoutPlan | null>(raw, null), [raw]);
+}
+
+/** One day's eaten / skipped planned meals (key: yyyy-MM-dd). */
+export function usePlanDay(key: string): PlanDayLog {
+  const [raw] = useMMKVString(PLAN_LOG_PREFIX + key, storage);
+  return useMemo(() => parse<PlanDayLog>(raw, {}), [raw]);
+}
+
+/**
+ * The last week of plan logs, re-read whenever any of them changes, for
+ * values that span days (the weekly consistency score). Keyed yyyy-MM-dd.
+ */
+export function useRecentPlanDays(): ReadonlyMap<string, PlanDayLog> {
+  const [days, setDays] = useState(readRecentPlanDays);
+  useEffect(() => {
+    const listener = storage.addOnValueChangedListener((key) => {
+      if (key.startsWith(PLAN_LOG_PREFIX)) setDays(readRecentPlanDays());
+    });
+    return () => {
+      listener.remove();
+    };
+  }, []);
+  return days;
+}
+
+function readRecentPlanDays(): ReadonlyMap<string, PlanDayLog> {
+  const today = startOfDay(new Date());
+  const days = new Map<string, PlanDayLog>();
+  for (let back = 0; back < 7; back++) {
+    const key = format(addDays(today, -back), "yyyy-MM-dd");
+    days.set(key, getPlanDay(key));
+  }
+  return days;
+}
+
+/** Saved recipes, most recently used first. */
+export function useRecipes(): Recipe[] {
+  const [raw] = useMMKVString(RECIPES_KEY, storage);
+  return useMemo(() => sortRecipes(parse<Recipe[]>(raw, [])), [raw]);
 }

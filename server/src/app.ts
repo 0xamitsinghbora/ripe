@@ -8,6 +8,7 @@ import type {
   EmailVerifyResponse,
   MealAnalysis,
   MealPlanResponse,
+  MealSwapResponse,
   PhotoAnalysis,
   SyncPullResponse,
   SyncPushResponse,
@@ -17,8 +18,9 @@ import type { ProfileData } from "../../shared/domain";
 import { SUPPORTED_IMAGE_TYPES, type Ai, type SupportedImageType } from "./ai/model";
 import { revokeRefreshToken, rotateRefreshToken, verifyAccessToken } from "./auth/tokens";
 import type { Db } from "./db/client";
+import { foodRequests } from "./db/schema";
 import { ApiError, errorHandler, readJson } from "./http";
-import { generateMealPlan } from "./plans/mealPlan";
+import { generateMealPlan, suggestMealSwaps } from "./plans/mealPlan";
 import { generateWorkoutPlan } from "./plans/workoutPlan";
 import { createRateLimiter } from "./rateLimit";
 import type { AccountService } from "./services/accounts";
@@ -76,7 +78,7 @@ const MacrosSchema = z.object({ protein: z.number(), fat: z.number(), carbs: z.n
 // few optional fields, each defensively, so the shape is not re-validated here.
 const ProfileSchema = z.looseObject({}) as unknown as z.ZodType<ProfileData>;
 
-const MealPlanSchema = z.object({
+const PlanPreferencesSchema = z.object({
   locale: z.object({
     countryCode: z.string().max(3).optional(),
     currencySymbol: z.string().min(1).max(8),
@@ -90,10 +92,38 @@ const MealPlanSchema = z.object({
     .optional(),
   allergies: z.array(z.string().max(60)).max(30),
   monthlyBudget: z.string().max(40),
+  profile: ProfileSchema.optional(),
+});
+
+const MealPlanSchema = PlanPreferencesSchema.extend({
   mealsPerDay: z.number().int().min(1).max(8).optional(),
   targetCalories: z.number().min(800).max(8000).optional(),
   targetMacros: MacrosSchema.optional(),
-  profile: ProfileSchema.optional(),
+});
+
+const PlanFoodSchema = z.object({
+  name: z.string().min(1).max(200),
+  grams: z.number().nonnegative().max(5000),
+  macros: MacrosSchema,
+  calories: z.number().nonnegative().optional(),
+});
+
+const MealSwapSchema = PlanPreferencesSchema.extend({
+  meal: z.object({
+    name: z.string().max(300),
+    mealType: z.enum(["breakfast", "lunch", "dinner", "snack"]).optional(),
+    foods: z.array(PlanFoodSchema).min(1).max(30),
+    totalCalories: z.number().nonnegative().max(8000),
+    totalMacros: MacrosSchema.optional(),
+  }),
+  slotIndex: z.number().int().min(0).max(7),
+  mealsPerDay: z.number().int().min(1).max(8),
+  avoidFoods: z.array(z.string().max(200)).max(100).optional(),
+});
+
+const FoodRequestSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  note: z.string().trim().max(1000).optional(),
 });
 
 const WorkoutPlanSchema = z.object({
@@ -112,6 +142,7 @@ export function createApp(deps: AppDeps) {
   // Per-user limits on the expensive (model-backed) endpoints, and per-IP on sign-up.
   const aiLimit = createRateLimiter({ limit: 30, windowMs: 60 * 60 * 1000 });
   const guestLimit = createRateLimiter({ limit: 20, windowMs: 60 * 60 * 1000 });
+  const foodRequestLimit = createRateLimiter({ limit: 30, windowMs: 24 * 60 * 60 * 1000 });
 
   const app = new Hono<AppEnv>();
   app.onError(errorHandler);
@@ -228,6 +259,13 @@ export function createApp(deps: AppDeps) {
 
   // --- Foods ----------------------------------------------------------------
 
+  app.post("/v1/foods/requests", requireUser, async (c) => {
+    const { name, note } = await readJson(c, FoodRequestSchema);
+    foodRequestLimit(c.get("userId"));
+    await db.insert(foodRequests).values({ userId: c.get("userId"), name, note: note || null });
+    return c.body(null, 204);
+  });
+
   app.get("/v1/foods/barcode/:code", requireUser, async (c) => {
     const locale = c.req.query("locale") ?? "en-US";
     return c.json<BarcodeResponse>({ product: await foods.barcode(c.req.param("code"), locale) });
@@ -239,6 +277,12 @@ export function createApp(deps: AppDeps) {
     aiLimit(c.get("userId"));
     const options = await readJson(c, MealPlanSchema);
     return c.json<MealPlanResponse>({ plan: await generateMealPlan(ai, options) });
+  });
+
+  // Template-made, so no model limit: swapping is meant to be tapped freely.
+  app.post("/v1/plans/meal/swap", requireUser, async (c) => {
+    const request = await readJson(c, MealSwapSchema);
+    return c.json<MealSwapResponse>({ alternatives: suggestMealSwaps(request) });
   });
 
   app.post("/v1/plans/workout", requireUser, async (c) => {

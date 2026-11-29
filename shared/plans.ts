@@ -22,11 +22,16 @@ export type CulinaryPreference =
   | "indian"
   | "global";
 
+/** Aisle a food is bought from, for the shopping list. */
+export type FoodAisle = "protein" | "dairy" | "grain" | "veg" | "fruit" | "fat" | "other";
+
 export type DietPlanMealFood = {
   name: string;
   grams: number;
   macros: MacroNutrients;
   calories?: number;
+  /** Absent on plans made before the shopping list; guessed from the name then. */
+  aisle?: FoodAisle;
 };
 
 export type DietPlanMeal = {
@@ -57,7 +62,29 @@ export type DietPlan = {
     budgetTier?: string;
     costSavingTips?: string[];
   };
+  /**
+   * Days of the week meat, fish and eggs are eaten (0 = Sunday). Unset means
+   * every day. On the other days `vegDay` is served instead of `meals`.
+   */
+  meatDays?: number[];
+  /** The vegetarian day, when `meatDays` leaves some days out. */
+  vegDay?: {
+    meals: DietPlanMeal[];
+    totalCalories: number;
+    totalMacros: MacroNutrients;
+  };
 };
+
+/** What happened to one planned meal on one day. */
+export type PlanMealStatus = {
+  status: "eaten" | "skipped";
+  /** The meal it was logged as, when eaten. */
+  mealId?: string;
+  at: number;
+};
+
+/** One day's planned meals that were eaten or skipped, by plan meal id. */
+export type PlanDayLog = Partial<Record<string, PlanMealStatus>>;
 
 export type WorkoutExercise = {
   name: string;

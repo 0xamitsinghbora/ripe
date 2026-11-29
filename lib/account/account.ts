@@ -13,14 +13,16 @@ import {
 } from "../sync/engine";
 import { storage } from "../storage/mmkv";
 import logError from "../utils/logError";
+import { resetIdentity, track } from "../analytics/events";
 
 /**
  * Account actions for the UI. Signing in, out and deleting all change which
  * data lives on the device, so they go through here rather than the API.
  */
 
-export function requestSignInCode(email: string): Promise<void> {
-  return api.startEmailSignIn(email.trim());
+export async function requestSignInCode(email: string): Promise<void> {
+  await api.startEmailSignIn(email.trim());
+  track("sign_in_code_requested");
 }
 
 /**
@@ -33,6 +35,7 @@ export function requestSignInCode(email: string): Promise<void> {
 export async function confirmSignInCode(email: string, code: string): Promise<EmailVerifyResponse["mode"]> {
   const result = await api.verifyEmailSignIn(email.trim(), code.trim());
   await setSession(result);
+  track("signed_in", { mode: result.mode });
   if (result.mode === "switched") {
     await replaceLocalDataFromServer();
   } else {
@@ -53,6 +56,8 @@ export async function signOut(): Promise<void> {
   } catch (error) {
     logError("logout failed; clearing the device anyway", error);
   }
+  track("signed_out");
+  resetIdentity();
   wipeLocalData();
   await clearSession();
 }
@@ -60,6 +65,8 @@ export async function signOut(): Promise<void> {
 /** Permanently deletes the account and everything stored on the server. */
 export async function deleteAccount(): Promise<void> {
   await api.deleteAccount();
+  track("account_deleted");
+  resetIdentity();
   wipeLocalData();
   await clearSession();
 }

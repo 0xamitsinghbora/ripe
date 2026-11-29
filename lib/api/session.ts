@@ -4,6 +4,7 @@ import { storage } from "../storage/mmkv";
 import { apiConfig } from "./config";
 import { ApiRequestError, parseError } from "./errors";
 import { timeoutSignal } from "./timeout";
+import { identifyAccount } from "../analytics/events";
 
 /**
  * The signed-in account on this device.
@@ -36,6 +37,7 @@ export async function setSession(response: AuthResponse): Promise<void> {
   loaded = true;
   await SecureStore.setItemAsync(TOKENS_KEY, JSON.stringify(response.tokens));
   storage.set(ACCOUNT_KEY, JSON.stringify(response.account));
+  identifyAccount(response.account);
 }
 
 /** Forgets the session locally. The next request creates a new guest. */

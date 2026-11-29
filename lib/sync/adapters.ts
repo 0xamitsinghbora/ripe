@@ -179,5 +179,8 @@ export const SYNC_ADAPTERS: SyncAdapter[] = [
   arrayAdapter("workout_sessions", "hevy_workout_history"),
   arrayAdapter("workout_routines", "hevy_workout_routines"),
   prefixAdapter("hydration", "hydration_log_"),
+  prefixAdapter("plan_log", "plan_log_"),
+  arrayAdapter("recipes", "recipes"),
+  documentAdapter("shopping_list", "shopping_checked"),
   numberAdapter("hydration_target", "hydration_custom_target_ml"),
 ];

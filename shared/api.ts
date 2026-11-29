@@ -8,7 +8,7 @@
 
 import type { BarcodeProduct } from "./barcode";
 import type { MacroNutrients, MealAlternative, MealItemInput, ProfileData } from "./domain";
-import type { CulinaryPreference, DietaryPreference, DietPlan, WorkoutPlan } from "./plans";
+import type { CulinaryPreference, DietaryPreference, DietPlan, DietPlanMeal, WorkoutPlan } from "./plans";
 
 // --- Errors ------------------------------------------------------------------
 
@@ -148,6 +148,21 @@ export type MealPlanRequest = {
 };
 
 export type MealPlanResponse = { plan: DietPlan };
+
+/** Alternatives for one meal of a plan, made for the same diet and calories. */
+export type MealSwapRequest = Omit<MealPlanRequest, "targetCalories" | "targetMacros" | "mealsPerDay"> & {
+  meal: DietPlanMeal;
+  /** Where the meal sits in the day, so breakfast stays breakfast. */
+  slotIndex: number;
+  mealsPerDay: number;
+  /** Names of foods to leave out (already offered, or the meal itself). */
+  avoidFoods?: string[];
+};
+
+export type MealSwapResponse = { alternatives: DietPlanMeal[] };
+
+/** A food the user couldn't find, so the catalog can add it. */
+export type FoodRequest = { name: string; note?: string };
 
 export type WorkoutPlanRequest = {
   fitnessLevel?: "beginner" | "intermediate" | "advanced";

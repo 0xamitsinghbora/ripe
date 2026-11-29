@@ -24,12 +24,15 @@ import { getScaleUnit } from "@/lib/db/repositories/settingsRepository";
 import useScaleReader from "@/lib/scale/useScaleReader";
 import type { ScaleReading } from "@/lib/scale/parseScaleReading";
 import { useTranslation } from "@/lib/i18n";
+import { usePauseSessionReplay } from "@/lib/analytics";
 
 export default function CameraScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { color } = useColors();
   const [permission, requestPermission] = useCameraPermissions();
+  // A live camera feed can show the user's home or face: keep it out of replays.
+  usePauseSessionReplay();
 
   const [enableTorch, setEnableTorch] = useState(false);
   const [mode, setMode] = useState<CameraMode>("food");

@@ -13,7 +13,8 @@ import Text from "../ui/Text";
 import Button from "../ui/Button";
 import SafeArea from "../ui/SafeArea";
 import getColor from "@/lib/ui/getColor";
-import { useMealPlan } from "@/lib/db/hooks";
+import { useMealPlan, usePlanDay } from "@/lib/db/hooks";
+import { dayKey, planDayFor, planMealKey } from "@/lib/mealPlan/planDay";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import RTLMirror from "@/components/ui/RTLMirror";
@@ -25,9 +26,12 @@ export default function HomeMealPlanCard() {
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const plan = useMealPlan();
+  const todayLog = usePlanDay(dayKey(new Date()));
 
   if (plan) {
-    const nextMeal = plan.meals.at(0);
+    const day = planDayFor(plan, new Date());
+    // The first of today's meals not yet eaten or skipped.
+    const nextMeal = day.meals.find((meal, index) => !todayLog[planMealKey(meal, index)]);
     const dietaryLabel =
       plan.dietaryPreference === "veg"
         ? t("dietPlan.vegetarian")
@@ -55,7 +59,7 @@ export default function HomeMealPlanCard() {
                     ACTIVE MEAL PLAN
                   </Text>
                   <Text size="16" weight="700">
-                    {dietaryLabel} Plan ({plan.totalCalories} kcal)
+                    {dietaryLabel} Plan ({day.totalCalories} kcal)
                   </Text>
                 </View>
               </View>

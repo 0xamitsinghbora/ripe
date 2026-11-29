@@ -2,6 +2,7 @@ import * as api from "../api/client";
 import { createMeal, replaceMealItems, updateMeal } from "../db/repositories/mealRepository";
 import type { MealType } from "../db/types";
 import logError from "../utils/logError";
+import { track } from "../analytics/events";
 
 export type DescriptionMealInput = {
   mealType?: MealType;
@@ -16,6 +17,8 @@ export type DescriptionMealInput = {
  */
 export async function logDescriptionMeal(input: DescriptionMealInput): Promise<string> {
   const meal = createMeal({ status: "processing", name: "Meal", mealType: input.mealType });
+  const startedAt = Date.now();
+  track("meal_analysis_started", { method: "description" });
 
   try {
     const result = await api.analyzeText(input.description);
@@ -39,8 +42,14 @@ export async function logDescriptionMeal(input: DescriptionMealInput): Promise<s
 
     replaceMealItems(meal.id, mealItems);
     updateMeal(meal.id, { status: "done", name: result.name });
+    track("meal_analysis_succeeded", {
+      method: "description",
+      item_count: mealItems.length,
+      duration_ms: Date.now() - startedAt,
+    });
     return meal.id;
   } catch (error) {
+    track("meal_analysis_failed", { method: "description", duration_ms: Date.now() - startedAt });
     logError("logDescriptionMeal error", error);
     updateMeal(meal.id, { status: "error" });
     throw error;

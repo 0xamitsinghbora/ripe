@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { track } from "@/lib/analytics";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { planSteps, revealStep, type OnboardingStepType } from "./planSteps";
 import OnboardingDietaryPreference from "./steps/basics/OnboardingDietaryPreference";
@@ -124,6 +125,11 @@ export default function Onboarding() {
     }
 
     saveOnboarding({ data: finalData, targets: calculatedTargets });
+    track("onboarding_completed", {
+      goal: finalData.goal,
+      dietary_preference: finalData.dietaryPreference ?? "unset",
+      training_focus: finalData.trainingFocus ?? "unset",
+    });
 
     if (router.canDismiss()) router.dismissAll();
     router.replace("/app/(tabs)" as Href);
@@ -221,6 +227,17 @@ export default function Onboarding() {
   usePreventRemove(!isFirstStep && isAndroid, () => {
     handleBack();
   });
+
+  // One event per step actually shown (skipped steps flash by and don't count),
+  // so the onboarding funnel in PostHog shows where people drop off.
+  const trackedStepRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!currentStep || currentStep.skip(context)) return;
+    const name = currentStep.screen.key ?? `step-${step}`;
+    if (trackedStepRef.current === name) return;
+    trackedStepRef.current = name;
+    track("onboarding_step_viewed", { step: name, index: step, total: sectionSteps.length });
+  }, [context, currentStep, step, sectionSteps.length]);
 
   useEffect(() => {
     if (currentStep?.skip(context)) {

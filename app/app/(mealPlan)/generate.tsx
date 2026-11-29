@@ -24,7 +24,9 @@ import getColor from "@/lib/ui/getColor";
 import { useProfile } from "@/lib/db/hooks";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
 import { saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
-import { generatePersonalizedMealPlan } from "@/lib/mealPlan/generateMealPlan";
+import { dietIncludesMeat, generatePersonalizedMealPlan } from "@/lib/mealPlan/generateMealPlan";
+import MeatDaysPicker from "@/components/mealPlan/MeatDaysPicker";
+import { track } from "@/lib/analytics";
 import {
   DietaryPreference,
   CulinaryPreference,
@@ -61,6 +63,8 @@ export default function GenerateMealPlanScreen() {
     if (pref === "veg") return "vegetarian";
     return pref ?? "none";
   });
+
+  const [meatDays, setMeatDays] = useState<number[] | undefined>(currentData?.meatDays);
 
   const [culinaryPreference, setCulinaryPreference] = useState<CulinaryPreference>(
     (currentData?.culinaryPreference as CulinaryPreference | undefined) ?? "auto"
@@ -147,6 +151,8 @@ export default function GenerateMealPlanScreen() {
         setCompletedChecklistCount(stageChecklist.length);
 
         void (async () => {
+          const startedAt = Date.now();
+          track("meal_plan_generation_started");
           try {
             const finalMonthlyBudget =
               customBudgetText.trim().length > 0
@@ -165,10 +171,11 @@ export default function GenerateMealPlanScreen() {
                 fat: profile.targets.fat,
                 carbs: profile.targets.carbs,
               },
-              profile: currentData,
+              profile: currentData ? { ...currentData, meatDays } : undefined,
             });
 
             saveActiveMealPlan(plan);
+            track("meal_plan_generated", { duration_ms: Date.now() - startedAt, meal_count: plan.meals.length });
 
             if (currentData) {
               updateProfileData({
@@ -177,6 +184,7 @@ export default function GenerateMealPlanScreen() {
                 culinaryPreference,
                 allergies: allAllergies,
                 monthlyBudget: finalMonthlyBudget,
+                meatDays,
               });
             }
 
@@ -184,6 +192,7 @@ export default function GenerateMealPlanScreen() {
               router.replace("/app/(tabs)/diet" as Href);
             }, 500);
           } catch {
+            track("meal_plan_generation_failed", { duration_ms: Date.now() - startedAt });
             setIsGenerating(false);
             Toast.show({ text: t("dietPlan.generateFailed"), variant: "error" });
           }
@@ -282,6 +291,9 @@ export default function GenerateMealPlanScreen() {
                 animated
                 animationDelay={100}
               />
+              {dietIncludesMeat(dietaryPreference) ? (
+                <MeatDaysPicker value={meatDays} onChange={setMeatDays} />
+              ) : null}
             </OnboardingStep>
           )}
 

@@ -23,6 +23,9 @@ import ThemeProvider from "@/context/ThemeContext";
 import { TranslationProvider } from "@/lib/i18n";
 import { cleanLegacyApiKey } from "@/lib/db/repositories/settingsRepository";
 import { startSync } from "@/lib/sync/engine";
+import { PostHogProvider } from "posthog-react-native";
+import { identifyAccount, posthog } from "@/lib/analytics";
+import { getAccount } from "@/lib/api/session";
 
 type Props = {
   children: React.ReactNode;
@@ -36,11 +39,15 @@ initExecutorch({ resourceFetcher: ExpoResourceFetcher });
 export default function RootLayoutProvider({ children }: Props) {
   useEffect(() => {
     void cleanLegacyApiKey();
+    const account = getAccount();
+    if (account) identifyAccount(account);
     return startSync();
   }, []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {/* Screens are tracked by ScreenTracker (expo-router hides the navigation container). */}
+      <PostHogProvider client={posthog} autocapture={{ captureScreens: false, captureTouches: true }}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <KeyboardProvider>
           <ThemeProvider>
@@ -67,6 +74,7 @@ export default function RootLayoutProvider({ children }: Props) {
           </ThemeProvider>
         </KeyboardProvider>
       </SafeAreaProvider>
+      </PostHogProvider>
     </GestureHandlerRootView>
   );
 }

@@ -59,4 +59,17 @@ export const MIGRATIONS: { name: string; statements: string[] }[] = [
       `CREATE INDEX photos_user_idx ON photos(user_id)`,
     ],
   },
+  {
+    name: "0002_food_requests",
+    statements: [
+      `CREATE TABLE food_requests (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+        name text NOT NULL,
+        note text,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX food_requests_created_idx ON food_requests(created_at)`,
+    ],
+  },
 ];

@@ -63,6 +63,7 @@ import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import RTLMirror from "@/components/ui/RTLMirror";
 import { useTranslation } from "@/lib/i18n";
+import { track, usePauseSessionReplay } from "@/lib/analytics";
 
 type Props = {
   visible: boolean;
@@ -82,6 +83,8 @@ export default function BarcodeScannerModal({
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
+  // A live camera feed: keep it out of session replays.
+  usePauseSessionReplay(visible);
 
   const [enableTorch, setEnableTorch] = useState(false);
   const [isScanning, setIsScanning] = useState(true);
@@ -217,6 +220,7 @@ export default function BarcodeScannerModal({
       const item = buildMealItemInput(food, currentGrams);
       const meal = createMeal({ status: "done", name: product.name });
       replaceMealItems(meal.id, [item]);
+      track("meal_logged", { method: "barcode_scanner", item_count: 1 });
 
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Toast.show({

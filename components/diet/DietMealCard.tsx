@@ -1,10 +1,10 @@
 import { StyleSheet, View } from "react-native";
-import { CheckIcon, PlusIcon } from "lucide-react-native";
+import { ArrowLeftRightIcon, CheckIcon, Undo2Icon, XIcon } from "lucide-react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import Button from "../ui/Button";
 import Surface from "../ui/Surface";
 import Text from "../ui/Text";
-import type { DietPlanMeal } from "@/shared/plans";
+import type { DietPlanMeal, PlanMealStatus } from "@/shared/plans";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { useTranslation } from "@/lib/i18n";
@@ -12,18 +12,26 @@ import { useTranslation } from "@/lib/i18n";
 type Props = {
   meal: DietPlanMeal;
   index: number;
-  logged: boolean;
-  onLog: () => void;
+  /** Today's mark, if any. */
+  status?: PlanMealStatus["status"];
+  onEat: () => void;
+  onSkip: () => void;
+  /** Takes the mark back off (and the meal out of the log, if eaten). */
+  onUndo: () => void;
+  onSwap: () => void;
 };
 
-/** One planned meal: slot, name, kcal + macro dots, foods with grams, log button. */
-export default function DietMealCard({ meal, index, logged, onLog }: Props) {
+/**
+ * One planned meal: slot, name, kcal + macro dots, foods with grams, and what
+ * happened to it today (eaten, skipped, or swapped for something else).
+ */
+export default function DietMealCard({ meal, index, status, onEat, onSkip, onUndo, onSwap }: Props) {
   const { t } = useTranslation();
   const { color } = useColors();
-  const slot = meal.mealType ? meal.mealType[0].toUpperCase() + meal.mealType.slice(1) : t("dietPlan.meal", { count: index + 1 });
+  const slot = meal.mealType ? t(`mealType.${meal.mealType}`, undefined, meal.mealType) : t("dietPlan.meal", { count: index + 1 });
 
   return (
-    <Surface style={styles.card}>
+    <Surface style={[styles.card, status === "skipped" && styles.dimmed]}>
       <View style={styles.header}>
         <View style={styles.flex}>
           <Text variant="caption" tone="textSecondary">
@@ -71,20 +79,54 @@ export default function DietMealCard({ meal, index, logged, onLog }: Props) {
         ))}
       </View>
 
-      <Button variant={logged ? "outline" : "secondary"} size="sm" onPress={onLog} disabled={logged}>
-        <View style={styles.inline}>
-          {logged ? (
+      {status ? (
+        <View style={styles.actions}>
+          <View style={[styles.inline, styles.flex]}>
             <Animated.View entering={ZoomIn.springify()}>
-              <CheckIcon size={16} strokeWidth={2.5} color={color("success")} />
+              {status === "eaten" ? (
+                <CheckIcon size={18} strokeWidth={2.5} color={color("success")} />
+              ) : (
+                <XIcon size={18} strokeWidth={2.25} color={color("textSecondary")} />
+              )}
             </Animated.View>
-          ) : (
-            <PlusIcon size={16} strokeWidth={2.25} color={color("text")} />
-          )}
-          <Text variant="subhead" style={styles.semibold}>
-            {logged ? t("dietPlan.loggedToToday") : t("dietPlan.logToToday")}
-          </Text>
+            <Text variant="subhead" style={styles.semibold} tone={status === "eaten" ? "text" : "textSecondary"}>
+              {status === "eaten" ? t("dietPlan.eatenToday") : t("dietPlan.skippedToday")}
+            </Text>
+          </View>
+          <Button variant="ghost" size="sm" onPress={onUndo} accessibilityLabel={t("dietPlan.undo")}>
+            <View style={styles.inline}>
+              <Undo2Icon size={16} strokeWidth={2} color={color("textSecondary")} />
+              <Text variant="subhead" tone="textSecondary">
+                {t("dietPlan.undo")}
+              </Text>
+            </View>
+          </Button>
         </View>
-      </Button>
+      ) : (
+        <View style={styles.actions}>
+          <Button variant="secondary" size="sm" onPress={onEat} style={styles.flex}>
+            <View style={styles.inline}>
+              <CheckIcon size={16} strokeWidth={2.25} color={color("text")} />
+              <Text variant="subhead" style={styles.semibold}>
+                {t("dietPlan.ateIt")}
+              </Text>
+            </View>
+          </Button>
+          <Button variant="outline" size="sm" onPress={onSkip}>
+            <Text variant="subhead" style={styles.semibold}>
+              {t("dietPlan.skip")}
+            </Text>
+          </Button>
+          <Button variant="outline" size="sm" onPress={onSwap} accessibilityLabel={t("dietPlan.swap")}>
+            <View style={styles.inline}>
+              <ArrowLeftRightIcon size={16} strokeWidth={2} color={color("text")} />
+              <Text variant="subhead" style={styles.semibold}>
+                {t("dietPlan.swap")}
+              </Text>
+            </View>
+          </Button>
+        </View>
+      )}
     </Surface>
   );
 }
@@ -92,6 +134,9 @@ export default function DietMealCard({ meal, index, logged, onLog }: Props) {
 const styles = StyleSheet.create({
   card: {
     gap: space.md,
+  },
+  dimmed: {
+    opacity: 0.6,
   },
   header: {
     flexDirection: "row",
@@ -129,6 +174,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
+  },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
   },
   inline: {
     flexDirection: "row",

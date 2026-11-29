@@ -19,6 +19,10 @@ import { useProfile } from "@/lib/db/hooks";
 import { useAccount } from "@/lib/account/account";
 import { resetProfile } from "@/lib/db/repositories/profileRepository";
 import { resetMeals } from "@/lib/db/repositories/mealRepository";
+import { resetPlanLog } from "@/lib/db/repositories/planLogRepository";
+import { resetRecipes } from "@/lib/db/repositories/recipeRepository";
+import { clearChecked } from "@/lib/mealPlan/shoppingChecked";
+import { splitOf } from "@/lib/nutrition/macroSplit";
 import useColors from "@/lib/ui/useColors";
 import { radius, space } from "@/lib/ui/tokens";
 import {
@@ -31,6 +35,7 @@ import { Href, Link, useRouter } from "expo-router";
 import {
   DumbbellIcon,
   GlobeIcon,
+  ChartPieIcon,
   PaletteIcon,
   PieChartIcon,
   RulerIcon,
@@ -87,6 +92,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { color } = useColors();
   const profile = useProfile();
+  const split = splitOf(profile.targets);
   const data = profile.data;
   const { t, language, preference, systemLanguage } = useTranslation();
   const account = useAccount();
@@ -96,6 +102,9 @@ export default function ProfileScreen() {
 
   const handleResetData = () => {
     resetMeals();
+    resetPlanLog();
+    resetRecipes();
+    clearChecked();
     resetProfile();
     if (router.canDismiss()) router.dismissAll();
     router.replace("/onboarding");
@@ -256,6 +265,17 @@ export default function ProfileScreen() {
           </Link>
           <Link href="/app/(settings)/generateMacroTargets" asChild>
             <SettingsItem text={t("settings.changeGoal")} Icon={PieChartIcon} />
+          </Link>
+          <Link href={"/app/(settings)/macroSplit" as Href} asChild>
+            <SettingsItem
+              text={t("macroSplit.title")}
+              Icon={ChartPieIcon}
+              rightText={
+                profile.macroSplit
+                  ? `${split.protein}/${split.fat}/${split.carbs}`
+                  : t("macroSplit.planDefault")
+              }
+            />
           </Link>
         </SettingsGroup>
         <SettingsGroup title={t("profile.sections.preferences")}>

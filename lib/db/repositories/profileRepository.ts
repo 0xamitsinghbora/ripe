@@ -1,5 +1,8 @@
 import { storage } from "../../storage/mmkv";
 import macrosToKcal from "@/shared/nutrition/macrosToKcal";
+import { applyMacroSplit, type MacroSplit } from "@/lib/nutrition/macroSplit";
+import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
+import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
 import type { Profile, ProfileData, Targets } from "../types";
 
 /** MMKV-backed persistence for the single local user profile. */
@@ -45,6 +48,7 @@ export function completeOnboarding(params: {
 }): void {
   const profile = getProfile();
   const now = Date.now();
+  const targets = applyMacroSplit(params.targets, profile.macroSplit);
   saveProfile({
     ...profile,
     data: {
@@ -55,8 +59,8 @@ export function completeOnboarding(params: {
       extensions: undefined,
       asksLook: undefined,
     },
-    targets: params.targets,
-    targetHistory: [{ at: now, kcal: params.targets.calories }],
+    targets,
+    targetHistory: [{ at: now, kcal: targets.calories }],
     planUpdatedAt: now,
     planNotice: undefined,
     hasCompletedOnboarding: true,
@@ -71,17 +75,46 @@ export function applyPlanUpdate(params: {
 }): void {
   const profile = getProfile();
   const now = Date.now();
+  const targets = applyMacroSplit(params.targets, profile.macroSplit);
   saveProfile({
     ...profile,
     data: params.data,
-    targets: params.targets,
+    targets,
     targetHistory: [
       ...(profile.targetHistory ?? []),
-      { at: now, kcal: params.targets.calories },
+      { at: now, kcal: targets.calories },
     ].slice(-MAX_TARGET_HISTORY),
     planUpdatedAt: now,
     planNotice: params.notice ?? profile.planNotice,
   });
+}
+
+/**
+ * Sets how calories divide between protein, fat and carbs, or with
+ * `undefined` hands the split back to the plan. Calories don't change.
+ */
+export function setMacroSplit(split: MacroSplit | undefined): void {
+  const profile = getProfile();
+  const planned = profile.data
+    ? computeNutritionTargets(buildNutritionInputs(profile.data))
+    : profile.targets;
+  // Recomputed calories could differ from the plan's adjusted ones; keep those.
+  const base = { ...planned, calories: profile.targets.calories };
+  const targets = split
+    ? applyMacroSplit(base, split)
+    : scaleToCalories(planned, profile.targets.calories);
+  saveProfile({ ...profile, macroSplit: split, targets });
+}
+
+/** The plan's own split at the current calories. */
+function scaleToCalories(planned: Targets, calories: number): Targets {
+  const factor = planned.calories > 0 ? calories / planned.calories : 1;
+  return {
+    calories,
+    protein: Math.round(planned.protein * factor),
+    fat: Math.round(planned.fat * factor),
+    carbs: Math.round(planned.carbs * factor),
+  };
 }
 
 export function dismissPlanNotice(): void {

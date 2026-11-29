@@ -7,6 +7,7 @@ import {
   type MealItemInput,
 } from "./mealRepository";
 import generateId from "../id";
+import { track } from "../../analytics/events";
 import { getEmptyNutrients } from "@/config/nutrientsConfig";
 import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 
@@ -72,5 +73,6 @@ export function logDietPlanMeal(meal: DietPlanMeal): string {
 
   replaceMealItems(newMeal.id, itemInputs);
   updateMeal(newMeal.id, { status: "done" });
+  track("meal_logged", { method: "diet_plan", item_count: itemInputs.length });
   return newMeal.id;
 }

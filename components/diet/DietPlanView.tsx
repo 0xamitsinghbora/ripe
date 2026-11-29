@@ -1,33 +1,52 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { type Href, useRouter } from "expo-router";
 import {
+  ChevronRightIcon,
   CircleDollarSignIcon,
   DumbbellIcon,
   FlameIcon,
   GlobeIcon,
   InfoIcon,
+  LeafIcon,
   RefreshCwIcon,
   SaladIcon,
   ShieldCheckIcon,
+  ShoppingBasketIcon,
   TargetIcon,
 } from "lucide-react-native";
 import Button from "@/components/ui/Button";
+import PressableScale from "@/components/ui/PressableScale";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
-import { useProfile } from "@/lib/db/hooks";
-import { logDietPlanMeal } from "@/lib/db/repositories/mealPlanRepository";
+import { useAllMeals, usePlanDay, useRecentPlanDays, useProfile } from "@/lib/db/hooks";
+import { saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
+import {
+  clearPlanMeal,
+  markPlanMealEaten,
+  markPlanMealSkipped,
+} from "@/lib/db/repositories/planLogRepository";
 import {
   type CulinaryPreference,
   getCulinaryMeta,
   getDietaryPreferenceLabel,
 } from "@/lib/mealPlan/labels";
+import {
+  dayKey,
+  planDayFor,
+  planMealKey,
+  replacePlanMeal,
+  weeklyConsistency,
+} from "@/lib/mealPlan/planDay";
 import type { DietPlan, DietPlanMeal } from "@/shared/plans";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import DietConsistency from "./DietConsistency";
 import DietMealCard from "./DietMealCard";
 import DietPlanSummary from "./DietPlanSummary";
+import MealSwapModal, { type SwapTarget } from "./MealSwapModal";
 import { useTranslation } from "@/lib/i18n";
 
 type Props = {
@@ -35,15 +54,34 @@ type Props = {
   onRegenerate: () => void;
 };
 
+const SHOPPING = "/app/(mealPlan)/shopping" as Href;
+
 /**
- * An active meal plan: summary card, meal cards with "Log", budget tips,
- * regenerate. Shared by the Diet tab and the meal-plan screen.
+ * An active meal plan: summary card, this week's consistency, today's meals
+ * (eat, skip or swap each), shopping list, budget tips, regenerate. Shared by
+ * the Diet tab and the meal-plan screen.
  */
 export default function DietPlanView({ plan, onRegenerate }: Props) {
   const { t } = useTranslation();
   const { color } = useColors();
+  const router = useRouter();
   const profile = useProfile();
-  const [logged, setLogged] = useState<Record<string, boolean>>({});
+  const [swapTarget, setSwapTarget] = useState<SwapTarget | null>(null);
+
+  // Read once per render: a plan left open past midnight moves on with the next one.
+  const today = new Date();
+  const todayKey = dayKey(today);
+  const day = planDayFor(plan, today);
+  const todayLog = usePlanDay(todayKey);
+  const meals = useAllMeals();
+  /** Today's mark; an eaten meal deleted from the log since reads as unmarked. */
+  const statusOf = (key: string) => {
+    const mark = todayLog[key];
+    if (mark?.status !== "eaten" || !mark.mealId) return mark?.status;
+    return meals.some((m) => m.id === mark.mealId && m.status !== "deleted") ? "eaten" : undefined;
+  };
+  const recentDays = useRecentPlanDays();
+  const consistency = weeklyConsistency(plan, (key) => recentDays.get(key) ?? {}, today);
 
   const goal = plan.goal ?? profile.data?.goal ?? "maintain";
   const goalTag =
@@ -65,15 +103,17 @@ export default function DietPlanView({ plan, onRegenerate }: Props) {
   const tags = [
     goalTag,
     { label: getDietaryPreferenceLabel(plan.dietaryPreference), icon: SaladIcon },
+    ...(plan.vegDay && plan.meatDays
+      ? [{ label: t("dietPlan.meatDaysTag", { count: plan.meatDays.length }), icon: LeafIcon }]
+      : []),
     ...(culinary ? [{ label: culinary.label.replace(" Cuisine", ""), icon: GlobeIcon }] : []),
     { label: allergies, icon: ShieldCheckIcon },
     { label: plan.budgetAnalysis?.budgetTier ?? plan.monthlyBudget ?? "Budget", icon: CircleDollarSignIcon },
   ];
 
-  const logMeal = (meal: DietPlanMeal, key: string) => {
+  const eat = (meal: DietPlanMeal, key: string) => {
     try {
-      logDietPlanMeal(meal);
-      setLogged((prev) => ({ ...prev, [key]: true }));
+      markPlanMealEaten(key, meal);
       haptic.success();
       Toast.show({ text: t("dietPlan.mealLogged", { name: meal.name }), variant: "success" });
     } catch {
@@ -81,34 +121,81 @@ export default function DietPlanView({ plan, onRegenerate }: Props) {
     }
   };
 
+  const chooseSwap = (target: SwapTarget, meal: DietPlanMeal) => {
+    saveActiveMealPlan(replacePlanMeal(plan, target.kind, target.index, meal));
+    setSwapTarget(null);
+    haptic.success();
+    Toast.show({ text: t("dietPlan.swapped", { name: meal.name }), variant: "success" });
+  };
+
   return (
     <>
       <DietPlanSummary
-        calories={plan.totalCalories}
+        calories={day.totalCalories}
         monthlyCost={plan.budgetAnalysis?.estimatedMonthlyTotal}
-        planMacros={plan.totalMacros}
+        planMacros={day.totalMacros}
         targetMacros={plan.targetMacros ?? profile.targets}
         notes={plan.notes}
         tags={tags}
       />
 
+      <DietConsistency consistency={consistency} />
+
       <View style={styles.section}>
-        <Text variant="title2">{t("dietPlan.todaysMeals")}</Text>
-        {plan.meals.map((meal, index) => {
-          const key = meal.id ?? `meal-${index}`;
+        <View>
+          <Text variant="title2">{t("dietPlan.todaysMeals")}</Text>
+          {plan.vegDay ? (
+            <Text variant="subhead" tone="textSecondary">
+              {day.kind === "veg" ? t("dietPlan.vegDayToday") : t("dietPlan.meatDayToday")}
+            </Text>
+          ) : null}
+        </View>
+        {day.meals.map((meal, index) => {
+          const key = planMealKey(meal, index);
           return (
             <DietMealCard
               key={key}
               meal={meal}
               index={index}
-              logged={logged[key] ?? false}
-              onLog={() => {
-                logMeal(meal, key);
+              status={statusOf(key)}
+              onEat={() => {
+                eat(meal, key);
+              }}
+              onSkip={() => {
+                markPlanMealSkipped(key);
+                haptic.selection();
+              }}
+              onUndo={() => {
+                clearPlanMeal(key);
+                haptic.selection();
+              }}
+              onSwap={() => {
+                setSwapTarget({ meal, index, kind: day.kind, mealsPerDay: day.meals.length });
               }}
             />
           );
         })}
       </View>
+
+      <PressableScale
+        onPress={() => {
+          router.push(SHOPPING);
+        }}
+        accessibilityRole="button"
+      >
+        <Surface style={styles.linkRow}>
+          <View style={[styles.linkIcon, { backgroundColor: color("fill") }]}>
+            <ShoppingBasketIcon size={18} strokeWidth={1.75} color={color("text")} />
+          </View>
+          <View style={styles.flex}>
+            <Text variant="headline">{t("shopping.title")}</Text>
+            <Text variant="subhead" tone="textSecondary">
+              {t("shopping.linkSubtitle")}
+            </Text>
+          </View>
+          <ChevronRightIcon size={18} color={color("textTertiary")} />
+        </Surface>
+      </PressableScale>
 
       {plan.budgetAnalysis?.costSavingTips ? (
         <Surface style={styles.section}>
@@ -133,6 +220,16 @@ export default function DietPlanView({ plan, onRegenerate }: Props) {
           <Text variant="headline">{t("dietPlan.regenerate")}</Text>
         </View>
       </Button>
+
+      <MealSwapModal
+        plan={plan}
+        profile={profile.data}
+        target={swapTarget}
+        onClose={() => {
+          setSwapTarget(null);
+        }}
+        onChoose={chooseSwap}
+      />
     </>
   );
 }
@@ -156,6 +253,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
+  },
+  linkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+  },
+  linkIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
   flex: {
     flex: 1,

@@ -22,6 +22,10 @@ import {
   ScreenMainScrollView,
   ScreenMainTitle,
 } from "@/components/ui/screen/ScreenMain";
+import RecipeList from "@/components/meal/RecipeList";
+import RequestFoodModal from "@/components/meal/RequestFoodModal";
+import { logRecipe, type Recipe } from "@/lib/db/repositories/recipeRepository";
+import { useRecipes } from "@/lib/db/hooks";
 import { logManualMeal } from "@/lib/meal/logManualMeal";
 import { logDescriptionMeal } from "@/lib/meal/logDescriptionMeal";
 import { MEAL_TYPE_OPTIONS, mealTypeLabel } from "@/lib/meal/mealTypes";
@@ -30,7 +34,13 @@ import logError from "@/lib/utils/logError";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import { useTranslation } from "@/lib/i18n";
 
-type EntryMode = "describe" | "nutrition";
+type EntryMode = "saved" | "describe" | "nutrition";
+
+const ENTRY_MODES: { mode: EntryMode; label: string }[] = [
+  { mode: "saved", label: "recipes.myRecipes" },
+  { mode: "describe", label: "manualMeal.describeFood" },
+  { mode: "nutrition", label: "manualMeal.enterNutrition" },
+];
 
 /** Parses a numeric text field, treating blanks and junk as 0. */
 function parseNumber(value: string): number {
@@ -44,7 +54,10 @@ export default function ManualMealScreen() {
   const { t } = useTranslation();
   const insets = useSafeArea();
 
-  const [entryMode, setEntryMode] = useState<EntryMode>("describe");
+  const hasRecipes = useRecipes().length > 0;
+  // Saved recipes first once there are some: they're the one-tap way in.
+  const [entryMode, setEntryMode] = useState<EntryMode>(hasRecipes ? "saved" : "describe");
+  const [isRequestingFood, setIsRequestingFood] = useState(false);
   const [mealType, setMealType] = useState<MealType | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -63,6 +76,7 @@ export default function ManualMealScreen() {
   const [sodium, setSodium] = useState("");
 
   const canSave = useMemo(() => {
+    if (entryMode === "saved") return false;
     if (entryMode === "describe") {
       return description.trim().length > 0;
     }
@@ -73,6 +87,17 @@ export default function ManualMealScreen() {
       parseNumber(fat) > 0;
     return name.trim().length > 0 && hasNutrition;
   }, [entryMode, description, name, calories, protein, carbs, fat]);
+
+  const handleLogRecipe = (recipe: Recipe) => {
+    if (isSaving) return;
+    try {
+      const mealId = logRecipe(recipe.id, mealType);
+      router.replace({ pathname: "/app/(meal)/meal", params: { mealId } });
+    } catch (error) {
+      logError("Recipe log error", error);
+      Toast.show({ text: t("errors.generic"), variant: "error" });
+    }
+  };
 
   const handleSave = async () => {
     if (!canSave || isSaving) return;
@@ -136,42 +161,23 @@ export default function ManualMealScreen() {
 
           {/* Entry mode toggle */}
           <View style={styles.pillRow}>
-            <Button
-              size="sm"
-              variant={entryMode === "describe" ? "primary" : "secondary"}
-              style={styles.pill}
-              onPress={() => { setEntryMode("describe"); }}
-            >
-              <Text
-                size="14"
-                weight="600"
-                color={
-                  entryMode === "describe"
-                    ? getColor("background")
-                    : getColor("foreground")
-                }
+            {ENTRY_MODES.map(({ mode, label }) => (
+              <Button
+                key={mode}
+                size="sm"
+                variant={entryMode === mode ? "primary" : "secondary"}
+                style={styles.pill}
+                onPress={() => { setEntryMode(mode); }}
               >
-                {t("manualMeal.describeFood")}
-              </Text>
-            </Button>
-            <Button
-              size="sm"
-              variant={entryMode === "nutrition" ? "primary" : "secondary"}
-              style={styles.pill}
-              onPress={() => { setEntryMode("nutrition"); }}
-            >
-              <Text
-                size="14"
-                weight="600"
-                color={
-                  entryMode === "nutrition"
-                    ? getColor("background")
-                    : getColor("foreground")
-                }
-              >
-                {t("manualMeal.enterNutrition")}
-              </Text>
-            </Button>
+                <Text
+                  size="14"
+                  weight="600"
+                  color={entryMode === mode ? getColor("background") : getColor("foreground")}
+                >
+                  {t(label)}
+                </Text>
+              </Button>
+            ))}
           </View>
 
           {/* Meal type selector */}
@@ -205,7 +211,14 @@ export default function ManualMealScreen() {
             })}
           </View>
 
-          {entryMode === "describe" ? (
+          {entryMode === "saved" ? (
+            <>
+              <RecipeList onLog={handleLogRecipe} disabled={isSaving} />
+              <Text size="12" color={getColor("mutedForeground")} style={styles.hint}>
+                {t("recipes.howToSave")}
+              </Text>
+            </>
+          ) : entryMode === "describe" ? (
             <>
               <View style={styles.field}>
                 <TextInput
@@ -225,6 +238,16 @@ export default function ManualMealScreen() {
               >
                 {t("manualMeal.describeHint")}
               </Text>
+              <Button
+                variant="text"
+                size="sm"
+                style={styles.requestLink}
+                onPress={() => { setIsRequestingFood(true); }}
+              >
+                <Text size="12" weight="600" color={getColor("primary")}>
+                  {t("requestFood.link")}
+                </Text>
+              </Button>
 
               <Text size="14" weight="600" style={styles.sectionLabel}>
                 {t("manualMeal.calorieOverride")}
@@ -353,15 +376,21 @@ export default function ManualMealScreen() {
           )}
         </ScreenMainScrollView>
 
-        <ScreenFooter style={{ boxShadow: [] }}>
-          <ScreenFooterButton
-            onPress={() => void handleSave()}
-            disabled={!canSave || isSaving}
-          >
-            {isSaving ? t("manualMeal.saving") : t("manualMeal.save")}
-          </ScreenFooterButton>
-        </ScreenFooter>
+        {entryMode === "saved" ? null : (
+          <ScreenFooter style={{ boxShadow: [] }}>
+            <ScreenFooterButton
+              onPress={() => void handleSave()}
+              disabled={!canSave || isSaving}
+            >
+              {isSaving ? t("manualMeal.saving") : t("manualMeal.save")}
+            </ScreenFooterButton>
+          </ScreenFooter>
+        )}
       </KeyboardAvoidingView>
+      <RequestFoodModal
+        visible={isRequestingFood}
+        onClose={() => { setIsRequestingFood(false); }}
+      />
     </ScreenMain>
   );
 }
@@ -393,6 +422,11 @@ const styles = StyleSheet.create({
   },
   hint: {
     marginTop: 12,
+  },
+  requestLink: {
+    alignSelf: "flex-start",
+    marginTop: 4,
+    paddingHorizontal: 0,
   },
   multilineInput: {
     minHeight: 80,

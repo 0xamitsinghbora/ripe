@@ -12,6 +12,8 @@ import {
 } from "lucide-react-native";
 import { useTranslation } from "@/lib/i18n";
 import OnboardingStep from "../../OnboardingStep";
+import MeatDaysPicker from "@/components/mealPlan/MeatDaysPicker";
+import { dietIncludesMeat } from "@/lib/mealPlan/generateMealPlan";
 import type { DietaryPreference } from "@/lib/mealPlan/labels";
 
 const options: SelectOption[] = [
@@ -99,6 +101,14 @@ export default function OnboardingDietaryPreference() {
         animated
         animationDelay={100}
       />
+      {dietIncludesMeat(data.dietaryPreference) ? (
+        <MeatDaysPicker
+          value={data.meatDays}
+          onChange={(meatDays) => {
+            setData((prev) => ({ ...prev, meatDays }));
+          }}
+        />
+      ) : null}
     </OnboardingStep>
   );
 }
