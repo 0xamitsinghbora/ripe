@@ -15,6 +15,7 @@ services:
     dockerfilePath: ./server/Dockerfile
     dockerContext: .
     healthCheckPath: /health
+    branch: ui-overhaul
     autoDeploy: true
     envVars:
       - key: NODE_ENV
