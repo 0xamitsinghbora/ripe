@@ -1,8 +1,8 @@
 @echo off
-title Flow - [4] Android Emulator and ADB
+title Ripe - [4] Android Emulator and ADB
 color 09
 echo ===================================================
-echo   Flow: Android Emulator and ADB Forwarding
+echo   Ripe: Android Emulator and ADB Forwarding
 echo ===================================================
 echo.
 

@@ -1,6 +1,6 @@
 # UI Overhaul — Plan & Phased Roadmap
 
-Make Flow look and feel like a top-tier health app (Cal AI, Hevy, Cronometer)
+Make Ripe look and feel like a top-tier health app (Cal AI, Hevy, Cronometer)
 instead of a generic AI-generated template. This is a design-system-first plan:
 fix the foundation once, then roll it through every screen.
 

@@ -1,12 +1,12 @@
-# Flow - Stop All Running Services
+# Ripe - Stop All Running Services
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  Flow: Stopping All Services...                          " -ForegroundColor Yellow
+Write-Host "  Ripe: Stopping All Services...                          " -ForegroundColor Yellow
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # Stop Android app on emulator if connected
 $adbDevice = adb devices 2>$null | Select-String "device$"
 if ($adbDevice) {
-    Write-Host "Stopping Flow app on Android emulator..." -ForegroundColor DarkYellow
+    Write-Host "Stopping Ripe app on Android emulator..." -ForegroundColor DarkYellow
     adb shell am force-stop com.ripe.app 2>$null
 }
 
@@ -40,5 +40,5 @@ if ($port8081) {
 
 Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  All Flow services have been stopped.                    " -ForegroundColor Green
+Write-Host "  All Ripe services have been stopped.                    " -ForegroundColor Green
 Write-Host "==========================================================" -ForegroundColor Cyan

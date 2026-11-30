@@ -8,7 +8,7 @@ import { LiftLogSchema } from "./LiftLogSchema";
  * stays independent of the meal/profile stores in lib/db.
  *
  * `hasCompletedOnboarding` from the standalone app is intentionally dropped:
- * Flow owns onboarding.
+ * Ripe owns onboarding.
  */
 export const WorkoutDataSchema = z
   .object({

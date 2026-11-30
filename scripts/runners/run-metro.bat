@@ -1,8 +1,8 @@
 @echo off
-title Flow - [5] Expo Metro Bundler (:8081)
+title Ripe - [5] Expo Metro Bundler (:8081)
 color 0F
 echo ===================================================
-echo   Flow: Expo Metro Bundler on Port 8081
+echo   Ripe: Expo Metro Bundler on Port 8081
 echo ===================================================
 echo.
 

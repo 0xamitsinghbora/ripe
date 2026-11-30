@@ -39,7 +39,7 @@ listed for the screen you are working on — don't load whole folders.
 | Edit ingredient / edit macro | f146–f147, f260–f261 | Big ring + single numeric field, Revert / Done |
 | Health score | f148–f149 | Score ring 3/10 + explanation |
 | Streak + badges | f153 | |
-| Groups (community) | f155–f172 | Not in scope for Flow |
+| Groups (community) | f155–f172 | Not in scope for Ripe |
 | Edit name / profile setup | f156–f164, f173–f175 | Single field screens, black Done pill above keyboard |
 | **Profile / settings (dark)** | f176–f193 | Grouped list sections with icons, section headers in grey |
 | Preferences (dark) | f179 | Rows with toggles |

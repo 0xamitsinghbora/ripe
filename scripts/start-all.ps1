@@ -1,9 +1,9 @@
-# Flow - Start All Development Services
+# Ripe - Start All Development Services
 $ProjectRoot = (Resolve-Path "$PSScriptRoot\..").Path
 $Runners = Join-Path $PSScriptRoot "runners"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  Flow: Launching Full Stack in Visible Windows           " -ForegroundColor Green
+Write-Host "  Ripe: Launching Full Stack in Visible Windows           " -ForegroundColor Green
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 Write-Host "Opening Ripe API server window..." -ForegroundColor Green

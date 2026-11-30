@@ -1,7 +1,7 @@
 @echo off
-title Flow - Stopping All Services
+title Ripe - Stopping All Services
 echo ==========================================================
-echo   Flow: Stopping All Services...
+echo   Ripe: Stopping All Services...
 echo ==========================================================
 echo.
 
