@@ -368,6 +368,24 @@ describe("plans", () => {
     await server.close();
   });
 
+  test("feedback is stored with the build it came from", async () => {
+    const server = await makeServer(fakeAi());
+    const { tokens } = await server.guest();
+    const res = await server.call("POST", "/v1/feedback", {
+      token: tokens.accessToken,
+      body: { category: "bug", message: "Camera freezes", appVersion: "1.2.1", updateId: "abc", platform: "android" },
+    });
+    assert.equal(res.status, 204);
+    const blank = await server.call("POST", "/v1/feedback", { token: tokens.accessToken, body: { category: "bug", message: " " } });
+    assert.equal(blank.status, 400);
+    const badCategory = await server.call("POST", "/v1/feedback", {
+      token: tokens.accessToken,
+      body: { category: "rant", message: "hi" },
+    });
+    assert.equal(badCategory.status, 400);
+    await server.close();
+  });
+
   test("a workout plan uses the model's answer when it is well formed", async () => {
     const server = await makeServer(
       fakeAi([{ days: [{ name: "Day 1", focus: "Full body", exercises: [{ name: "Squat", sets: 3, reps: "5", restSeconds: 120 }] }] }])

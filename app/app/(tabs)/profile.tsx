@@ -39,6 +39,7 @@ import {
   DumbbellIcon,
   GlobeIcon,
   HeartPulseIcon,
+  MessageSquareIcon,
   ChartPieIcon,
   PaletteIcon,
   PieChartIcon,
@@ -334,6 +335,9 @@ export default function ProfileScreen() {
                   : t("pro.upgrade")
               }
             />
+          </Link>
+          <Link href={"/app/(settings)/feedback" as Href} asChild>
+            <SettingsItem text={t("feedback.title")} Icon={MessageSquareIcon} />
           </Link>
           <Link href={"/app/(settings)/account" as Href} asChild>
             <SettingsItem

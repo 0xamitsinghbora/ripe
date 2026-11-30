@@ -8,6 +8,7 @@ import type {
   MealPlanResponse,
   MealSwapRequest,
   MealSwapResponse,
+  FeedbackRequest,
   FoodRequest,
   PhotoAnalysis,
   ProviderSignInRequest,
@@ -151,6 +152,10 @@ export async function lookupBarcode(barcode: string, locale: string): Promise<Ba
 /** Tells the server about a food search couldn't find. */
 export function requestFood(food: FoodRequest): Promise<void> {
   return request("/v1/foods/requests", { body: food });
+}
+
+export function sendFeedback(feedback: FeedbackRequest): Promise<void> {
+  return request("/v1/feedback", { body: feedback });
 }
 
 // --- Plans --------------------------------------------------------------------

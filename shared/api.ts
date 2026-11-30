@@ -193,6 +193,20 @@ export type MealSwapResponse = { alternatives: DietPlanMeal[] };
 /** A food the user couldn't find, so the catalog can add it. */
 export type FoodRequest = { name: string; note?: string };
 
+export const FEEDBACK_CATEGORIES = ["bug", "idea", "other"] as const;
+export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number];
+
+/** Feedback from Settings > Send feedback, tagged with the build it came from. */
+export type FeedbackRequest = {
+  category: FeedbackCategory;
+  message: string;
+  appVersion?: string;
+  /** The OTA update the app is running (expo-updates), or none for the embedded bundle. */
+  updateId?: string;
+  channel?: string;
+  platform?: string;
+};
+
 export type WorkoutPlanRequest = {
   fitnessLevel?: "beginner" | "intermediate" | "advanced";
   goal?: "strength" | "hypertrophy" | "fitness" | "fat_loss" | "general";

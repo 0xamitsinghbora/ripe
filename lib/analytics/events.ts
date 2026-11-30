@@ -25,6 +25,8 @@ export type AnalyticsEvents = {
   recipe_saved: Record<string, never>;
   food_favourited: Record<string, never>;
 
+  feedback_sent: { category: "bug" | "idea" | "other" };
+
   weekly_report_viewed: { weeks_ago: number };
   notification_opened: { kind: string };
   notifications_permission: { granted: boolean };

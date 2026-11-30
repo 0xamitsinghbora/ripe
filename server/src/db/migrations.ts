@@ -118,4 +118,22 @@ export const MIGRATIONS: { name: string; statements: string[] }[] = [
       )`,
     ],
   },
+  {
+    // Feedback sent from the app's settings (Send feedback).
+    name: "0006_feedback",
+    statements: [
+      `CREATE TABLE feedback (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+        category text NOT NULL,
+        message text NOT NULL,
+        app_version text,
+        update_id text,
+        channel text,
+        platform text,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX feedback_created_idx ON feedback(created_at)`,
+    ],
+  },
 ];

@@ -17,10 +17,11 @@ import type {
   WorkoutPlanResponse,
 } from "../../shared/api";
 import type { ProfileData } from "../../shared/domain";
+import { FEEDBACK_CATEGORIES } from "../../shared/api";
 import { SUPPORTED_IMAGE_TYPES, type Ai, type SupportedImageType } from "./ai/model";
 import { revokeRefreshToken, rotateRefreshToken, safeEqual, verifyAccessToken } from "./auth/tokens";
 import type { Db } from "./db/client";
-import { foodRequests } from "./db/schema";
+import { feedback, foodRequests } from "./db/schema";
 import { ApiError, errorHandler, readJson } from "./http";
 import { generateMealPlan, suggestMealSwaps } from "./plans/mealPlan";
 import { generateWorkoutPlan } from "./plans/workoutPlan";
@@ -136,6 +137,15 @@ const FoodRequestSchema = z.object({
   note: z.string().trim().max(1000).optional(),
 });
 
+const FeedbackSchema = z.object({
+  category: z.enum(FEEDBACK_CATEGORIES),
+  message: z.string().trim().min(1).max(4000),
+  appVersion: z.string().max(50).optional(),
+  updateId: z.string().max(100).optional(),
+  channel: z.string().max(50).optional(),
+  platform: z.string().max(20).optional(),
+});
+
 const WorkoutPlanSchema = z.object({
   fitnessLevel: z.enum(["beginner", "intermediate", "advanced"]).optional(),
   goal: z.enum(["strength", "hypertrophy", "fitness", "fat_loss", "general"]).optional(),
@@ -160,6 +170,7 @@ export function createApp(deps: AppDeps) {
   const guestLimit = createRateLimiter({ limit: 20, windowMs: 60 * 60 * 1000 });
   const signInLimit = createRateLimiter({ limit: 30, windowMs: 60 * 60 * 1000 });
   const foodRequestLimit = createRateLimiter({ limit: 30, windowMs: 24 * 60 * 60 * 1000 });
+  const feedbackLimit = createRateLimiter({ limit: 20, windowMs: 24 * 60 * 60 * 1000 });
   // Each refresh is a RevenueCat API call.
   const refreshLimit = createRateLimiter({ limit: 20, windowMs: 60 * 60 * 1000 });
 
@@ -295,6 +306,15 @@ export function createApp(deps: AppDeps) {
     const { name, note } = await readJson(c, FoodRequestSchema);
     foodRequestLimit(c.get("userId"));
     await db.insert(foodRequests).values({ userId: c.get("userId"), name, note: note || null });
+    return c.body(null, 204);
+  });
+
+  // --- Feedback -------------------------------------------------------------
+
+  app.post("/v1/feedback", requireUser, async (c) => {
+    const body = await readJson(c, FeedbackSchema);
+    feedbackLimit(c.get("userId"));
+    await db.insert(feedback).values({ userId: c.get("userId"), ...body });
     return c.body(null, 204);
   });
 

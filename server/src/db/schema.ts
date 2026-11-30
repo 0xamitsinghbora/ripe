@@ -121,6 +121,27 @@ export const foodRequests = pgTable(
   (t) => [index("food_requests_created_idx").on(t.createdAt)]
 );
 
+/**
+ * Feedback sent from the app (Settings > Send feedback), with the build it
+ * came from so a report can be matched to an OTA update. Kept when the
+ * account is deleted (without the link to it). Read with `npm run feedback`.
+ */
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    category: text("category").notNull(),
+    message: text("message").notNull(),
+    appVersion: text("app_version"),
+    updateId: text("update_id"),
+    channel: text("channel"),
+    platform: text("platform"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("feedback_created_idx").on(t.createdAt)]
+);
+
 export const photos = pgTable(
   "photos",
   {
