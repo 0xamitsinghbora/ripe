@@ -8,6 +8,14 @@ import type { Meal, MealItem, MealWithItems, Profile } from "./types";
 import type { DietPlan, PlanDayLog, WorkoutPlan } from "@/shared/plans";
 import { getPlanDay, PLAN_LOG_PREFIX } from "./repositories/planLogRepository";
 import { RECIPES_KEY, sortRecipes, type Recipe } from "./repositories/recipeRepository";
+import {
+  FAVOURITE_FOODS_KEY,
+  getFrequentFoods,
+  sortFavourites,
+  type FavouriteFood,
+  type FrequentFood,
+} from "./repositories/foodShortcutsRepository";
+import { isLogged } from "../progress/streaks";
 
 /**
  * Reactive read hooks over the MMKV-backed local stores. These re-render
@@ -159,4 +167,29 @@ function readRecentPlanDays(): ReadonlyMap<string, PlanDayLog> {
 export function useRecipes(): Recipe[] {
   const [raw] = useMMKVString(RECIPES_KEY, storage);
   return useMemo(() => sortRecipes(parse<Recipe[]>(raw, [])), [raw]);
+}
+
+/** Starred foods, newest first. */
+export function useFavouriteFoods(): FavouriteFood[] {
+  const [raw] = useMMKVString(FAVOURITE_FOODS_KEY, storage);
+  return useMemo(() => sortFavourites(parse<FavouriteFood[]>(raw, [])), [raw]);
+}
+
+/** Foods logged most often lately, each at its latest portion. */
+export function useFrequentFoods(limit?: number): FrequentFood[] {
+  const meals = useAllMeals();
+  const items = useAllMealItems();
+  return useMemo(() => getFrequentFoods(meals, items, Date.now(), limit), [meals, items, limit]);
+}
+
+/** Yesterday's logged meals with items, oldest first: candidates to copy. */
+export function useYesterdayMeals(): Meal[] {
+  const meals = useAllMeals();
+  return useMemo(() => {
+    const today = startOfDay(new Date()).getTime();
+    const yesterday = startOfDay(addDays(new Date(), -1)).getTime();
+    return meals
+      .filter((m) => isLogged(m) && m.status === "done" && m.createdAt >= yesterday && m.createdAt < today)
+      .sort((a, b) => a.createdAt - b.createdAt);
+  }, [meals]);
 }

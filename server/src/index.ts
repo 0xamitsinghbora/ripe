@@ -3,6 +3,7 @@ import { createClaude } from "./ai/claude";
 import { createGemini } from "./ai/gemini";
 import { createApp } from "./app";
 import { createMailer } from "./auth/email";
+import { createIdTokenVerifier, parseAudiences } from "./auth/idTokens";
 import { openDb } from "./db/client";
 import { loadEnv } from "./env";
 import loadFoodStore from "./food/fdc/loadStore";
@@ -32,9 +33,13 @@ const app = createApp({
     db,
     jwtSecret: env.JWT_SECRET,
     mailer: createMailer({ resendApiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM }),
+    verifyIdToken: createIdTokenVerifier({
+      appleAudiences: parseAudiences(env.APPLE_CLIENT_IDS),
+      googleAudiences: parseAudiences(env.GOOGLE_CLIENT_IDS),
+    }),
   }),
   foods: createFoodService({ store, ai, cache: createLookupCache(db) }),
-  photos: createPhotoStore({ db, directory: env.paths.photos }),
+  photos: createPhotoStore({ db, directory: env.PHOTO_STORAGE === "disk" ? env.paths.photos : undefined }),
   sync: createSyncService(db),
   subscriptions: createSubscriptionService({
     db,

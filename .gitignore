@@ -52,3 +52,4 @@ server/uploads/
 # Large binaries (keep out of git)
 *.mp4
 assets/vision/*.pte
+inspiration-apps/

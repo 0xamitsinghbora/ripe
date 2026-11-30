@@ -29,6 +29,8 @@ export type ApiErrorCode =
   /** The free allowance is used up: the app shows the paywall. */
   | "payment_required"
   | "invalid_code"
+  /** An Apple or Google ID token that failed verification. */
+  | "invalid_token"
   | "ai_unavailable"
   | "upstream_failed"
   | "internal";
@@ -42,12 +44,28 @@ export type AuthTokens = {
   refreshToken: string;
 };
 
+/** Third-party sign-in providers. */
+export type AuthProvider = "apple" | "google";
+
 export type AccountInfo = {
   id: string;
-  /** Null while the account is a guest. */
+  /**
+   * The verified email, if any. Can be null for a non-guest too: Apple may
+   * withhold it. Use `providers` as well to tell a guest apart.
+   */
   email: string | null;
+  /**
+   * Apple / Google identities linked to the account. Empty for email-only
+   * accounts and guests; missing on accounts the app cached before it existed.
+   */
+  providers?: AuthProvider[];
   createdAt: number;
 };
+
+/** A guest has neither an email nor a linked Apple / Google identity. */
+export function isGuestAccount(account: AccountInfo | null | undefined): boolean {
+  return !account || (!account.email && (account.providers ?? []).length === 0);
+}
 
 export type AuthResponse = {
   account: AccountInfo;
@@ -61,16 +79,25 @@ export type EmailStartRequest = { email: string };
 export type EmailVerifyRequest = { email: string; code: string };
 
 /**
- * What signing in with an email did:
- * - `linked`: the email was new, so it was attached to the current guest
- *   account. Everything on the device is kept.
- * - `switched`: the email belongs to another account, which is now active.
- *   The device should replace its synced data with that account's.
- * - `same`: the email already belongs to the current account.
+ * Sign in with an Apple or Google ID token obtained natively on the device.
+ * `nonce` is the raw nonce whose SHA-256 was handed to Apple (Apple only).
  */
-export type EmailVerifyResponse = AuthResponse & {
+export type ProviderSignInRequest = { idToken: string; nonce?: string };
+
+/**
+ * What signing in (email, Apple or Google) did:
+ * - `linked`: the identity was new, so it was attached to the current guest
+ *   account. Everything on the device is kept.
+ * - `switched`: the identity belongs to another account (or a new one was
+ *   made), which is now active. The device should replace its synced data
+ *   with that account's.
+ * - `same`: the identity already belongs to the current account.
+ */
+export type SignInResponse = AuthResponse & {
   mode: "linked" | "switched" | "same";
 };
+
+export type EmailVerifyResponse = SignInResponse;
 
 // --- Sync --------------------------------------------------------------------
 

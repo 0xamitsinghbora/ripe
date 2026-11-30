@@ -2,9 +2,11 @@ import { Href, useRouter } from "expo-router";
 import {
   CalendarDaysIcon,
   DumbbellIcon,
+  HistoryIcon,
   PencilLineIcon,
   ScanLineIcon,
   XIcon,
+  ZapIcon,
   type LucideIcon,
 } from "lucide-react-native";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
@@ -28,7 +30,7 @@ type Props = {
 type Action = { key: string; icon: LucideIcon; label: string; run: () => void };
 
 /**
- * Cal AI-style quick actions: a 2×2 grid of tiles that springs up above the
+ * Cal AI-style quick actions: a grid of tiles that springs up above the
  * + button, over a dimmed backdrop. The + turns into × in the same spot.
  */
 export default function AddMenu({ visible, onClose }: Props) {
@@ -58,6 +60,22 @@ export default function AddMenu({ visible, onClose }: Props) {
       label: t("addMenu.describeMeal"),
       run: go(() => {
         router.push("/app/(add)/manual-meal");
+      }),
+    },
+    {
+      key: "again",
+      icon: HistoryIcon,
+      label: t("addMenu.logAgain"),
+      run: go(() => {
+        router.push({ pathname: "/app/(add)/manual-meal", params: { mode: "saved" } });
+      }),
+    },
+    {
+      key: "quick",
+      icon: ZapIcon,
+      label: t("addMenu.quickAdd"),
+      run: go(() => {
+        router.push({ pathname: "/app/(add)/manual-meal", params: { mode: "quick" } });
       }),
     },
     {

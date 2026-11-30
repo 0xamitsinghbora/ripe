@@ -1,0 +1,45 @@
+# Render Blueprint for a free test deployment of the Ripe API (server/).
+# Render dashboard > New > Blueprint > pick this repo. It asks for
+# GEMINI_API_KEY; everything else is filled in.
+#
+# Free-tier limits: the service sleeps after 15 minutes without requests
+# (the next one takes ~1 minute to wake it), its disk is wiped on every
+# restart (so photos are stored in Postgres), and the free database is
+# deleted 30 days after creation.
+services:
+  - type: web
+    name: ripe-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ripe-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PHOTO_STORAGE
+        value: db
+      # One tester: keep the free allowance out of the way.
+      - key: FREE_PHOTOS_PER_DAY
+        value: "100"
+      - key: FREE_PLANS_PER_DAY
+        value: "50"
+
+databases:
+  - name: ripe-db
+    plan: free
+    region: singapore
+    databaseName: ripe
+    user: ripe

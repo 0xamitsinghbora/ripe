@@ -1,8 +1,17 @@
-import { Stack } from "expo-router";
+// Initializes Sentry before anything else renders, so startup errors are caught.
+import { navigationIntegration, Sentry } from "@/lib/monitoring/sentry";
+import { useEffect } from "react";
+import { Stack, useNavigationContainerRef } from "expo-router";
 import RootLayoutProvider from "@/components/RootLayoutProvider";
 import { ScreenTracker } from "@/lib/analytics";
 
-export default function RootLayout() {
+function RootLayout() {
+  const navigationRef = useNavigationContainerRef();
+
+  useEffect(() => {
+    navigationIntegration.registerNavigationContainer(navigationRef);
+  }, [navigationRef]);
+
   return (
     <RootLayoutProvider>
       <ScreenTracker />
@@ -14,3 +23,5 @@ export default function RootLayout() {
     </RootLayoutProvider>
   );
 }
+
+export default Sentry.wrap(RootLayout);

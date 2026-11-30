@@ -1,5 +1,6 @@
 import Constants from "expo-constants";
 import PostHog from "posthog-react-native";
+import { crashReportingEnabled } from "../monitoring/sentry";
 
 const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, string | undefined>;
 
@@ -32,11 +33,13 @@ export const posthog = new PostHog(analyticsEnabled ? projectToken : "phc_disabl
     captureNetworkTelemetry: true,
     throttleDelayMs: 1000,
   },
+  // Sentry owns crash reporting when it is configured (lib/monitoring); two
+  // native crash handlers would fight over the same signals.
   errorTracking: {
     autocapture: {
-      uncaughtExceptions: true,
-      unhandledRejections: true,
-      nativeCrashes: true,
+      uncaughtExceptions: !crashReportingEnabled,
+      unhandledRejections: !crashReportingEnabled,
+      nativeCrashes: !crashReportingEnabled,
     },
   },
 });

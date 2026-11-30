@@ -181,6 +181,7 @@ export const SYNC_ADAPTERS: SyncAdapter[] = [
   prefixAdapter("hydration", "hydration_log_"),
   prefixAdapter("plan_log", "plan_log_"),
   arrayAdapter("recipes", "recipes"),
+  arrayAdapter("favourite_foods", "favourite_foods"),
   documentAdapter("shopping_list", "shopping_checked"),
   numberAdapter("hydration_target", "hydration_custom_target_ml"),
 ];

@@ -1,36 +1,22 @@
 import { StyleSheet, View } from "react-native";
-import { useMemo } from "react";
-import { addDays, startOfDay } from "date-fns";
+import { type Href, useRouter } from "expo-router";
 import RipeLogo from "@/assets/svg/ripe-logo.svg";
 import useColors from "@/lib/ui/useColors";
 import { radius, space } from "@/lib/ui/tokens";
 import Text from "../ui/Text";
+import PressableScale from "../ui/PressableScale";
 import { FlameIcon } from "lucide-react-native";
-import { useAllMeals } from "@/lib/db/hooks";
 import SafeArea from "../ui/SafeArea";
+import { useStreak } from "@/lib/progress/useProgress";
+import { useTranslation } from "@/lib/i18n";
 
 export default function HomeHeader() {
-  const meals = useAllMeals();
   const { color } = useColors();
-
-  // Streak is computed locally: the number of consecutive days (counting back
-  // from today) that have at least one non-deleted meal. Replaces the former
-  // server-side getStreak query.
-  const streak = useMemo(() => {
-    const loggedDays = new Set<number>();
-    for (const meal of meals) {
-      if (meal.status === "deleted") continue;
-      loggedDays.add(startOfDay(meal.createdAt).getTime());
-    }
-
-    let count = 0;
-    let day = startOfDay(new Date());
-    while (loggedDays.has(day.getTime())) {
-      count += 1;
-      day = startOfDay(addDays(day, -1));
-    }
-    return count;
-  }, [meals]);
+  const { t } = useTranslation();
+  const router = useRouter();
+  const streak = useStreak();
+  // An at-risk streak is still alive; the hollow flame says "log today to keep it".
+  const flame = streak.current > 0 ? color("warning") : color("textTertiary");
 
   return (
     <SafeArea edges={["left", "right"]} style={styles.safeArea}>
@@ -38,12 +24,20 @@ export default function HomeHeader() {
         <RipeLogo width={26} height={26} color={color("text")} />
         <Text variant="title1">Ripe</Text>
       </View>
-      <View style={[styles.streak, { backgroundColor: color("surface") }]}>
-        <FlameIcon size={18} color={color("warning")} fill={color("warning")} />
+      <PressableScale
+        feedback="light"
+        onPress={() => {
+          router.navigate("/app/(home)/weekly-report" as Href);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={t("streak.a11y", { count: streak.current })}
+        style={[styles.streak, { backgroundColor: color("surface") }]}
+      >
+        <FlameIcon size={18} color={flame} fill={streak.isAtRisk ? "transparent" : flame} />
         <Text variant="headline" numeric>
-          {streak}
+          {streak.current}
         </Text>
-      </View>
+      </PressableScale>
     </SafeArea>
   );
 }

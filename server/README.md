@@ -94,10 +94,15 @@ response types live in [`shared/api.ts`](../shared/api.ts).
 
 - Set `DATABASE_URL` (Postgres 14+), a long random `JWT_SECRET`,
   `GEMINI_API_KEY` (or `AI_PROVIDER=claude` + `ANTHROPIC_API_KEY`), and
-  `RESEND_API_KEY` with `EMAIL_FROM`.
+  `RESEND_API_KEY` with `EMAIL_FROM`, and `GOOGLE_CLIENT_IDS` (plus
+  `APPLE_CLIENT_IDS` if the bundle id is not `com.flow.app`) for Apple /
+  Google sign-in.
 - Model calls count against the provider's quota or bill. The per-user limit is 30
   model-backed requests an hour (`aiLimit` in `src/app.ts`).
 - Build from the repo root: `docker build -f server/Dockerfile -t ripe-server .`
-  Mount a volume at `/app/server/data/photos` for meal photos.
+  Mount a volume at `/app/server/data/photos` for meal photos, or set
+  `PHOTO_STORAGE=db` to keep them in Postgres.
+- Free test deployment: `render.yaml` at the repo root is a Render Blueprint
+  (free web service + free Postgres, which Render deletes after 30 days).
 - The rate limiter is in memory, which is fine for one instance. Move it to
   Postgres or Redis before running several.

@@ -26,6 +26,8 @@ export type ManualMealInput = {
   sugar?: number;
   /** Sodium in milligrams. */
   sodium?: number;
+  /** How it was entered, for analytics. Default "manual". */
+  method?: "manual" | "quick_add";
 };
 
 /**
@@ -100,7 +102,7 @@ export function logManualMeal(input: ManualMealInput): string {
   try {
     replaceMealItems(meal.id, [buildManualMealItem({ ...input, name })]);
     updateMeal(meal.id, { status: "done" });
-    track("meal_logged", { method: "manual", item_count: 1 });
+    track("meal_logged", { method: input.method ?? "manual", item_count: 1 });
     return meal.id;
   } catch (error) {
     logError("logManualMeal error", error);

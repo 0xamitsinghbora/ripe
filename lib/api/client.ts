@@ -1,5 +1,6 @@
 import type {
   AnalyzeCorrectionRequest,
+  AuthProvider,
   BarcodeResponse,
   EmailVerifyResponse,
   MealAnalysis,
@@ -9,6 +10,8 @@ import type {
   MealSwapResponse,
   FoodRequest,
   PhotoAnalysis,
+  ProviderSignInRequest,
+  SignInResponse,
   SubscriptionStatus,
   SyncChange,
   SyncPullResponse,
@@ -86,6 +89,11 @@ export function startEmailSignIn(email: string): Promise<void> {
 /** Sends the current session too, so a guest is upgraded rather than replaced. */
 export function verifyEmailSignIn(email: string, code: string): Promise<EmailVerifyResponse> {
   return request("/v1/auth/email/verify", { body: { email, code } });
+}
+
+/** Apple / Google sign-in with a native ID token. Sends the session, like email. */
+export function signInWithProvider(provider: AuthProvider, body: ProviderSignInRequest): Promise<SignInResponse> {
+  return request(`/v1/auth/${provider}`, { body });
 }
 
 export async function logout(): Promise<void> {

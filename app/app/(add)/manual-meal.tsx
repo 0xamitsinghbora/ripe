@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
@@ -23,24 +23,31 @@ import {
   ScreenMainTitle,
 } from "@/components/ui/screen/ScreenMain";
 import RecipeList from "@/components/meal/RecipeList";
+import QuickLogList from "@/components/meal/QuickLogList";
+import { copyMeal, logFood } from "@/lib/db/repositories/foodShortcutsRepository";
 import RequestFoodModal from "@/components/meal/RequestFoodModal";
 import { logRecipe, type Recipe } from "@/lib/db/repositories/recipeRepository";
-import { useRecipes } from "@/lib/db/hooks";
+import { useFavouriteFoods, useFrequentFoods, useRecipes, useYesterdayMeals } from "@/lib/db/hooks";
 import { logManualMeal } from "@/lib/meal/logManualMeal";
 import { logDescriptionMeal } from "@/lib/meal/logDescriptionMeal";
 import { MEAL_TYPE_OPTIONS, mealTypeLabel } from "@/lib/meal/mealTypes";
-import type { MealType } from "@/lib/db/types";
+import type { MealItemInput, MealType } from "@/lib/db/types";
 import logError from "@/lib/utils/logError";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import { useTranslation } from "@/lib/i18n";
 
-type EntryMode = "saved" | "describe" | "nutrition";
+type EntryMode = "saved" | "quick" | "describe" | "nutrition";
 
 const ENTRY_MODES: { mode: EntryMode; label: string }[] = [
-  { mode: "saved", label: "recipes.myRecipes" },
+  { mode: "saved", label: "quickLog.tab" },
+  { mode: "quick", label: "quickAdd.tab" },
   { mode: "describe", label: "manualMeal.describeFood" },
   { mode: "nutrition", label: "manualMeal.enterNutrition" },
 ];
+
+function isEntryMode(value: unknown): value is EntryMode {
+  return ENTRY_MODES.some((m) => m.mode === value);
+}
 
 /** Parses a numeric text field, treating blanks and junk as 0. */
 function parseNumber(value: string): number {
@@ -54,9 +61,16 @@ export default function ManualMealScreen() {
   const { t } = useTranslation();
   const insets = useSafeArea();
 
+  const params = useLocalSearchParams<{ mode?: string }>();
   const hasRecipes = useRecipes().length > 0;
-  // Saved recipes first once there are some: they're the one-tap way in.
-  const [entryMode, setEntryMode] = useState<EntryMode>(hasRecipes ? "saved" : "describe");
+  const hasFavourites = useFavouriteFoods().length > 0;
+  const hasFrequent = useFrequentFoods(1).length > 0;
+  const hasYesterday = useYesterdayMeals().length > 0;
+  const hasShortcuts = hasRecipes || hasFavourites || hasFrequent || hasYesterday;
+  // One-tap shortcuts first once there are some; a deep link may pick the tab.
+  const [entryMode, setEntryMode] = useState<EntryMode>(
+    isEntryMode(params.mode) ? params.mode : hasShortcuts ? "saved" : "describe",
+  );
   const [isRequestingFood, setIsRequestingFood] = useState(false);
   const [mealType, setMealType] = useState<MealType | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
@@ -80,6 +94,14 @@ export default function ManualMealScreen() {
     if (entryMode === "describe") {
       return description.trim().length > 0;
     }
+    if (entryMode === "quick") {
+      return (
+        parseNumber(calories) > 0 ||
+        parseNumber(protein) > 0 ||
+        parseNumber(carbs) > 0 ||
+        parseNumber(fat) > 0
+      );
+    }
     const hasNutrition =
       parseNumber(calories) > 0 ||
       parseNumber(protein) > 0 ||
@@ -99,6 +121,30 @@ export default function ManualMealScreen() {
     }
   };
 
+  const openMeal = (mealId: string) => {
+    router.replace({ pathname: "/app/(meal)/meal", params: { mealId } });
+  };
+
+  const handleCopyMeal = (sourceId: string) => {
+    if (isSaving) return;
+    try {
+      openMeal(copyMeal(sourceId, mealType));
+    } catch (error) {
+      logError("Copy meal error", error);
+      Toast.show({ text: t("errors.generic"), variant: "error" });
+    }
+  };
+
+  const handleLogFood = (item: MealItemInput, method: "favourite" | "frequent") => {
+    if (isSaving) return;
+    try {
+      openMeal(logFood(item, method, mealType));
+    } catch (error) {
+      logError("Log food error", error);
+      Toast.show({ text: t("errors.generic"), variant: "error" });
+    }
+  };
+
   const handleSave = async () => {
     if (!canSave || isSaving) return;
     setIsSaving(true);
@@ -111,6 +157,16 @@ export default function ManualMealScreen() {
           mealType,
           description: description.trim(),
           calorieOverride: parseNumber(calorieOverride) || undefined,
+        });
+      } else if (entryMode === "quick") {
+        mealId = logManualMeal({
+          mealType,
+          name: name.trim() || t("quickAdd.defaultName"),
+          calories: parseNumber(calories),
+          protein: parseNumber(protein),
+          carbs: parseNumber(carbs),
+          fat: parseNumber(fat),
+          method: "quick_add",
         });
       } else {
         mealId = logManualMeal({
@@ -213,9 +269,67 @@ export default function ManualMealScreen() {
 
           {entryMode === "saved" ? (
             <>
+              <QuickLogList onCopyMeal={handleCopyMeal} onLogFood={handleLogFood} disabled={isSaving} />
+              <Text size="14" weight="600" style={styles.recipesLabel}>
+                {t("recipes.myRecipes")}
+              </Text>
               <RecipeList onLog={handleLogRecipe} disabled={isSaving} />
               <Text size="12" color={getColor("mutedForeground")} style={styles.hint}>
                 {t("recipes.howToSave")}
+              </Text>
+            </>
+          ) : entryMode === "quick" ? (
+            <>
+              <View style={styles.field}>
+                <TextInput
+                  label={t("nutrition.calories")}
+                  placeholder="0"
+                  suffix="kcal"
+                  keyboardType="numeric"
+                  value={calories}
+                  onChangeText={setCalories}
+                  autoFocus
+                />
+              </View>
+              <View style={styles.row}>
+                <TextInput
+                  containerStyle={styles.rowItem}
+                  label={t("nutrition.protein")}
+                  placeholder="0"
+                  suffix="g"
+                  keyboardType="numeric"
+                  value={protein}
+                  onChangeText={setProtein}
+                />
+                <TextInput
+                  containerStyle={styles.rowItem}
+                  label={t("nutrition.carbs")}
+                  placeholder="0"
+                  suffix="g"
+                  keyboardType="numeric"
+                  value={carbs}
+                  onChangeText={setCarbs}
+                />
+                <TextInput
+                  containerStyle={styles.rowItem}
+                  label={t("nutrition.fat")}
+                  placeholder="0"
+                  suffix="g"
+                  keyboardType="numeric"
+                  value={fat}
+                  onChangeText={setFat}
+                />
+              </View>
+              <View style={styles.field}>
+                <TextInput
+                  label={t("quickAdd.label")}
+                  placeholder={t("quickAdd.defaultName")}
+                  value={name}
+                  onChangeText={setName}
+                />
+              </View>
+              <Text size="12" color={getColor("mutedForeground")} style={styles.hint}>
+                {t("quickAdd.hint")}
               </Text>
             </>
           ) : entryMode === "describe" ? (
@@ -399,6 +513,9 @@ const styles = StyleSheet.create({
   sectionLabel: {
     marginTop: 8,
     marginBottom: 12,
+  },
+  recipesLabel: {
+    marginTop: 20,
   },
   pillRow: {
     flexDirection: "row",

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { type Href, Link, useRouter } from "expo-router";
-import { CloudIcon, LogOutIcon, MailIcon, Trash2Icon } from "lucide-react-native";
+import { CloudIcon, LogInIcon, LogOutIcon, Trash2Icon } from "lucide-react-native";
 
 import SettingsGroup from "@/components/settings/SettingsGroup";
 import SettingsItem from "@/components/settings/SettingsItem";
@@ -10,10 +10,11 @@ import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
 import { ScreenHeader, ScreenHeaderBackButton, ScreenHeaderTitle } from "@/components/ui/screen/ScreenHeader";
 import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
-import { deleteAccount, signOut, useAccount, useSyncStatus } from "@/lib/account/account";
+import { accountLabel, deleteAccount, signOut, useAccount, useSyncStatus } from "@/lib/account/account";
 import { ApiRequestError } from "@/lib/api/errors";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
 import { useTranslation } from "@/lib/i18n";
+import { isGuestAccount } from "@/shared/api";
 
 /** Backup status, sign-in, sign-out and account deletion. */
 export default function AccountScreen() {
@@ -23,7 +24,7 @@ export default function AccountScreen() {
   const account = useAccount();
   const sync = useSyncStatus();
   const [busy, setBusy] = useState(false);
-  const isGuest = !account?.email;
+  const isGuest = isGuestAccount(account);
 
   const syncText =
     sync.pending > 0 && sync.phase !== "syncing"
@@ -58,7 +59,7 @@ export default function AccountScreen() {
 
       <ScreenMainScrollView scrollViewProps={{ onScroll }} safeAreaProps={{ edges: ["left", "right"] }}>
         <ScreenMainTitle
-          title={isGuest ? t("account.guestTitle") : t("account.signedInAs", { email: account.email ?? "" })}
+          title={isGuest ? t("account.guestTitle") : t("account.signedInAs", { email: accountLabel(account) ?? "" })}
           description={isGuest ? t("account.guestDescription") : t("account.signedInDescription")}
         />
 
@@ -67,7 +68,7 @@ export default function AccountScreen() {
             <SettingsItem text={syncText} Icon={CloudIcon} />
             {isGuest ? (
               <Link href={"/sign-in" as Href} asChild>
-                <SettingsItem text={t("account.addEmail")} Icon={MailIcon} />
+                <SettingsItem text={t("account.backUp")} Icon={LogInIcon} />
               </Link>
             ) : null}
           </SettingsGroup>

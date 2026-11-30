@@ -27,6 +27,10 @@ import { PostHogProvider } from "posthog-react-native";
 import { identifyAccount, posthog } from "@/lib/analytics";
 import { getAccount } from "@/lib/api/session";
 import { startSubscriptions } from "@/lib/subscription/subscription";
+import { startUpdates } from "@/lib/updates/updates";
+import { startNotifications } from "@/lib/notifications/notifications";
+import { startHealth } from "@/lib/health/healthConnect";
+import { startWidgets } from "@/lib/widgets/widgets";
 
 type Props = {
   children: React.ReactNode;
@@ -44,9 +48,17 @@ export default function RootLayoutProvider({ children }: Props) {
     if (account) identifyAccount(account);
     const stopSync = startSync();
     const stopSubscriptions = startSubscriptions();
+    const stopUpdates = startUpdates();
+    const stopNotifications = startNotifications();
+    const stopHealth = startHealth();
+    const stopWidgets = startWidgets();
     return () => {
       stopSync();
       stopSubscriptions();
+      stopUpdates();
+      stopNotifications();
+      stopHealth();
+      stopWidgets();
     };
   }, []);
 

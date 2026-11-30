@@ -20,7 +20,13 @@ import MealMicros from "../meal/MealMicros";
 import scaleMicrosPer100g from "@/lib/utils/nutrition/scaleMicrosPer100g";
 import TextInput from "../ui/TextInput";
 import PressableScale from "../ui/PressableScale";
-import { MinusIcon, PlusIcon } from "lucide-react-native";
+import { MinusIcon, PlusIcon, StarIcon } from "lucide-react-native";
+import Button from "../ui/Button";
+import { Toast } from "../ui/Toast";
+import { useFavouriteFoods } from "@/lib/db/hooks";
+import { isFavouriteItem, toggleFavouriteFood } from "@/lib/db/repositories/foodShortcutsRepository";
+import { haptic } from "@/lib/ui/haptics";
+import { useTranslation } from "@/lib/i18n";
 import useColors from "@/lib/ui/useColors";
 import { radius, space } from "@/lib/ui/tokens";
 import { useEffect, useState } from "react";
@@ -43,6 +49,9 @@ export default function MealItem({
   const { scrollY, onScroll } = useScrollY();
   const router = useRouter();
   const { color } = useColors();
+  const { t } = useTranslation();
+  const favourites = useFavouriteFoods();
+  const isFavourite = mealItem ? isFavouriteItem(favourites, mealItem) : false;
   const [grams, setGrams] = useState<number | undefined>(
     Math.round(mealItem?.grams ?? 100)
   );
@@ -80,6 +89,31 @@ export default function MealItem({
       <ScreenHeader scrollY={scrollY}>
         <ScreenHeaderBackButton />
         <ScreenHeaderTitle revealOnScroll title="Ingredient" />
+        {mealItem ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            style={styles.headerButton}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isFavourite }}
+            accessibilityLabel={isFavourite ? t("favourites.remove") : t("favourites.add")}
+            onPress={() => {
+              // Star it at the portion on screen, not the one it was logged with.
+              const starred = toggleFavouriteFood({ ...mealItem, grams: grams ?? mealItem.grams });
+              haptic.selection();
+              Toast.show({
+                text: starred ? t("favourites.added", { name: mealItem.name.en }) : t("favourites.removed"),
+                variant: "success",
+              });
+            }}
+          >
+            <StarIcon
+              size={22}
+              color={isFavourite ? color("warning") : color("text")}
+              fill={isFavourite ? color("warning") : "transparent"}
+            />
+          </Button>
+        ) : null}
       </ScreenHeader>
 
       <ScreenMainScrollView
@@ -154,6 +188,9 @@ export default function MealItem({
 }
 
 const styles = StyleSheet.create({
+  headerButton: {
+    aspectRatio: 1,
+  },
   safeArea: {
     flex: 0,
   },

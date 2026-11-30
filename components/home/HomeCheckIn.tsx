@@ -5,7 +5,7 @@ import Text from "@/components/ui/Text";
 import LogWeightModal from "@/components/weight/LogWeightModal";
 import { isProtected } from "@/lib/body/safety";
 import { wouldTapeHelp } from "@/lib/body/replan";
-import { useProfile } from "@/lib/db/hooks";
+import { useAllMeals, useProfile } from "@/lib/db/hooks";
 import {
   applyPlanUpdate,
   declineTape,
@@ -19,6 +19,11 @@ import { space } from "@/lib/ui/tokens";
 import { formatWeight } from "@/lib/units/localization";
 import { type Href, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import {
+  enableNotifications,
+  hasAskedForNotifications,
+  markAskedForNotifications,
+} from "@/lib/notifications/notifications";
 import { StyleSheet, View } from "react-native";
 
 type CardContent = {
@@ -36,6 +41,9 @@ export default function HomeCheckIn() {
   const router = useRouter();
   const { planUpdate, askForWeight } = useCheckIn();
   const [isLogging, setIsLogging] = useState(false);
+  const hasLogged = useAllMeals().some((m) => m.status === "done");
+  // Asked after the first logged meal, when a reminder clearly means something.
+  const [asksReminders, setAsksReminders] = useState(() => !hasAskedForNotifications());
 
   useEffect(() => {
     if (planUpdate) applyPlanUpdate(planUpdate);
@@ -90,6 +98,20 @@ export default function HomeCheckIn() {
         router.navigate("/app/(settings)/tape" as Href);
       },
       onSkip: declineTape,
+    };
+  } else if (hasLogged && asksReminders) {
+    card = {
+      title: t("notifications.ask.title"),
+      lines: [t("notifications.ask.body")],
+      action: t("notifications.ask.button"),
+      onAction: () => {
+        setAsksReminders(false);
+        void enableNotifications();
+      },
+      onSkip: () => {
+        setAsksReminders(false);
+        markAskedForNotifications();
+      },
     };
   }
   if (!card) return logModal;

@@ -16,12 +16,13 @@ import Surface from "@/components/ui/Surface";
 import SafeArea from "@/components/ui/SafeArea";
 import Text from "@/components/ui/Text";
 import { useProfile } from "@/lib/db/hooks";
-import { useAccount } from "@/lib/account/account";
+import { accountLabel, useAccount } from "@/lib/account/account";
 import { useSubscription } from "@/lib/subscription/subscription";
 import { resetProfile } from "@/lib/db/repositories/profileRepository";
 import { resetMeals } from "@/lib/db/repositories/mealRepository";
 import { resetPlanLog } from "@/lib/db/repositories/planLogRepository";
 import { resetRecipes } from "@/lib/db/repositories/recipeRepository";
+import { resetFavouriteFoods } from "@/lib/db/repositories/foodShortcutsRepository";
 import { clearChecked } from "@/lib/mealPlan/shoppingChecked";
 import { splitOf } from "@/lib/nutrition/macroSplit";
 import useColors from "@/lib/ui/useColors";
@@ -34,8 +35,10 @@ import {
 import { getCountryByCode } from "@/lib/units/countries";
 import { Href, Link, useRouter } from "expo-router";
 import {
+  BellIcon,
   DumbbellIcon,
   GlobeIcon,
+  HeartPulseIcon,
   ChartPieIcon,
   PaletteIcon,
   PieChartIcon,
@@ -107,6 +110,7 @@ export default function ProfileScreen() {
     resetMeals();
     resetPlanLog();
     resetRecipes();
+    resetFavouriteFoods();
     clearChecked();
     resetProfile();
     if (router.canDismiss()) router.dismissAll();
@@ -307,6 +311,12 @@ export default function ProfileScreen() {
           <Link href={"/app/(settings)/scaleUnit" as Href} asChild>
             <SettingsItem text={t("settings.scaleUnit")} Icon={ScaleIcon} />
           </Link>
+          <Link href={"/app/(settings)/notifications" as Href} asChild>
+            <SettingsItem text={t("notificationSettings.title")} Icon={BellIcon} />
+          </Link>
+          <Link href={"/app/(settings)/health" as Href} asChild>
+            <SettingsItem text={t("healthConnect.title")} Icon={HeartPulseIcon} />
+          </Link>
           <Link href={"/app/(settings)/theme" as Href} asChild>
             <SettingsItem text={t("settings.appearance")} Icon={PaletteIcon} />
           </Link>
@@ -329,7 +339,7 @@ export default function ProfileScreen() {
             <SettingsItem
               text={t("account.title")}
               Icon={CircleUserIcon}
-              rightText={account?.email ?? t("account.addEmail")}
+              rightText={accountLabel(account) ?? t("account.backUp")}
             />
           </Link>
           <AlertDialog

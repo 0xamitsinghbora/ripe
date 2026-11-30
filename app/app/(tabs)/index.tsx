@@ -5,6 +5,7 @@ import HomeMacroSummary from "@/components/home/HomeMacroSummary";
 import HomeMicroSummary from "@/components/home/HomeMicroSummary";
 import HomeRecentlyLogged from "@/components/home/HomeRecentlyLogged";
 import HomeMealPlanCard from "@/components/home/HomeMealPlanCard";
+import HomeActivityCard from "@/components/home/HomeActivityCard";
 import HydrationCard from "@/components/nutrition/HydrationCard";
 import Carousel from "@/components/ui/Carousel";
 import SafeArea from "@/components/ui/SafeArea";
@@ -98,6 +99,7 @@ export default function HomeScreen() {
         <View style={styles.extras}>
           <HomeMealPlanCard />
           <HydrationCard />
+          <HomeActivityCard />
         </View>
       </ScrollView>
     </SafeArea>

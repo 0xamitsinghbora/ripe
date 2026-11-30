@@ -182,7 +182,9 @@
     "startWorkout": "Start workout",
     "resumeWorkout": "Resume workout",
     "mealPlan": "Meal plan",
-    "close": "Close"
+    "close": "Close",
+    "logAgain": "Log again",
+    "quickAdd": "Quick add"
   },
   "workoutPill": {
     "resume": "Resume",
@@ -1127,10 +1129,18 @@
   "account": {
     "title": "Account",
     "guestTitle": "Save your progress",
-    "guestDescription": "You're using Ripe as a guest. Add your email to keep your meals, workouts and plan safe and to use them on another phone.",
+    "guestDescription": "You're using Ripe as a guest. Sign in to keep your meals, workouts and plan safe and to use them on another phone.",
     "signedInAs": "Signed in as {email}",
     "signedInDescription": "Your data is backed up and syncs across your devices.",
     "addEmail": "Add email",
+    "backUp": "Sign in to back up",
+    "chooseTitle": "Save your progress",
+    "chooseDescription": "Sign in to back up your meals, workouts and plan, and pick up where you left off on any phone.",
+    "continueWithGoogle": "Continue with Google",
+    "continueWithEmail": "Continue with email",
+    "or": "or",
+    "providerFailed": "Sign-in didn't go through. Try again, or continue with email.",
+    "replaceWarningAny": "If you already have a Ripe account, its data replaces what's on this phone.",
     "signIn": "Sign in",
     "haveAccount": "Already have an account? Sign in",
     "emailLabel": "Email",
@@ -1142,7 +1152,7 @@
     "invalidEmail": "Enter a valid email address.",
     "invalidCode": "That code didn't work. Check it or request a new one.",
     "offline": "Can't reach Ripe right now. Check your connection and try again.",
-    "linked": "Email added. Your data is backed up.",
+    "linked": "You're signed in. Your data is backed up.",
     "restored": "Welcome back. Your data is restored.",
     "replaceWarning": "If this email already has an account, its data replaces what's on this phone.",
     "signOut": "Sign out",
@@ -1290,5 +1300,191 @@
     "upgrade": "Upgrade",
     "active": "Active",
     "trial": "Free trial"
+  },
+  "streak": {
+    "a11y": {
+      "one": "{count}-day streak. Open your weekly report",
+      "other": "{count}-day streak. Open your weekly report"
+    },
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "current": "Current streak",
+    "atRisk": "Log today to keep it",
+    "best": "Best streak"
+  },
+  "weeklyReport": {
+    "title": "Your week",
+    "thisWeek": "This week",
+    "lastWeek": "Last week",
+    "daysLogged": "Days logged",
+    "previous": {
+      "one": "{count} day the week before",
+      "other": "{count} days the week before"
+    },
+    "avgCalories": "Avg calories",
+    "avgProtein": "Avg protein",
+    "target": "Target {value}",
+    "onTarget": "Calories on target",
+    "onTargetDetail": "Within 10% of your target",
+    "proteinHit": "Protein goal hit",
+    "weight": "Weight change",
+    "workouts": "Workout days",
+    "headline": {
+      "empty": "Nothing logged yet this week. One meal starts a streak.",
+      "perfect": "You logged every day. That's what moves the needle.",
+      "better": {
+        "one": "You logged {count} more day than the week before.",
+        "other": "You logged {count} more days than the week before."
+      },
+      "onTarget": "Most of your logged days were on target.",
+      "keepGoing": "Every day you log makes your plan smarter."
+    }
+  },
+  "favourites": {
+    "title": "Favourites",
+    "add": "Add to favourites",
+    "remove": "Remove from favourites",
+    "added": "Added {name} to favourites",
+    "removed": "Removed from favourites"
+  },
+  "quickLog": {
+    "tab": "Quick log",
+    "yesterday": "Same as yesterday",
+    "meal": "Meal",
+    "copy": "Log {name} again",
+    "logFood": "Log {name}",
+    "frequent": "You log these often",
+    "timesLogged": {
+      "one": "{grams} g · logged {count} time",
+      "other": "{grams} g · logged {count} times"
+    },
+    "logAgain": "Log again",
+    "loggedAgain": "Logged again for now"
+  },
+  "quickAdd": {
+    "tab": "Quick add",
+    "label": "Name (optional)",
+    "defaultName": "Quick add",
+    "hint": "For when you just know the number. Macros are optional."
+  },
+  "notifications": {
+    "channel": "Reminders",
+    "meal": {
+      "breakfast": {
+        "title": "Breakfast?",
+        "body": "Snap it or log it in a tap."
+      },
+      "lunch": {
+        "title": "Time to log lunch",
+        "body": "A quick photo keeps today on track."
+      },
+      "dinner": {
+        "title": "Log your dinner",
+        "body": "Finish the day so your plan knows how it went."
+      }
+    },
+    "streak": {
+      "title": {
+        "one": "Keep your {count}-day streak",
+        "other": "Keep your {count}-day streak"
+      },
+      "body": "Log one meal before midnight to keep it going."
+    },
+    "nudge": {
+      "0": {
+        "title": "Pick up where you left off",
+        "body": "One logged meal today keeps your plan accurate."
+      },
+      "1": {
+        "title": "Your plan misses you",
+        "body": "Log a meal or weigh in, and it adjusts to how you're really doing."
+      },
+      "2": {
+        "title": "Ready for a fresh start?",
+        "body": "Your targets are waiting. Start with today's next meal."
+      }
+    },
+    "plan": {
+      "title": "Your weekly check-in is ready",
+      "body": "Weigh in and your plan updates itself."
+    },
+    "tape": {
+      "title": "Grab a measuring tape",
+      "body": "Two minutes of measuring makes your body-fat estimate much sharper."
+    },
+    "weekly": {
+      "title": "Your week in review",
+      "body": "See how last week went and what to aim for next."
+    },
+    "ask": {
+      "title": "Get gentle reminders?",
+      "body": "We'll nudge you at mealtimes, only when you haven't logged yet.",
+      "button": "Turn on"
+    }
+  },
+  "notificationSettings": {
+    "title": "Notifications",
+    "description": "Reminders skip any meal you've already logged.",
+    "allow": "Allow notifications",
+    "blocked": "Notifications are turned off for Ripe in your phone's settings.",
+    "openSettings": "Open settings",
+    "meals": "Meals",
+    "mealsFooter": "Reminders pause after a few days without logging; a few gentle nudges take over.",
+    "mealReminders": "Meal reminders",
+    "progress": "Progress",
+    "nudges": "Streak and come-back nudges",
+    "nudgesHint": "When your streak is about to end, or you've been away",
+    "planUpdates": "Plan check-ins",
+    "planUpdatesHint": "Weekly plan update, measuring-tape reminder",
+    "weeklyReport": "Weekly report",
+    "weeklyReportHint": "At the start of each week",
+    "earlier": "{name} reminder earlier",
+    "later": "{name} reminder later"
+  },
+  "healthConnect": {
+    "title": "Health Connect",
+    "description": "Share data with Health Connect so Ripe sees your activity and weigh-ins, and other apps see what you eat.",
+    "shares": "What's shared",
+    "read": {
+      "activity": "Steps and active calories",
+      "activityHint": "Shown on Today",
+      "workouts": "Workouts",
+      "weight": "Weight",
+      "weightHint": "Weigh-ins from scales and other apps feed your plan check-ins"
+    },
+    "write": {
+      "nutrition": "Meals you log",
+      "nutritionHint": "Calories and macros, written to Health Connect"
+    },
+    "androidOnly": "Health Connect is available on Android.",
+    "connect": "Connect Health Connect",
+    "connected": "Connected to Health Connect",
+    "syncNow": "Sync now",
+    "synced": "Synced",
+    "manage": "Manage permissions",
+    "disconnect": "Disconnect",
+    "result": {
+      "denied": "No permissions were granted.",
+      "unavailable": "Health Connect isn't available on this phone.",
+      "needs_update": "Install or update Health Connect from the Play Store first."
+    },
+    "today": "Activity today",
+    "steps": "Steps",
+    "activeKcal": "Active kcal",
+    "workoutMin": "Workout min"
+  },
+  "widget": {
+    "left": "Calories left",
+    "over": "Over target",
+    "overBy": {
+      "one": "{count} kcal over today",
+      "other": "{count} kcal over today"
+    },
+    "protein": "{eaten}/{target} g protein",
+    "scan": "Scan",
+    "quick": "+ kcal",
+    "again": "Again"
   }
 }

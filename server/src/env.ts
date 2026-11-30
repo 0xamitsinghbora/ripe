@@ -20,7 +20,22 @@ const EnvSchema = z.object({
   AI_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("medium"),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("Ripe <login@example.com>"),
+  /**
+   * Apple sign-in audiences, comma-separated: the iOS bundle id (plus a
+   * Services ID if web sign-in is ever added). Empty: Apple sign-in off.
+   */
+  APPLE_CLIENT_IDS: z.string().default("com.flow.app"),
+  /**
+   * Google sign-in audiences, comma-separated: the web OAuth client id the app
+   * passes as `webClientId`, and the iOS client id. Empty: Google sign-in off.
+   */
+  GOOGLE_CLIENT_IDS: z.string().default(""),
   DATA_DIR: z.string().default("./data"),
+  /**
+   * Where meal photo bytes go: "disk" (DATA_DIR/photos) or "db" (Postgres),
+   * for hosts whose disk is wiped on restart.
+   */
+  PHOTO_STORAGE: z.enum(["disk", "db"]).default("disk"),
   /** RevenueCat secret API key (sk_...). Unset: nobody is Pro. */
   REVENUECAT_SECRET_KEY: z.string().optional(),
   /** The Authorization header value set on the RevenueCat webhook. */

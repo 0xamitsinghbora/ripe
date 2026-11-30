@@ -70,6 +70,92 @@ describe("auth", () => {
     assert.equal(res.status, 400);
     assert.equal(res.json.error.code, "invalid_code");
   });
+
+  test("Google links to the guest, and the same Google login on another phone switches into it", async () => {
+    const phone = await server.guest();
+    const linked = await server.call("POST", "/v1/auth/google", {
+      token: phone.tokens.accessToken,
+      body: { idToken: "fake|g-1|lee@example.com|1" },
+    });
+    assert.equal(linked.status, 200);
+    assert.equal(linked.json.mode, "linked");
+    assert.equal(linked.json.account.id, phone.account.id);
+    assert.equal(linked.json.account.email, "lee@example.com");
+    assert.deepEqual(linked.json.account.providers, ["google"]);
+
+    const tablet = await server.guest();
+    const switched = await server.call("POST", "/v1/auth/google", {
+      token: tablet.tokens.accessToken,
+      body: { idToken: "fake|g-1|lee@example.com|1" },
+    });
+    assert.equal(switched.json.mode, "switched");
+    assert.equal(switched.json.account.id, phone.account.id);
+
+    const again = await server.call("POST", "/v1/auth/google", {
+      token: switched.json.tokens.accessToken,
+      body: { idToken: "fake|g-1|lee@example.com|1" },
+    });
+    assert.equal(again.json.mode, "same");
+  });
+
+  test("a verified provider email reaches the account made with an emailed code", async () => {
+    const phone = await server.guest();
+    await server.call("POST", "/v1/auth/email/start", { body: { email: "ana@example.com" } });
+    await server.call("POST", "/v1/auth/email/verify", {
+      token: phone.tokens.accessToken,
+      body: { email: "ana@example.com", code: server.codes.get("ana@example.com") },
+    });
+
+    const viaApple = await server.call("POST", "/v1/auth/apple", {
+      token: (await server.guest()).tokens.accessToken,
+      body: { idToken: "fake|a-ana|ana@example.com|1", nonce: "n" },
+    });
+    assert.equal(viaApple.json.mode, "switched");
+    assert.equal(viaApple.json.account.id, phone.account.id);
+    assert.deepEqual(viaApple.json.account.providers, ["apple"]);
+  });
+
+  test("an unverified provider email does not take over the account that owns it", async () => {
+    const owner = await server.guest();
+    await server.call("POST", "/v1/auth/email/start", { body: { email: "joe@example.com" } });
+    await server.call("POST", "/v1/auth/email/verify", {
+      token: owner.tokens.accessToken,
+      body: { email: "joe@example.com", code: server.codes.get("joe@example.com") },
+    });
+
+    const other = await server.guest();
+    const res = await server.call("POST", "/v1/auth/google", {
+      token: other.tokens.accessToken,
+      body: { idToken: "fake|g-joe|joe@example.com|0" },
+    });
+    assert.equal(res.json.mode, "linked");
+    assert.equal(res.json.account.id, other.account.id);
+    assert.equal(res.json.account.email, null);
+  });
+
+  test("an Apple account without an email can add one by code and keep its data", async () => {
+    const phone = await server.guest();
+    const apple = await server.call("POST", "/v1/auth/apple", {
+      token: phone.tokens.accessToken,
+      body: { idToken: "fake|a-private||0", nonce: "n" },
+    });
+    assert.equal(apple.json.mode, "linked");
+    assert.equal(apple.json.account.email, null);
+
+    await server.call("POST", "/v1/auth/email/start", { body: { email: "pat@example.com" } });
+    const res = await server.call("POST", "/v1/auth/email/verify", {
+      token: apple.json.tokens.accessToken,
+      body: { email: "pat@example.com", code: server.codes.get("pat@example.com") },
+    });
+    assert.equal(res.json.mode, "linked");
+    assert.equal(res.json.account.id, phone.account.id);
+  });
+
+  test("a forged ID token is a typed 400, not a 401", async () => {
+    const res = await server.call("POST", "/v1/auth/google", { body: { idToken: "forged" } });
+    assert.equal(res.status, 400);
+    assert.equal(res.json.error.code, "invalid_token");
+  });
 });
 
 describe("sync", () => {

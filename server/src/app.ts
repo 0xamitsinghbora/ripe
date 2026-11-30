@@ -6,6 +6,7 @@ import type {
   AuthResponse,
   BarcodeResponse,
   EmailVerifyResponse,
+  SignInResponse,
   MealAnalysis,
   MealPlanResponse,
   MealSwapResponse,
@@ -54,6 +55,10 @@ const MAX_SYNC_BATCH = 500;
 const RefreshSchema = z.object({ refreshToken: z.string().min(1) });
 const EmailStartSchema = z.object({ email: z.email() });
 const EmailVerifySchema = z.object({ email: z.email(), code: z.string().regex(/^\s*\d{6}\s*$/) });
+const ProviderSignInSchema = z.object({
+  idToken: z.string().min(1).max(8000),
+  nonce: z.string().min(1).max(200).optional(),
+});
 
 const SyncPushSchema = z.object({
   changes: z
@@ -147,6 +152,7 @@ export function createApp(deps: AppDeps) {
   // Per-user limits on the expensive (model-backed) endpoints, and per-IP on sign-up.
   const aiLimit = createRateLimiter({ limit: 30, windowMs: 60 * 60 * 1000 });
   const guestLimit = createRateLimiter({ limit: 20, windowMs: 60 * 60 * 1000 });
+  const signInLimit = createRateLimiter({ limit: 30, windowMs: 60 * 60 * 1000 });
   const foodRequestLimit = createRateLimiter({ limit: 30, windowMs: 24 * 60 * 60 * 1000 });
   // Each refresh is a RevenueCat API call.
   const refreshLimit = createRateLimiter({ limit: 20, windowMs: 60 * 60 * 1000 });
@@ -199,6 +205,17 @@ export function createApp(deps: AppDeps) {
     const currentUserId = token ? await verifyAccessToken(jwtSecret, token).catch(() => null) : null;
     return c.json<EmailVerifyResponse>(await accounts.verifyEmail(email, code, currentUserId));
   });
+
+  for (const provider of ["apple", "google"] as const) {
+    app.post(`/v1/auth/${provider}`, async (c) => {
+      signInLimit(clientIp(c.req.header("x-forwarded-for"), c.req.header("cf-connecting-ip")));
+      const { idToken, nonce } = await readJson(c, ProviderSignInSchema);
+      // Like email: a signed-in guest is upgraded rather than replaced.
+      const token = bearer(c.req.header("Authorization"));
+      const currentUserId = token ? await verifyAccessToken(jwtSecret, token).catch(() => null) : null;
+      return c.json<SignInResponse>(await accounts.signInWithProvider(provider, idToken, nonce, currentUserId));
+    });
+  }
 
   // --- Account --------------------------------------------------------------
 

@@ -1,5 +1,10 @@
 import type { ExpoConfig } from "expo/config";
 
+// Google sign-in (@react-native-google-signin). The iOS URL scheme is the iOS
+// OAuth client id reversed (com.googleusercontent.apps.<id>); the plugin
+// refuses to build without it, so it's only added once configured.
+const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
+
 export default (): ExpoConfig => ({
   name: "Ripe",
   slug: "flow",
@@ -9,9 +14,23 @@ export default (): ExpoConfig => ({
   scheme: "flow",
   userInterfaceStyle: "automatic",
   newArchEnabled: true,
+  // OTA updates (expo-updates). An update only reaches builds whose native
+  // code matches it: the fingerprint changes whenever a native dependency,
+  // config plugin or native setting changes, so JS that needs new native
+  // code can't be pushed to an old binary. Publish with `npm run update:prod`.
+  runtimeVersion: { policy: "fingerprint" },
+  updates: {
+    url: "https://u.expo.dev/824c3b7e-6700-4f5d-8961-280b98eb9e74",
+    // Check at each cold start, but don't hold the splash screen for it: a
+    // downloaded update is applied on the following launch.
+    checkAutomatically: "ON_LOAD",
+    fallbackToCacheTimeout: 0,
+  },
   ios: {
     bundleIdentifier: "com.flow.app",
     supportsTablet: false,
+    // Sign in with Apple capability (expo-apple-authentication).
+    usesAppleSignIn: true,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
     },
@@ -24,12 +43,61 @@ export default (): ExpoConfig => ({
       backgroundColor: "#0E0E10",
     },
     edgeToEdgeEnabled: true,
+    // Health Connect data types read and written (lib/health/healthConnect.ts).
+    // Each must also be declared in the Play Console's health apps form.
+    permissions: [
+      "android.permission.health.READ_STEPS",
+      "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+      "android.permission.health.READ_EXERCISE",
+      "android.permission.health.READ_WEIGHT",
+      "android.permission.health.WRITE_NUTRITION",
+    ],
   },
   plugins: [
     "expo-secure-store",
     "expo-router",
+    "expo-apple-authentication",
+    ...(googleIosUrlScheme
+      ? [["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosUrlScheme }] as [string, object]]
+      : []),
     "expo-localization",
     "expo-asset",
+    "expo-updates",
+    [
+      "expo-notifications",
+      {
+        icon: "./assets/images/adaptive-icon-monochrome.png",
+        color: "#0E0E10",
+      },
+    ],
+    // Health Connect needs Android 8+ (API 26) and compiles against SDK 36.
+    "react-native-health-connect",
+    [
+      "expo-build-properties",
+      {
+        android: { minSdkVersion: 26, compileSdkVersion: 36, targetSdkVersion: 36 },
+      },
+    ],
+    [
+      // Home-screen widget (lib/widgets). Rendered by the JS task registered in index.ts.
+      "react-native-android-widget",
+      {
+        widgets: [
+          {
+            name: "CaloriesLeft",
+            label: "Calories left",
+            description: "Calories left today, with quick log buttons",
+            minWidth: "180dp",
+            minHeight: "110dp",
+            targetCellWidth: 3,
+            targetCellHeight: 2,
+            resizeMode: "horizontal|vertical",
+            // The app also redraws it whenever a meal is logged.
+            updatePeriodMillis: 30 * 60 * 1000,
+          },
+        ],
+      },
+    ],
     [
       "expo-splash-screen",
       {
@@ -48,6 +116,18 @@ export default (): ExpoConfig => ({
         cameraPermission:
           "Ripe uses the camera to let you take photos of your meals so the AI can calculate calories and macros.",
         recordAudioAndroid: false,
+      },
+    ],
+    [
+      // Uploads source maps and native debug symbols on release builds.
+      // Needs SENTRY_AUTH_TOKEN in the build environment (an EAS secret);
+      // without it the upload step fails the build. Set
+      // SENTRY_DISABLE_AUTO_UPLOAD=true to build without uploading.
+      "@sentry/react-native/expo",
+      {
+        url: "https://sentry.io/",
+        organization: process.env.SENTRY_ORG,
+        project: process.env.SENTRY_PROJECT,
       },
     ],
     [
@@ -75,6 +155,14 @@ export default (): ExpoConfig => ({
     // it can only start purchases, the server decides who is Pro. Unset =
     // no paywall (everyone stays on the free allowance).
     revenueCatAndroidKey: process.env.REVENUECAT_ANDROID_API_KEY,
+    // Sentry crash reporting. The DSN is public by design (it can only send
+    // events). Unset = crash reporting off (PostHog error tracking takes over).
+    sentryDsn: process.env.SENTRY_DSN,
+    // Google sign-in OAuth client ids (Google Cloud > Credentials). Public by
+    // design. The Web client id is what ID tokens are issued for, so the server
+    // lists it in GOOGLE_CLIENT_IDS. Unset = the Google button is hidden.
+    googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
+    googleIosClientId: process.env.GOOGLE_IOS_CLIENT_ID,
     eas: {
       projectId: "824c3b7e-6700-4f5d-8961-280b98eb9e74",
     },

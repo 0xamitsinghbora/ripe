@@ -2,6 +2,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { AuthResponse } from "../../shared/api";
+import type { IdTokenVerifier } from "../src/auth/idTokens";
 import type { Ai } from "../src/ai/model";
 import { createApp } from "../src/app";
 import { openDb } from "../src/db/client";
@@ -30,6 +31,18 @@ export function fakeAi(replies: unknown[] = []): Ai & { prompts: string[] } {
   };
 }
 
+/**
+ * Stands in for Apple / Google: an ID token is `fake|<sub>|<email>|<verified>`
+ * (email may be empty). Anything else is rejected like a forged token.
+ */
+export const fakeIdTokens: IdTokenVerifier = (provider, idToken) => {
+  const [tag, subject, email, verified] = idToken.split("|");
+  if (tag !== "fake" || !subject) {
+    return Promise.reject(new ApiError("invalid_token", "That sign-in didn't go through. Try again."));
+  }
+  return Promise.resolve({ provider, subject, email: email || null, emailVerified: verified === "1" });
+};
+
 export const WEBHOOK_AUTH = "Bearer test-webhook-secret";
 
 export async function makeServer(ai: Ai = fakeAi(), options: { freePhotosPerDay?: number } = {}) {
@@ -51,6 +64,7 @@ export async function makeServer(ai: Ai = fakeAi(), options: { freePhotosPerDay?
         codes.set(to, code);
         return Promise.resolve();
       },
+      verifyIdToken: fakeIdTokens,
     }),
     foods: createFoodService({ store, ai, cache: createLookupCache(db) }),
     photos: createPhotoStore({ db, directory: photoDir }),

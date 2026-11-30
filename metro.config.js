@@ -1,8 +1,10 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const path = require("path");
-const { getDefaultConfig } = require("expo/metro-config");
+const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 
-const config = getDefaultConfig(__dirname);
+// Expo's default config plus Sentry's debug IDs, which tie each bundle to
+// the source maps uploaded at build time.
+const config = getSentryExpoConfig(__dirname);
 
 const { transformer, resolver } = config;
 

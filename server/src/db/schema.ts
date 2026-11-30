@@ -1,6 +1,7 @@
 import {
   bigint,
   boolean,
+  customType,
   index,
   integer,
   jsonb,
@@ -37,6 +38,24 @@ export const refreshTokens = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("refresh_tokens_user_idx").on(t.userId)]
+);
+
+/** Apple / Google accounts that sign in to a user. One user can have several. */
+export const identities = pgTable(
+  "identities",
+  {
+    /** "apple" | "google" */
+    provider: text("provider").notNull(),
+    /** The provider's stable user id (the ID token's `sub`). */
+    subject: text("subject").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The email the provider reported, for support; may be an Apple relay address. */
+    email: text("email"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.subject] }), index("identities_user_idx").on(t.userId)]
 );
 
 export const emailCodes = pgTable(
@@ -115,6 +134,19 @@ export const photos = pgTable(
   },
   (t) => [index("photos_user_idx").on(t.userId)]
 );
+
+const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
+  dataType: () => "bytea",
+  fromDriver: (value) => Buffer.from(value),
+});
+
+/** Photo bytes, when PHOTO_STORAGE=db (otherwise they live on disk). */
+export const photoBlobs = pgTable("photo_blobs", {
+  photoId: uuid("photo_id")
+    .primaryKey()
+    .references(() => photos.id, { onDelete: "cascade" }),
+  data: bytea("data").notNull(),
+});
 
 /**
  * The user's Pro entitlement as RevenueCat last reported it. Written only by

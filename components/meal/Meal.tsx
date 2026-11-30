@@ -6,6 +6,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   BookmarkPlusIcon,
+  CopyPlusIcon,
   EllipsisVerticalIcon,
   SparklesIcon,
   TrashIcon,
@@ -40,6 +41,7 @@ import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "../ui/screen/
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
 import { setMealServings, updateMeal } from "@/lib/db/repositories/mealRepository";
 import { getRecipeSavedFrom, saveMealAsRecipe } from "@/lib/db/repositories/recipeRepository";
+import { copyMeal } from "@/lib/db/repositories/foodShortcutsRepository";
 import { Toast } from "../ui/Toast";
 import { MacrosType, MealAlternative, MealType, MicrosType } from "@/lib/db/types";
 import { reidentifyMeal } from "@/lib/meal/analyzeMeal";
@@ -134,8 +136,26 @@ export default function Meal({
     });
   };
 
+  const handleLogAgain = () => {
+    if (!mealId) return;
+    try {
+      const copyId = copyMeal(mealId);
+      haptic.success();
+      Toast.show({ text: t("quickLog.loggedAgain"), variant: "success" });
+      router.replace({ pathname: "/app/(meal)/meal", params: { mealId: copyId } });
+    } catch (error) {
+      logError("Log meal again failed", error);
+      Toast.show({ text: t("recipes.saveEmpty"), variant: "error" });
+    }
+  };
+
   const deleteOption = [
-    ...(loading ? [] : [{ Icon: BookmarkPlusIcon, text: t("recipes.saveAsRecipe"), onPress: handleSaveRecipe }]),
+    ...(loading
+      ? []
+      : [
+          { Icon: CopyPlusIcon, text: t("quickLog.logAgain"), onPress: handleLogAgain },
+          { Icon: BookmarkPlusIcon, text: t("recipes.saveAsRecipe"), onPress: handleSaveRecipe },
+        ]),
     { Icon: TrashIcon, text: t("common.delete"), onPress: handleDelete, destructive: true },
   ];
 

@@ -93,4 +93,29 @@ export const MIGRATIONS: { name: string; statements: string[] }[] = [
       )`,
     ],
   },
+  {
+    name: "0004_identities",
+    statements: [
+      `CREATE TABLE identities (
+        provider text NOT NULL,
+        subject text NOT NULL,
+        user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        email text,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (provider, subject)
+      )`,
+      `CREATE INDEX identities_user_idx ON identities(user_id)`,
+    ],
+  },
+  {
+    // Photo bytes kept in the database (PHOTO_STORAGE=db), for hosts without
+    // a persistent disk.
+    name: "0005_photo_blobs",
+    statements: [
+      `CREATE TABLE photo_blobs (
+        photo_id uuid PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE,
+        data bytea NOT NULL
+      )`,
+    ],
+  },
 ];
