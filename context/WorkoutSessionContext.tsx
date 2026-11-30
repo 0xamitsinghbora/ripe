@@ -20,16 +20,27 @@ import type {
   RestTimerState,
   PersonalRecord,
 } from "@/lib/workout/sessionTypes";
-import {
-  DEFAULT_HEVY_ROUTINES,
-  type CatalogExercise,
-} from "@/lib/workout/workoutCatalog";
+import type { CatalogExercise } from "@/lib/workout/workoutCatalog";
 import { last } from "@/lib/workout/utils/safeAccess";
 import { track } from "@/lib/analytics";
 
 const ACTIVE_SESSION_KEY = "hevy_active_workout_session";
 const WORKOUT_HISTORY_KEY = "hevy_workout_history";
 const WORKOUT_ROUTINES_KEY = "hevy_workout_routines";
+
+// Ids of the premade routines older builds seeded. Routines are personal
+// only now, so these are dropped from saved and synced data.
+const RETIRED_PREMADE_ROUTINE_IDS = new Set([
+  "routine-push",
+  "routine-pull",
+  "routine-legs",
+  "routine-upper",
+  "routine-lower",
+]);
+
+function withoutPremadeRoutines(routines: WorkoutRoutine[]): WorkoutRoutine[] {
+  return routines.filter((r) => !RETIRED_PREMADE_ROUTINE_IDS.has(r.id));
+}
 
 type WorkoutSessionContextValue = {
   activeSession: WorkoutSession | null;
@@ -103,12 +114,11 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
   // 3. Workout Routines
   const [routines, setRoutines] = useState<WorkoutRoutine[]>(() => {
     const raw = storage.getString(WORKOUT_ROUTINES_KEY);
-    if (!raw) return DEFAULT_HEVY_ROUTINES;
+    if (!raw) return [];
     try {
-      const parsed = JSON.parse(raw) as WorkoutRoutine[];
-      return parsed.length > 0 ? parsed : DEFAULT_HEVY_ROUTINES;
+      return withoutPremadeRoutines(JSON.parse(raw) as WorkoutRoutine[]);
     } catch {
-      return DEFAULT_HEVY_ROUTINES;
+      return [];
     }
   });
 
@@ -143,21 +153,25 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
   // Follow writes from elsewhere (sync pulling another device's history and
   // routines). A cleared key means the account changed: start empty.
   useEffect(() => {
-    const follow = <T,>(key: string, set: React.Dispatch<React.SetStateAction<T[]>>) =>
+    const follow = <T,>(
+      key: string,
+      set: React.Dispatch<React.SetStateAction<T[]>>,
+      clean: (items: T[]) => T[] = (items) => items
+    ) =>
       subscribeToKey(key, () => {
         const raw = storage.getString(key);
         set((current) => {
           if (raw === JSON.stringify(current)) return current;
           if (!raw) return [];
           try {
-            return JSON.parse(raw) as T[];
+            return clean(JSON.parse(raw) as T[]);
           } catch {
             return current;
           }
         });
       });
     const unsubscribeHistory = follow<WorkoutSession>(WORKOUT_HISTORY_KEY, setWorkoutHistory);
-    const unsubscribeRoutines = follow<WorkoutRoutine>(WORKOUT_ROUTINES_KEY, setRoutines);
+    const unsubscribeRoutines = follow<WorkoutRoutine>(WORKOUT_ROUTINES_KEY, setRoutines, withoutPremadeRoutines);
     return () => {
       unsubscribeHistory();
       unsubscribeRoutines();

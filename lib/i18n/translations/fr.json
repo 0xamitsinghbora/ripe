@@ -201,9 +201,9 @@
     "untitled": "Repas sans nom"
   },
   "meal": {
-    "servings": "Portions",
-    "fewerServings": "Moins de portions",
-    "moreServings": "Plus de portions",
+    "amount": "Quantité",
+    "less": "Moins",
+    "more": "Plus",
     "ingredients": "Ingrédients",
     "fixResults": "Corriger",
     "notQuite": "Pas tout à fait juste ?",
@@ -881,8 +881,7 @@
     "logFailed": "Impossible d'enregistrer le repas",
     "recent": "Scans récents",
     "packaged": "Produit emballé",
-    "serving": "Portion ({grams} g)",
-    "log": "Enregistrer {grams} g"
+    "log": "Enregistrer {amount}"
   },
   "plate": {
     "title": "Calculateur de disques",
@@ -1010,6 +1009,27 @@
     "save": "Enregistrer le profil",
     "settingsItem": "Expérience et programme"
   },
+  "wequip": {
+    "title": "Avec quoi peux-tu t'entraîner ?",
+    "subtitle": "Ton programme ne contient que des exercices faisables avec ce matériel.",
+    "heading": "Matériel disponible",
+    "custom": "Ou choisis exactement ce que tu as",
+    "preset": {
+      "gym": "Salle complète",
+      "home": "Salle à domicile",
+      "bodyweight": "Sans matériel"
+    },
+    "item": {
+      "barbell": "Barre",
+      "dumbbell": "Haltères",
+      "machine": "Machines",
+      "cable": "Poulies",
+      "kettlebell": "Kettlebells",
+      "band": "Élastiques",
+      "bodyweight": "Poids du corps"
+    },
+    "customCount_other": "{count} éléments"
+  },
   "activity": {
     "editLift": "Modifier la série",
     "editBodyweight": "Modifier le poids corporel",
@@ -1096,5 +1116,15 @@
     "resume": "Reprendre",
     "unfinished": "Séance inachevée",
     "exercises": "{count} exercices"
+  },
+  "foodUnits": {
+    "piece": {
+      "one": "{count} pièce",
+      "other": "{count} pièces"
+    },
+    "slice": {
+      "one": "{count} tranche",
+      "other": "{count} tranches"
+    }
   }
 }

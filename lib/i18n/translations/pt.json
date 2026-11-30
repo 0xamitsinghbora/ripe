@@ -201,9 +201,9 @@
     "untitled": "Refeição sem nome"
   },
   "meal": {
-    "servings": "Porções",
-    "fewerServings": "Menos porções",
-    "moreServings": "Mais porções",
+    "amount": "Quantidade",
+    "less": "Menos",
+    "more": "Mais",
     "ingredients": "Ingredientes",
     "fixResults": "Corrigir resultados",
     "notQuite": "Não está certo?",
@@ -881,8 +881,7 @@
     "logFailed": "Não foi possível registrar a refeição",
     "recent": "Escaneados recentes",
     "packaged": "Produto embalado",
-    "serving": "Porção ({grams} g)",
-    "log": "Registrar {grams} g"
+    "log": "Registrar {amount}"
   },
   "plate": {
     "title": "Calculadora de anilhas",
@@ -1010,6 +1009,27 @@
     "save": "Salvar perfil de treino",
     "settingsItem": "Experiência e rotina"
   },
+  "wequip": {
+    "title": "Com o que você pode treinar?",
+    "subtitle": "Sua rotina só inclui exercícios que você consegue fazer com este equipamento.",
+    "heading": "Equipamento disponível",
+    "custom": "Ou escolha exatamente o que você tem",
+    "preset": {
+      "gym": "Academia completa",
+      "home": "Academia em casa",
+      "bodyweight": "Sem equipamento"
+    },
+    "item": {
+      "barbell": "Barra",
+      "dumbbell": "Halteres",
+      "machine": "Máquinas",
+      "cable": "Polias",
+      "kettlebell": "Kettlebells",
+      "band": "Elásticos",
+      "bodyweight": "Peso corporal"
+    },
+    "customCount_other": "{count} itens"
+  },
   "activity": {
     "editLift": "Editar série",
     "editBodyweight": "Editar peso corporal",
@@ -1096,5 +1116,15 @@
     "resume": "Retomar",
     "unfinished": "Treino não finalizado",
     "exercises": "{count} exercícios"
+  },
+  "foodUnits": {
+    "piece": {
+      "one": "{count} un.",
+      "other": "{count} un."
+    },
+    "slice": {
+      "one": "{count} fatia",
+      "other": "{count} fatias"
+    }
   }
 }

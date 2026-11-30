@@ -201,9 +201,9 @@
     "untitled": "बिना नाम का भोजन"
   },
   "meal": {
-    "servings": "सर्विंग",
-    "fewerServings": "कम सर्विंग",
-    "moreServings": "ज़्यादा सर्विंग",
+    "amount": "मात्रा",
+    "less": "कम",
+    "more": "ज़्यादा",
     "ingredients": "सामग्री",
     "fixResults": "परिणाम सुधारें",
     "notQuite": "सही नहीं है?",
@@ -881,8 +881,7 @@
     "logFailed": "भोजन लॉग नहीं हो सका",
     "recent": "हाल के स्कैन",
     "packaged": "पैकेज्ड आइटम",
-    "serving": "सर्विंग ({grams}g)",
-    "log": "{grams}g लॉग करें"
+    "log": "{amount} लॉग करें"
   },
   "plate": {
     "title": "प्लेट कैलकुलेटर",
@@ -1010,6 +1009,27 @@
     "save": "वर्कआउट प्रोफ़ाइल सहेजें",
     "settingsItem": "लिफ़्टिंग अनुभव और रूटीन"
   },
+  "wequip": {
+    "title": "आप किससे ट्रेनिंग कर सकते हैं?",
+    "subtitle": "आपके रूटीन में सिर्फ़ वही एक्सरसाइज़ होंगी जो आप इस उपकरण से कर सकते हैं।",
+    "heading": "उपलब्ध उपकरण",
+    "custom": "या ठीक वही चुनें जो आपके पास है",
+    "preset": {
+      "gym": "पूरा जिम",
+      "home": "होम जिम",
+      "bodyweight": "बिना उपकरण"
+    },
+    "item": {
+      "barbell": "बारबेल",
+      "dumbbell": "डम्बल",
+      "machine": "मशीनें",
+      "cable": "केबल",
+      "kettlebell": "केटलबेल",
+      "band": "बैंड",
+      "bodyweight": "बॉडीवेट"
+    },
+    "customCount_other": "{count} उपकरण"
+  },
   "activity": {
     "editLift": "लिफ़्ट संपादित करें",
     "editBodyweight": "शरीर का वज़न संपादित करें",
@@ -1096,5 +1116,15 @@
     "resume": "जारी रखें",
     "unfinished": "अधूरा वर्कआउट",
     "exercises": "{count} एक्सरसाइज़"
+  },
+  "foodUnits": {
+    "piece": {
+      "one": "{count} पीस",
+      "other": "{count} पीस"
+    },
+    "slice": {
+      "one": "{count} स्लाइस",
+      "other": "{count} स्लाइस"
+    }
   }
 }

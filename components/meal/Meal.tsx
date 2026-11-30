@@ -19,7 +19,7 @@ import MealMicros from "./MealMicros";
 import MealImage from "./MealImage";
 import MealAlternatives from "./MealAlternatives";
 import AnalysingStatus from "./AnalysingStatus";
-import ServingsStepper from "./ServingsStepper";
+import AmountStepper from "./AmountStepper";
 import Carousel from "../ui/Carousel";
 import Popover from "../ui/Popover";
 import PressableScale from "../ui/PressableScale";
@@ -39,7 +39,15 @@ import {
 } from "../ui/screen/ScreenFooter";
 import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "../ui/screen/ScreenMain";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
-import { setMealServings, updateMeal } from "@/lib/db/repositories/mealRepository";
+import {
+  MAX_SERVINGS,
+  MIN_SERVINGS,
+  setMealServings,
+  updateMeal,
+  updateMealItemGrams,
+} from "@/lib/db/repositories/mealRepository";
+import { foodUnit, stepGrams } from "@/lib/food/foodUnits";
+import { formatAmount } from "@/lib/food/formatAmount";
 import { getRecipeSavedFrom, saveMealAsRecipe } from "@/lib/db/repositories/recipeRepository";
 import { copyMeal } from "@/lib/db/repositories/foodShortcutsRepository";
 import { Toast } from "../ui/Toast";
@@ -65,11 +73,12 @@ type Props = {
   totalMicros?: MicrosType;
   mealItems?: React.ComponentProps<typeof MealItems>["items"];
   alternatives?: MealAlternative[];
-  /** Servings eaten (default 1); items and totals already include it. */
+  /** Whole-meal multiplier (default 1); items and totals already include it. */
   servings?: number;
 };
 
 const HERO_HEIGHT = 340;
+const SERVINGS_STEP = 0.5;
 
 export default function Meal({
   loading,
@@ -159,6 +168,41 @@ export default function Meal({
     { Icon: TrashIcon, text: t("common.delete"), onPress: handleDelete, destructive: true },
   ];
 
+  /**
+   * One food: step it in its own unit (ml of milk, rotis, grams of biryani).
+   * Several foods: scale the whole meal, shown as a multiplier.
+   */
+  const amountStepper = (id: string) => {
+    const only = mealItems?.length === 1 ? mealItems[0] : undefined;
+    if (only) {
+      const unit = foodUnit(only.name);
+      const less = stepGrams(unit, only.grams, -1);
+      const more = stepGrams(unit, only.grams, 1);
+      return (
+        <AmountStepper
+          label={formatAmount(only.name, only.grams, t)}
+          canLess={less !== null}
+          canMore={more !== null}
+          onStep={(dir) => {
+            const next = dir === 1 ? more : less;
+            if (next !== null) updateMealItemGrams(only.id, next);
+          }}
+        />
+      );
+    }
+    const next = (dir: 1 | -1) => servings + dir * SERVINGS_STEP;
+    return (
+      <AmountStepper
+        label={`${Number.isInteger(servings) ? servings : servings.toFixed(1)}×`}
+        canLess={next(-1) >= MIN_SERVINGS}
+        canMore={next(1) <= MAX_SERVINGS}
+        onStep={(dir) => {
+          setMealServings(id, next(dir));
+        }}
+      />
+    );
+  };
+
   const content = (
     <>
       <SafeArea edges={["left", "right"]} style={styles.flex0}>
@@ -176,16 +220,7 @@ export default function Meal({
         ) : (
           <ScreenMainTitle title={name} description={mealType ? mealTypeLabel(mealType) : undefined} />
         )}
-        {!loading && mealId ? (
-          <View style={styles.servings}>
-            <ServingsStepper
-              value={servings}
-              onChange={(next) => {
-                setMealServings(mealId, next);
-              }}
-            />
-          </View>
-        ) : null}
+        {!loading && mealId ? <View style={styles.amount}>{amountStepper(mealId)}</View> : null}
       </SafeArea>
       <Carousel showIndicators style={{ paddingBottom: space.xl }}>
         <MealMacros macros={totalMacros} loading={loading} />
@@ -345,7 +380,7 @@ function PhotoLayout({
 }
 
 const styles = StyleSheet.create({
-  servings: {
+  amount: {
     paddingBottom: space.lg,
   },
   flex0: {

@@ -63,6 +63,7 @@ import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import RTLMirror from "@/components/ui/RTLMirror";
 import { useTranslation } from "@/lib/i18n";
+import { formatAmount } from "@/lib/food/formatAmount";
 import { track, usePauseSessionReplay } from "@/lib/analytics";
 
 type Props = {
@@ -554,7 +555,7 @@ export default function BarcodeScannerModal({
                     {t("scanner.portionSize").toUpperCase()}
                   </Text>
                   <Text size="14" weight="700" color={getColor("primary")}>
-                    {currentGrams} g
+                    {formatAmount(product.name, currentGrams, t)}
                   </Text>
                 </View>
 
@@ -600,7 +601,7 @@ export default function BarcodeScannerModal({
                             : getColor("foreground")
                         }
                       >
-                        {t("scanner.serving", { grams: product.servingGrams })}
+                        {product.servingSize ?? formatAmount(product.name, product.servingGrams, t)}
                       </Text>
                     </Pressable>
                   ) : null}
@@ -765,7 +766,7 @@ export default function BarcodeScannerModal({
                 >
                   <CheckIcon size={18} color={getColor("background")} />
                   <Text size="16" weight="700" color={getColor("background")}>
-                    {t("scanner.log", { grams: currentGrams })}
+                    {t("scanner.log", { amount: formatAmount(product.name, currentGrams, t) })}
                   </Text>
                 </Button>
               </View>

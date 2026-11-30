@@ -201,9 +201,9 @@
     "untitled": "Comida sin nombre"
   },
   "meal": {
-    "servings": "Porciones",
-    "fewerServings": "Menos porciones",
-    "moreServings": "Más porciones",
+    "amount": "Cantidad",
+    "less": "Menos",
+    "more": "Más",
     "ingredients": "Ingredientes",
     "fixResults": "Corregir resultados",
     "notQuite": "¿No es correcto?",
@@ -881,8 +881,7 @@
     "logFailed": "No se pudo registrar la comida",
     "recent": "Escaneos recientes",
     "packaged": "Producto envasado",
-    "serving": "Porción ({grams} g)",
-    "log": "Registrar {grams} g"
+    "log": "Registrar {amount}"
   },
   "plate": {
     "title": "Calculadora de discos",
@@ -1010,6 +1009,27 @@
     "save": "Guardar perfil de entrenamiento",
     "settingsItem": "Experiencia y rutina"
   },
+  "wequip": {
+    "title": "¿Con qué puedes entrenar?",
+    "subtitle": "Tu rutina solo incluye ejercicios que puedes hacer con este equipo.",
+    "heading": "Equipo disponible",
+    "custom": "O elige exactamente lo que tienes",
+    "preset": {
+      "gym": "Gimnasio completo",
+      "home": "Gimnasio en casa",
+      "bodyweight": "Sin equipo"
+    },
+    "item": {
+      "barbell": "Barra",
+      "dumbbell": "Mancuernas",
+      "machine": "Máquinas",
+      "cable": "Poleas",
+      "kettlebell": "Kettlebells",
+      "band": "Bandas",
+      "bodyweight": "Peso corporal"
+    },
+    "customCount_other": "{count} elementos"
+  },
   "activity": {
     "editLift": "Editar levantamiento",
     "editBodyweight": "Editar peso corporal",
@@ -1096,5 +1116,15 @@
     "resume": "Reanudar",
     "unfinished": "Entreno sin terminar",
     "exercises": "{count} ejercicios"
+  },
+  "foodUnits": {
+    "piece": {
+      "one": "{count} ud.",
+      "other": "{count} uds."
+    },
+    "slice": {
+      "one": "{count} rebanada",
+      "other": "{count} rebanadas"
+    }
   }
 }

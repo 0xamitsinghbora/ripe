@@ -14,10 +14,11 @@ import {
   ScreenHeaderTitle,
 } from "@/components/ui/screen/ScreenHeader";
 import { useMealPlan } from "@/lib/db/hooks";
-import { buildShoppingList, formatGrams, SHOPPING_DAYS } from "@/lib/mealPlan/shoppingList";
+import { buildShoppingList, SHOPPING_DAYS } from "@/lib/mealPlan/shoppingList";
 import { clearChecked, readChecked, setChecked, SHOPPING_CHECKED_KEY } from "@/lib/mealPlan/shoppingChecked";
 import { storage } from "@/lib/storage/mmkv";
 import { useTranslation } from "@/lib/i18n";
+import { formatAmount } from "@/lib/food/formatAmount";
 import { haptic } from "@/lib/ui/haptics";
 import { gutter, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -116,7 +117,7 @@ export default function ShoppingListScreen() {
                         {item.name}
                       </Text>
                       <Text variant="subhead" tone="textSecondary" numeric>
-                        {formatGrams(item.grams)}
+                        {formatAmount(item.name, item.grams, t)}
                       </Text>
                     </PressableScale>
                   );

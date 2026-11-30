@@ -201,9 +201,9 @@
     "untitled": "وجبة بلا اسم"
   },
   "meal": {
-    "servings": "الحصص",
-    "fewerServings": "حصص أقل",
-    "moreServings": "حصص أكثر",
+    "amount": "الكمية",
+    "less": "أقل",
+    "more": "أكثر",
     "ingredients": "المكونات",
     "fixResults": "تصحيح النتائج",
     "notQuite": "ليس صحيحًا تمامًا؟",
@@ -881,8 +881,7 @@
     "logFailed": "تعذّر تسجيل الوجبة",
     "recent": "عمليات المسح الأخيرة",
     "packaged": "منتج معبأ",
-    "serving": "حصة ({grams} غ)",
-    "log": "تسجيل {grams} غ"
+    "log": "تسجيل {amount}"
   },
   "plate": {
     "title": "حاسبة الأقراص",
@@ -1010,6 +1009,27 @@
     "save": "حفظ ملف التمرين",
     "settingsItem": "الخبرة وروتين التمرين"
   },
+  "wequip": {
+    "title": "بماذا يمكنك التمرن؟",
+    "subtitle": "يتضمن روتينك فقط التمارين التي يمكنك أداؤها بهذه المعدات.",
+    "heading": "المعدات المتاحة",
+    "custom": "أو اختر بالضبط ما لديك",
+    "preset": {
+      "gym": "صالة رياضية كاملة",
+      "home": "صالة منزلية",
+      "bodyweight": "بدون معدات"
+    },
+    "item": {
+      "barbell": "بار حديد",
+      "dumbbell": "دمبلز",
+      "machine": "أجهزة",
+      "cable": "كابلات",
+      "kettlebell": "كيتل بل",
+      "band": "أحزمة مقاومة",
+      "bodyweight": "وزن الجسم"
+    },
+    "customCount_other": "{count} عناصر"
+  },
   "activity": {
     "editLift": "تعديل الرفعة",
     "editBodyweight": "تعديل وزن الجسم",
@@ -1096,5 +1116,15 @@
     "resume": "استئناف",
     "unfinished": "تمرين غير مكتمل",
     "exercises": "{count} تمارين"
+  },
+  "foodUnits": {
+    "piece": {
+      "one": "{count} قطعة",
+      "other": "{count} قطع"
+    },
+    "slice": {
+      "one": "{count} شريحة",
+      "other": "{count} شرائح"
+    }
   }
 }

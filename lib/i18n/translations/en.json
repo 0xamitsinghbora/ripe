@@ -216,9 +216,9 @@
     "untitled": "Untitled meal"
   },
   "meal": {
-    "servings": "Servings",
-    "fewerServings": "Fewer servings",
-    "moreServings": "More servings",
+    "amount": "Amount",
+    "less": "Less",
+    "more": "More",
     "ingredients": "Ingredients",
     "fixResults": "Fix results",
     "notQuite": "Not quite right?",
@@ -923,8 +923,7 @@
     "logFailed": "Could not log meal",
     "recent": "Recent Scans",
     "packaged": "Packaged Item",
-    "serving": "Serving ({grams}g)",
-    "log": "Log {grams}g"
+    "log": "Log {amount}"
   },
   "plate": {
     "title": "Plate Calculator",
@@ -1051,6 +1050,27 @@
     "focusHeading": "Primary training focus",
     "save": "Save Workout Profile",
     "settingsItem": "Lifting Experience & Routine"
+  },
+  "wequip": {
+    "title": "What can you train with?",
+    "subtitle": "Your routine only uses exercises you can do with this equipment.",
+    "heading": "Available equipment",
+    "custom": "Or pick exactly what you have",
+    "preset": {
+      "gym": "Full gym",
+      "home": "Home gym",
+      "bodyweight": "No equipment"
+    },
+    "item": {
+      "barbell": "Barbell",
+      "dumbbell": "Dumbbells",
+      "machine": "Machines",
+      "cable": "Cables",
+      "kettlebell": "Kettlebells",
+      "band": "Bands",
+      "bodyweight": "Bodyweight"
+    },
+    "customCount_other": "{count} items"
   },
   "activity": {
     "editLift": "Edit Lift",
@@ -1357,8 +1377,8 @@
     "logFood": "Log {name}",
     "frequent": "You log these often",
     "timesLogged": {
-      "one": "{grams} g · logged {count} time",
-      "other": "{grams} g · logged {count} times"
+      "one": "{amount} · logged {count} time",
+      "other": "{amount} · logged {count} times"
     },
     "logAgain": "Log again",
     "loggedAgain": "Logged again for now"
@@ -1486,5 +1506,15 @@
     "scan": "Scan",
     "quick": "+ kcal",
     "again": "Again"
+  },
+  "foodUnits": {
+    "piece": {
+      "one": "{count} pc",
+      "other": "{count} pcs"
+    },
+    "slice": {
+      "one": "{count} slice",
+      "other": "{count} slices"
+    }
   }
 }

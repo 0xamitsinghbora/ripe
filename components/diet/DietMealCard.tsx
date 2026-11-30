@@ -8,6 +8,7 @@ import type { DietPlanMeal, PlanMealStatus } from "@/shared/plans";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { useTranslation } from "@/lib/i18n";
+import { formatAmount } from "@/lib/food/formatAmount";
 
 type Props = {
   meal: DietPlanMeal;
@@ -73,7 +74,7 @@ export default function DietMealCard({ meal, index, status, onEat, onSkip, onUnd
               {food.name}
             </Text>
             <Text variant="subhead" tone="textSecondary" numeric>
-              {food.grams} g
+              {formatAmount(food.name, food.grams, t)}
             </Text>
           </View>
         ))}

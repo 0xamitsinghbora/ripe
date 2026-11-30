@@ -15,6 +15,7 @@ import {
   Loader2Icon,
   PlusIcon,
   RefreshCwIcon,
+  WrenchIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
   ZapIcon,
@@ -44,6 +45,10 @@ import { useProfile, useWorkoutPlan } from "@/lib/db/hooks";
 import { saveActiveWorkoutPlan } from "@/lib/db/repositories/workoutPlanRepository";
 import { generatePersonalizedWorkoutPlan } from "@/lib/workout/generateWorkoutPlan";
 import WorkoutSetupModal from "./WorkoutSetupModal";
+import EquipmentSheet from "./EquipmentSheet";
+import { updateProfileData } from "@/lib/db/repositories/profileRepository";
+import { matchingPreset, normalizeEquipment } from "@/lib/workout/workoutEquipment";
+import type { WorkoutEquipment } from "@/shared/domain";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import { useTranslation } from "@/lib/i18n";
@@ -98,6 +103,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
   const plan = useWorkoutPlan();
 
   const [modalVisible, setModalVisible] = useState(false);
+  const [equipmentSheetVisible, setEquipmentSheetVisible] = useState(false);
   const [expandedDay, setExpandedDay] = useState<number>(0);
 
   // Generation state
@@ -120,6 +126,11 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
   const frequency = data?.weeklyWorkouts ?? "3-5";
   const focus = data?.trainingFocus ?? "hypertrophy";
   const goal = data?.goal ?? "maintain";
+  const equipment = normalizeEquipment(data?.workoutEquipment);
+  const equipmentPreset = matchingPreset(equipment);
+  const equipmentLabel = equipmentPreset
+    ? t(`wequip.preset.${equipmentPreset}`)
+    : t("wequip.customCount", { count: equipment.length });
 
   const expLabel =
     experience === "advanced"
@@ -149,7 +160,20 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
       ? t("profile.muscleGain")
       : t("profile.maintenance");
 
-  const handleGenerateWorkout = () => {
+  // Every generation starts by asking what the user can train with.
+  const askEquipment = () => {
+    setEquipmentSheetVisible(true);
+  };
+
+  const handleEquipmentConfirmed = (chosen: WorkoutEquipment[]) => {
+    setEquipmentSheetVisible(false);
+    if (data) updateProfileData({ ...data, workoutEquipment: chosen });
+    handleGenerateWorkout(chosen);
+  };
+
+  const handleGenerateWorkout = (chosenEquipment: WorkoutEquipment[]) => {
+    // A regenerate asks for a different plan than the current one.
+    const variant = plan?.days.length ? (plan.generator?.variant ?? 0) + 1 : 0;
     setIsGenerating(true);
     setCurrentStageIdx(0);
     setCompletedCount(0);
@@ -172,7 +196,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
 
         void (async () => {
           try {
-            const daysNum = frequency === "0-2" ? 2 : frequency === "6+" ? 5 : 4;
+            const daysNum = frequency === "0-2" ? 2 : frequency === "6+" ? 6 : 4;
             const newPlan = await generatePersonalizedWorkoutPlan({
               fitnessLevel: experience === "none" ? "beginner" : experience,
               daysPerWeek: daysNum,
@@ -184,6 +208,8 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
                   ? "hypertrophy"
                   : "fitness",
               profile: data,
+              equipment: chosenEquipment,
+              variant,
             });
 
             saveActiveWorkoutPlan(newPlan);
@@ -311,6 +337,14 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
                   {goalLabel}
                 </Text>
               </View>
+              {data?.workoutEquipment && (
+                <View style={styles.profileTag}>
+                  <WrenchIcon size={12} color={getColor("foreground")} />
+                  <Text size="12" weight="600">
+                    {equipmentLabel}
+                  </Text>
+                </View>
+              )}
             </View>
 
             <View style={styles.buttonRow}>
@@ -318,7 +352,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
                 variant="primary"
                 size="md"
                 style={{ flex: 1 }}
-                onPress={handleGenerateWorkout}
+                onPress={askEquipment}
               >
                 <SparklesIcon size={16} color={getColor("background")} />
                 <Text size="14" weight="600" color={getColor("background")}>
@@ -344,6 +378,22 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
             setModalVisible(false);
           }}
         />
+
+        <EquipmentSheet
+
+          visible={equipmentSheetVisible}
+
+          initial={data?.workoutEquipment}
+
+          onClose={() => {
+
+            setEquipmentSheetVisible(false);
+
+          }}
+
+          onConfirm={handleEquipmentConfirmed}
+
+        />
       </>
     );
   }
@@ -366,12 +416,13 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
               </Text>
               <Text size="12" color={getColor("mutedForeground")}>
                 {expLabel} • {freqLabel} • {goalLabel}
+                {data?.workoutEquipment ? ` • ${equipmentLabel}` : ""}
               </Text>
             </View>
 
             <View style={styles.headerActions}>
               <TouchableOpacity hitSlop={8} accessibilityRole="button" accessibilityLabel={t("aiSplit.regenerate")}
-                onPress={handleGenerateWorkout}
+                onPress={askEquipment}
                 style={styles.iconButton}
                 activeOpacity={0.7}
               >
@@ -478,6 +529,22 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
         onClose={() => {
           setModalVisible(false);
         }}
+      />
+
+      <EquipmentSheet
+
+        visible={equipmentSheetVisible}
+
+        initial={data?.workoutEquipment}
+
+        onClose={() => {
+
+          setEquipmentSheetVisible(false);
+
+        }}
+
+        onConfirm={handleEquipmentConfirmed}
+
       />
     </>
   );

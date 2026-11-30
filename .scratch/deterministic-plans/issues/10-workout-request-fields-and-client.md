@@ -18,3 +18,12 @@ Spec: ../spec.md §D4, open questions 2 and 3
 - Where equipment and session length are set: onboarding, plan settings, or
   both.
 - Whether plans also change automatically each week.
+
+## Comments
+
+2026-11-30 — Equipment answered: asked every time a workout plan is generated
+(`components/workout/EquipmentSheet.tsx`, opened by Generate and Regenerate in
+`WorkoutPlanCard`), preselected with the last answer, saved as
+`ProfileData.workoutEquipment` and editable in `WorkoutSetupModal`. Not asked
+in onboarding. Regenerate now sends `variant = generator.variant + 1`.
+Still open: where to ask for session length (`sessionMinutes` defaults to 50).

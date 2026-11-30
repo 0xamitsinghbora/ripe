@@ -7,6 +7,7 @@ import { useFavouriteFoods, useFrequentFoods, useYesterdayMeals } from "@/lib/db
 import { removeFavouriteFood } from "@/lib/db/repositories/foodShortcutsRepository";
 import type { Macros, MealItemInput } from "@/lib/db/types";
 import { useTranslation } from "@/lib/i18n";
+import { formatAmount } from "@/lib/food/formatAmount";
 import { mealTypeLabel } from "@/lib/meal/mealTypes";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -137,7 +138,7 @@ export default function QuickLogList({ onCopyMeal, onLogFood, disabled }: Props)
               Icon={StarIcon}
               title={food.item.name.en}
               subtitle={macroLine(itemMacros(food.item))}
-              detail={`${Math.round(food.item.grams)} g`}
+              detail={formatAmount(food.item.name.en, food.item.grams, t)}
               label={t("quickLog.logFood", { name: food.item.name.en })}
               disabled={disabled}
               onPress={() => {
@@ -160,7 +161,7 @@ export default function QuickLogList({ onCopyMeal, onLogFood, disabled }: Props)
               Icon={PlusIcon}
               title={food.item.name.en}
               subtitle={macroLine(itemMacros(food.item))}
-              detail={t("quickLog.timesLogged", { count: food.timesLogged, grams: Math.round(food.item.grams) })}
+              detail={t("quickLog.timesLogged", { count: food.timesLogged, amount: formatAmount(food.item.name.en, food.item.grams, t) })}
               label={t("quickLog.logFood", { name: food.item.name.en })}
               disabled={disabled}
               onPress={() => {

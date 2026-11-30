@@ -5,8 +5,9 @@ import * as api from "../api/client";
 export type WorkoutPlanOptions = WorkoutPlanRequest;
 
 /**
- * Generates a workout plan on the server (model first, preset splits as its
- * fallback). Throws `ApiRequestError` when the server can't be reached.
+ * Generates a personalised workout plan on the server (model first, the
+ * rules engine as its fallback). Throws `ApiRequestError` when the server
+ * can't be reached.
  */
 export function generatePersonalizedWorkoutPlan(options: WorkoutPlanOptions = {}): Promise<WorkoutPlan> {
   return api.generateWorkoutPlan(options);

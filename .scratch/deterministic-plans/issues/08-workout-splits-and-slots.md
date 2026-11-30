@@ -1,6 +1,6 @@
 # 08 — Workout engine: split table, day templates, slot filling
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 07
 Spec: ../spec.md §D3 "Split table", "Day templates", "Filling slots"
 

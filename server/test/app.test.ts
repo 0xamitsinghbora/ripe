@@ -379,12 +379,17 @@ describe("plans", () => {
     await server.close();
   });
 
-  test("a workout plan falls back to presets when the model is down", async () => {
+  test("a workout plan falls back to the rules engine when the model is down", async () => {
     const server = await makeServer(fakeAi());
     const { tokens } = await server.guest();
-    const res = await server.call("POST", "/v1/plans/workout", { token: tokens.accessToken, body: { daysPerWeek: 4 } });
+    const res = await server.call("POST", "/v1/plans/workout", {
+      token: tokens.accessToken,
+      body: { daysPerWeek: 4, equipment: ["bodyweight"], sessionMinutes: 40 },
+    });
     assert.equal(res.status, 200);
     assert.equal(res.json.plan.days.length, 4);
+    assert.equal(res.json.plan.generator.engine, "rules");
+    assert.ok(res.json.plan.notes.includes("bodyweight only"));
     await server.close();
   });
 });
@@ -489,7 +494,7 @@ describe("subscription", () => {
     await server.close();
   });
 
-  test("past the free plan allowance, plans come from templates instead of the model", async () => {
+  test("past the free plan allowance, workout plans come from the rules engine instead of the model", async () => {
     const modelPlan = { days: [{ name: "Day 1", focus: "Full body", exercises: [{ name: "Squat", sets: 3, reps: "5", restSeconds: 120 }] }] };
     const ai = fakeAi([modelPlan, modelPlan, modelPlan]);
     const server = await makeServer(ai);
@@ -498,7 +503,7 @@ describe("subscription", () => {
       const res = await server.call("POST", "/v1/plans/workout", { token: tokens.accessToken, body: { daysPerWeek: 4 } });
       assert.equal(res.status, 200);
     }
-    // Two free model plans a day; the third was a preset.
+    // Two free model plans a day; the rules engine made the third.
     assert.equal(ai.prompts.length, 2);
     await server.close();
   });

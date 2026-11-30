@@ -201,9 +201,9 @@
     "untitled": "وعده بی‌نام"
   },
   "meal": {
-    "servings": "وعده",
-    "fewerServings": "وعدهٔ کمتر",
-    "moreServings": "وعدهٔ بیشتر",
+    "amount": "مقدار",
+    "less": "کمتر",
+    "more": "بیشتر",
     "ingredients": "مواد تشکیل‌دهنده",
     "fixResults": "اصلاح نتایج",
     "notQuite": "دقیق نیست؟",
@@ -881,8 +881,7 @@
     "logFailed": "ثبت وعده ممکن نشد",
     "recent": "اسکن‌های اخیر",
     "packaged": "محصول بسته‌بندی‌شده",
-    "serving": "یک وعده ({grams} گرم)",
-    "log": "ثبت {grams} گرم"
+    "log": "ثبت {amount}"
   },
   "plate": {
     "title": "ماشین‌حساب صفحه",
@@ -1010,6 +1009,27 @@
     "save": "ذخیره پروفایل تمرینی",
     "settingsItem": "سابقه و برنامه تمرینی"
   },
+  "wequip": {
+    "title": "با چه وسایلی می‌توانی تمرین کنی؟",
+    "subtitle": "برنامه‌ات فقط شامل حرکاتی است که با این وسایل می‌توانی انجام دهی.",
+    "heading": "وسایل در دسترس",
+    "custom": "یا دقیقاً وسایلی را که داری انتخاب کن",
+    "preset": {
+      "gym": "باشگاه کامل",
+      "home": "باشگاه خانگی",
+      "bodyweight": "بدون وسیله"
+    },
+    "item": {
+      "barbell": "هالتر",
+      "dumbbell": "دمبل",
+      "machine": "دستگاه",
+      "cable": "سیم‌کش",
+      "kettlebell": "کتل‌بل",
+      "band": "کش مقاومتی",
+      "bodyweight": "وزن بدن"
+    },
+    "customCount_other": "{count} وسیله"
+  },
   "activity": {
     "editLift": "ویرایش حرکت",
     "editBodyweight": "ویرایش وزن بدن",
@@ -1096,5 +1116,15 @@
     "resume": "ادامه",
     "unfinished": "تمرین ناتمام",
     "exercises": "{count} حرکت"
+  },
+  "foodUnits": {
+    "piece": {
+      "one": "{count} عدد",
+      "other": "{count} عدد"
+    },
+    "slice": {
+      "one": "{count} برش",
+      "other": "{count} برش"
+    }
   }
 }

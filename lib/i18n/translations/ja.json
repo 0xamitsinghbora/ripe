@@ -201,9 +201,9 @@
     "untitled": "名前のない食事"
   },
   "meal": {
-    "servings": "人前",
-    "fewerServings": "減らす",
-    "moreServings": "増やす",
+    "amount": "量",
+    "less": "減らす",
+    "more": "増やす",
     "ingredients": "材料",
     "fixResults": "結果を修正",
     "notQuite": "違いますか？",
@@ -881,8 +881,7 @@
     "logFailed": "食事を記録できませんでした",
     "recent": "最近のスキャン",
     "packaged": "包装食品",
-    "serving": "1食分（{grams}g）",
-    "log": "{grams}g を記録"
+    "log": "{amount}を記録"
   },
   "plate": {
     "title": "プレート計算",
@@ -1010,6 +1009,27 @@
     "save": "プロフィールを保存",
     "settingsItem": "筋トレ経験とメニュー"
   },
+  "wequip": {
+    "title": "どの器具でトレーニングできますか？",
+    "subtitle": "この器具でできる種目だけでメニューを作ります。",
+    "heading": "使える器具",
+    "custom": "または持っている器具を選択",
+    "preset": {
+      "gym": "ジム",
+      "home": "ホームジム",
+      "bodyweight": "器具なし"
+    },
+    "item": {
+      "barbell": "バーベル",
+      "dumbbell": "ダンベル",
+      "machine": "マシン",
+      "cable": "ケーブル",
+      "kettlebell": "ケトルベル",
+      "band": "チューブ",
+      "bodyweight": "自重"
+    },
+    "customCount_other": "{count}種類"
+  },
   "activity": {
     "editLift": "リフトを編集",
     "editBodyweight": "体重を編集",
@@ -1096,5 +1116,13 @@
     "resume": "再開",
     "unfinished": "未完了のワークアウト",
     "exercises": "{count}種目"
+  },
+  "foodUnits": {
+    "piece": {
+      "other": "{count}個"
+    },
+    "slice": {
+      "other": "{count}枚"
+    }
   }
 }

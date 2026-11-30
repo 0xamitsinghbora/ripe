@@ -201,9 +201,9 @@
     "untitled": "ארוחה ללא שם"
   },
   "meal": {
-    "servings": "מנות",
-    "fewerServings": "פחות מנות",
-    "moreServings": "יותר מנות",
+    "amount": "כמות",
+    "less": "פחות",
+    "more": "יותר",
     "ingredients": "מרכיבים",
     "fixResults": "תקן תוצאות",
     "notQuite": "לא מדויק?",
@@ -881,8 +881,7 @@
     "logFailed": "לא ניתן לרשום את הארוחה",
     "recent": "סריקות אחרונות",
     "packaged": "מוצר ארוז",
-    "serving": "מנה ({grams} גרם)",
-    "log": "רישום {grams} גרם"
+    "log": "רישום {amount}"
   },
   "plate": {
     "title": "מחשבון משקולות",
@@ -1010,6 +1009,27 @@
     "save": "שמירת פרופיל אימונים",
     "settingsItem": "ניסיון ושגרת אימונים"
   },
+  "wequip": {
+    "title": "עם מה אפשר להתאמן?",
+    "subtitle": "השגרה שלך כוללת רק תרגילים שאפשר לבצע עם הציוד הזה.",
+    "heading": "ציוד זמין",
+    "custom": "או בחר בדיוק מה יש לך",
+    "preset": {
+      "gym": "חדר כושר מלא",
+      "home": "חדר כושר ביתי",
+      "bodyweight": "בלי ציוד"
+    },
+    "item": {
+      "barbell": "מוט",
+      "dumbbell": "משקולות יד",
+      "machine": "מכונות",
+      "cable": "כבלים",
+      "kettlebell": "קטלבלים",
+      "band": "גומיות",
+      "bodyweight": "משקל גוף"
+    },
+    "customCount_other": "{count} פריטים"
+  },
   "activity": {
     "editLift": "עריכת הרמה",
     "editBodyweight": "עריכת משקל גוף",
@@ -1096,5 +1116,15 @@
     "resume": "המשך",
     "unfinished": "אימון שלא הסתיים",
     "exercises": "{count} תרגילים"
+  },
+  "foodUnits": {
+    "piece": {
+      "one": "{count} יח׳",
+      "other": "{count} יח׳"
+    },
+    "slice": {
+      "one": "{count} פרוסה",
+      "other": "{count} פרוסות"
+    }
   }
 }

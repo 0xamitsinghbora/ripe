@@ -8,6 +8,7 @@ import Text from "@/components/ui/Text";
 import FullScreenModal from "@/components/workout/ui/FullScreenModal";
 import * as api from "@/lib/api/client";
 import { useTranslation } from "@/lib/i18n";
+import { formatAmount } from "@/lib/food/formatAmount";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -184,7 +185,7 @@ function SwapChooser({
                         {food.name}
                       </Text>
                       <Text variant="subhead" tone="textSecondary" numeric>
-                        {food.grams} g
+                        {formatAmount(food.name, food.grams, t)}
                       </Text>
                     </View>
                   ))}

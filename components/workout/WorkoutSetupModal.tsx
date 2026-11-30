@@ -28,6 +28,9 @@ import type { ProfileData } from "@/lib/db/types";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import type { LucideIcon } from "lucide-react-native";
+import type { WorkoutEquipment } from "@/shared/domain";
+import { normalizeEquipment } from "@/lib/workout/workoutEquipment";
+import EquipmentPicker from "./EquipmentPicker";
 
 type Props = {
   visible: boolean;
@@ -131,6 +134,10 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
     data?.trainingFocus ?? "hypertrophy"
   );
 
+  const [equipment, setEquipment] = useState<WorkoutEquipment[]>(() =>
+    normalizeEquipment(data?.workoutEquipment)
+  );
+
   const handleSave = () => {
     if (!data) return;
     const updated: ProfileData = {
@@ -138,6 +145,7 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
       resistanceTrainingExperience: experience,
       weeklyWorkouts: frequency,
       trainingFocus: focus,
+      workoutEquipment: equipment,
     };
     updateProfileData(updated);
     onClose();
@@ -348,6 +356,14 @@ export default function WorkoutSetupModal({ visible, onClose }: Props) {
                   );
                 })}
               </View>
+            </View>
+
+            {/* Section 4: Equipment */}
+            <View style={styles.section}>
+              <Text size="14" weight="600" color={getColor("primary")}>
+                {`4. ${t("wequip.heading").toUpperCase()}`}
+              </Text>
+              <EquipmentPicker value={equipment} onChange={setEquipment} />
             </View>
           </ScrollView>
 

@@ -142,6 +142,12 @@ const WorkoutPlanSchema = z.object({
   daysPerWeek: z.number().int().min(1).max(7).optional(),
   focus: z.enum(["hypertrophy", "strength", "fitness"]).optional(),
   profile: ProfileSchema.optional(),
+  equipment: z
+    .array(z.enum(["barbell", "dumbbell", "machine", "cable", "bodyweight", "kettlebell", "band"]))
+    .max(7)
+    .optional(),
+  sessionMinutes: z.number().int().min(20).max(120).optional(),
+  variant: z.number().int().min(0).max(1_000_000).optional(),
 });
 
 // --- App ------------------------------------------------------------------------
@@ -364,7 +370,7 @@ export function createApp(deps: AppDeps) {
   return app;
 }
 
-/** Stands in for the model so the plan generators fall back to their templates. */
+/** Stands in for the model so the plan generators fall back to their rules engines. */
 const templatesOnly: Ai = {
   json: () => Promise.reject(new ApiError("ai_unavailable", "Free plans use templates")),
 };

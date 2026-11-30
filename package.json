@@ -21,7 +21,7 @@
     "update:prod": "eas update --channel production --environment production && npx sentry-expo-upload-sourcemaps dist",
     "lint": "npx eslint .",
     "tsc": "tsc",
-    "test": "tsx --test lib/nutrition/*.test.ts lib/mealPlan/*.test.ts lib/progress/*.test.ts lib/notifications/*.test.ts && npm --prefix server test",
+    "test": "tsx --test lib/food/*.test.ts lib/nutrition/*.test.ts lib/mealPlan/*.test.ts lib/progress/*.test.ts lib/notifications/*.test.ts && npm --prefix server test",
     "tsc:scripts": "tsc --project scripts/tsconfig.json",
     "tsc:server": "npm --prefix server run tsc"
   },

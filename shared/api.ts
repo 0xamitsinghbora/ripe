@@ -7,7 +7,7 @@
  */
 
 import type { BarcodeProduct } from "./barcode";
-import type { MacroNutrients, MealAlternative, MealItemInput, ProfileData } from "./domain";
+import type { MacroNutrients, MealAlternative, MealItemInput, ProfileData, WorkoutEquipment } from "./domain";
 import type { CulinaryPreference, DietaryPreference, DietPlan, DietPlanMeal, WorkoutPlan } from "./plans";
 
 // --- Errors ------------------------------------------------------------------
@@ -199,6 +199,12 @@ export type WorkoutPlanRequest = {
   daysPerWeek?: number;
   focus?: "hypertrophy" | "strength" | "fitness";
   profile?: ProfileData;
+  /** What the user can train with. Default: a full gym. Bodyweight is always assumed. */
+  equipment?: WorkoutEquipment[];
+  /** Minutes per session, 20-120. Default 50. */
+  sessionMinutes?: number;
+  /** 0 is the default plan; regenerate sends the next number for a different one. */
+  variant?: number;
 };
 
 export type WorkoutPlanResponse = { plan: WorkoutPlan };

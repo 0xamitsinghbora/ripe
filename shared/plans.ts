@@ -92,6 +92,8 @@ export type WorkoutExercise = {
   reps: string;
   restSeconds: number;
   notes?: string;
+  /** Id in the app's exercise catalog, when the exercise has one. */
+  exerciseId?: string;
 };
 
 export type WorkoutDay = {
@@ -103,4 +105,6 @@ export type WorkoutDay = {
 export type WorkoutPlan = {
   days: WorkoutDay[];
   notes?: string;
+  /** How the plan was made; absent on model-made and older plans. */
+  generator?: { engine: "rules"; version: number; variant: number };
 };

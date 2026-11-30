@@ -2,46 +2,40 @@ import { MinusIcon, PlusIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import PressableScale from "../ui/PressableScale";
 import Text from "../ui/Text";
-import { MAX_SERVINGS, MIN_SERVINGS } from "@/lib/db/repositories/mealRepository";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { useTranslation } from "@/lib/i18n";
 
 type Props = {
-  value: number;
-  onChange: (servings: number) => void;
-  disabled?: boolean;
+  /** What's shown between − and +, already in the food's unit ("250 ml", "2 pcs", "1.5×"). */
+  label: string;
+  onStep: (dir: 1 | -1) => void;
+  canLess: boolean;
+  canMore: boolean;
 };
 
-const STEP = 0.5;
-const format = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
-
-/** Cal AI-style "Servings  − 1 +" pill. Half-serving steps. */
-export default function ServingsStepper({ value, onChange, disabled }: Props) {
+/** "Amount  − 250 ml +" pill. The caller decides the unit and step. */
+export default function AmountStepper({ label, onStep, canLess, canMore }: Props) {
   const { t } = useTranslation();
   const { color } = useColors();
 
   const step = (dir: 1 | -1) => {
-    const next = Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, value + dir * STEP));
-    if (next === value) return;
+    if (dir === 1 ? !canMore : !canLess) return;
     haptic.selection();
-    onChange(next);
+    onStep(dir);
   };
-
-  const noLess = disabled === true || value <= MIN_SERVINGS;
-  const noMore = disabled === true || value >= MAX_SERVINGS;
 
   return (
     <View style={styles.row}>
       <Text variant="subhead" tone="textSecondary">
-        {t("meal.servings")}
+        {t("meal.amount")}
       </Text>
       <View
         style={[styles.pill, { borderColor: color("border") }]}
         accessibilityRole="adjustable"
-        accessibilityLabel={t("meal.servings")}
-        accessibilityValue={{ text: format(value) }}
+        accessibilityLabel={t("meal.amount")}
+        accessibilityValue={{ text: label }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) => {
           step(e.nativeEvent.actionName === "increment" ? 1 : -1);
@@ -49,26 +43,26 @@ export default function ServingsStepper({ value, onChange, disabled }: Props) {
       >
         <PressableScale
           hitSlop={8}
-          disabled={noLess}
+          disabled={!canLess}
           onPress={() => {
             step(-1);
           }}
-          accessibilityLabel={t("meal.fewerServings")}
-          style={[styles.btn, noLess && styles.dim]}
+          accessibilityLabel={t("meal.less")}
+          style={[styles.btn, !canLess && styles.dim]}
         >
           <MinusIcon size={16} color={color("text")} />
         </PressableScale>
         <Text variant="headline" numeric style={styles.value}>
-          {format(value)}
+          {label}
         </Text>
         <PressableScale
           hitSlop={8}
-          disabled={noMore}
+          disabled={!canMore}
           onPress={() => {
             step(1);
           }}
-          accessibilityLabel={t("meal.moreServings")}
-          style={[styles.btn, noMore && styles.dim]}
+          accessibilityLabel={t("meal.more")}
+          style={[styles.btn, !canMore && styles.dim]}
         >
           <PlusIcon size={16} color={color("text")} />
         </PressableScale>

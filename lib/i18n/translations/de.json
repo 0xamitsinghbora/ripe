@@ -201,9 +201,9 @@
     "untitled": "Unbenannte Mahlzeit"
   },
   "meal": {
-    "servings": "Portionen",
-    "fewerServings": "Weniger Portionen",
-    "moreServings": "Mehr Portionen",
+    "amount": "Menge",
+    "less": "Weniger",
+    "more": "Mehr",
     "ingredients": "Zutaten",
     "fixResults": "Ergebnis korrigieren",
     "notQuite": "Nicht ganz richtig?",
@@ -881,8 +881,7 @@
     "logFailed": "Mahlzeit konnte nicht erfasst werden",
     "recent": "Letzte Scans",
     "packaged": "Verpacktes Produkt",
-    "serving": "Portion ({grams} g)",
-    "log": "{grams} g erfassen"
+    "log": "{amount} eintragen"
   },
   "plate": {
     "title": "Scheibenrechner",
@@ -1010,6 +1009,27 @@
     "save": "Trainingsprofil speichern",
     "settingsItem": "Erfahrung & Trainingsplan"
   },
+  "wequip": {
+    "title": "Womit kannst du trainieren?",
+    "subtitle": "Dein Plan enthält nur Übungen, die mit dieser Ausrüstung möglich sind.",
+    "heading": "Verfügbare Ausrüstung",
+    "custom": "Oder wähle genau aus, was du hast",
+    "preset": {
+      "gym": "Fitnessstudio",
+      "home": "Home-Gym",
+      "bodyweight": "Ohne Geräte"
+    },
+    "item": {
+      "barbell": "Langhantel",
+      "dumbbell": "Kurzhanteln",
+      "machine": "Maschinen",
+      "cable": "Kabelzug",
+      "kettlebell": "Kettlebells",
+      "band": "Bänder",
+      "bodyweight": "Körpergewicht"
+    },
+    "customCount_other": "{count} Geräte"
+  },
   "activity": {
     "editLift": "Satz bearbeiten",
     "editBodyweight": "Körpergewicht bearbeiten",
@@ -1096,5 +1116,15 @@
     "resume": "Fortsetzen",
     "unfinished": "Unbeendetes Training",
     "exercises": "{count} Übungen"
+  },
+  "foodUnits": {
+    "piece": {
+      "one": "{count} Stk.",
+      "other": "{count} Stk."
+    },
+    "slice": {
+      "one": "{count} Scheibe",
+      "other": "{count} Scheiben"
+    }
   }
 }

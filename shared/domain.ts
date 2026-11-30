@@ -313,7 +313,12 @@ export type ProfileData = {
   weightChangeRate: number;
   weeklyWorkouts?: "0-2" | "3-5" | "6+";
   trainingFocus?: "hypertrophy" | "strength" | "fitness";
+  /** What the user can train with, asked when a workout plan is generated. */
+  workoutEquipment?: WorkoutEquipment[];
 };
+
+/** Equipment a workout plan can use. Bodyweight is always assumed. */
+export type WorkoutEquipment = "barbell" | "dumbbell" | "machine" | "cable" | "bodyweight" | "kettlebell" | "band";
 
 /**
  * Legacy profile fields used by the nutrition computation engine.

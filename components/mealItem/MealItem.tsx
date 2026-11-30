@@ -27,6 +27,8 @@ import { useFavouriteFoods } from "@/lib/db/hooks";
 import { isFavouriteItem, toggleFavouriteFood } from "@/lib/db/repositories/foodShortcutsRepository";
 import { haptic } from "@/lib/ui/haptics";
 import { useTranslation } from "@/lib/i18n";
+import { foodUnit, roundAmount, stepGrams, toGrams, toUnitAmount } from "@/lib/food/foodUnits";
+import { formatAmountParts } from "@/lib/food/formatAmount";
 import useColors from "@/lib/ui/useColors";
 import { radius, space } from "@/lib/ui/tokens";
 import { useEffect, useState } from "react";
@@ -61,6 +63,17 @@ export default function MealItem({
       setGrams(mealItem.grams);
     }
   }, [mealItem?.grams]);
+
+  const unit = foodUnit(mealItem?.name.en ?? name);
+  const amount = toUnitAmount(unit, grams ?? 0);
+  const isCount = unit.unit === "piece" || unit.unit === "slice";
+  const amountText = String(isCount ? roundAmount(unit.unit, amount) : Math.round(amount));
+  // "pcs" / "slices" in the user's language, without the number.
+  const unitSuffix = isCount
+    ? formatAmountParts({ value: Number(amountText), unit: unit.unit }, t).replace(amountText, "").trim()
+    : unit.unit;
+  const lessGrams = stepGrams(unit, grams ?? 0, -1);
+  const moreGrams = stepGrams(unit, grams ?? 0, 1);
 
   const macrosPer100g = mealItem?.macrosPer100g ?? {
     calories: 0,
@@ -124,35 +137,35 @@ export default function MealItem({
           <ScreenMainTitle title={name} loading={loading} style={styles.title} />
           <View style={styles.stepper}>
             <PressableScale
-              accessibilityLabel="Decrease by 10 grams"
+              accessibilityLabel={t("meal.less")}
               feedback="selection"
-              disabled={loading}
+              disabled={loading || lessGrams === null}
               onPress={() => {
-                setGrams(Math.max(0, (grams ?? 0) - 10));
+                if (lessGrams !== null) setGrams(lessGrams);
               }}
               style={[styles.stepBtn, { backgroundColor: color("fill") }]}
             >
               <MinusIcon size={20} color={color("text")} />
             </PressableScale>
             <TextInput
-              value={String(grams ?? "")}
+              value={grams === undefined ? "" : amountText}
               onChangeText={(text) => {
-                const numberText = text.replace(/[^0-9]/g, "");
-                setGrams(numberText === "" ? undefined : Number(numberText));
+                const numberText = text.replace(/[^0-9.]/g, "");
+                setGrams(numberText === "" ? undefined : toGrams(unit, Number(numberText)));
               }}
               pointerEvents="none"
-              suffix="g"
-              inputMode="numeric"
+              suffix={unitSuffix}
+              inputMode="decimal"
               maxLength={4}
               cardStyle={styles.textInputCard}
               style={{ textAlign: "center" }}
             />
             <PressableScale
-              accessibilityLabel="Increase by 10 grams"
+              accessibilityLabel={t("meal.more")}
               feedback="selection"
-              disabled={loading}
+              disabled={loading || moreGrams === null}
               onPress={() => {
-                setGrams(Math.min(9999, (grams ?? 0) + 10));
+                if (moreGrams !== null) setGrams(moreGrams);
               }}
               style={[styles.stepBtn, { backgroundColor: color("fill") }]}
             >

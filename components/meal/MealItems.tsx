@@ -6,6 +6,7 @@ import Text from "../ui/Text";
 import WithSkeleton from "../ui/WithSkeleton";
 import { radius, space } from "@/lib/ui/tokens";
 import { useTranslation } from "@/lib/i18n";
+import { formatAmount } from "@/lib/food/formatAmount";
 
 type Item = {
   id: string;
@@ -22,7 +23,7 @@ type Props = {
 const placeholderRows = 4;
 const nameSkeletonWidths: DimensionValue[] = ["75%", "60%", "70%", "55%"];
 
-/** Cal AI ingredient list: one rounded row per item, name · kcal, grams. */
+/** Cal AI ingredient list: one rounded row per item, name · kcal, amount in the food's own unit. */
 export default function MealItems({ items = [], loading }: Props) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -66,7 +67,7 @@ export default function MealItems({ items = [], loading }: Props) {
                   skeletonStyle={{ height: 14, width: 36, borderRadius: radius.sm }}
                 >
                   <Text variant="subhead" tone="textSecondary" numeric>
-                    {Math.round(item?.grams ?? 0)} g
+                    {item ? formatAmount(item.name, item.grams, t) : ""}
                   </Text>
                 </WithSkeleton>
               </Surface>
