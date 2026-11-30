@@ -146,7 +146,9 @@ export default (): ExpoConfig => ({
   extra: {
     // The Ripe API (server/). No secret ships in the app: each install signs
     // in as its own guest account.
-    apiUrl: process.env.RIPE_API_URL ?? "http://localhost:8000",
+    // Defaults to the hosted server; set RIPE_API_URL=http://localhost:8000
+    // to point a dev build at a local one.
+    apiUrl: process.env.RIPE_API_URL ?? "https://ripe-api-3tqq.onrender.com",
     // Product analytics and session replay. The project token is public by
     // design (it can only send events). Unset = analytics off.
     posthogKey: process.env.POSTHOG_PROJECT_TOKEN,
