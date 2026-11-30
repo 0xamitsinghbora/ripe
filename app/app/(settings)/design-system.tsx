@@ -31,7 +31,10 @@ import {
   ScreenHeaderBackButton,
   ScreenHeaderTitle,
 } from "@/components/ui/screen/ScreenHeader";
-import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
+import {
+  ScreenMain,
+  ScreenMainScrollView,
+} from "@/components/ui/screen/ScreenMain";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
 import type { ColorName } from "@/lib/ui/getColor";
 import { radius, space, typeScale, type TypeVariant } from "@/lib/ui/tokens";
@@ -40,14 +43,20 @@ import { useTheme } from "@/context/ThemeContext";
 
 /**
  * Hidden dev screen: every token and primitive in one place, used to check the
- * design system in light and dark. Open with `flow://app/design-system`.
+ * design system in light and dark. Open with `ripe://app/design-system`.
  */
 
 /** 30 days of fake bodyweight with a few unlogged days. */
 const SAMPLE_SERIES: ChartDatum[] = Array.from({ length: 30 }, (_, i) => {
   const day = new Date(2026, 9, 24 + i);
-  const label = day.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const value = i % 4 === 2 ? null : Math.round((78.4 - i * 0.06 + Math.sin(i / 2.2) * 0.5) * 10) / 10;
+  const label = day.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+  const value =
+    i % 4 === 2
+      ? null
+      : Math.round((78.4 - i * 0.06 + Math.sin(i / 2.2) * 0.5) * 10) / 10;
   return { label, value };
 });
 
@@ -114,7 +123,12 @@ export default function DesignSystemScreen() {
             ).map(([tone, label, grams, p]) => (
               <Surface key={tone} padding="md" style={styles.macroCard}>
                 <Stat value={grams} unit="g" label={label} size="headline" />
-                <ProgressRing progress={p} size={64} strokeWidth={6} color={color(tone)} />
+                <ProgressRing
+                  progress={p}
+                  size={64}
+                  strokeWidth={6}
+                  color={color(tone)}
+                />
               </Surface>
             ))}
           </View>
@@ -136,10 +150,17 @@ export default function DesignSystemScreen() {
                   <View
                     style={[
                       styles.chip,
-                      { backgroundColor: color(name), borderColor: color("border") },
+                      {
+                        backgroundColor: color(name),
+                        borderColor: color("border"),
+                      },
                     ]}
                   />
-                  <Text variant="caption" tone="textSecondary" numberOfLines={1}>
+                  <Text
+                    variant="caption"
+                    tone="textSecondary"
+                    numberOfLines={1}
+                  >
                     {name}
                   </Text>
                 </View>
@@ -174,21 +195,61 @@ export default function DesignSystemScreen() {
 
           <Section title="Progress">
             <Surface style={styles.stack}>
-              <MacroBar label="Protein" value={92} target={140} color={color("protein")} />
-              <MacroBar label="Carbs" value={210} target={230} color={color("carbs")} />
-              <MacroBar label="Sodium" value={2600} target={2300} unit="mg" status />
+              <MacroBar
+                label="Protein"
+                value={92}
+                target={140}
+                color={color("protein")}
+              />
+              <MacroBar
+                label="Carbs"
+                value={210}
+                target={230}
+                color={color("carbs")}
+              />
+              <MacroBar
+                label="Sodium"
+                value={2600}
+                target={2300}
+                unit="mg"
+                status
+              />
             </Surface>
           </Section>
 
           <Section title="Toast">
             <View style={styles.row}>
-              <Button variant="secondary" style={styles.flex} onPress={() => { Toast.show({ text: "Workout discarded" }); }}>
+              <Button
+                variant="secondary"
+                style={styles.flex}
+                onPress={() => {
+                  Toast.show({ text: "Workout discarded" });
+                }}
+              >
                 Default
               </Button>
-              <Button variant="secondary" style={styles.flex} onPress={() => { Toast.show({ text: "Meal logged to today", variant: "success" }); }}>
+              <Button
+                variant="secondary"
+                style={styles.flex}
+                onPress={() => {
+                  Toast.show({
+                    text: "Meal logged to today",
+                    variant: "success",
+                  });
+                }}
+              >
                 Success
               </Button>
-              <Button variant="secondary" style={styles.flex} onPress={() => { Toast.show({ text: "Couldn't log this meal. Try again.", variant: "error" }); }}>
+              <Button
+                variant="secondary"
+                style={styles.flex}
+                onPress={() => {
+                  Toast.show({
+                    text: "Couldn't log this meal. Try again.",
+                    variant: "error",
+                  });
+                }}
+              >
                 Error
               </Button>
             </View>
@@ -200,13 +261,31 @@ export default function DesignSystemScreen() {
               <LineChart data={SAMPLE_SERIES} height={200} unit="kg" />
             </Surface>
             <Surface style={styles.stack}>
-              <LineChart data={SAMPLE_SERIES.slice(0, 10)} height={140} tone="protein" unit="g" />
+              <LineChart
+                data={SAMPLE_SERIES.slice(0, 10)}
+                height={140}
+                tone="protein"
+                unit="g"
+              />
             </Surface>
           </Section>
 
-          <ListSection title="Grouped list" footer="Rows are 52dp minimum, hairlines inset to text.">
-            <ListRow icon={PaletteIcon} title="Appearance" value="System" onPress={() => undefined} />
-            <ListRow icon={GlobeIcon} title="Language" value="English" onPress={() => undefined} />
+          <ListSection
+            title="Grouped list"
+            footer="Rows are 52dp minimum, hairlines inset to text."
+          >
+            <ListRow
+              icon={PaletteIcon}
+              title="Appearance"
+              value="System"
+              onPress={() => undefined}
+            />
+            <ListRow
+              icon={GlobeIcon}
+              title="Language"
+              value="English"
+              onPress={() => undefined}
+            />
             <ListRow
               icon={BellIcon}
               title="Reminders"
@@ -217,7 +296,12 @@ export default function DesignSystemScreen() {
               title="Selected option"
               trailing={<CheckIcon size={20} color={color("text")} />}
             />
-            <ListRow icon={Trash2Icon} title="Delete account" destructive onPress={() => undefined} />
+            <ListRow
+              icon={Trash2Icon}
+              title="Delete account"
+              destructive
+              onPress={() => undefined}
+            />
           </ListSection>
 
           <Section title="Pressable tile">
@@ -226,7 +310,11 @@ export default function DesignSystemScreen() {
                 [UtensilsIcon, "Food database"],
                 [SearchIcon, "Search"],
               ].map(([I, label]) => (
-                <PressableScale key={label as string} feedback="light" style={styles.flex}>
+                <PressableScale
+                  key={label as string}
+                  feedback="light"
+                  style={styles.flex}
+                >
                   <Surface style={styles.tile}>
                     <Icon icon={I as typeof UtensilsIcon} size="lg" />
                     <Text variant="subhead">{label as string}</Text>
@@ -259,7 +347,13 @@ export default function DesignSystemScreen() {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <View style={styles.section}>
       <Text variant="subhead" tone="textSecondary" style={styles.sectionTitle}>

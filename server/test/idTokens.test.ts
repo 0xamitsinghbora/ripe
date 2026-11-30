@@ -5,20 +5,38 @@ import { sign } from "hono/jwt";
 import { createIdTokenVerifier } from "../src/auth/idTokens";
 import { sha256 } from "../src/auth/tokens";
 
-const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-const publicJwk = { ...publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" };
-const privateJwk = { ...privateKey.export({ format: "jwk" }), kid: "k1", alg: "RS256" };
+const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+});
+const publicJwk = {
+  ...publicKey.export({ format: "jwk" }),
+  kid: "k1",
+  alg: "RS256",
+  use: "sig",
+};
+const privateJwk = {
+  ...privateKey.export({ format: "jwk" }),
+  kid: "k1",
+  alg: "RS256",
+};
 
 const verifier = createIdTokenVerifier({
-  appleAudiences: ["com.flow.app"],
+  appleAudiences: ["com.ripe.app"],
   googleAudiences: ["web-client"],
   fetchJwks: () => Promise.resolve([publicJwk]),
 });
 
-function token(claims: Record<string, unknown>, key: Record<string, unknown> = privateJwk): Promise<string> {
+function token(
+  claims: Record<string, unknown>,
+  key: Record<string, unknown> = privateJwk,
+): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   // The header kid comes from the JWK.
-  return sign({ iat: now, exp: now + 600, ...claims }, key as Parameters<typeof sign>[1], "RS256");
+  return sign(
+    { iat: now, exp: now + 600, ...claims },
+    key as Parameters<typeof sign>[1],
+    "RS256",
+  );
 }
 
 describe("ID token verification", () => {
@@ -39,8 +57,14 @@ describe("ID token verification", () => {
   });
 
   test("a token for another app is rejected", async () => {
-    const idToken = await token({ iss: "https://accounts.google.com", aud: "someone-else", sub: "g-1" });
-    await assert.rejects(verifier("google", idToken, {}), { code: "invalid_token" });
+    const idToken = await token({
+      iss: "https://accounts.google.com",
+      aud: "someone-else",
+      sub: "g-1",
+    });
+    await assert.rejects(verifier("google", idToken, {}), {
+      code: "invalid_token",
+    });
   });
 
   test("an expired token is rejected", async () => {
@@ -52,13 +76,15 @@ describe("ID token verification", () => {
       iat: past,
       exp: past + 60,
     });
-    await assert.rejects(verifier("google", idToken, {}), { code: "invalid_token" });
+    await assert.rejects(verifier("google", idToken, {}), {
+      code: "invalid_token",
+    });
   });
 
   test("Apple needs the raw nonce matching the token's hashed one", async () => {
     const idToken = await token({
       iss: "https://appleid.apple.com",
-      aud: "com.flow.app",
+      aud: "com.ripe.app",
       sub: "a-1",
       nonce: sha256("raw-nonce"),
       email_verified: "true",
@@ -67,16 +93,24 @@ describe("ID token verification", () => {
     const ok = await verifier("apple", idToken, { nonce: "raw-nonce" });
     assert.equal(ok.subject, "a-1");
     assert.equal(ok.emailVerified, true);
-    await assert.rejects(verifier("apple", idToken, { nonce: "other" }), { code: "invalid_token" });
-    await assert.rejects(verifier("apple", idToken, {}), { code: "invalid_token" });
+    await assert.rejects(verifier("apple", idToken, { nonce: "other" }), {
+      code: "invalid_token",
+    });
+    await assert.rejects(verifier("apple", idToken, {}), {
+      code: "invalid_token",
+    });
   });
 
   test("a token signed by an unknown key is rejected", async () => {
-    const { privateKey: otherKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const { privateKey: otherKey } = generateKeyPairSync("rsa", {
+      modulusLength: 2048,
+    });
     const forged = await token(
       { iss: "https://accounts.google.com", aud: "web-client", sub: "g-1" },
-      { ...otherKey.export({ format: "jwk" }), kid: "k1", alg: "RS256" }
+      { ...otherKey.export({ format: "jwk" }), kid: "k1", alg: "RS256" },
     );
-    await assert.rejects(verifier("google", forged, {}), { code: "invalid_token" });
+    await assert.rejects(verifier("google", forged, {}), {
+      code: "invalid_token",
+    });
   });
 });

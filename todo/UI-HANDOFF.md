@@ -21,20 +21,20 @@ shots and the final before/after board. See the UI-PLAN Phase 7 status.
 
 ## Design system (use it — no raw values in feature code)
 
-| Need | Use |
-|---|---|
-| Legacy colors | Old files use `useThemedStyles(makeStyles)` + `const getColor = useLegacyColor()` so live theme switches work (React Compiler + worklet capture — see UI-PLAN Phase 7 status). Don't add new `getColor` calls. |
-| Colors | `useColors()` → `color("text")` etc. at **render time** (`lib/ui/getColor.ts`). Legacy names (`foreground`, `primary`, …) are aliases — don't use in new code. Module-scope `StyleSheet` colors freeze to the startup theme → build color styles in render or `useMemo(() => makeStyles(color), [color])`. |
-| Spacing / radius / type / springs | `lib/ui/tokens.ts`: `space`, `radius` (sm 8, md 14, lg 22, full), `typeScale`, `spring.snappy/smooth`, `pressScale` |
-| Text | `<Text variant="display|title1|title2|headline|body|subhead|caption" tone="textSecondary" numeric>` |
-| Haptics | `haptic.selection/light/medium/success/warning()` from `lib/ui/haptics.ts` |
-| Motion | `AnimatedNumber` / `useCountUp` for changing numbers; `listEntering/listExiting/listLayout` from `lib/ui/motion.ts` on list items |
-| RTL | Wrap directional glyphs in `RTLMirror` (or `Icon flipRTL`). Never put a `transform` style on a lucide icon: it vanishes on Android |
-| Shadows | only `getShadow("floating" \| "overlay")` for things above content |
-| Settings lists | `SingleSelectSection` (checkmark list), `CountryPicker` in `components/settings/` |
-| Primitives (`components/ui/`) | `Surface`, `PressableScale`, `ListSection` + `ListRow`, `Stat`, `ProgressRing`, `MacroBar`, `Icon`, `EmptyState`, `SegmentedControl`, `Button` (haptic built in), `AlertDialog` (controlled `open`/`onOpenChange`; pass `portalHost` + render `<PortalHost name>` inside native `Modal`s), `Skeleton` |
-| Dev gallery | `app/app/(settings)/design-system.tsx` → deep link `flow://app/design-system` (light/dark switch) |
-| Lint guardrails | `eslint.config.mjs` warns on hex/rgba literals, tabler/vector-icons, `expo-linear-gradient` |
+| Need                              | Use                                                                                                                                                                                                                                                                                                        |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------ | -------- | ---- | ------- | --------------------------------------- |
+| Legacy colors                     | Old files use `useThemedStyles(makeStyles)` + `const getColor = useLegacyColor()` so live theme switches work (React Compiler + worklet capture — see UI-PLAN Phase 7 status). Don't add new `getColor` calls.                                                                                             |
+| Colors                            | `useColors()` → `color("text")` etc. at **render time** (`lib/ui/getColor.ts`). Legacy names (`foreground`, `primary`, …) are aliases — don't use in new code. Module-scope `StyleSheet` colors freeze to the startup theme → build color styles in render or `useMemo(() => makeStyles(color), [color])`. |
+| Spacing / radius / type / springs | `lib/ui/tokens.ts`: `space`, `radius` (sm 8, md 14, lg 22, full), `typeScale`, `spring.snappy/smooth`, `pressScale`                                                                                                                                                                                        |
+| Text                              | `<Text variant="display                                                                                                                                                                                                                                                                                    | title1 | title2 | headline | body | subhead | caption" tone="textSecondary" numeric>` |
+| Haptics                           | `haptic.selection/light/medium/success/warning()` from `lib/ui/haptics.ts`                                                                                                                                                                                                                                 |
+| Motion                            | `AnimatedNumber` / `useCountUp` for changing numbers; `listEntering/listExiting/listLayout` from `lib/ui/motion.ts` on list items                                                                                                                                                                          |
+| RTL                               | Wrap directional glyphs in `RTLMirror` (or `Icon flipRTL`). Never put a `transform` style on a lucide icon: it vanishes on Android                                                                                                                                                                         |
+| Shadows                           | only `getShadow("floating" \| "overlay")` for things above content                                                                                                                                                                                                                                         |
+| Settings lists                    | `SingleSelectSection` (checkmark list), `CountryPicker` in `components/settings/`                                                                                                                                                                                                                          |
+| Primitives (`components/ui/`)     | `Surface`, `PressableScale`, `ListSection` + `ListRow`, `Stat`, `ProgressRing`, `MacroBar`, `Icon`, `EmptyState`, `SegmentedControl`, `Button` (haptic built in), `AlertDialog` (controlled `open`/`onOpenChange`; pass `portalHost` + render `<PortalHost name>` inside native `Modal`s), `Skeleton`      |
+| Dev gallery                       | `app/app/(settings)/design-system.tsx` → deep link `ripe://app/design-system` (light/dark switch)                                                                                                                                                                                                          |
+| Lint guardrails                   | `eslint.config.mjs` warns on hex/rgba literals, tabler/vector-icons, `expo-linear-gradient`                                                                                                                                                                                                                |
 
 ## Phase 7 — motion, states, polish (what to do)
 
@@ -68,9 +68,9 @@ npx expo start --port 8081            # run_in_background
 # Warm the bundle (cold build ~40 s, dev client times out otherwise)
 curl -s -m 280 -o /dev/null "http://localhost:8081/index.ts.bundle?platform=android&dev=true&minify=false"
 "$ADB" reverse tcp:8081 tcp:8081
-"$ADB" shell am force-stop com.flow.app
-"$ADB" shell am start -a android.intent.action.VIEW -d "flow://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"
-# Deep links: flow://app/design-system, flow://app/theme, flow://app/language, flow://app/nutrients?dayIndex=0
+"$ADB" shell am force-stop com.ripe.app
+"$ADB" shell am start -a android.intent.action.VIEW -d "ripe://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"
+# Deep links: ripe://app/design-system, ripe://app/theme, ripe://app/language, ripe://app/nutrients?dayIndex=0
 ```
 
 Helpers (recreate in the scratchpad): screenshot + 360px preview, and tap.
@@ -84,6 +84,7 @@ python -c "from PIL import Image;import sys;i=Image.open(sys.argv[1]).convert('R
 ```
 
 Gotchas:
+
 - Screen is 720×1280. Tab bar: Today (105,1160), Diet (228,1160), Workout (345,1160),
   Profile (465,1160), + FAB (628,1156).
 - `uiautomator dump` fails (animations) — use screenshots.

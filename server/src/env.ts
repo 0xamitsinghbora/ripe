@@ -2,7 +2,9 @@ import path from "node:path";
 import { z } from "zod";
 
 const EnvSchema = z.object({
-  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  NODE_ENV: z
+    .enum(["development", "production", "test"])
+    .default("development"),
   PORT: z.coerce.number().int().positive().default(8000),
   DATABASE_URL: z.string().optional(),
   JWT_SECRET: z.string().min(16, "JWT_SECRET must be at least 16 characters"),
@@ -17,14 +19,16 @@ const EnvSchema = z.object({
   /** Optional for Claude: the SDK also finds an `ant auth login` profile. */
   ANTHROPIC_API_KEY: z.string().optional(),
   /** Claude only: how hard the model thinks. */
-  AI_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("medium"),
+  AI_EFFORT: z
+    .enum(["low", "medium", "high", "xhigh", "max"])
+    .default("medium"),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("Ripe <login@example.com>"),
   /**
    * Apple sign-in audiences, comma-separated: the iOS bundle id (plus a
    * Services ID if web sign-in is ever added). Empty: Apple sign-in off.
    */
-  APPLE_CLIENT_IDS: z.string().default("com.flow.app"),
+  APPLE_CLIENT_IDS: z.string().default("com.ripe.app"),
   /**
    * Google sign-in audiences, comma-separated: the web OAuth client id the app
    * passes as `webClientId`, and the iOS client id. Empty: Google sign-in off.
@@ -54,7 +58,9 @@ export type Env = z.infer<typeof EnvSchema> & {
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = EnvSchema.safeParse(source);
   if (!parsed.success) {
-    const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const issues = parsed.error.issues.map(
+      (i) => `${i.path.join(".")}: ${i.message}`,
+    );
     throw new Error(`Invalid server environment:\n  ${issues.join("\n  ")}`);
   }
   const env = parsed.data;

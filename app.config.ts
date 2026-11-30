@@ -5,13 +5,17 @@ import type { ExpoConfig } from "expo/config";
 // refuses to build without it, so it's only added once configured.
 const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
 
+// The EAS project (expo.dev) this app builds and publishes OTA updates under.
+// Used for both extra.eas.projectId and the updates URL below.
+const easProjectId = "b6b14f63-060b-4646-bede-852677999973"; // @0xamitsinghbora/ripe
+
 export default (): ExpoConfig => ({
   name: "Ripe",
-  slug: "flow",
+  slug: "ripe",
   version: "1.2.1",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
-  scheme: "flow",
+  scheme: "ripe",
   userInterfaceStyle: "automatic",
   newArchEnabled: true,
   // OTA updates (expo-updates). An update only reaches builds whose native
@@ -20,14 +24,14 @@ export default (): ExpoConfig => ({
   // code can't be pushed to an old binary. Publish with `npm run update:prod`.
   runtimeVersion: { policy: "fingerprint" },
   updates: {
-    url: "https://u.expo.dev/824c3b7e-6700-4f5d-8961-280b98eb9e74",
+    url: easProjectId ? `https://u.expo.dev/${easProjectId}` : undefined,
     // Check at each cold start, but don't hold the splash screen for it: a
     // downloaded update is applied on the following launch.
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
   },
   ios: {
-    bundleIdentifier: "com.flow.app",
+    bundleIdentifier: "com.ripe.app",
     supportsTablet: false,
     // Sign in with Apple capability (expo-apple-authentication).
     usesAppleSignIn: true,
@@ -36,7 +40,7 @@ export default (): ExpoConfig => ({
     },
   },
   android: {
-    package: "com.flow.app",
+    package: "com.ripe.app",
     adaptiveIcon: {
       foregroundImage: "./assets/images/adaptive-icon.png",
       monochromeImage: "./assets/images/adaptive-icon-monochrome.png",
@@ -58,7 +62,12 @@ export default (): ExpoConfig => ({
     "expo-router",
     "expo-apple-authentication",
     ...(googleIosUrlScheme
-      ? [["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosUrlScheme }] as [string, object]]
+      ? [
+          [
+            "@react-native-google-signin/google-signin",
+            { iosUrlScheme: googleIosUrlScheme },
+          ] as [string, object],
+        ]
       : []),
     "expo-localization",
     "expo-asset",
@@ -75,7 +84,11 @@ export default (): ExpoConfig => ({
     [
       "expo-build-properties",
       {
-        android: { minSdkVersion: 26, compileSdkVersion: 36, targetSdkVersion: 36 },
+        android: {
+          minSdkVersion: 26,
+          compileSdkVersion: 36,
+          targetSdkVersion: 36,
+        },
       },
     ],
     [
@@ -165,8 +178,6 @@ export default (): ExpoConfig => ({
     // lists it in GOOGLE_CLIENT_IDS. Unset = the Google button is hidden.
     googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
     googleIosClientId: process.env.GOOGLE_IOS_CLIENT_ID,
-    eas: {
-      projectId: "824c3b7e-6700-4f5d-8961-280b98eb9e74",
-    },
+    eas: easProjectId ? { projectId: easProjectId } : {},
   },
 });

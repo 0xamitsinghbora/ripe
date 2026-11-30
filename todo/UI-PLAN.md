@@ -15,17 +15,17 @@ parts of the design — they can be progressive enhancements only.
 
 Measured from the codebase (Nov 2026):
 
-| Problem | Evidence | Effect |
-|---|---|---|
-| Tailwind default palette | `lib/ui/getColor.ts` is literally Tailwind's 500/400 swatches (blue-500 primary, emerald, amber, violet…). Plus ~100 raw hex/rgba literals across **28 files** (`#10b981` ×25, `#f59e0b`, `#3b82f6`, `#8b5cf6`) | Instantly recognisable "template" look; colors carry no meaning |
-| Tiny text, always bold | `Text` usage: 363 of 487 calls are size **≤14** (`12` ×173, `14` ×130, `10` ×60). Weight `600`/`700` used 252 times, `400` almost never | No hierarchy — everything is small *and* shouting |
-| No spacing / radius system | 14 different radii (`1, 2, 3, 4, 5, 6, 8, 10, 12, 13, 14, 16, 18, 20, 21, 22, 25, 30, 40, 999, 9999`); spacing values `2,4,6,8,10,12,14,16,20` used ad hoc | Things don't line up; feels assembled, not designed |
-| Card soup | `components/ui/Card.tsx` = border + shadow + radius 16, used in **31 files** | Every block is a box; no visual grouping or rhythm |
-| Generic font | Inter at 9 weights | Fine font, but the default choice of every generated app |
-| Mixed icon sets | lucide (85 files), tabler (1), `@expo/vector-icons` dependency, `expo-symbols` | Inconsistent stroke weights and metaphors |
-| Almost no haptics | `expo-haptics` used in **2 files** | App feels dead under the finger |
-| Gradients as decoration | `LinearGradient` in home screen, charts, pickers | Dated, noisy |
-| Giant screens | `diet.tsx` 1028 lines, `workout.tsx` 413 lines | Hard to restyle consistently; logic and layout tangled |
+| Problem                    | Evidence                                                                                                                                                                                                        | Effect                                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Tailwind default palette   | `lib/ui/getColor.ts` is literally Tailwind's 500/400 swatches (blue-500 primary, emerald, amber, violet…). Plus ~100 raw hex/rgba literals across **28 files** (`#10b981` ×25, `#f59e0b`, `#3b82f6`, `#8b5cf6`) | Instantly recognisable "template" look; colors carry no meaning |
+| Tiny text, always bold     | `Text` usage: 363 of 487 calls are size **≤14** (`12` ×173, `14` ×130, `10` ×60). Weight `600`/`700` used 252 times, `400` almost never                                                                         | No hierarchy — everything is small _and_ shouting               |
+| No spacing / radius system | 14 different radii (`1, 2, 3, 4, 5, 6, 8, 10, 12, 13, 14, 16, 18, 20, 21, 22, 25, 30, 40, 999, 9999`); spacing values `2,4,6,8,10,12,14,16,20` used ad hoc                                                      | Things don't line up; feels assembled, not designed             |
+| Card soup                  | `components/ui/Card.tsx` = border + shadow + radius 16, used in **31 files**                                                                                                                                    | Every block is a box; no visual grouping or rhythm              |
+| Generic font               | Inter at 9 weights                                                                                                                                                                                              | Fine font, but the default choice of every generated app        |
+| Mixed icon sets            | lucide (85 files), tabler (1), `@expo/vector-icons` dependency, `expo-symbols`                                                                                                                                  | Inconsistent stroke weights and metaphors                       |
+| Almost no haptics          | `expo-haptics` used in **2 files**                                                                                                                                                                              | App feels dead under the finger                                 |
+| Gradients as decoration    | `LinearGradient` in home screen, charts, pickers                                                                                                                                                                | Dated, noisy                                                    |
+| Giant screens              | `diet.tsx` 1028 lines, `workout.tsx` 413 lines                                                                                                                                                                  | Hard to restyle consistently; logic and layout tangled          |
 
 The library stack is **not** the problem — Reanimated 4, Skia, Gesture Handler,
 bottom-sheet, Haptics, MMKV are what the winning apps use. The problem is
@@ -35,11 +35,11 @@ missing design decisions.
 
 ## 2. North star — what we are copying (principles, not pixels)
 
-| App | Take this | Leave this |
-|---|---|---|
-| **Cal AI** | Monochrome base, one huge number per screen, one bold black/white CTA, generous whitespace, 3 macro colors only | Paywall aggressiveness |
-| **Hevy** | Grouped lists instead of cards, dense-but-calm workout logging, satisfying set completion, great charts | Blue-everything |
-| **Cronometer** | Color only when it means something (under / on / over target), tabular data done cleanly | Visual clutter in micronutrient tables |
+| App            | Take this                                                                                                       | Leave this                             |
+| -------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| **Cal AI**     | Monochrome base, one huge number per screen, one bold black/white CTA, generous whitespace, 3 macro colors only | Paywall aggressiveness                 |
+| **Hevy**       | Grouped lists instead of cards, dense-but-calm workout logging, satisfying set completion, great charts         | Blue-everything                        |
+| **Cronometer** | Color only when it means something (under / on / over target), tabular data done cleanly                        | Visual clutter in micronutrient tables |
 
 ### Design principles (the rules every PR is judged against)
 
@@ -61,46 +61,46 @@ All values below are **starting proposals** — tune on device in Phase 1, then 
 
 Semantic names replace the Tailwind palette. Feature code only uses these.
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| `bg` | `#F4F4F2` | `#000000` | Screen background |
-| `surface` | `#FFFFFF` | `#121214` | Grouped sections, sheets |
-| `surfaceRaised` | `#FFFFFF` | `#1C1C1F` | Floating elements, popovers |
-| `fill` | `#EAEAE7` | `#232326` | Progress tracks, input backgrounds, chips |
-| `separator` | `rgba(0,0,0,0.07)` | `rgba(255,255,255,0.08)` | Hairlines between rows |
-| `text` | `#0E0E10` | `#F4F4F5` | Primary text |
-| `textSecondary` | `#6C6C72` | `#9C9CA3` | Labels, metadata |
-| `textTertiary` | `#A3A3A8` | `#5F5F66` | Placeholders, disabled, units |
-| `inverse` / `onInverse` | `#0E0E10` / `#FFFFFF` | `#F4F4F5` / `#0E0E10` | **Primary CTA** (Cal AI-style black/white button) |
-| `accent` | *decision D1* | *decision D1* | Selection, links, active toggles — used sparingly |
-| `protein` | `#E5604D` | `#F07A68` | Macro |
-| `carbs` | `#E3A03A` | `#F0B65A` | Macro |
-| `fat` | `#4A86E0` | `#6B9EEC` | Macro |
-| `calories` | = `text` | = `text` | Calories stay neutral (hero number) |
-| `success` | `#2F9D6A` | `#4CC38A` | On target, set completed |
-| `warning` | `#D48A1E` | `#E8A443` | Approaching limit |
-| `danger` | `#D6453B` | `#EF6A60` | Over limit, destructive |
+| Token                   | Light                 | Dark                     | Use                                               |
+| ----------------------- | --------------------- | ------------------------ | ------------------------------------------------- |
+| `bg`                    | `#F4F4F2`             | `#000000`                | Screen background                                 |
+| `surface`               | `#FFFFFF`             | `#121214`                | Grouped sections, sheets                          |
+| `surfaceRaised`         | `#FFFFFF`             | `#1C1C1F`                | Floating elements, popovers                       |
+| `fill`                  | `#EAEAE7`             | `#232326`                | Progress tracks, input backgrounds, chips         |
+| `separator`             | `rgba(0,0,0,0.07)`    | `rgba(255,255,255,0.08)` | Hairlines between rows                            |
+| `text`                  | `#0E0E10`             | `#F4F4F5`                | Primary text                                      |
+| `textSecondary`         | `#6C6C72`             | `#9C9CA3`                | Labels, metadata                                  |
+| `textTertiary`          | `#A3A3A8`             | `#5F5F66`                | Placeholders, disabled, units                     |
+| `inverse` / `onInverse` | `#0E0E10` / `#FFFFFF` | `#F4F4F5` / `#0E0E10`    | **Primary CTA** (Cal AI-style black/white button) |
+| `accent`                | _decision D1_         | _decision D1_            | Selection, links, active toggles — used sparingly |
+| `protein`               | `#E5604D`             | `#F07A68`                | Macro                                             |
+| `carbs`                 | `#E3A03A`             | `#F0B65A`                | Macro                                             |
+| `fat`                   | `#4A86E0`             | `#6B9EEC`                | Macro                                             |
+| `calories`              | = `text`              | = `text`                 | Calories stay neutral (hero number)               |
+| `success`               | `#2F9D6A`             | `#4CC38A`                | On target, set completed                          |
+| `warning`               | `#D48A1E`             | `#E8A443`                | Approaching limit                                 |
+| `danger`                | `#D6453B`             | `#EF6A60`                | Over limit, destructive                           |
 
 Micronutrient colors (fiber, sugar, sodium…) are **removed** as distinct hues —
 micros render in neutrals with status color only when off-target (Cronometer rule).
 
 ### 3.2 Typography
 
-**Font:** system font (Roboto on Android, SF Pro on iOS) — *decision D2*. Drop
+**Font:** system font (Roboto on Android, SF Pro on iOS) — _decision D2_. Drop
 `@expo-google-fonts/inter`. Keep the existing RTL font logic in
 `lib/ui/resolveFontFamily.ts`.
 
 Replace free-form `size`/`weight` props with **named variants**:
 
-| Variant | Size / line height | Weight | Notes |
-|---|---|---|---|
-| `display` | 48 / 52 | 700 | Hero numbers only. `tabular-nums`, letter-spacing −1 |
-| `title1` | 28 / 34 | 700 | Screen titles (large header) |
-| `title2` | 22 / 28 | 600 | Section heroes, sheet titles |
-| `headline` | 17 / 22 | 600 | Row titles, card titles |
-| `body` | 16 / 22 | 400 | Default |
-| `subhead` | 14 / 20 | 400 | Secondary info (use `textSecondary`) |
-| `caption` | 12 / 16 | 500 | Metadata, units, tab labels — never for content |
+| Variant    | Size / line height | Weight | Notes                                                |
+| ---------- | ------------------ | ------ | ---------------------------------------------------- |
+| `display`  | 48 / 52            | 700    | Hero numbers only. `tabular-nums`, letter-spacing −1 |
+| `title1`   | 28 / 34            | 700    | Screen titles (large header)                         |
+| `title2`   | 22 / 28            | 600    | Section heroes, sheet titles                         |
+| `headline` | 17 / 22            | 600    | Row titles, card titles                              |
+| `body`     | 16 / 22            | 400    | Default                                              |
+| `subhead`  | 14 / 20            | 400    | Secondary info (use `textSecondary`)                 |
+| `caption`  | 12 / 16            | 500    | Metadata, units, tab labels — never for content      |
 
 Plus a `numeric` boolean prop that applies `fontVariant: ['tabular-nums']`.
 Minimum content size is 14; `10` is banned.
@@ -115,19 +115,19 @@ Minimum content size is 14; `10` is banned.
 
 ### 3.4 Motion & haptics
 
-| Token | Value | Use |
-|---|---|---|
-| `spring.snappy` | damping 20, stiffness 300 | Press feedback, toggles |
-| `spring.smooth` | damping 26, stiffness 180 | Layout changes, sheets, progress rings |
-| `press.scale` | 0.97 | All pressables |
-| `duration.fast / base` | 150 / 250 ms | Fades, color changes |
+| Token                  | Value                     | Use                                    |
+| ---------------------- | ------------------------- | -------------------------------------- |
+| `spring.snappy`        | damping 20, stiffness 300 | Press feedback, toggles                |
+| `spring.smooth`        | damping 26, stiffness 180 | Layout changes, sheets, progress rings |
+| `press.scale`          | 0.97                      | All pressables                         |
+| `duration.fast / base` | 150 / 250 ms              | Fades, color changes                   |
 
-| Haptic | When |
-|---|---|
-| `selection` | Segmented control, wheel picker tick, day selector |
-| `impactLight` | Primary button press, tab switch |
+| Haptic                | When                                                     |
+| --------------------- | -------------------------------------------------------- |
+| `selection`           | Segmented control, wheel picker tick, day selector       |
+| `impactLight`         | Primary button press, tab switch                         |
 | `notificationSuccess` | Meal logged, set completed, workout finished, target hit |
-| `notificationWarning` | Destructive confirm |
+| `notificationWarning` | Destructive confirm                                      |
 
 Respect reduced-motion (`useReducedMotion` from Reanimated).
 
@@ -146,13 +146,13 @@ Direction from owner: **clean, premium, Cal AI-like. Take full inspiration from
 Cal AI, Hevy and Cronometer.** Cal AI sets the visual language; Hevy sets the
 workout patterns; Cronometer sets the nutrient-detail patterns.
 
-| # | Decision | Resolution |
-|---|---|---|
-| D1 | Brand accent color | **Monochrome — no colored brand accent.** `accent` = `text` (black in light, white in dark). Primary CTAs are the black/white `inverse` pill. The only hues in the app are the 3 macro colors and status colors (success/warning/danger). |
-| D2 | Font | **System font** (Roboto / SF Pro). Drop Inter. |
-| D3 | "Add" entry point | **Cal AI-style floating + button**, bottom-right, replacing the centre tab button. |
-| D4 | Tab bar implementation | Spike `expo-router/unstable-native-tabs`; fall back to restyled JS tabs if blocked. Either way: Cal AI-style minimal bar, monochrome icons. |
-| D5 | Default theme | Follow system; light and dark designed as equals. Light is the reference look (Cal AI). |
+| #   | Decision               | Resolution                                                                                                                                                                                                                                |
+| --- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Brand accent color     | **Monochrome — no colored brand accent.** `accent` = `text` (black in light, white in dark). Primary CTAs are the black/white `inverse` pill. The only hues in the app are the 3 macro colors and status colors (success/warning/danger). |
+| D2  | Font                   | **System font** (Roboto / SF Pro). Drop Inter.                                                                                                                                                                                            |
+| D3  | "Add" entry point      | **Cal AI-style floating + button**, bottom-right, replacing the centre tab button.                                                                                                                                                        |
+| D4  | Tab bar implementation | Spike `expo-router/unstable-native-tabs`; fall back to restyled JS tabs if blocked. Either way: Cal AI-style minimal bar, monochrome icons.                                                                                               |
+| D5  | Default theme          | Follow system; light and dark designed as equals. Light is the reference look (Cal AI).                                                                                                                                                   |
 
 ---
 
@@ -172,9 +172,10 @@ P0 Guardrails ─► P1 Tokens ─► P2 Primitives ─► P3 Shell ─► P4 To
 **Goal:** stop the bleeding and give agents a concrete visual target.
 
 Tasks
+
 - [x] Build a reference board in `todo/ui-refs/`: 10–15 screenshots (Cal AI home, log result, macro detail; Hevy workout log, exercise history, charts; Cronometer diary). Extract frames from `todo/cal-ai.mp4`.
 - [~] Capture **before** screenshots of every tab + key flows, light and dark, on `Small_Phone` → `todo/ui-refs/before/`.
-- [ ] *(deferred)* Install design skills for agents: Anthropic `frontend-design` plugin (via `/plugin`) and Expo's official agent skills (`expo/skills`, e.g. `building-native-ui`) — verify both are current before installing.
+- [ ] _(deferred)_ Install design skills for agents: Anthropic `frontend-design` plugin (via `/plugin`) and Expo's official agent skills (`expo/skills`, e.g. `building-native-ui`) — verify both are current before installing.
 - [x] ESLint guardrails in `eslint.config.mjs` (warn first, error after Phase 5):
   - `no-restricted-syntax` on string literals matching `/^#[0-9a-f]{3,8}$/i` and `/^rgba?\(/` in `components/**` and `app/**`
   - `no-restricted-imports` for `@tabler/icons-react-native`, `@expo/vector-icons`, `expo-linear-gradient` (except allow-listed files)
@@ -192,6 +193,7 @@ Done when: reference board exists, lint warns on new hex literals, decisions rec
 **Goal:** one source of truth for every visual value.
 
 Tasks
+
 - [x] Create `lib/ui/tokens.ts`: `space`, `radius`, `typeScale`, `spring`, `duration`.
 - [x] Rewrite `lib/ui/getColor.ts` palettes to the semantic tokens in §3.1. Keep the `getColor` / `useColors` API (worklet-safe) so call sites keep working.
 - [x] Temporarily alias old names → new tokens (`base→surface`, `background→bg`, `foreground→text`, `mutedForeground→textSecondary`, `muted→fill`, `secondary→separator`, `primary→accent`, `carb→carbs`…). Mark aliases `@deprecated`.
@@ -201,6 +203,7 @@ Tasks
 - [x] Rework `getShadow.ts` to two levels: `floating` and `overlay`.
 
 Acceptance
+
 - Zero hex/rgba literals in `components/` and `app/` (except allow-listed Skia shaders).
 - Light and dark both render with no unreadable text (check contrast ≥ 4.5:1 for `text`/`textSecondary` on `bg` and `surface`).
 - App boots with no Inter font load.
@@ -219,25 +222,26 @@ Acceptance
 
 **Goal:** a small kit that makes the right thing the easy thing.
 
-| Component | Change |
-|---|---|
-| `Text` | `variant` prop (§3.2) + `color` token name + `numeric`. Keep `size`/`weight` as deprecated escape hatch; codemod common mappings (`10/12→caption`, `14→subhead`, `16→body`, `18/20→headline`, `24/28→title1`) |
-| `Button` | Variants reduced to `primary` (inverse, Cal AI black pill), `secondary` (fill), `ghost`, `destructive`. Sizes `md` (48) / `lg` (56). Built-in press scale + `haptic.light()` |
-| `PressableScale` *(new)* | Shared press-feedback wrapper used by rows, chips, cards |
-| `Surface` *(replaces Card)* | `surface` bg, `radius.lg`, no border, no shadow. Padding from tokens. `Card` re-exports it during migration |
-| `ListSection` + `ListRow` *(new)* | Hevy/iOS-settings-style grouped lists: title, subtitle, leading icon, trailing value/chevron/switch, hairline separators inset to text |
-| `Stat` *(new)* | Big number + unit + label, e.g. `2,140 kcal · left`. Animated value via `react-native-animateable-text` |
-| `MacroRing` / `ProgressRing` | Rebuild `CircularProgress` on tokens: track = `fill`, round caps, spring-animated, optional centre `Stat` |
-| `MacroBar` *(new)* | Thin horizontal progress with label + `x / y g` |
-| `ScreenHeader` | Large-title pattern (`title1`) that collapses to a compact header on scroll |
-| `SegmentedControl`, `Select`, `TextInput`, `BottomSheet`, `Toast`, `Skeleton` | Restyle to tokens; segmented + pickers fire `haptic.selection()`. Skeleton: flat shimmer on `fill`, no gradient |
-| `Icon` *(new)* | lucide wrapper (§3.5) |
-| `EmptyState` *(new)* | Icon + headline + one sentence + optional CTA |
+| Component                                                                     | Change                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Text`                                                                        | `variant` prop (§3.2) + `color` token name + `numeric`. Keep `size`/`weight` as deprecated escape hatch; codemod common mappings (`10/12→caption`, `14→subhead`, `16→body`, `18/20→headline`, `24/28→title1`) |
+| `Button`                                                                      | Variants reduced to `primary` (inverse, Cal AI black pill), `secondary` (fill), `ghost`, `destructive`. Sizes `md` (48) / `lg` (56). Built-in press scale + `haptic.light()`                                  |
+| `PressableScale` _(new)_                                                      | Shared press-feedback wrapper used by rows, chips, cards                                                                                                                                                      |
+| `Surface` _(replaces Card)_                                                   | `surface` bg, `radius.lg`, no border, no shadow. Padding from tokens. `Card` re-exports it during migration                                                                                                   |
+| `ListSection` + `ListRow` _(new)_                                             | Hevy/iOS-settings-style grouped lists: title, subtitle, leading icon, trailing value/chevron/switch, hairline separators inset to text                                                                        |
+| `Stat` _(new)_                                                                | Big number + unit + label, e.g. `2,140 kcal · left`. Animated value via `react-native-animateable-text`                                                                                                       |
+| `MacroRing` / `ProgressRing`                                                  | Rebuild `CircularProgress` on tokens: track = `fill`, round caps, spring-animated, optional centre `Stat`                                                                                                     |
+| `MacroBar` _(new)_                                                            | Thin horizontal progress with label + `x / y g`                                                                                                                                                               |
+| `ScreenHeader`                                                                | Large-title pattern (`title1`) that collapses to a compact header on scroll                                                                                                                                   |
+| `SegmentedControl`, `Select`, `TextInput`, `BottomSheet`, `Toast`, `Skeleton` | Restyle to tokens; segmented + pickers fire `haptic.selection()`. Skeleton: flat shimmer on `fill`, no gradient                                                                                               |
+| `Icon` _(new)_                                                                | lucide wrapper (§3.5)                                                                                                                                                                                         |
+| `EmptyState` _(new)_                                                          | Icon + headline + one sentence + optional CTA                                                                                                                                                                 |
 
 Also: a hidden dev screen `app/app/(settings)/design-system.tsx` that renders every
 token and primitive in both themes — the visual regression check for later phases.
 
 Acceptance
+
 - Every primitive works in light/dark and RTL.
 - Design-system screen shows all variants.
 - `Card` has no remaining consumers that rely on its border/shadow.
@@ -246,7 +250,7 @@ Acceptance
 > `Stat`, `ProgressRing`, `MacroBar`, `Icon`, `EmptyState`. `Text` has `variant` / `tone` /
 > `numeric`; `Button` fires a light haptic; `Card` now renders `Surface`; `Skeleton` is a flat
 > pulse (no gradient); `SegmentedControl` fires a selection haptic; Toast/BottomSheet on tokens.
-> Dev screen: `app/app/(settings)/design-system.tsx` → `flow://app/design-system`.
+> Dev screen: `app/app/(settings)/design-system.tsx` → `ripe://app/design-system`.
 > Not done: `ScreenHeader` large-title collapse (moved to Phase 3), RTL visual pass (Phase 7).
 >
 > **Known issue (pre-existing, app-wide):** most screens read colors in module-scope
@@ -262,6 +266,7 @@ Acceptance
 **Goal:** the frame around every screen feels native.
 
 Tasks
+
 - [ ] Spike native tabs (D4) on Android emulator; evaluate label/icon styling, badge support, and the active-workout mini bar overlay. Decide and record.
 - [ ] Tab bar: 4 tabs (Today, Diet, Workout, Profile), `caption` labels, `textTertiary` inactive / `text` active, no top border — background `bg` with hairline `separator` only on scroll.
 - [ ] Floating **+** button (D3): 56dp, `inverse` color, `floating` shadow, opens an action sheet (Scan meal · Barcode · Manual entry · Start workout) with spring-in.
@@ -272,12 +277,13 @@ Tasks
 Acceptance: tab switching has haptic + no layout jump; + button reachable one-handed; mini bar never overlaps content.
 
 > **Status (2026-11-22): done.**
+>
 > - D4 resolved: **custom JS tab bar** (`components/tabs/TabBar.tsx`) instead of native tabs —
 >   the Cal AI layout (tab pill + separate floating +) and the workout pill above it can't be
 >   expressed with `unstable-native-tabs`. No spike needed.
 > - Floating + opens `components/tabs/AddMenu.tsx` (Scan food · Describe meal ·
 >   Start/Resume workout · Meal plan). Barcode stays inside Diet until Phase 4/5 lifts it out.
-> - `ActiveWorkoutMiniBar` is now a black Hevy-style pill rendered *inside* the tab bar, so it
+> - `ActiveWorkoutMiniBar` is now a black Hevy-style pill rendered _inside_ the tab bar, so it
 >   never covers content. Timer bug fixed: `lib/workout/utils/formatElapsed` (h:mm:ss) and
 >   sessions older than 12 h show "Unfinished workout".
 > - `ScreenHeaderTitle revealOnScroll` fades the compact title in once the large
@@ -292,6 +298,7 @@ Acceptance: tab switching has haptic + no layout jump; + button reachable one-ha
 **Goal:** the two screens people see most should look like Cal AI's best.
 
 **Today (`app/app/(tabs)/index.tsx`, `components/home/*`)**
+
 - [ ] Layout top→bottom: compact header (date + avatar) → `HomeDaySelector` as a horizontal week strip (selected day = filled circle) → **hero**: calories remaining as `display` number inside a large ring → 3 macro mini-rings in a row (protein/carbs/fat, `x g left`) → "Recently logged" as a list of meal rows (thumbnail, name, kcal, macro dots, time).
 - [ ] Remove the gradient from the home screen.
 - [ ] Merge `HomeSummaryCard` / `HomeSummaryCardBig` into one hero component; micros (`HomeMicroSummary`) collapse into a single "Nutrients" row that navigates to the detail screen.
@@ -299,6 +306,7 @@ Acceptance: tab switching has haptic + no layout jump; + button reachable one-ha
 - [ ] Empty day uses `EmptyState` with a "Scan your first meal" CTA.
 
 **Logging flow (`(add)/camera`, `(meal)/meal`, `fix-meal`, `mealItem`)**
+
 - [ ] Camera: full-bleed, minimal chrome — close (top-left), mode switch (Scan / Barcode / Label) as a pill segmented control at bottom, big shutter.
 - [ ] Analysing state: photo thumbnail with a scanning shimmer + staged status lines ("Identifying foods… Estimating portions…") — not a spinner.
 - [ ] Result screen: photo header that collapses on scroll, dish name `title1`, calories `display`, macro row, ingredients as `ListSection` with editable portions, sticky bottom `primary` "Log meal" button → `haptic.success()` + checkmark animation → back to Today with the ring animating up.
@@ -307,6 +315,7 @@ Acceptance: tab switching has haptic + no layout jump; + button reachable one-ha
 Acceptance: side-by-side with the reference board, a stranger can't tell which is the "real" app at a glance. Before/after screenshots committed to `todo/ui-refs/after/`.
 
 > **Status (2026-11-22): mostly done.**
+>
 > - Today: week strip with Cal AI ring rule (dashed/green/amber/red), "X Calories left"
 >   hero, Protein/Carbs/Fat "left" cards, photo meal rows (analysing + error states),
 >   empty-state card, gradient removed. Micro page keeps value/target mode.
@@ -326,26 +335,31 @@ Acceptance: side-by-side with the reference board, a stranger can't tell which i
 ### Phase 5 — Diet, Workout, Profile · L
 
 **Diet (`app/app/(tabs)/diet.tsx`, 1028 lines)**
+
 - [ ] Split into components first (no visual change), then restyle: meals grouped by time of day as `ListSection`s with per-section kcal totals; meal plan entry as one `Surface`.
 - [ ] Nutrients screens (`nutrients`, `mealNutrients`, `mealItemNutrients`): Cronometer-style table — name, amount, `MacroBar` vs target, status color only off-target.
 
 **Workout (`app/app/(tabs)/workout.tsx`, `components/workout/*`)**
+
 - [ ] Workout home: "Start empty workout" primary button, routines as list rows, recent sessions as rows with volume/duration stats.
 - [ ] Active session (`ActiveWorkoutModal`, `ExerciseCard`): Hevy pattern — exercise header row, set table (Set · Previous · kg · Reps · ✓), completed set row tints `success` at low opacity + `haptic.success()`; rest timer as a floating pill with progress.
 - [ ] `WorkoutCompletedModal`: share-card style summary (big total volume `display` number, duration, PRs) — see the Hevy share card in `todo/` for the vibe.
 - [ ] Remove the 18+ hardcoded colors in `ExerciseCard`, `workout.tsx`, `PlateVisualizer`, `CreateRoutineModal`.
 
 **Profile & settings (`profile.tsx`, `(settings)/*`)**
+
 - [ ] Profile header (avatar, name, goal summary) + everything else as `ListSection`/`ListRow` — the iOS Settings / Hevy profile pattern.
 - [ ] Settings sub-screens: one consistent selection-list pattern (checkmark trailing) for language, units, theme, scale unit.
 
 **Onboarding (`app/onboarding`, `components/onboarding/*`)**
+
 - [ ] One question per screen, `title1` question, large selectable option rows, thin progress bar on top, sticky primary CTA. Height/weight as big satisfying sliders/wheels (already in `todo/TODO.txt`).
 - [ ] Fix `OnboardingBodyGoal` (16 hardcoded colors).
 
 Acceptance: lint rules from Phase 0 switched to **error**; no `Card` imports left; no screen file over ~400 lines.
 
 > **Status (2026-11-22): part 1 done — Profile + Workout.**
+>
 > - Profile: avatar/goal hero, Weight · BMI · Goal weight tiles, grouped sections
 >   (Body & goals, Plan, Preferences, Data). `SettingsItem`/`SettingsGroup` now wrap
 >   `ListRow`/`ListSection`; `ListRow` keeps the title and truncates long values.
@@ -356,7 +370,7 @@ Acceptance: lint rules from Phase 0 switched to **error**; no `Card` imports lef
 >   chips, completed set tints green with success haptic, rest timer as black pill with
 >   progress line + buzz at zero. Native `Alert`s replaced by `AlertDialog` (new controlled
 >   mode + `portalHost` so it renders inside native Modals).
-> **Part 2 done (2026-11-22):**
+>   **Part 2 done (2026-11-22):**
 > - Diet: 1,028 → ~330 lines; pieces in `components/diet/`; large title + actions, plan hero
 >   with macro bars, meal cards, toasts instead of alerts. Verified on device.
 > - Nutrients: Cronometer tables (amount, % of target, shaded target band, status colors).
@@ -384,6 +398,7 @@ Acceptance: lint rules from Phase 0 switched to **error**; no `Card` imports lef
 Acceptance: every chart readable in both themes; scrubbing at 60fps on the emulator.
 
 > **Status (2026-11-23): done.**
+>
 > - `Chart` + `SimpleChart` (≈860 lines, gradients, horizontal panning, Inter font) replaced
 >   by one primitive `components/ui/LineChart.tsx` (Cal AI look): hairline `border` grid with
 >   left value labels, monotone-cubic line (no overshoot) with round caps/joins, dots only on
@@ -401,12 +416,12 @@ Acceptance: every chart readable in both themes; scrubbing at 60fps on the emula
 > - Applied: exercise detail (rebuilt on `ScreenHeader` + large title + Score card + History;
 >   rename is now a header pencil button), score statistics (overall + per exercise with
 >   Score / 1 Rep Max switch), bodyweight statistics, new **Calories** card on Profile →
->   `flow://app/calories` (daily average; days without meals skipped). Macro trends not added
+>   `ripe://app/calories` (daily average; days without meals skipped). Macro trends not added
 >   yet (same `TrendCard` with `tone="protein"` etc. when wanted).
 > - Perf (dev build, emulator, `dumpsys gfxinfo`): scrubbing 3.2% janky / p90 32 ms vs. 2.1% /
 >   28 ms for a plain list scroll — i.e. at the emulator's baseline. The tooltip has a
 >   precomputed fixed width; measuring it per frame had caused 12% jank.
-> - Only verified with sample data (gallery `flow://app/design-system` → "Line chart"); the
+> - Only verified with sample data (gallery `ripe://app/design-system` → "Line chart"); the
 >   emulator has no workout/bodyweight/meal history, so real screens show empty states.
 > - Screenshots: `todo/ui-refs/progress/p6-*`.
 
@@ -425,6 +440,7 @@ Acceptance: every chart readable in both themes; scrubbing at 60fps on the emula
 - [ ] Final before/after board for every screen.
 
 > **Status (2026-11-23): done except owner-dependent items (icon/splash/store shots, before/after board).**
+>
 > - Live theme switching fixed app-wide. Three causes: (1) `getColor` is a worklet, so the
 >   worklets transform captured `_scheme` by value at load — it now reads
 >   `globalThis.__flowColorScheme`; (2) `ThemeProvider` set the global scheme in an effect (one
@@ -434,7 +450,7 @@ Acceptance: every chart readable in both themes; scrubbing at 60fps on the emula
 >   shadow it with `const getColor = useLegacyColor()` (scheme-bound, worklet-safe). Verified by
 >   switching live on legacy screens (Exercises, Activity, Units, exercise detail).
 > - Toast: inverse pill (accent bg), status icon only for success/error, no border (the old
->   border used CSS color *names* like `"red"`), warning haptic on errors, `alert` role.
+>   border used CSS color _names_ like `"red"`), warning haptic on errors, `alert` role.
 >   "Workout discarded" is now a neutral toast. Toast triggers in the design-system gallery.
 > - Haptics audit vs §3.4: tab switch `light` (was `selection`); `WheelPicker` ticks per item;
 >   `WeightPicker` ticks per whole kg/lb; destructive confirms `warning` (both AlertDialogs);
@@ -444,7 +460,7 @@ Acceptance: every chart readable in both themes; scrubbing at 60fps on the emula
 >   checkbox with `checked` state, favorite star, delete, add, regenerate…). Scan script idea:
 >   brace-aware JSX match of `Button|Pressable|PressableScale|TouchableOpacity` whose only child
 >   is an icon.
-> **Part 3 (2026-11-23):**
+>   **Part 3 (2026-11-23):**
 > - Number transitions: `useCountUp` (`lib/ui/useCountUp.ts`, 450 ms ease-out, honors reduce
 >   motion, no count-up on mount) + `AnimatedNumber` primitive. Applied to the Today calorie
 >   hero + macro cards, meal result tiles, live workout Volume/Sets, and `Stat` (integer values).
@@ -462,7 +478,7 @@ Acceptance: every chart readable in both themes; scrubbing at 60fps on the emula
 > - Font scale 1.3× (emulator): after a cold start all four tabs hold. Fixed: tab labels
 >   (`maxFontSizeMultiplier` 1.15), Diet cost pill (wraps under calories), set-table header
 >   (fixed-width columns don't scale; aligned with the row controls, incl. a delete-column
->   spacer; inputs 68→60dp; "PREVIOUS" → "PREV" to fit). Changing font scale *live* leaves stale
+>   spacer; inputs 68→60dp; "PREVIOUS" → "PREV" to fit). Changing font scale _live_ leaves stale
 >   text measurements (clipped labels) until restart — an RN/Android artifact, not a layout bug.
 > - Dark mode: four tabs + Nutrients, Exercises, Activity, Units all clean.
 > - RTL (Arabic): layout mirrors correctly (week strip, rings, macro bars, tab order). Fixed:
@@ -473,7 +489,7 @@ Acceptance: every chart readable in both themes; scrubbing at 60fps on the emula
 > - Lint guardrails switched from `warn` to `error`. The 3 remaining hits are justified inline
 >   (picker edge fades in `WheelPicker`/`WeightPicker`, tabler avocado `FatIcon`).
 > - Screenshots: `todo/ui-refs/progress/p7-*`.
-> **Earlier-phase leftovers closed (2026-11-23):**
+>   **Earlier-phase leftovers closed (2026-11-23):**
 > - CreateRoutineModal restyled (Hevy editor: name/notes/tag color, exercise blocks with
 >   −/+ sets, reps, rest; disabled Save + inline hint instead of native `Alert`s; stable keys
 >   so removing an exercise no longer shifts the inputs below).
@@ -502,13 +518,13 @@ Acceptance: every chart readable in both themes; scrubbing at 60fps on the emula
 
 ## 7. Risks
 
-| Risk | Mitigation |
-|---|---|
-| Big-bang restyle breaks screens | Aliased color names (Phase 1) + `Card` re-export keep old code working during migration |
-| `unstable-native-tabs` API changes | Spike first (Phase 3); JS tabs fallback is fine |
-| Skia version pin conflicts with chart libs | Restyle existing charts first; adopt a library only if compatible |
-| Taste drift between agents | Principles (§2), the design-system screen, and the reference board are the tiebreakers |
-| Logic regressions while splitting `diet.tsx` | Split with zero visual change first, restyle in a separate step |
+| Risk                                         | Mitigation                                                                              |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Big-bang restyle breaks screens              | Aliased color names (Phase 1) + `Card` re-export keep old code working during migration |
+| `unstable-native-tabs` API changes           | Spike first (Phase 3); JS tabs fallback is fine                                         |
+| Skia version pin conflicts with chart libs   | Restyle existing charts first; adopt a library only if compatible                       |
+| Taste drift between agents                   | Principles (§2), the design-system screen, and the reference board are the tiebreakers  |
+| Logic regressions while splitting `diet.tsx` | Split with zero visual change first, restyle in a separate step                         |
 
 ## 8. Definition of done (whole overhaul)
 

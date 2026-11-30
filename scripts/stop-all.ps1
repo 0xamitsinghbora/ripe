@@ -7,7 +7,7 @@ Write-Host "==========================================================" -Foregro
 $adbDevice = adb devices 2>$null | Select-String "device$"
 if ($adbDevice) {
     Write-Host "Stopping Flow app on Android emulator..." -ForegroundColor DarkYellow
-    adb shell am force-stop com.flow.app 2>$null
+    adb shell am force-stop com.ripe.app 2>$null
 }
 
 # Kill known processes

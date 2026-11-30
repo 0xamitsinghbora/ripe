@@ -27,10 +27,10 @@ const DARK: Palette = {
 
 /** Deep links (expo-router drops route groups from URLs). */
 export const WIDGET_LINKS = {
-  open: "flow://app",
-  scan: "flow://app/camera",
-  quick: "flow://app/manual-meal?mode=quick",
-  again: "flow://app/manual-meal?mode=saved",
+  open: "ripe://app",
+  scan: "ripe://app/camera",
+  quick: "ripe://app/manual-meal?mode=quick",
+  again: "ripe://app/manual-meal?mode=saved",
 } as const;
 
 function Button({ label, uri, c }: { label: string; uri: string; c: Palette }) {

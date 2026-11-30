@@ -41,12 +41,12 @@ Sign-in codes are printed to the server log unless `RESEND_API_KEY` is set.
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Start with reload on change |
-| `npm start` | Start once |
-| `npm test` | Integration tests: in-memory PGlite, the real food DB, a fake model |
-| `npm run tsc` | Type-check the server, its scripts and `../shared` |
+| Command                 | What it does                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `npm run dev`           | Start with reload on change                                                   |
+| `npm start`             | Start once                                                                    |
+| `npm test`              | Integration tests: in-memory PGlite, the real food DB, a fake model           |
+| `npm run tsc`           | Type-check the server, its scripts and `../shared`                            |
 | `npm run food-db:build` | Rebuild `data/food/` from USDA FDC releases (see `scripts/food-db/README.md`) |
 
 ## Layout
@@ -71,31 +71,31 @@ Everything except `/health` and the `auth` routes needs `Authorization: Bearer <
 Errors always look like `{ "error": { "code", "message" } }`. The request and
 response types live in [`shared/api.ts`](../shared/api.ts).
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| POST | `/v1/auth/guest` | Create a guest account and return its tokens |
-| POST | `/v1/auth/refresh` | Rotate the refresh token (reusing an old one signs out everywhere) |
-| POST | `/v1/auth/logout` | Revoke a refresh token |
-| POST | `/v1/auth/email/start` | Email a 6-digit sign-in code |
-| POST | `/v1/auth/email/verify` | Link the email to the current guest, or switch to its account |
-| GET / DELETE | `/v1/me` | Read the account, or permanently delete it |
-| POST | `/v1/sync/push` | Store record changes (last write wins per record) |
-| GET | `/v1/sync/pull?cursor=` | Changes since the cursor, oldest first |
-| POST | `/v1/analyze/photo` | Multipart `photo`: store it, recognize it, return meal items |
-| POST | `/v1/analyze/text` | "2 eggs and toast" to meal items |
-| POST | `/v1/analyze/correct` | Apply "it's tofu, not chicken" to existing items |
-| POST | `/v1/analyze/label` | Re-resolve the meal as one of its alternatives |
-| GET | `/v1/foods/barcode/:code` | Open Food Facts product (cached for every user) |
-| POST | `/v1/plans/meal` | Generate a meal plan |
-| POST | `/v1/plans/workout` | Generate a workout plan |
-| GET | `/v1/photos/:id` | A stored meal photo (owner only) |
+| Method       | Path                      | Purpose                                                            |
+| ------------ | ------------------------- | ------------------------------------------------------------------ |
+| POST         | `/v1/auth/guest`          | Create a guest account and return its tokens                       |
+| POST         | `/v1/auth/refresh`        | Rotate the refresh token (reusing an old one signs out everywhere) |
+| POST         | `/v1/auth/logout`         | Revoke a refresh token                                             |
+| POST         | `/v1/auth/email/start`    | Email a 6-digit sign-in code                                       |
+| POST         | `/v1/auth/email/verify`   | Link the email to the current guest, or switch to its account      |
+| GET / DELETE | `/v1/me`                  | Read the account, or permanently delete it                         |
+| POST         | `/v1/sync/push`           | Store record changes (last write wins per record)                  |
+| GET          | `/v1/sync/pull?cursor=`   | Changes since the cursor, oldest first                             |
+| POST         | `/v1/analyze/photo`       | Multipart `photo`: store it, recognize it, return meal items       |
+| POST         | `/v1/analyze/text`        | "2 eggs and toast" to meal items                                   |
+| POST         | `/v1/analyze/correct`     | Apply "it's tofu, not chicken" to existing items                   |
+| POST         | `/v1/analyze/label`       | Re-resolve the meal as one of its alternatives                     |
+| GET          | `/v1/foods/barcode/:code` | Open Food Facts product (cached for every user)                    |
+| POST         | `/v1/plans/meal`          | Generate a meal plan                                               |
+| POST         | `/v1/plans/workout`       | Generate a workout plan                                            |
+| GET          | `/v1/photos/:id`          | A stored meal photo (owner only)                                   |
 
 ## Production
 
 - Set `DATABASE_URL` (Postgres 14+), a long random `JWT_SECRET`,
   `GEMINI_API_KEY` (or `AI_PROVIDER=claude` + `ANTHROPIC_API_KEY`), and
   `RESEND_API_KEY` with `EMAIL_FROM`, and `GOOGLE_CLIENT_IDS` (plus
-  `APPLE_CLIENT_IDS` if the bundle id is not `com.flow.app`) for Apple /
+  `APPLE_CLIENT_IDS` if the bundle id is not `com.ripe.app`) for Apple /
   Google sign-in.
 - Model calls count against the provider's quota or bill. The per-user limit is 30
   model-backed requests an hour (`aiLimit` in `src/app.ts`).

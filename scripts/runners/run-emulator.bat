@@ -21,7 +21,7 @@ echo Device is connected.
 
 echo.
 echo Ensuring any previous app instance is cleanly stopped...
-adb shell am force-stop com.flow.app >nul 2>&1
+adb shell am force-stop com.ripe.app >nul 2>&1
 
 echo.
 echo Setting up ADB reverse port forwarding...

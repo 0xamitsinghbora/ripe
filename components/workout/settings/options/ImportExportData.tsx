@@ -8,7 +8,7 @@ import { Toast } from "@/components/ui/Toast";
 import { useWorkoutContext } from "@/context/WorkoutContext";
 import { useTranslation } from "@/lib/i18n";
 
-const exportFileName = "flow-workout-export.json";
+const exportFileName = "ripe-workout-export.json";
 
 export default function ImportExportData() {
   const { t } = useTranslation();

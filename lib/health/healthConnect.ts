@@ -28,7 +28,7 @@ const STATE_KEY = "health_connect";
 const TODAY_KEY = "health_today";
 /** mealId -> updatedAt of the version written to Health Connect. */
 const WRITTEN_KEY = "health_written_meals";
-const OUR_PACKAGE = "com.flow.app";
+const OUR_PACKAGE = "com.ripe.app";
 /** How far back meals are written and weights imported on first connect. */
 const BACKFILL_DAYS = 30;
 const DEBOUNCE_MS = 3000;
@@ -89,7 +89,10 @@ function setHealthState(patch: Partial<HealthState>): void {
 
 export function useHealthState(): HealthState {
   const [raw] = useMMKVString(STATE_KEY, storage);
-  return useMemo(() => (raw ? (JSON.parse(raw) as HealthState) : { connected: false }), [raw]);
+  return useMemo(
+    () => (raw ? (JSON.parse(raw) as HealthState) : { connected: false }),
+    [raw],
+  );
 }
 
 /** Today's activity, or null when not connected or not read yet today. */
@@ -109,7 +112,11 @@ export function getHealthToday(): HealthToday | null {
 
 // --- Connecting -----------------------------------------------------------------
 
-export type ConnectResult = "connected" | "denied" | "unavailable" | "needs_update";
+export type ConnectResult =
+  | "connected"
+  | "denied"
+  | "unavailable"
+  | "needs_update";
 
 async function init(): Promise<ConnectResult | null> {
   const api = hc();
@@ -143,7 +150,9 @@ export function disconnectHealth(): void {
   storage.delete(TODAY_KEY);
   track("health_connect_disconnected");
   if (!isHealthSupported) return;
-  void hc().revokeAllPermissions().catch(() => undefined);
+  void hc()
+    .revokeAllPermissions()
+    .catch(() => undefined);
 }
 
 /** Opens Health Connect so the user can review or change permissions. */
@@ -167,9 +176,14 @@ async function readToday(can: Set<string>): Promise<void> {
     endTime: new Date().toISOString(),
   };
   const [steps, active, sessions] = await Promise.all([
-    can.has("read:Steps") ? api.aggregateRecord({ recordType: "Steps", timeRangeFilter }) : null,
+    can.has("read:Steps")
+      ? api.aggregateRecord({ recordType: "Steps", timeRangeFilter })
+      : null,
     can.has("read:ActiveCaloriesBurned")
-      ? api.aggregateRecord({ recordType: "ActiveCaloriesBurned", timeRangeFilter })
+      ? api.aggregateRecord({
+          recordType: "ActiveCaloriesBurned",
+          timeRangeFilter,
+        })
       : null,
     can.has("read:ExerciseSession")
       ? api.aggregateRecord({ recordType: "ExerciseSession", timeRangeFilter })
@@ -179,7 +193,9 @@ async function readToday(can: Set<string>): Promise<void> {
     day,
     steps: steps?.COUNT_TOTAL ?? 0,
     activeKcal: Math.round(active?.ACTIVE_CALORIES_TOTAL.inKilocalories ?? 0),
-    workoutMinutes: Math.round((sessions?.EXERCISE_DURATION_TOTAL.inSeconds ?? 0) / 60),
+    workoutMinutes: Math.round(
+      (sessions?.EXERCISE_DURATION_TOTAL.inSeconds ?? 0) / 60,
+    ),
     updatedAt: Date.now(),
   };
   storage.set(TODAY_KEY, JSON.stringify(today));
@@ -189,34 +205,65 @@ async function readToday(can: Set<string>): Promise<void> {
 async function importWeights(): Promise<void> {
   const state = getHealthState();
   const now = Date.now();
-  const since = state.weightsImportedUntil ?? now - BACKFILL_DAYS * 24 * 60 * 60 * 1000;
+  const since =
+    state.weightsImportedUntil ?? now - BACKFILL_DAYS * 24 * 60 * 60 * 1000;
   const { records } = await hc().readRecords("Weight", {
-    timeRangeFilter: { operator: "between", startTime: new Date(since).toISOString(), endTime: new Date(now).toISOString() },
+    timeRangeFilter: {
+      operator: "between",
+      startTime: new Date(since).toISOString(),
+      endTime: new Date(now).toISOString(),
+    },
   });
   const seen = new Set(state.importedWeightIds ?? []);
   const fresh = records.flatMap((r) => {
     const id = r.metadata?.id;
-    return id && r.metadata?.dataOrigin !== OUR_PACKAGE && !seen.has(id) ? [{ ...r, id }] : [];
+    return id && r.metadata?.dataOrigin !== OUR_PACKAGE && !seen.has(id)
+      ? [{ ...r, id }]
+      : [];
   });
 
   if (fresh.length > 0) {
-    type Doc = { bodyweightLogs?: { id: string; date: string; bodyweight: number; unit?: "kg" | "lbs" }[] };
-    const doc = readJson<Doc & Record<string, unknown>>(workoutConfig.storageKey, {});
+    type Doc = {
+      bodyweightLogs?: {
+        id: string;
+        date: string;
+        bodyweight: number;
+        unit?: "kg" | "lbs";
+      }[];
+    };
+    const doc = readJson<Doc & Record<string, unknown>>(
+      workoutConfig.storageKey,
+      {},
+    );
     const logs = doc.bodyweightLogs ?? [];
     for (const r of fresh) {
       const kg = Math.round(r.weight.inKilograms * 10) / 10;
       const at = new Date(r.time).getTime();
       // The user may have typed the same weigh-in by hand.
       const duplicate = logs.some(
-        (l) => Math.abs(new Date(l.date).getTime() - at) < 6 * 60 * 60 * 1000 && Math.abs(toKg(l) - kg) < 0.15,
+        (l) =>
+          Math.abs(new Date(l.date).getTime() - at) < 6 * 60 * 60 * 1000 &&
+          Math.abs(toKg(l) - kg) < 0.15,
       );
-      if (!duplicate && kg > 0) logs.push({ id: uuid(), date: new Date(at).toISOString(), bodyweight: kg, unit: "kg" });
+      if (!duplicate && kg > 0)
+        logs.push({
+          id: uuid(),
+          date: new Date(at).toISOString(),
+          bodyweight: kg,
+          unit: "kg",
+        });
       seen.add(r.id);
     }
-    storage.set(workoutConfig.storageKey, JSON.stringify({ ...doc, bodyweightLogs: logs }));
+    storage.set(
+      workoutConfig.storageKey,
+      JSON.stringify({ ...doc, bodyweightLogs: logs }),
+    );
   }
   // Keep the id list bounded; older ids are outside any future read window.
-  setHealthState({ weightsImportedUntil: now, importedWeightIds: [...seen].slice(-500) });
+  setHealthState({
+    weightsImportedUntil: now,
+    importedWeightIds: [...seen].slice(-500),
+  });
 }
 
 function toKg(log: { bodyweight: number; unit?: "kg" | "lbs" }): number {
@@ -234,10 +281,15 @@ const MEAL_TYPES: Partial<Record<MealType, number>> = {
   post_workout: 4,
 };
 
-function nutritionRecord(meal: Meal & { totalMacros: NonNullable<Meal["totalMacros"]> }) {
+function nutritionRecord(
+  meal: Meal & { totalMacros: NonNullable<Meal["totalMacros"]> },
+) {
   const m = meal.totalMacros;
   const n = meal.totalNutrients;
-  const g = (value: number | undefined) => ({ value: Math.max(0, value ?? 0), unit: "grams" as const });
+  const g = (value: number | undefined) => ({
+    value: Math.max(0, value ?? 0),
+    unit: "grams" as const,
+  });
   const start = new Date(meal.createdAt);
   return {
     recordType: "Nutrition" as const,
@@ -266,19 +318,29 @@ function nutritionRecord(meal: Meal & { totalMacros: NonNullable<Meal["totalMacr
 /** Writes new and edited meals, and removes deleted ones. */
 async function writeMeals(): Promise<void> {
   const api = hc();
-  const written = new Map(Object.entries(readJson<Record<string, number>>(WRITTEN_KEY, {})));
+  const written = new Map(
+    Object.entries(readJson<Record<string, number>>(WRITTEN_KEY, {})),
+  );
   const since = Date.now() - BACKFILL_DAYS * 24 * 60 * 60 * 1000;
   // getAllMeals leaves deleted meals out: anything written but missing is gone.
   const meals = getAllMeals().filter((m) => m.createdAt >= since);
   const live = new Map(
-    meals.flatMap((m) => (m.status === "done" && m.totalMacros ? [[m.id, { ...m, totalMacros: m.totalMacros }] as const] : [])),
+    meals.flatMap((m) =>
+      m.status === "done" && m.totalMacros
+        ? [[m.id, { ...m, totalMacros: m.totalMacros }] as const]
+        : [],
+    ),
   );
 
-  const changed = [...live.values()].filter((m) => written.get(m.id) !== m.updatedAt);
+  const changed = [...live.values()].filter(
+    (m) => written.get(m.id) !== m.updatedAt,
+  );
   const removed = [...written.keys()].filter((id) => !live.has(id));
 
   if (changed.length > 0) {
-    await api.insertRecords(changed.map(nutritionRecord) as Parameters<HC["insertRecords"]>[0]);
+    await api.insertRecords(
+      changed.map(nutritionRecord) as Parameters<HC["insertRecords"]>[0],
+    );
     for (const m of changed) written.set(m.id, m.updatedAt);
   }
   if (removed.length > 0) {
