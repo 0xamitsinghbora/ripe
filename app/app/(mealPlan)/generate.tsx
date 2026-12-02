@@ -21,11 +21,12 @@ import Select from "@/components/ui/Select";
 import TextInput from "@/components/ui/TextInput";
 import Text from "@/components/ui/Text";
 import getColor from "@/lib/ui/getColor";
-import { useProfile } from "@/lib/db/hooks";
+import { useMealPlan, useProfile } from "@/lib/db/hooks";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
 import { saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
 import { dietIncludesMeat, generatePersonalizedMealPlan } from "@/lib/mealPlan/generateMealPlan";
 import MeatDaysPicker from "@/components/mealPlan/MeatDaysPicker";
+import FoodDislikePicker from "@/components/mealPlan/FoodDislikePicker";
 import { track } from "@/lib/analytics";
 import {
   DietaryPreference,
@@ -38,11 +39,17 @@ import useThemedStyles from "@/lib/ui/useThemedStyles";
 
 const CHECKLIST_KEYS = ["macros", "diet", "cuisine", "allergens", "budget"] as const;
 
+/** Steps: diet, cuisine, allergies, foods to leave out, budget. */
+const STEP_COUNT = 5;
+const LAST_STEP = STEP_COUNT - 1;
+
 export default function GenerateMealPlanScreen() {
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const profile = useProfile();
   const currentData = profile.data;
+  /** The plan being replaced, when this is a regenerate. */
+  const currentPlan = useMealPlan();
   const { t } = useTranslation();
   const stageChecklist = CHECKLIST_KEYS.map((k) => t(`planGen.check.${k}`));
 
@@ -78,6 +85,14 @@ export default function GenerateMealPlanScreen() {
   });
 
   const [customAllergyText, setCustomAllergyText] = useState("");
+
+  const [dislikedFoods, setDislikedFoods] = useState<string[]>(() => currentData?.dislikedFoods ?? []);
+  const [customDislikeText, setCustomDislikeText] = useState("");
+  const planFoods = useMemo(
+    () =>
+      [...(currentPlan?.meals ?? []), ...(currentPlan?.vegDay?.meals ?? [])].flatMap((m) => m.foods.map((f) => f.name)),
+    [currentPlan]
+  );
 
   const [budgetTier, setBudgetTier] = useState<string>(
     currentData?.monthlyBudget ?? "moderate"
@@ -138,6 +153,13 @@ export default function GenerateMealPlanScreen() {
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean);
     const allAllergies = Array.from(new Set([...activeAllergens, ...extraAllergens]));
+    const typedDislikes = customDislikeText
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    const allDislikes = Array.from(new Set([...dislikedFoods, ...typedDislikes]));
+    // A regenerate asks for a different plan than the one it replaces.
+    const variant = currentPlan ? (currentPlan.generator?.variant ?? 0) + 1 : undefined;
 
     let current = 0;
     const interval = setInterval(() => {
@@ -165,6 +187,8 @@ export default function GenerateMealPlanScreen() {
               allergies: allAllergies,
               monthlyBudget: finalMonthlyBudget,
               mealsPerDay: 3,
+              variant,
+              avoidFoods: allDislikes.length > 0 ? allDislikes : undefined,
               targetCalories: profile.targets.calories,
               targetMacros: {
                 protein: profile.targets.protein,
@@ -185,6 +209,7 @@ export default function GenerateMealPlanScreen() {
                 allergies: allAllergies,
                 monthlyBudget: finalMonthlyBudget,
                 meatDays,
+                dislikedFoods: allDislikes,
               });
             }
 
@@ -202,7 +227,7 @@ export default function GenerateMealPlanScreen() {
   };
 
   const handleNext = () => {
-    if (step === 3) {
+    if (step === LAST_STEP) {
       handleStartGeneration();
       return;
     }
@@ -263,7 +288,7 @@ export default function GenerateMealPlanScreen() {
     <OnboardingSectionLayout
       onNext={handleNext}
       onBack={handleBack}
-      nextButtonText={step === 3 ? t("planGen.generate") : t("common.next")}
+      nextButtonText={step === LAST_STEP ? t("planGen.generate") : t("common.next")}
     >
       <Animated.View
         key={`mealplan-step-${step}`}
@@ -273,7 +298,7 @@ export default function GenerateMealPlanScreen() {
       >
         <OnboardingStepLayout
           sectionName={t("addMenu.mealPlan")}
-          numSteps={4}
+          numSteps={STEP_COUNT}
           currentStep={step}
           showHeader={true}
           scrollView={true}
@@ -340,8 +365,34 @@ export default function GenerateMealPlanScreen() {
             </OnboardingStep>
           )}
 
-          {/* STEP 3: Monthly Grocery Budget */}
+          {/* STEP 3: Foods to leave out */}
           {step === 3 && (
+            <OnboardingStep
+              title={t("planGen.dislikeTitle")}
+              description={t(currentPlan ? "planGen.dislikeDescRegenerate" : "planGen.dislikeDesc")}
+            >
+              <FoodDislikePicker
+                diet={dietaryPreference}
+                planFoods={planFoods}
+                selected={dislikedFoods}
+                onChange={setDislikedFoods}
+              />
+              <View style={styles.customAllergyWrapper}>
+                <Text size="14" weight="600" style={styles.customAllergyLabel}>
+                  {t("planGen.otherDislikes")}
+                </Text>
+                <TextInput
+                  value={customDislikeText}
+                  onChangeText={setCustomDislikeText}
+                  placeholder={t("planGen.otherDislikesHint")}
+                  containerStyle={{ width: "100%" }}
+                />
+              </View>
+            </OnboardingStep>
+          )}
+
+          {/* STEP 4: Monthly Grocery Budget */}
+          {step === 4 && (
             <OnboardingStep
               title={t("budgetTier.title")}
               description={t("planGen.budgetDesc")}

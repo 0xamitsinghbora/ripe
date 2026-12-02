@@ -835,7 +835,14 @@
     "otherAllergiesHint": "ex.: gergelim, mostarda, milho (separados por vírgula)",
     "budgetDesc": "Equilibramos superalimentos caros e básicos econômicos para atingir sua meta.",
     "customBudget": "Orçamento mensal personalizado (opcional)",
-    "budgetHint": "ex.: {value}"
+    "budgetHint": "ex.: {value}",
+    "dislikeTitle": "Tem algo que você não quer comer?",
+    "dislikeDesc": "Toque nos alimentos que prefere evitar. Vamos deixá-los fora do seu plano.",
+    "dislikeDescRegenerate": "Toque no que não gostou do seu último plano ou no que prefere evitar. Vamos deixar de fora.",
+    "dislikeFromPlan": "Do seu último plano",
+    "dislikeCommon": "Escolhas comuns",
+    "otherDislikes": "Outros alimentos (opcional)",
+    "otherDislikesHint": "ex.: cogumelos, berinjela (separados por vírgulas)"
   },
   "dietGen": {
     "stage": {
@@ -1126,5 +1133,22 @@
       "one": "{count} fatia",
       "other": "{count} fatias"
     }
+  },
+  "dislike": {
+    "paneer": "Paneer",
+    "soya": "Proteína de soja",
+    "tofu": "Tofu",
+    "eggs": "Ovos",
+    "chicken": "Frango",
+    "fish": "Peixe",
+    "curd": "Iogurte (dahi)",
+    "rajma": "Rajma",
+    "chole": "Grão-de-bico (chole)",
+    "sprouts": "Brotos",
+    "oats": "Aveia",
+    "brownRice": "Arroz integral",
+    "lauki": "Abóbora lauki",
+    "sweetPotato": "Batata-doce",
+    "makhana": "Makhana"
   }
 }

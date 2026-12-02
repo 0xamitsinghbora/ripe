@@ -45,6 +45,8 @@ export function mealPlanPrompt(input: {
   mealsPerDay: number;
   dietaryPreference?: string;
   allergies: string[];
+  /** Foods the user doesn't want (not allergies: a preference). */
+  avoidFoods?: string[];
   monthlyBudget?: string;
   currencySymbol: string;
   isIndianRegion: boolean;
@@ -58,6 +60,9 @@ export function mealPlanPrompt(input: {
       : "";
   const allergies = input.allergies.length
     ? `\n- STRICT ALLERGIES / RESTRICTIONS: completely exclude ${input.allergies.join(", ")} and anything derived from them.`
+    : "";
+  const dislikes = input.avoidFoods?.length
+    ? `\n- FOODS THE USER DOESN'T WANT: leave out ${input.avoidFoods.join(", ")}; pick other foods instead.`
     : "";
   const budget = input.monthlyBudget
     ? `\n- Monthly grocery budget: ${input.monthlyBudget} (choose ingredients and recipes that fit it)`
@@ -74,7 +79,7 @@ export function mealPlanPrompt(input: {
 User profile:
 - Primary goal: ${goal.toUpperCase()} — ${GOAL_DESCRIPTIONS[goal] ?? "BALANCED NUTRITION & HEALTH"}
 - Sex: ${profile?.sex ?? "unknown"}
-- Activity level: ${profile?.activityLevel ?? "moderately_active"}${diet}${allergies}${budget}${regional}
+- Activity level: ${profile?.activityLevel ?? "moderately_active"}${diet}${allergies}${dislikes}${budget}${regional}
 
 Requirements:
 - Target daily energy: ${targetCalories} kcal

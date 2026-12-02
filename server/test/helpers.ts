@@ -45,7 +45,10 @@ export const fakeIdTokens: IdTokenVerifier = (provider, idToken) => {
 
 export const WEBHOOK_AUTH = "Bearer test-webhook-secret";
 
-export async function makeServer(ai: Ai = fakeAi(), options: { freePhotosPerDay?: number } = {}) {
+export async function makeServer(
+  ai: Ai = fakeAi(),
+  options: { freePhotosPerDay?: number; planEngine?: "rules" | "model" } = {}
+) {
   const { db, close } = await openDb({ pgliteDir: "memory://" });
   const { store } = await foodDb;
   const codes = new Map<string, string>();
@@ -56,6 +59,7 @@ export async function makeServer(ai: Ai = fakeAi(), options: { freePhotosPerDay?
   const app = createApp({
     db,
     ai,
+    planEngine: options.planEngine,
     jwtSecret: JWT_SECRET,
     accounts: createAccountService({
       db,

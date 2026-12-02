@@ -45,6 +45,8 @@ export type AppDeps = {
   revenueCatWebhookAuth?: string;
   /** Log each request. Off in tests. */
   logRequests?: boolean;
+  /** "rules" makes every plan with the rules engines, never the model. Default "model". */
+  planEngine?: "rules" | "model";
 };
 
 type AppEnv = { Variables: { userId: string } };
@@ -110,6 +112,9 @@ const MealPlanSchema = PlanPreferencesSchema.extend({
   mealsPerDay: z.number().int().min(1).max(8).optional(),
   targetCalories: z.number().min(800).max(8000).optional(),
   targetMacros: MacrosSchema.optional(),
+  variant: z.number().int().min(0).max(1_000_000).optional(),
+  mainDiet: PlanPreferencesSchema.shape.dietaryPreference.optional(),
+  avoidFoods: z.array(z.string().trim().min(1).max(200)).max(100).optional(),
 });
 
 const PlanFoodSchema = z.object({
@@ -325,19 +330,22 @@ export function createApp(deps: AppDeps) {
 
   // --- Plans ----------------------------------------------------------------
 
-  // Free accounts past today's allowance still get a plan, from the template
+  // Free accounts past today's allowance still get a plan, from the rules
   // engine instead of the model, so nobody is left without one.
+  const planModel = async (userId: string) =>
+    deps.planEngine !== "rules" && (await subscriptions.hasAllowance(userId, "plan")) ? ai : templatesOnly;
+
   app.post("/v1/plans/meal", requireUser, async (c) => {
     const userId = c.get("userId");
     aiLimit(userId);
     const options = await readJson(c, MealPlanSchema);
-    const planAi = (await subscriptions.hasAllowance(userId, "plan")) ? ai : templatesOnly;
+    const planAi = await planModel(userId);
     const plan = await generateMealPlan(planAi, options);
     await subscriptions.recordUse(userId, "plan");
     return c.json<MealPlanResponse>({ plan });
   });
 
-  // Template-made, so no model limit: swapping is meant to be tapped freely.
+  // Rules-made, so no model limit: swapping is meant to be tapped freely.
   app.post("/v1/plans/meal/swap", requireUser, async (c) => {
     const request = await readJson(c, MealSwapSchema);
     return c.json<MealSwapResponse>({ alternatives: suggestMealSwaps(request) });
@@ -347,7 +355,7 @@ export function createApp(deps: AppDeps) {
     const userId = c.get("userId");
     aiLimit(userId);
     const options = await readJson(c, WorkoutPlanSchema);
-    const planAi = (await subscriptions.hasAllowance(userId, "plan")) ? ai : templatesOnly;
+    const planAi = await planModel(userId);
     const plan = await generateWorkoutPlan(planAi, options);
     await subscriptions.recordUse(userId, "plan");
     return c.json<WorkoutPlanResponse>({ plan });

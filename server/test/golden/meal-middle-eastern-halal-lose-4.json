@@ -1,0 +1,326 @@
+{
+  "id": "id-1",
+  "createdAt": 1700000000000,
+  "dietaryPreference": "halal",
+  "culinaryPreference": "middle_eastern",
+  "allergies": [],
+  "monthlyBudget": "moderate",
+  "goal": "lose",
+  "targetMacros": {
+    "protein": 128,
+    "carbs": 184,
+    "fat": 39
+  },
+  "meals": [
+    {
+      "id": "id-2",
+      "name": "Ful Medames with Dates & Pomegranate and Pita",
+      "mealType": "breakfast",
+      "foods": [
+        {
+          "name": "Ful Medames (Stewed Fava Beans)",
+          "grams": 175,
+          "macros": {
+            "protein": 13.3,
+            "fat": 0.7,
+            "carbs": 34.3
+          },
+          "calories": 197,
+          "aisle": "protein",
+          "fiber": 9.5
+        },
+        {
+          "name": "Fresh Medjool Dates & Pomegranate Arils",
+          "grams": 80,
+          "macros": {
+            "protein": 1.4,
+            "fat": 0.6,
+            "carbs": 22.4
+          },
+          "calories": 101,
+          "aisle": "fruit",
+          "fiber": 4.8
+        },
+        {
+          "name": "Whole Wheat Flatbread / Lebanese Khubz Pita",
+          "grams": 50,
+          "macros": {
+            "protein": 4.9,
+            "fat": 0.6,
+            "carbs": 27.5
+          },
+          "calories": 135,
+          "aisle": "grain",
+          "fiber": 3.7
+        },
+        {
+          "name": "Roasted Pistachios (Fustuq Halabi)",
+          "grams": 10,
+          "macros": {
+            "protein": 2,
+            "fat": 4.5,
+            "carbs": 2.8
+          },
+          "calories": 60,
+          "aisle": "fat",
+          "fiber": 1.1
+        }
+      ],
+      "totalCalories": 493,
+      "totalMacros": {
+        "protein": 21.6,
+        "fat": 6.4,
+        "carbs": 87
+      },
+      "estimatedCost": "$1.49",
+      "fiber": 19.1,
+      "flavors": [
+        "umami",
+        "sour",
+        "sweet",
+        "nutty",
+        "salty"
+      ],
+      "textures": [
+        "soft",
+        "chewy",
+        "creamy",
+        "juicy",
+        "crunchy"
+      ]
+    },
+    {
+      "id": "id-3",
+      "name": "Shish Tawook Plate with Pita",
+      "mealType": "lunch",
+      "foods": [
+        {
+          "name": "Chicken Shish Tawook (Marinated Grilled Skewer)",
+          "grams": 135,
+          "macros": {
+            "protein": 40.5,
+            "fat": 6.1,
+            "carbs": 1.4
+          },
+          "calories": 223,
+          "aisle": "protein",
+          "fiber": 0.4
+        },
+        {
+          "name": "Whole Wheat Flatbread / Lebanese Khubz Pita",
+          "grams": 70,
+          "macros": {
+            "protein": 6.9,
+            "fat": 0.8,
+            "carbs": 38.5
+          },
+          "calories": 189,
+          "aisle": "grain",
+          "fiber": 5.2
+        },
+        {
+          "name": "Kabees Lift (Fermented Pink Turnips)",
+          "grams": 120,
+          "macros": {
+            "protein": 1.1,
+            "fat": 0.1,
+            "carbs": 7.2
+          },
+          "calories": 34,
+          "aisle": "veg",
+          "fiber": 2.2
+        },
+        {
+          "name": "Extra Virgin Olive Oil",
+          "grams": 10,
+          "macros": {
+            "protein": 0,
+            "fat": 10,
+            "carbs": 0
+          },
+          "calories": 90,
+          "aisle": "fat",
+          "fiber": 0
+        }
+      ],
+      "totalCalories": 536,
+      "totalMacros": {
+        "protein": 48.5,
+        "fat": 17,
+        "carbs": 47.1
+      },
+      "estimatedCost": "$1.97",
+      "fiber": 7.8,
+      "flavors": [
+        "sour",
+        "umami",
+        "salty",
+        "fresh",
+        "bitter"
+      ],
+      "textures": [
+        "tender",
+        "juicy",
+        "soft",
+        "chewy",
+        "crunchy"
+      ]
+    },
+    {
+      "id": "id-4",
+      "name": "Grilled Sea Bass, Baba Ganoush & Basmati Rice",
+      "mealType": "dinner",
+      "foods": [
+        {
+          "name": "Grilled Mediterranean Sea Bass Fillet",
+          "grams": 140,
+          "macros": {
+            "protein": 33.6,
+            "fat": 7,
+            "carbs": 0
+          },
+          "calories": 197,
+          "aisle": "protein",
+          "fiber": 0
+        },
+        {
+          "name": "Smoky Roasted Eggplant (Baba Ganoush)",
+          "grams": 120,
+          "macros": {
+            "protein": 2.5,
+            "fat": 5.8,
+            "carbs": 7.4
+          },
+          "calories": 92,
+          "aisle": "veg",
+          "fiber": 3.6
+        },
+        {
+          "name": "Steamed Fragrant Brown Basmati Rice",
+          "grams": 130,
+          "macros": {
+            "protein": 3.5,
+            "fat": 1,
+            "carbs": 31.2
+          },
+          "calories": 148,
+          "aisle": "grain",
+          "fiber": 2.3
+        }
+      ],
+      "totalCalories": 437,
+      "totalMacros": {
+        "protein": 39.6,
+        "fat": 13.8,
+        "carbs": 38.6
+      },
+      "estimatedCost": "$3.47",
+      "fiber": 5.9,
+      "flavors": [
+        "fresh",
+        "umami",
+        "nutty"
+      ],
+      "textures": [
+        "tender",
+        "crispy",
+        "creamy",
+        "soft"
+      ]
+    },
+    {
+      "id": "id-5",
+      "name": "Strained Yogurt with Dates & Pomegranate",
+      "mealType": "snack",
+      "foods": [
+        {
+          "name": "Laban Zabadi (Strained Yogurt, 0% Fat)",
+          "grams": 115,
+          "macros": {
+            "protein": 11.5,
+            "fat": 0.5,
+            "carbs": 4.1
+          },
+          "calories": 67,
+          "aisle": "dairy",
+          "fiber": 0
+        },
+        {
+          "name": "Fresh Medjool Dates & Pomegranate Arils",
+          "grams": 80,
+          "macros": {
+            "protein": 1.4,
+            "fat": 0.6,
+            "carbs": 22.4
+          },
+          "calories": 101,
+          "aisle": "fruit",
+          "fiber": 4.8
+        }
+      ],
+      "totalCalories": 168,
+      "totalMacros": {
+        "protein": 12.9,
+        "fat": 1.1,
+        "carbs": 26.5
+      },
+      "estimatedCost": "$1.18",
+      "fiber": 4.8,
+      "flavors": [
+        "sour",
+        "sweet"
+      ],
+      "textures": [
+        "creamy",
+        "chewy",
+        "juicy"
+      ]
+    }
+  ],
+  "totalCalories": 1634,
+  "totalMacros": {
+    "protein": 122.6,
+    "fat": 38.3,
+    "carbs": 199.2
+  },
+  "nutrition": {
+    "fiber": 37.6,
+    "fiberTarget": 23,
+    "probiotics": [
+      "Pickled Turnips",
+      "Strained Yogurt"
+    ],
+    "prebiotics": [
+      "Ful Medames",
+      "Pistachios"
+    ],
+    "richIn": [
+      "iron",
+      "calcium",
+      "potassium",
+      "magnesium",
+      "folate",
+      "b12",
+      "vitC",
+      "vitE",
+      "omega3"
+    ],
+    "energyDensity": 1.32
+  },
+  "notes": "Fat Loss & Cutting: Caloric deficit with high protein (128g) to maximize fat reduction while preserving lean muscle mass. Tailored for Halal lifestyle with authentic Middle Eastern staples (~$8.11 / day).",
+  "budgetAnalysis": {
+    "estimatedMonthlyTotal": "~$243 / mo",
+    "budgetTier": "Balanced / Moderate",
+    "costSavingTips": [
+      "Emphasize regional Middle Eastern staples to optimize nutrient density per grocery dollar.",
+      "Buy whole grains and dried legumes in bulk for 30-40% savings per serving.",
+      "Prep ingredients in batches twice weekly to eliminate unnecessary food waste.",
+      "Freeze extra portions immediately to preserve optimal freshness and vitamins."
+    ]
+  },
+  "generator": {
+    "engine": "rules",
+    "version": 3,
+    "variant": 0
+  }
+}

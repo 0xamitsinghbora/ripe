@@ -19,7 +19,7 @@ export function hasVegDays(diet: DietaryPreference | undefined, meatDays: number
 }
 
 /**
- * Generates a meal plan on the server (model first, template engine as its
+ * Generates a meal plan on the server (model first, rules engine as its
  * fallback), priced in the user's currency. Throws `ApiRequestError` when the
  * server can't be reached.
  *
@@ -45,7 +45,8 @@ export async function generatePersonalizedMealPlan(options: MealPlanOptions): Pr
 
   const [main, veg] = await Promise.allSettled([
     api.generateMealPlan(request),
-    api.generateMealPlan({ ...request, dietaryPreference: "vegetarian" }),
+    // mainDiet lets the server keep the vegetarian day's foods apart from the main day's.
+    api.generateMealPlan({ ...request, dietaryPreference: "vegetarian", mainDiet: options.dietaryPreference }),
   ]);
   if (main.status === "rejected") throw main.reason;
   if (veg.status === "rejected") return main.value;

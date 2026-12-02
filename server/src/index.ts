@@ -28,6 +28,7 @@ const ai =
 const app = createApp({
   db,
   ai,
+  planEngine: env.PLAN_ENGINE,
   jwtSecret: env.JWT_SECRET,
   accounts: createAccountService({
     db,

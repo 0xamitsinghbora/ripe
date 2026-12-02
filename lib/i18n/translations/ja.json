@@ -835,7 +835,14 @@
     "otherAllergiesHint": "例：ごま、マスタード、とうもろこし（カンマ区切り）",
     "budgetDesc": "高価なスーパーフードと手頃な食材のバランスで目標を達成します。",
     "customBudget": "月の予算を指定（任意）",
-    "budgetHint": "例：{value}"
+    "budgetHint": "例：{value}",
+    "dislikeTitle": "食べたくないものはありますか？",
+    "dislikeDesc": "避けたい食べ物をタップしてください。プランから外します。",
+    "dislikeDescRegenerate": "前回のプランで気に入らなかったものや、避けたい食べ物をタップしてください。外します。",
+    "dislikeFromPlan": "前回のプランから",
+    "dislikeCommon": "よくある選択",
+    "otherDislikes": "その他の食べ物（任意）",
+    "otherDislikesHint": "例：きのこ、ゴーヤ（カンマ区切り）"
   },
   "dietGen": {
     "stage": {
@@ -1124,5 +1131,22 @@
     "slice": {
       "other": "{count}枚"
     }
+  },
+  "dislike": {
+    "paneer": "パニール",
+    "soya": "大豆ミート",
+    "tofu": "豆腐",
+    "eggs": "卵",
+    "chicken": "鶏肉",
+    "fish": "魚",
+    "curd": "ヨーグルト（ダヒ）",
+    "rajma": "ラジマ",
+    "chole": "ひよこ豆（チョーレ）",
+    "sprouts": "スプラウト",
+    "oats": "オーツ麦",
+    "brownRice": "玄米",
+    "lauki": "ユウガオ",
+    "sweetPotato": "さつまいも",
+    "makhana": "マカナ"
   }
 }

@@ -1,0 +1,309 @@
+{
+  "id": "id-1",
+  "createdAt": 1700000000000,
+  "dietaryPreference": "jain",
+  "culinaryPreference": "indian",
+  "allergies": [],
+  "monthlyBudget": "₹4000",
+  "goal": "gain",
+  "targetMacros": {
+    "protein": 175,
+    "carbs": 350,
+    "fat": 78
+  },
+  "meals": [
+    {
+      "id": "id-2",
+      "name": "Sprouts Chaat and Roti",
+      "mealType": "breakfast",
+      "foods": [
+        {
+          "name": "Sprouted Moong Chaat with Lemon",
+          "grams": 300,
+          "macros": {
+            "protein": 21,
+            "fat": 1.8,
+            "carbs": 57
+          },
+          "calories": 328,
+          "aisle": "protein",
+          "fiber": 7.5
+        },
+        {
+          "name": "Whole Wheat Roti / Phulka",
+          "grams": 130,
+          "macros": {
+            "protein": 12.4,
+            "fat": 2,
+            "carbs": 62.4
+          },
+          "calories": 317,
+          "aisle": "grain",
+          "fiber": 7.8
+        },
+        {
+          "name": "Roasted Flax & Pumpkin Seeds",
+          "grams": 30,
+          "macros": {
+            "protein": 7.2,
+            "fat": 12.6,
+            "carbs": 7.5
+          },
+          "calories": 172,
+          "aisle": "fat",
+          "fiber": 5.4
+        }
+      ],
+      "totalCalories": 817,
+      "totalMacros": {
+        "protein": 40.6,
+        "fat": 16.4,
+        "carbs": 126.9
+      },
+      "estimatedCost": "₹44",
+      "fiber": 20.7,
+      "flavors": [
+        "sour",
+        "spicy",
+        "fresh",
+        "nutty"
+      ],
+      "textures": [
+        "crunchy",
+        "soft",
+        "chewy"
+      ]
+    },
+    {
+      "id": "id-3",
+      "name": "Soya Chunks Curry with Kacha Kela Poriyal & Palak Sabzi",
+      "mealType": "lunch",
+      "foods": [
+        {
+          "name": "High-Protein Soya Chunks Curry",
+          "grams": 265,
+          "macros": {
+            "protein": 58.3,
+            "fat": 4,
+            "carbs": 42.4
+          },
+          "calories": 439,
+          "aisle": "protein",
+          "fiber": 13.3
+        },
+        {
+          "name": "Raw Banana (Kacha Kela) Poriyal",
+          "grams": 245,
+          "macros": {
+            "protein": 3.4,
+            "fat": 0.5,
+            "carbs": 63.7
+          },
+          "calories": 273,
+          "aisle": "grain",
+          "fiber": 6.4
+        },
+        {
+          "name": "Sautéed Palak (Spinach Saag)",
+          "grams": 135,
+          "macros": {
+            "protein": 3.9,
+            "fat": 2,
+            "carbs": 4.9
+          },
+          "calories": 53,
+          "aisle": "veg",
+          "fiber": 3.2
+        },
+        {
+          "name": "Pure Desi Cow Ghee",
+          "grams": 20,
+          "macros": {
+            "protein": 0,
+            "fat": 19.9,
+            "carbs": 0
+          },
+          "calories": 179,
+          "aisle": "fat",
+          "fiber": 0
+        }
+      ],
+      "totalCalories": 944,
+      "totalMacros": {
+        "protein": 65.6,
+        "fat": 26.4,
+        "carbs": 111
+      },
+      "estimatedCost": "₹66",
+      "fiber": 22.9,
+      "flavors": [
+        "spicy",
+        "umami",
+        "salty",
+        "bitter",
+        "nutty"
+      ],
+      "textures": [
+        "chewy",
+        "tender",
+        "soft"
+      ]
+    },
+    {
+      "id": "id-4",
+      "name": "Paneer Bhurji, Lauki Sabzi & Jowar Roti",
+      "mealType": "dinner",
+      "foods": [
+        {
+          "name": "Low-Fat Paneer Bhurji",
+          "grams": 195,
+          "macros": {
+            "protein": 37.1,
+            "fat": 21.5,
+            "carbs": 6.8
+          },
+          "calories": 369,
+          "aisle": "dairy",
+          "fiber": 1
+        },
+        {
+          "name": "Steamed Lauki / Tori Sabzi",
+          "grams": 60,
+          "macros": {
+            "protein": 0.6,
+            "fat": 0.5,
+            "carbs": 2
+          },
+          "calories": 15,
+          "aisle": "veg",
+          "fiber": 0.6
+        },
+        {
+          "name": "Gluten-Free Jowar / Bajra Roti",
+          "grams": 170,
+          "macros": {
+            "protein": 14.5,
+            "fat": 3.1,
+            "carbs": 78.2
+          },
+          "calories": 399,
+          "aisle": "grain",
+          "fiber": 10.7
+        }
+      ],
+      "totalCalories": 783,
+      "totalMacros": {
+        "protein": 52.2,
+        "fat": 25.1,
+        "carbs": 87
+      },
+      "estimatedCost": "₹88",
+      "fiber": 12.3,
+      "flavors": [
+        "spicy",
+        "salty",
+        "fresh",
+        "nutty"
+      ],
+      "textures": [
+        "soft",
+        "crumbly",
+        "chewy"
+      ]
+    },
+    {
+      "id": "id-5",
+      "name": "Dahi with Guava",
+      "mealType": "snack",
+      "foods": [
+        {
+          "name": "Fresh Homemade Dahi (Curd)",
+          "grams": 300,
+          "macros": {
+            "protein": 10.5,
+            "fat": 9,
+            "carbs": 14.1
+          },
+          "calories": 179,
+          "aisle": "dairy",
+          "fiber": 0
+        },
+        {
+          "name": "Fresh Guava / Apple",
+          "grams": 150,
+          "macros": {
+            "protein": 2.3,
+            "fat": 0.6,
+            "carbs": 21
+          },
+          "calories": 99,
+          "aisle": "fruit",
+          "fiber": 6
+        }
+      ],
+      "totalCalories": 278,
+      "totalMacros": {
+        "protein": 12.8,
+        "fat": 9.6,
+        "carbs": 35.1
+      },
+      "estimatedCost": "₹36",
+      "fiber": 6,
+      "flavors": [
+        "sour",
+        "sweet"
+      ],
+      "textures": [
+        "creamy",
+        "crunchy"
+      ]
+    }
+  ],
+  "totalCalories": 2822,
+  "totalMacros": {
+    "protein": 171.2,
+    "fat": 77.5,
+    "carbs": 360
+  },
+  "nutrition": {
+    "fiber": 61.9,
+    "fiberTarget": 40,
+    "probiotics": [
+      "Dahi"
+    ],
+    "prebiotics": [
+      "Sprouts Chaat",
+      "Soya Chunks Curry",
+      "Kacha Kela Poriyal"
+    ],
+    "richIn": [
+      "iron",
+      "calcium",
+      "potassium",
+      "magnesium",
+      "zinc",
+      "folate",
+      "vitA",
+      "vitC",
+      "vitK",
+      "omega3"
+    ],
+    "energyDensity": 1.41
+  },
+  "notes": "Muscle Hypertrophy & Bulking: Anabolic surplus with high complex carbs (350g) and optimal protein (175g) to fuel hypertrophy. Tailored for Jain lifestyle with authentic Indian staples (~₹235 / day).",
+  "budgetAnalysis": {
+    "estimatedMonthlyTotal": "~₹7,035 / mo",
+    "budgetTier": "₹4000",
+    "costSavingTips": [
+      "Emphasize regional Indian staples to optimize nutrient density per grocery dollar.",
+      "Buy whole grains and dried legumes in bulk for 30-40% savings per serving.",
+      "Prep ingredients in batches twice weekly to eliminate unnecessary food waste.",
+      "Incorporate seasonal vegetables and local market produce to minimize costs."
+    ]
+  },
+  "generator": {
+    "engine": "rules",
+    "version": 3,
+    "variant": 0
+  }
+}

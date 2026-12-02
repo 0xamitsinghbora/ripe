@@ -1,0 +1,288 @@
+{
+  "id": "id-1",
+  "createdAt": 1700000000000,
+  "dietaryPreference": "pescatarian",
+  "culinaryPreference": "mediterranean",
+  "allergies": [],
+  "monthlyBudget": "premium",
+  "goal": "gain",
+  "targetMacros": {
+    "protein": 188,
+    "carbs": 375,
+    "fat": 83
+  },
+  "meals": [
+    {
+      "id": "id-2",
+      "name": "Ricotta & Sourdough",
+      "mealType": "breakfast",
+      "foods": [
+        {
+          "name": "Whole Grain Sourdough Bread",
+          "grams": 200,
+          "macros": {
+            "protein": 18,
+            "fat": 3,
+            "carbs": 98
+          },
+          "calories": 491,
+          "aisle": "grain",
+          "fiber": 12
+        },
+        {
+          "name": "Part-Skim Ricotta",
+          "grams": 300,
+          "macros": {
+            "protein": 34.2,
+            "fat": 23.7,
+            "carbs": 15.3
+          },
+          "calories": 411,
+          "aisle": "dairy",
+          "fiber": 0
+        }
+      ],
+      "totalCalories": 902,
+      "totalMacros": {
+        "protein": 52.2,
+        "fat": 26.7,
+        "carbs": 113.3
+      },
+      "estimatedCost": "$3.10",
+      "fiber": 12,
+      "flavors": [
+        "sour",
+        "sweet"
+      ],
+      "textures": [
+        "crispy",
+        "chewy",
+        "creamy"
+      ]
+    },
+    {
+      "id": "id-3",
+      "name": "Seared Tuna Mezze with Hummus & Sourdough",
+      "mealType": "lunch",
+      "foods": [
+        {
+          "name": "Seared Wild Yellowfin Tuna Fillet",
+          "grams": 155,
+          "macros": {
+            "protein": 43.4,
+            "fat": 2.3,
+            "carbs": 0
+          },
+          "calories": 194,
+          "aisle": "protein",
+          "fiber": 0
+        },
+        {
+          "name": "Classic Hummus (Chickpea & Tahini)",
+          "grams": 150,
+          "macros": {
+            "protein": 11.9,
+            "fat": 14.4,
+            "carbs": 21.5
+          },
+          "calories": 263,
+          "aisle": "protein",
+          "fiber": 9
+        },
+        {
+          "name": "Whole Grain Sourdough Bread",
+          "grams": 200,
+          "macros": {
+            "protein": 18,
+            "fat": 3,
+            "carbs": 98
+          },
+          "calories": 491,
+          "aisle": "grain",
+          "fiber": 12
+        },
+        {
+          "name": "Greek Village Salad (Cucumber, Peppers & Kalamata)",
+          "grams": 150,
+          "macros": {
+            "protein": 2.1,
+            "fat": 3.2,
+            "carbs": 6.3
+          },
+          "calories": 62,
+          "aisle": "veg",
+          "fiber": 2.3
+        },
+        {
+          "name": "Extra Virgin Olive Oil",
+          "grams": 10,
+          "macros": {
+            "protein": 0,
+            "fat": 10,
+            "carbs": 0
+          },
+          "calories": 90,
+          "aisle": "fat",
+          "fiber": 0
+        },
+        {
+          "name": "Brine-Fermented Vegetables (Toursi)",
+          "grams": 85,
+          "macros": {
+            "protein": 0.9,
+            "fat": 0.2,
+            "carbs": 3.4
+          },
+          "calories": 19,
+          "aisle": "veg",
+          "fiber": 1.7
+        }
+      ],
+      "totalCalories": 1119,
+      "totalMacros": {
+        "protein": 76.3,
+        "fat": 33.1,
+        "carbs": 129.2
+      },
+      "estimatedCost": "$5.52",
+      "fiber": 25,
+      "flavors": [
+        "sour",
+        "salty",
+        "fresh",
+        "umami",
+        "nutty",
+        "bitter"
+      ],
+      "textures": [
+        "crunchy",
+        "tender",
+        "creamy",
+        "crispy",
+        "chewy",
+        "juicy"
+      ]
+    },
+    {
+      "id": "id-4",
+      "name": "Grilled Sardines, Roasted Zucchini & Farro",
+      "mealType": "dinner",
+      "foods": [
+        {
+          "name": "Grilled Mediterranean Sardines in Olive Oil",
+          "grams": 195,
+          "macros": {
+            "protein": 48.8,
+            "fat": 21.5,
+            "carbs": 0
+          },
+          "calories": 389,
+          "aisle": "protein",
+          "fiber": 0
+        },
+        {
+          "name": "Roasted Zucchini with Oregano & Garlic",
+          "grams": 150,
+          "macros": {
+            "protein": 1.8,
+            "fat": 0.5,
+            "carbs": 4.7
+          },
+          "calories": 31,
+          "aisle": "veg",
+          "fiber": 1.7
+        },
+        {
+          "name": "Cooked Mediterranean Farro / Bulgur",
+          "grams": 350,
+          "macros": {
+            "protein": 15.8,
+            "fat": 2.8,
+            "carbs": 91
+          },
+          "calories": 452,
+          "aisle": "grain",
+          "fiber": 15.8
+        },
+        {
+          "name": "Kalamata Black Olives",
+          "grams": 30,
+          "macros": {
+            "protein": 0.3,
+            "fat": 4.5,
+            "carbs": 1.8
+          },
+          "calories": 49,
+          "aisle": "fat",
+          "fiber": 1
+        }
+      ],
+      "totalCalories": 921,
+      "totalMacros": {
+        "protein": 66.7,
+        "fat": 29.3,
+        "carbs": 97.5
+      },
+      "estimatedCost": "$4.58",
+      "fiber": 18.5,
+      "flavors": [
+        "salty",
+        "umami",
+        "fresh",
+        "nutty",
+        "sour",
+        "bitter"
+      ],
+      "textures": [
+        "tender",
+        "chewy",
+        "crispy"
+      ]
+    }
+  ],
+  "totalCalories": 2942,
+  "totalMacros": {
+    "protein": 195.2,
+    "fat": 89.1,
+    "carbs": 340
+  },
+  "nutrition": {
+    "fiber": 55.5,
+    "fiberTarget": 41,
+    "probiotics": [
+      "Toursi"
+    ],
+    "prebiotics": [
+      "Hummus",
+      "Farro"
+    ],
+    "richIn": [
+      "calcium",
+      "magnesium",
+      "folate",
+      "b12",
+      "vitC",
+      "vitD",
+      "vitE",
+      "vitK",
+      "omega3"
+    ],
+    "energyDensity": 1.49
+  },
+  "notes": "Muscle Hypertrophy & Bulking: Anabolic surplus with high complex carbs (375g) and optimal protein (188g) to fuel hypertrophy. Tailored for Pescatarian lifestyle with authentic Mediterranean staples (~$13 / day).",
+  "budgetAnalysis": {
+    "estimatedMonthlyTotal": "~$396 / mo",
+    "budgetTier": "Flexible / Premium",
+    "costSavingTips": [
+      "Emphasize regional Mediterranean staples to optimize nutrient density per grocery dollar.",
+      "Buy whole grains and dried legumes in bulk for 30-40% savings per serving.",
+      "Prep ingredients in batches twice weekly to eliminate unnecessary food waste.",
+      "Freeze extra portions immediately to preserve optimal freshness and vitamins."
+    ]
+  },
+  "generator": {
+    "engine": "rules",
+    "version": 3,
+    "variant": 0
+  }
+}

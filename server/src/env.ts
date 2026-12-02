@@ -48,6 +48,11 @@ const EnvSchema = z.object({
   /** What a free account gets per UTC day before the paywall. */
   FREE_PHOTOS_PER_DAY: z.coerce.number().int().nonnegative().default(3),
   FREE_PLANS_PER_DAY: z.coerce.number().int().nonnegative().default(2),
+  /**
+   * Who makes meal and workout plans: "model" (the model, with the rules
+   * engines as fallback) or "rules" (the rules engines only, no model call).
+   */
+  PLAN_ENGINE: z.enum(["rules", "model"]).default("model"),
 });
 
 export type Env = z.infer<typeof EnvSchema> & {

@@ -29,8 +29,14 @@ To use Claude instead, set `AI_PROVIDER=claude` and `ANTHROPIC_API_KEY` (paid).
 `AI_MODEL` overrides the model for either provider.
 
 Without a key, the server still answers. Typed meals, corrections and barcodes
-resolve from the food database. Plans fall back to the built-in template
-engine. Only photo analysis returns `503 ai_unavailable`.
+resolve from the food database. Plans fall back to the built-in rules
+engines. Only photo analysis returns `503 ai_unavailable`.
+
+Meal and workout plans can also skip the model entirely: set
+`PLAN_ENGINE=rules`. The rules engines (`src/plans/engine/`) are deterministic:
+the same request and `variant` always give the same plan. `npx tsx
+scripts/planReport.ts` runs the test matrix and prints how close plans come to
+their targets.
 
 The Android emulator reaches the server through `adb reverse tcp:8000 tcp:8000`
 (done by `scripts/runners/run-emulator.bat`). For a real phone, expose it with
@@ -60,8 +66,8 @@ src/
   services/       accounts, sync, foods (analysis + lookups), photos, cache
   ai/             Gemini and Claude clients, prompts, tolerant JSON parsing
   food/           FDC database, ranking, text parsing, food catalog, Open Food Facts
-  plans/          meal-plan and workout-plan generators
-test/             HTTP-level tests against createApp()
+  plans/          meal-plan and workout-plan generators (engine/: the rules engines)
+test/             HTTP-level and engine tests; golden/ holds plan snapshots
 ../shared/        types and pure nutrition maths shared with the app
 ```
 

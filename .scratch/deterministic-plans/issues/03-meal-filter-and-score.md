@@ -1,6 +1,6 @@
 # 03 — Meal engine: candidate filtering and scoring
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 02
 Spec: ../spec.md §D2 steps 2–4
 
@@ -26,3 +26,26 @@ Spec: ../spec.md §D2 steps 2–4
   - an empty category never pulls a food from another category;
   - the budget tier changes picks for `moderate` and `premium`.
 - Portions may still use the v1 sizing until ticket 04 lands.
+
+## Comments
+
+2026-12-03 — `engine/mealArchetypes.ts` and `engine/mealEngine.ts`.
+
+- Archetypes are generated from 13 shared "shapes" (3 per meal type, 4 snacks),
+  each with a name template per cuisine: 75 archetypes. Role categories are
+  ordered by preference, so omnivores lean to meat, vegetarians to dairy and
+  vegans to legumes, without per-diet archetypes.
+- Extra role filters the spec didn't have: breakfast proteins exclude meat (and
+  fish outside East Asian); snack fats exclude cooking oil; lunch and dinner
+  mains need ≥ 6 g protein/100 g (buttermilk was becoming a dinner main).
+- Archetype choice is two-pass: first only archetypes that need no repeated
+  food, then repeats allowed when the pools are too small.
+- Kosher meat/dairy separation is a filter during filling; `avoid` is a −100
+  score (picked only when nothing else fits) rather than −∞.
+- Tests in `server/test/mealEngine.test.ts`: kosher, empty category (no "any
+  food" fallback; every food's category is checked against its role across the
+  whole matrix), budget tiers.
+- Budget: averaged over 10 variants, budget < premium in every cuisine and
+  moderate's picks differ from both. Moderate vs premium is close in Latin
+  American (one premium food in its list); a stronger weight made Middle
+  Eastern non-monotonic and added macro misses, so it stays at 0.8.

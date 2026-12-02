@@ -835,7 +835,14 @@
     "otherAllergiesHint": "ex. sésame, moutarde, maïs (séparés par des virgules)",
     "budgetDesc": "Nous équilibrons superaliments coûteux et produits économiques pour atteindre votre objectif.",
     "customBudget": "Budget mensuel personnalisé (facultatif)",
-    "budgetHint": "ex. {value}"
+    "budgetHint": "ex. {value}",
+    "dislikeTitle": "Y a-t-il des aliments que vous ne voulez pas ?",
+    "dislikeDesc": "Touchez les aliments que vous préférez éviter. Nous les retirerons de votre plan.",
+    "dislikeDescRegenerate": "Touchez ce que vous n'avez pas aimé dans votre dernier plan, ou ce que vous préférez éviter. Nous le retirerons.",
+    "dislikeFromPlan": "De votre dernier plan",
+    "dislikeCommon": "Choix courants",
+    "otherDislikes": "Autres aliments (facultatif)",
+    "otherDislikesHint": "ex. champignons, aubergine (séparés par des virgules)"
   },
   "dietGen": {
     "stage": {
@@ -1126,5 +1133,22 @@
       "one": "{count} tranche",
       "other": "{count} tranches"
     }
+  },
+  "dislike": {
+    "paneer": "Paneer",
+    "soya": "Protéines de soja",
+    "tofu": "Tofu",
+    "eggs": "Œufs",
+    "chicken": "Poulet",
+    "fish": "Poisson",
+    "curd": "Yaourt (dahi)",
+    "rajma": "Rajma",
+    "chole": "Pois chiches (chole)",
+    "sprouts": "Graines germées",
+    "oats": "Flocons d'avoine",
+    "brownRice": "Riz complet",
+    "lauki": "Courge lauki",
+    "sweetPotato": "Patate douce",
+    "makhana": "Makhana"
   }
 }

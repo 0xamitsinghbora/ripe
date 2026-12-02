@@ -877,7 +877,14 @@
     "otherAllergiesHint": "e.g. sesame, mustard, corn (comma separated)",
     "budgetDesc": "We balance expensive superfoods vs economical staples to hit your target.",
     "customBudget": "Custom Monthly Budget (optional)",
-    "budgetHint": "e.g. {value}"
+    "budgetHint": "e.g. {value}",
+    "dislikeTitle": "Anything you don't want to eat?",
+    "dislikeDesc": "Tap the foods you'd rather skip. We'll leave them out of your plan.",
+    "dislikeDescRegenerate": "Tap anything from your last plan you didn't enjoy, or foods you'd rather skip. We'll leave them out.",
+    "dislikeFromPlan": "From your last plan",
+    "dislikeCommon": "Common picks",
+    "otherDislikes": "Other foods (optional)",
+    "otherDislikesHint": "e.g. mushroom, bitter gourd (comma separated)"
   },
   "dietGen": {
     "stage": {
@@ -1532,5 +1539,22 @@
     "sent": "Thanks! We read every message.",
     "failed": "Couldn't send your feedback. Check your connection.",
     "buildInfo": "Sent with: {build}"
+  },
+  "dislike": {
+    "paneer": "Paneer",
+    "soya": "Soya chunks",
+    "tofu": "Tofu",
+    "eggs": "Eggs",
+    "chicken": "Chicken",
+    "fish": "Fish",
+    "curd": "Curd (dahi)",
+    "rajma": "Rajma",
+    "chole": "Chole",
+    "sprouts": "Sprouts",
+    "oats": "Oats",
+    "brownRice": "Brown rice",
+    "lauki": "Lauki",
+    "sweetPotato": "Sweet potato",
+    "makhana": "Makhana"
   }
 }

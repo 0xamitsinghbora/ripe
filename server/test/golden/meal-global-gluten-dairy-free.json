@@ -1,0 +1,277 @@
+{
+  "id": "id-1",
+  "createdAt": 1700000000000,
+  "dietaryPreference": "none",
+  "culinaryPreference": "global",
+  "allergies": [
+    "Gluten",
+    "dairy"
+  ],
+  "monthlyBudget": "moderate",
+  "goal": "maintain",
+  "targetMacros": {
+    "protein": 150,
+    "carbs": 220,
+    "fat": 70
+  },
+  "meals": [
+    {
+      "id": "id-2",
+      "name": "Pan-Seared Tofu & Oats",
+      "mealType": "breakfast",
+      "foods": [
+        {
+          "name": "Rolled Oats (Gluten-Free)",
+          "grams": 65,
+          "macros": {
+            "protein": 8.5,
+            "fat": 4.2,
+            "carbs": 44.2
+          },
+          "calories": 249,
+          "aisle": "grain",
+          "fiber": 6.5
+        },
+        {
+          "name": "Firm Tofu (Pan-seared)",
+          "grams": 230,
+          "macros": {
+            "protein": 39.1,
+            "fat": 19.5,
+            "carbs": 6.4
+          },
+          "calories": 358,
+          "aisle": "protein",
+          "fiber": 5.3
+        },
+        {
+          "name": "Sautéed Baby Spinach",
+          "grams": 80,
+          "macros": {
+            "protein": 2.3,
+            "fat": 0.3,
+            "carbs": 2.9
+          },
+          "calories": 23,
+          "aisle": "veg",
+          "fiber": 1.9
+        }
+      ],
+      "totalCalories": 630,
+      "totalMacros": {
+        "protein": 49.9,
+        "fat": 24,
+        "carbs": 53.5
+      },
+      "estimatedCost": "$1.81",
+      "fiber": 13.7,
+      "flavors": [
+        "umami",
+        "nutty",
+        "bitter"
+      ],
+      "textures": [
+        "soft",
+        "creamy",
+        "crispy",
+        "tender"
+      ]
+    },
+    {
+      "id": "id-3",
+      "name": "Lentils Bowl with Quinoa & Sauerkraut",
+      "mealType": "lunch",
+      "foods": [
+        {
+          "name": "Cooked Yellow / Red Lentils",
+          "grams": 300,
+          "macros": {
+            "protein": 27,
+            "fat": 1.2,
+            "carbs": 60
+          },
+          "calories": 359,
+          "aisle": "protein",
+          "fiber": 23.7
+        },
+        {
+          "name": "Cooked Quinoa",
+          "grams": 335,
+          "macros": {
+            "protein": 14.7,
+            "fat": 6.4,
+            "carbs": 70.4
+          },
+          "calories": 398,
+          "aisle": "grain",
+          "fiber": 9.4
+        },
+        {
+          "name": "Raw Sauerkraut (Live Cultures)",
+          "grams": 80,
+          "macros": {
+            "protein": 0.7,
+            "fat": 0.1,
+            "carbs": 3.4
+          },
+          "calories": 17,
+          "aisle": "veg",
+          "fiber": 2.3
+        },
+        {
+          "name": "Hass Avocado Slices",
+          "grams": 30,
+          "macros": {
+            "protein": 0.6,
+            "fat": 4.5,
+            "carbs": 2.7
+          },
+          "calories": 54,
+          "aisle": "fat",
+          "fiber": 2
+        }
+      ],
+      "totalCalories": 828,
+      "totalMacros": {
+        "protein": 43,
+        "fat": 12.2,
+        "carbs": 136.5
+      },
+      "estimatedCost": "$4.08",
+      "fiber": 37.4,
+      "flavors": [
+        "nutty",
+        "umami",
+        "sour",
+        "salty"
+      ],
+      "textures": [
+        "soft",
+        "chewy",
+        "crunchy",
+        "creamy"
+      ]
+    },
+    {
+      "id": "id-4",
+      "name": "Grilled Chicken with Sweet Potato & Asparagus",
+      "mealType": "dinner",
+      "foods": [
+        {
+          "name": "Grilled Chicken Breast",
+          "grams": 150,
+          "macros": {
+            "protein": 46.5,
+            "fat": 5.4,
+            "carbs": 0
+          },
+          "calories": 235,
+          "aisle": "protein",
+          "fiber": 0
+        },
+        {
+          "name": "Baked Sweet Potato",
+          "grams": 260,
+          "macros": {
+            "protein": 4.2,
+            "fat": 0.3,
+            "carbs": 52
+          },
+          "calories": 228,
+          "aisle": "grain",
+          "fiber": 8.6
+        },
+        {
+          "name": "Roasted Asparagus Spears",
+          "grams": 110,
+          "macros": {
+            "protein": 2.4,
+            "fat": 0.1,
+            "carbs": 4.3
+          },
+          "calories": 28,
+          "aisle": "veg",
+          "fiber": 2.3
+        },
+        {
+          "name": "Extra Virgin Olive Oil",
+          "grams": 20,
+          "macros": {
+            "protein": 0,
+            "fat": 20,
+            "carbs": 0
+          },
+          "calories": 180,
+          "aisle": "fat",
+          "fiber": 0
+        }
+      ],
+      "totalCalories": 671,
+      "totalMacros": {
+        "protein": 53.1,
+        "fat": 25.8,
+        "carbs": 56.3
+      },
+      "estimatedCost": "$3.21",
+      "fiber": 10.9,
+      "flavors": [
+        "bitter",
+        "fresh",
+        "umami",
+        "sweet"
+      ],
+      "textures": [
+        "tender",
+        "juicy",
+        "soft",
+        "crunchy"
+      ]
+    }
+  ],
+  "totalCalories": 2129,
+  "totalMacros": {
+    "protein": 146,
+    "fat": 62,
+    "carbs": 246.3
+  },
+  "nutrition": {
+    "fiber": 62,
+    "fiberTarget": 30,
+    "probiotics": [
+      "Sauerkraut"
+    ],
+    "prebiotics": [
+      "Oats",
+      "Lentils",
+      "Asparagus"
+    ],
+    "richIn": [
+      "iron",
+      "calcium",
+      "potassium",
+      "magnesium",
+      "folate",
+      "vitA",
+      "vitC",
+      "vitE",
+      "vitK"
+    ],
+    "energyDensity": 1.28
+  },
+  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (150g P / 220g C / 70g F) for body recomposition. Tailored for Balanced lifestyle with authentic Global staples (~$9.10 / day).",
+  "budgetAnalysis": {
+    "estimatedMonthlyTotal": "~$273 / mo",
+    "budgetTier": "Balanced / Moderate",
+    "costSavingTips": [
+      "Emphasize regional Global staples to optimize nutrient density per grocery dollar.",
+      "Buy whole grains and dried legumes in bulk for 30-40% savings per serving.",
+      "Prep ingredients in batches twice weekly to eliminate unnecessary food waste.",
+      "Freeze extra portions immediately to preserve optimal freshness and vitamins."
+    ]
+  },
+  "generator": {
+    "engine": "rules",
+    "version": 3,
+    "variant": 0
+  }
+}

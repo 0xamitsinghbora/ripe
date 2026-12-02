@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import type { SyncChange } from "../../shared/api";
+import type { DietPlan } from "../../shared/plans";
 import { fakeAi, makeServer, WEBHOOK_AUTH } from "./helpers";
 
 type Server = Awaited<ReturnType<typeof makeServer>>;
@@ -297,7 +298,7 @@ describe("meal analysis", () => {
 });
 
 describe("plans", () => {
-  test("a meal plan falls back to the template engine when the model is down", async () => {
+  test("a meal plan falls back to the rules engine when the model is down", async () => {
     const server = await makeServer(fakeAi());
     const { tokens } = await server.guest();
     const res = await server.call("POST", "/v1/plans/meal", {
@@ -314,8 +315,9 @@ describe("plans", () => {
     assert.equal(res.status, 200, JSON.stringify(res.json));
     const plan = res.json.plan;
     assert.equal(plan.meals.length, 3);
-    assert.ok(plan.totalCalories > 1500 && plan.totalCalories < 3000, String(plan.totalCalories));
+    assert.ok(Math.abs(plan.totalCalories - 2200) / 2200 <= 0.05, String(plan.totalCalories));
     assert.match(plan.budgetAnalysis.estimatedMonthlyTotal, /₹/);
+    assert.deepEqual(plan.generator, { engine: "rules", version: plan.generator.version, variant: 0 });
     await server.close();
   });
 
@@ -348,8 +350,8 @@ describe("plans", () => {
     assert.equal(signatures.size, alternatives.length, "alternatives repeat");
     assert.ok(!signatures.has(signature(meal.foods)), "the meal itself was offered");
     for (const alt of alternatives) {
-      assert.ok(Math.abs(alt.totalCalories - meal.totalCalories) / meal.totalCalories < 0.25, `${alt.totalCalories} vs ${meal.totalCalories}`);
-      assert.ok(!alt.foods.some((f) => /chicken|fish|egg|mutton|peanut/i.test(f.name)), alt.name);
+      assert.ok(Math.abs(alt.totalCalories - meal.totalCalories) / meal.totalCalories <= 0.05, `${alt.totalCalories} vs ${meal.totalCalories}`);
+      assert.ok(!alt.foods.some((f) => /chicken|fish|egg|mutton|peanut/i.test(f.name)), `${alt.name}: ${alt.foods.map((f) => f.name).join(", ")}`);
       assert.notEqual(alt.id, meal.id);
     }
     await server.close();
@@ -395,6 +397,48 @@ describe("plans", () => {
     assert.equal(res.status, 200);
     assert.equal(res.json.plan.days[0].exercises[0].name, "Squat");
     await server.close();
+  });
+
+  test("with PLAN_ENGINE=rules, plans never call the model", async () => {
+    const ai = fakeAi([{ days: [{ name: "Day 1", focus: "Full body", exercises: [{ name: "Squat", sets: 3, reps: "5", restSeconds: 120 }] }] }]);
+    const server = await makeServer(ai, { planEngine: "rules" });
+    const { tokens } = await server.guest();
+    const workout = await server.call("POST", "/v1/plans/workout", { token: tokens.accessToken, body: { daysPerWeek: 3 } });
+    assert.equal(workout.status, 200);
+    assert.equal(workout.json.plan.generator.engine, "rules");
+    const meal = await server.call("POST", "/v1/plans/meal", {
+      token: tokens.accessToken,
+      body: { locale: { countryCode: "US", currencySymbol: "$", isIndianRegion: false }, dietaryPreference: "none", allergies: [], monthlyBudget: "moderate", variant: 2 },
+    });
+    assert.equal(meal.status, 200, JSON.stringify(meal.json));
+    assert.equal(meal.json.plan.generator.variant, 2);
+    assert.equal(ai.prompts.length, 0);
+    await server.close();
+  });
+
+  test("a meal plan leaves out the foods the user doesn't want, and the model is told too", async () => {
+    const body = {
+      locale: { countryCode: "IN", currencySymbol: "₹", isIndianRegion: true },
+      culinaryPreference: "indian",
+      dietaryPreference: "vegetarian",
+      allergies: [],
+      monthlyBudget: "moderate",
+      avoidFoods: ["paneer", "Soya"],
+    };
+    const rules = await makeServer(fakeAi(), { planEngine: "rules" });
+    const { tokens } = await rules.guest();
+    const res = await rules.call("POST", "/v1/plans/meal", { token: tokens.accessToken, body });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    const names = (res.json.plan as DietPlan).meals.flatMap((m) => m.foods.map((f) => f.name));
+    assert.ok(!names.some((n) => /paneer|soya/i.test(n)), names.join(", "));
+    await rules.close();
+
+    const ai = fakeAi();
+    const model = await makeServer(ai);
+    const guest = await model.guest();
+    await model.call("POST", "/v1/plans/meal", { token: guest.tokens.accessToken, body });
+    assert.match(ai.prompts[0] ?? "", /DOESN'T WANT: leave out paneer, Soya/);
+    await model.close();
   });
 
   test("a workout plan falls back to the rules engine when the model is down", async () => {

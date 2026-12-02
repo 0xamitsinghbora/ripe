@@ -1,0 +1,253 @@
+{
+  "id": "id-1",
+  "createdAt": 1700000000000,
+  "dietaryPreference": "vegetarian",
+  "culinaryPreference": "global",
+  "allergies": [],
+  "monthlyBudget": "moderate",
+  "goal": "maintain",
+  "targetMacros": {
+    "protein": 154,
+    "carbs": 264,
+    "fat": 59
+  },
+  "meals": [
+    {
+      "id": "id-2",
+      "name": "Cottage Cheese with Banana & Oats",
+      "mealType": "breakfast",
+      "foods": [
+        {
+          "name": "Low-Fat Cottage Cheese",
+          "grams": 210,
+          "macros": {
+            "protein": 37.8,
+            "fat": 25.2,
+            "carbs": 7.4
+          },
+          "calories": 408,
+          "aisle": "dairy",
+          "fiber": 0
+        },
+        {
+          "name": "Fresh Banana",
+          "grams": 85,
+          "macros": {
+            "protein": 0.9,
+            "fat": 0.3,
+            "carbs": 19.6
+          },
+          "calories": 85,
+          "aisle": "fruit",
+          "fiber": 2.2
+        },
+        {
+          "name": "Rolled Oats (Gluten-Free)",
+          "grams": 45,
+          "macros": {
+            "protein": 5.9,
+            "fat": 2.9,
+            "carbs": 30.6
+          },
+          "calories": 172,
+          "aisle": "grain",
+          "fiber": 4.5
+        }
+      ],
+      "totalCalories": 665,
+      "totalMacros": {
+        "protein": 44.6,
+        "fat": 28.4,
+        "carbs": 57.6
+      },
+      "estimatedCost": "$2.01",
+      "fiber": 6.7,
+      "flavors": [
+        "salty",
+        "sweet",
+        "nutty"
+      ],
+      "textures": [
+        "creamy",
+        "soft"
+      ]
+    },
+    {
+      "id": "id-3",
+      "name": "Tempeh & Lentils with Quinoa",
+      "mealType": "lunch",
+      "foods": [
+        {
+          "name": "Tempeh (Steamed & Lightly Seasoned)",
+          "grams": 175,
+          "macros": {
+            "protein": 33.3,
+            "fat": 19.3,
+            "carbs": 15.8
+          },
+          "calories": 370,
+          "aisle": "protein",
+          "fiber": 8.8
+        },
+        {
+          "name": "Cooked Yellow / Red Lentils",
+          "grams": 250,
+          "macros": {
+            "protein": 22.5,
+            "fat": 1,
+            "carbs": 50
+          },
+          "calories": 299,
+          "aisle": "protein",
+          "fiber": 19.8
+        },
+        {
+          "name": "Cooked Quinoa",
+          "grams": 90,
+          "macros": {
+            "protein": 4,
+            "fat": 1.7,
+            "carbs": 18.9
+          },
+          "calories": 107,
+          "aisle": "grain",
+          "fiber": 2.5
+        },
+        {
+          "name": "Sautéed Baby Spinach",
+          "grams": 195,
+          "macros": {
+            "protein": 5.7,
+            "fat": 0.8,
+            "carbs": 7
+          },
+          "calories": 58,
+          "aisle": "veg",
+          "fiber": 4.7
+        }
+      ],
+      "totalCalories": 834,
+      "totalMacros": {
+        "protein": 65.5,
+        "fat": 22.8,
+        "carbs": 91.7
+      },
+      "estimatedCost": "$3.79",
+      "fiber": 35.8,
+      "flavors": [
+        "umami",
+        "nutty",
+        "bitter"
+      ],
+      "textures": [
+        "chewy",
+        "soft"
+      ]
+    },
+    {
+      "id": "id-4",
+      "name": "Chickpeas with Quinoa & Side Salad",
+      "mealType": "dinner",
+      "foods": [
+        {
+          "name": "Cooked Chickpeas (Garbanzo)",
+          "grams": 300,
+          "macros": {
+            "protein": 26.7,
+            "fat": 7.8,
+            "carbs": 81
+          },
+          "calories": 501,
+          "aisle": "protein",
+          "fiber": 22.8
+        },
+        {
+          "name": "Cooked Quinoa",
+          "grams": 160,
+          "macros": {
+            "protein": 7,
+            "fat": 3,
+            "carbs": 33.6
+          },
+          "calories": 189,
+          "aisle": "grain",
+          "fiber": 4.5
+        },
+        {
+          "name": "Mixed Salad Greens (Cucumber & Tomato)",
+          "grams": 200,
+          "macros": {
+            "protein": 2.8,
+            "fat": 0.4,
+            "carbs": 7.6
+          },
+          "calories": 45,
+          "aisle": "veg",
+          "fiber": 3
+        }
+      ],
+      "totalCalories": 735,
+      "totalMacros": {
+        "protein": 36.5,
+        "fat": 11.2,
+        "carbs": 122.2
+      },
+      "estimatedCost": "$3.08",
+      "fiber": 30.3,
+      "flavors": [
+        "nutty",
+        "fresh"
+      ],
+      "textures": [
+        "soft",
+        "chewy",
+        "crunchy",
+        "juicy"
+      ]
+    }
+  ],
+  "totalCalories": 2234,
+  "totalMacros": {
+    "protein": 146.6,
+    "fat": 62.4,
+    "carbs": 271.5
+  },
+  "nutrition": {
+    "fiber": 72.8,
+    "fiberTarget": 31,
+    "probiotics": [],
+    "prebiotics": [
+      "Banana",
+      "Oats",
+      "Tempeh",
+      "Lentils",
+      "Chickpeas"
+    ],
+    "richIn": [
+      "iron",
+      "potassium",
+      "magnesium",
+      "folate",
+      "b12",
+      "vitA",
+      "vitK"
+    ],
+    "energyDensity": 1.31
+  },
+  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (154g P / 264g C / 59g F) for body recomposition. Tailored for Vegetarian lifestyle with authentic Global staples (~$8.88 / day).",
+  "budgetAnalysis": {
+    "estimatedMonthlyTotal": "~$266 / mo",
+    "budgetTier": "Balanced / Moderate",
+    "costSavingTips": [
+      "Emphasize regional Global staples to optimize nutrient density per grocery dollar.",
+      "Buy whole grains and dried legumes in bulk for 30-40% savings per serving.",
+      "Prep ingredients in batches twice weekly to eliminate unnecessary food waste.",
+      "Freeze extra portions immediately to preserve optimal freshness and vitamins."
+    ]
+  },
+  "generator": {
+    "engine": "rules",
+    "version": 3,
+    "variant": 0
+  }
+}

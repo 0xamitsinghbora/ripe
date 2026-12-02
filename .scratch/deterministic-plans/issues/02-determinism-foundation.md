@@ -1,6 +1,6 @@
 # 02 — Determinism foundation
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Spec: ../spec.md §D1, §D4 (variant), §D5 (flag only)
 
@@ -28,3 +28,19 @@ Spec: ../spec.md §D1, §D4 (variant), §D5 (flag only)
 - The current template engine run twice with counter deps gives deep-equal
   output.
 - Existing tests pass.
+
+## Comments
+
+2026-12-03 — Meal half done (workout half landed with 07-09).
+
+- `random.ts` gained `pickTopK` (score sort, ties by key, seeded top-3 pick;
+  items more than 50 below the best are never picked).
+- `normalizeMealRequest` in `engine/mealEngine.ts`; `EngineDeps` in
+  `engine/deps.ts`. Production deps (`randomUUID`, `Date.now`) live in
+  `mealPlan.ts`, so the engine stays pure for ticket 12.
+- `MEAL_ENGINE_VERSION = 1`; `DietPlan.generator` added.
+- `MealPlanRequest.variant` (and `mainDiet`, see 06) plus their zod fields.
+- `PLAN_ENGINE` env (default `model`), passed to `createApp` as
+  `planEngine`. With `rules`, both plan routes skip the model. Route test:
+  "with PLAN_ENGINE=rules, plans never call the model".
+- The `Math.random` grep test already covered `server/src/plans/`.

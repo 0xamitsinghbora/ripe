@@ -22,6 +22,46 @@ export type CulinaryPreference =
   | "indian"
   | "global";
 
+/** What a food tastes of. A good meal mixes a few, and cuts rich food with something sour or fresh. */
+export type Flavor = "sweet" | "sour" | "salty" | "bitter" | "umami" | "spicy" | "nutty" | "fresh";
+
+/** How a food eats. A good meal has contrast: something crisp beside something soft. */
+export type Texture = "crispy" | "crunchy" | "creamy" | "soft" | "chewy" | "tender" | "juicy" | "crumbly" | "liquid";
+
+/** Live cultures (yogurt, kimchi) or fibre that feeds them (legumes, oats). */
+export type GutBenefit = "probiotic" | "prebiotic";
+
+/** Nutrients a food is a good source of in a normal serving (roughly 15% or more of the daily value). */
+export type Micronutrient =
+  | "iron"
+  | "calcium"
+  | "potassium"
+  | "magnesium"
+  | "zinc"
+  | "iodine"
+  | "folate"
+  | "b12"
+  | "vitA"
+  | "vitC"
+  | "vitD"
+  | "vitE"
+  | "vitK"
+  | "omega3";
+
+/** A day's nutrition beyond macros, on plans from the rules engine. */
+export type PlanNutrition = {
+  /** Grams of fibre, and the day's target (14 g per 1000 kcal). */
+  fiber: number;
+  fiberTarget: number;
+  /** Foods with live cultures, and foods with prebiotic fibre. */
+  probiotics: string[];
+  prebiotics: string[];
+  /** Micronutrients at least one food is a good source of. */
+  richIn: Micronutrient[];
+  /** kcal per gram of food: under 1.5 eats big and fills you up, over 2.5 packs energy in. */
+  energyDensity: number;
+};
+
 /** Aisle a food is bought from, for the shopping list. */
 export type FoodAisle = "protein" | "dairy" | "grain" | "veg" | "fruit" | "fat" | "other";
 
@@ -32,6 +72,8 @@ export type DietPlanMealFood = {
   calories?: number;
   /** Absent on plans made before the shopping list; guessed from the name then. */
   aisle?: FoodAisle;
+  /** Grams of fibre; absent on model-made and older plans. */
+  fiber?: number;
 };
 
 export type DietPlanMeal = {
@@ -42,6 +84,10 @@ export type DietPlanMeal = {
   totalCalories: number;
   totalMacros?: MacroNutrients;
   estimatedCost?: string;
+  /** Grams of fibre, and the meal's flavors and textures; rules-engine plans only. */
+  fiber?: number;
+  flavors?: Flavor[];
+  textures?: Texture[];
 };
 
 export type DietPlan = {
@@ -73,6 +119,10 @@ export type DietPlan = {
     totalCalories: number;
     totalMacros: MacroNutrients;
   };
+  /** Fibre, gut health, micronutrients and food volume of the day; rules-engine plans only. */
+  nutrition?: PlanNutrition;
+  /** How the plan was made; absent on model-made and older plans. */
+  generator?: { engine: "rules"; version: number; variant: number };
 };
 
 /** What happened to one planned meal on one day. */

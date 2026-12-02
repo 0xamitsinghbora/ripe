@@ -835,7 +835,14 @@
     "otherAllergiesHint": "z. B. Sesam, Senf, Mais (durch Kommas getrennt)",
     "budgetDesc": "Wir gleichen teure Superfoods mit günstigen Grundnahrungsmitteln aus, um dein Ziel zu treffen.",
     "customBudget": "Eigenes Monatsbudget (optional)",
-    "budgetHint": "z. B. {value}"
+    "budgetHint": "z. B. {value}",
+    "dislikeTitle": "Gibt es etwas, das du nicht essen möchtest?",
+    "dislikeDesc": "Tippe auf Lebensmittel, die du lieber auslässt. Wir lassen sie aus deinem Plan weg.",
+    "dislikeDescRegenerate": "Tippe auf alles aus deinem letzten Plan, das dir nicht geschmeckt hat, oder was du lieber auslässt. Wir lassen es weg.",
+    "dislikeFromPlan": "Aus deinem letzten Plan",
+    "dislikeCommon": "Häufige Auswahl",
+    "otherDislikes": "Weitere Lebensmittel (optional)",
+    "otherDislikesHint": "z. B. Pilze, Bittermelone (durch Kommas getrennt)"
   },
   "dietGen": {
     "stage": {
@@ -1126,5 +1133,22 @@
       "one": "{count} Scheibe",
       "other": "{count} Scheiben"
     }
+  },
+  "dislike": {
+    "paneer": "Paneer",
+    "soya": "Sojaschnetzel",
+    "tofu": "Tofu",
+    "eggs": "Eier",
+    "chicken": "Hähnchen",
+    "fish": "Fisch",
+    "curd": "Joghurt (Dahi)",
+    "rajma": "Rajma",
+    "chole": "Kichererbsen (Chole)",
+    "sprouts": "Sprossen",
+    "oats": "Haferflocken",
+    "brownRice": "Naturreis",
+    "lauki": "Flaschenkürbis",
+    "sweetPotato": "Süßkartoffel",
+    "makhana": "Makhana"
   }
 }

@@ -835,7 +835,14 @@
     "otherAllergiesHint": "p. ej. sésamo, mostaza, maíz (separados por comas)",
     "budgetDesc": "Equilibramos superalimentos caros con básicos económicos para cumplir tu objetivo.",
     "customBudget": "Presupuesto mensual personalizado (opcional)",
-    "budgetHint": "p. ej. {value}"
+    "budgetHint": "p. ej. {value}",
+    "dislikeTitle": "¿Hay algo que no quieras comer?",
+    "dislikeDesc": "Toca los alimentos que prefieres evitar. Los dejaremos fuera de tu plan.",
+    "dislikeDescRegenerate": "Toca lo que no te gustó de tu último plan o lo que prefieras evitar. Lo dejaremos fuera.",
+    "dislikeFromPlan": "De tu último plan",
+    "dislikeCommon": "Opciones comunes",
+    "otherDislikes": "Otros alimentos (opcional)",
+    "otherDislikesHint": "p. ej. champiñones, berenjena (separados por comas)"
   },
   "dietGen": {
     "stage": {
@@ -1126,5 +1133,22 @@
       "one": "{count} rebanada",
       "other": "{count} rebanadas"
     }
+  },
+  "dislike": {
+    "paneer": "Paneer",
+    "soya": "Soja texturizada",
+    "tofu": "Tofu",
+    "eggs": "Huevos",
+    "chicken": "Pollo",
+    "fish": "Pescado",
+    "curd": "Yogur (dahi)",
+    "rajma": "Rajma",
+    "chole": "Garbanzos (chole)",
+    "sprouts": "Germinados",
+    "oats": "Avena",
+    "brownRice": "Arroz integral",
+    "lauki": "Calabaza lauki",
+    "sweetPotato": "Batata",
+    "makhana": "Makhana"
   }
 }

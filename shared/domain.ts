@@ -259,6 +259,8 @@ export type ProfileData = {
    * that include them. Unset means every day.
    */
   meatDays?: number[];
+  /** Foods the user doesn't want in their meal plan ("paneer", "oats"); asked when a plan is made. */
+  dislikedFoods?: string[];
   bodyGoal?:
     | "lean"
     | "fit"

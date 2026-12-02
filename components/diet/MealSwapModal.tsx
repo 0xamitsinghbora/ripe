@@ -96,7 +96,8 @@ function SwapChooser({
         meal: target.meal,
         slotIndex: target.index,
         mealsPerDay: target.mealsPerDay,
-        avoidFoods: offered,
+        // The user's dislikes, plus foods offered in earlier rounds.
+        avoidFoods: [...(profile?.dislikedFoods ?? []), ...offered],
       })
       .then((found) => {
         if (cancelled) return;

@@ -174,17 +174,29 @@ export type MealPlanRequest = {
   targetCalories?: number;
   targetMacros?: MacroNutrients;
   profile?: ProfileData;
+  /** 0 is the default plan; regenerate sends the next number for a different one. */
+  variant?: number;
+  /**
+   * Set when this request makes the vegetarian day of a plan: the main plan's
+   * diet, so the two days are made from different foods.
+   */
+  mainDiet?: DietaryPreference;
+  /**
+   * Foods the user doesn't want ("paneer", "brown rice", or a plan food's full
+   * name), matched as whole words. Left out whenever anything else fits.
+   */
+  avoidFoods?: string[];
 };
 
 export type MealPlanResponse = { plan: DietPlan };
 
 /** Alternatives for one meal of a plan, made for the same diet and calories. */
-export type MealSwapRequest = Omit<MealPlanRequest, "targetCalories" | "targetMacros" | "mealsPerDay"> & {
+export type MealSwapRequest = Omit<MealPlanRequest, "targetCalories" | "targetMacros" | "mealsPerDay" | "variant" | "mainDiet"> & {
   meal: DietPlanMeal;
   /** Where the meal sits in the day, so breakfast stays breakfast. */
   slotIndex: number;
   mealsPerDay: number;
-  /** Names of foods to leave out (already offered, or the meal itself). */
+  /** Foods to leave out: the user's dislikes, plus foods already offered. */
   avoidFoods?: string[];
 };
 

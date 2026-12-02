@@ -56,3 +56,25 @@ export function weightedPick<T>(rng: Rng, items: readonly T[], weights: readonly
   }
   return items[items.length - 1]!;
 }
+
+/**
+ * Sorts by score (highest first, ties broken by `key`) and makes a seeded,
+ * weighted pick among the top few. Items scoring far below the best are never
+ * picked, so a heavy penalty works as a soft exclusion.
+ */
+export function pickTopK<T>(
+  rng: Rng,
+  scored: readonly { item: T; score: number; key: string }[],
+  weights: readonly number[] = [0.5, 0.3, 0.2],
+  maxGap = 50
+): T {
+  if (scored.length === 0) throw new Error("pickTopK: no items");
+  const sorted = [...scored].sort((a, b) => b.score - a.score || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const best = sorted[0]!.score;
+  const top = sorted.slice(0, weights.length).filter((s) => s.score >= best - maxGap);
+  return weightedPick(
+    rng,
+    top.map((s) => s.item),
+    weights.slice(0, top.length)
+  );
+}
