@@ -1,33 +1,56 @@
 import type { ProfileData } from "@/lib/db/types";
+import type { PhysiqueArchetypeKey } from "@/lib/nutrition/bodyGoal";
 import { bmiBodyFat, clampBodyFat, navyBodyFat } from "@/lib/nutrition/estimateBodyFatPercentage";
 import getAge from "@/lib/utils/getAge";
 
-export type MuscleLevel = "beginner" | "intermediate" | "advanced";
+export type MuscleLevel = "never" | "beginner" | "intermediate" | "advanced";
 export type LookKey = NonNullable<ProfileData["look"]>["key"];
 
-export const MUSCLE_LEVELS: MuscleLevel[] = ["beginner", "intermediate", "advanced"];
+export const MUSCLE_LEVELS: MuscleLevel[] = ["never", "beginner", "intermediate", "advanced"];
 
 /**
  * Muscle above a typical untrained body of the same build, kg per m² of height,
  * that each level carries.
  */
 export const LEVEL_MUSCLE: Record<ProfileData["sex"], Record<MuscleLevel, number>> = {
-  male: { beginner: 0, intermediate: 1.4, advanced: 2.3 },
-  female: { beginner: 0, intermediate: 0.7, advanced: 1.2 },
+  male: { never: 0, beginner: 0.15, intermediate: 1.4, advanced: 2.3 },
+  female: { never: 0, beginner: 0.08, intermediate: 0.7, advanced: 1.2 },
 };
 
-/** Body fat each picture stands for, percent. */
-const LOOK_BANDS: Record<ProfileData["sex"], Record<LookKey, [number, number]>> = {
-  male: { lean: [5, 15], fit: [15, 20], average: [20, 25], obese: [25, 60] },
-  female: { lean: [12, 22], fit: [22, 26], average: [26, 32], obese: [32, 60] },
+/** Body fat each picture stands for, percent — aligned with PHYSIQUE_ARCHETYPES. */
+export const LOOK_BANDS: Record<ProfileData["sex"], Record<LookKey, [number, number]>> = {
+  male: {
+    ultra_lean: [5, 10],
+    lean: [10, 15],
+    fit: [15, 20],
+    average: [20, 25],
+    obese: [25, 35],
+    severely_obese: [35, 60],
+  },
+  female: {
+    ultra_lean: [14, 20],
+    lean: [20, 22],
+    fit: [22, 26],
+    average: [26, 32],
+    obese: [32, 40],
+    severely_obese: [40, 60],
+  },
 };
 
 /** The picture a body fat percentage belongs to. */
-export function getLookForFat(sex: ProfileData["sex"], bodyFat: number): LookKey {
-  const bands = LOOK_BANDS[sex];
-  if (bodyFat < bands.lean[1]) return "lean";
-  if (bodyFat < bands.fit[1]) return "fit";
-  return bodyFat < bands.average[1] ? "average" : "obese";
+export function getLookForFat(sex: ProfileData["sex"], bodyFat: number): PhysiqueArchetypeKey {
+  if (sex === "male") {
+    if (bodyFat < LOOK_BANDS.male.ultra_lean[1]) return "ultra_lean";
+    if (bodyFat < LOOK_BANDS.male.lean[1]) return "lean";
+    if (bodyFat < LOOK_BANDS.male.fit[1]) return "fit";
+    if (bodyFat < LOOK_BANDS.male.average[1]) return "average";
+    return bodyFat < LOOK_BANDS.male.obese[1] ? "obese" : "severely_obese";
+  }
+  if (bodyFat < LOOK_BANDS.female.ultra_lean[1]) return "ultra_lean";
+  if (bodyFat < LOOK_BANDS.female.lean[1]) return "lean";
+  if (bodyFat < LOOK_BANDS.female.fit[1]) return "fit";
+  if (bodyFat < LOOK_BANDS.female.average[1]) return "average";
+  return bodyFat < LOOK_BANDS.female.obese[1] ? "obese" : "severely_obese";
 }
 
 // Years of lifting are self-reported, so they count for only part of the muscle
@@ -61,12 +84,14 @@ export type BodyAssessment = {
   muscle: MuscleLevel;
   /** Muscle above an untrained body, kg/m² of height. */
   extraMuscle: number;
-  /** New lifters build muscle faster. */
+  /** New or never-lifted lifters build muscle faster. */
   isNewLifter: boolean;
 };
 
 export function getExperience(experience?: string): MuscleLevel {
-  return experience === "advanced" || experience === "intermediate" ? experience : "beginner";
+  if (experience === "none" || experience === "never") return "never";
+  if (experience === "advanced" || experience === "intermediate") return experience;
+  return "beginner";
 }
 
 /** The picture the user picked, while it still describes them. */
@@ -106,7 +131,7 @@ export default function assessBody(data: BodyFacts): BodyAssessment {
     const lookWeight =
       tape !== undefined
         ? LOOK_WEIGHT.tape
-        : experience === "beginner"
+        : experience === "never" || experience === "beginner"
           ? LOOK_WEIGHT.bmi
           : LOOK_WEIGHT.bmiLifter;
     const pull = Math.max(min, Math.min(max, base)) - base;
@@ -116,17 +141,19 @@ export default function assessBody(data: BodyFacts): BodyAssessment {
 
   // Leaner than an untrained body this heavy means more muscle. One body can't
   // be told from another that closely, so stay near what training explains.
-  const nextLevel = MUSCLE_LEVELS[Math.min(MUSCLE_LEVELS.indexOf(experience) + 1, 2)];
+  const nextLevel = MUSCLE_LEVELS[Math.min(MUSCLE_LEVELS.indexOf(experience) + 1, MUSCLE_LEVELS.length - 1)];
   const extraMuscle = Math.max(
     0,
     Math.min(levels[nextLevel], ((typical - bodyFat) / 100) * bmi),
   );
-  const muscle =
+  const muscle: MuscleLevel =
     extraMuscle >= levels.advanced * LEVEL_SHARE
       ? "advanced"
       : extraMuscle >= levels.intermediate * LEVEL_SHARE
         ? "intermediate"
-        : "beginner";
+        : experience === "never" && extraMuscle < levels.intermediate * LEVEL_SHARE
+          ? "never"
+          : "beginner";
 
   return {
     age,
@@ -136,6 +163,6 @@ export default function assessBody(data: BodyFacts): BodyAssessment {
     source: tape !== undefined ? "tape" : look ? "look" : "bmi",
     muscle,
     extraMuscle,
-    isNewLifter: experience === "beginner",
+    isNewLifter: experience === "never" || experience === "beginner",
   };
 }

@@ -16,11 +16,10 @@ import getColor from "@/lib/ui/getColor";
 import estimateMeasurements from "@/lib/body/estimateMeasurements";
 import { computeFfmi } from "@/lib/nutrition/bodyProjection";
 import StylizedDigitalTwin from "./StylizedDigitalTwin";
+import { getLookForFat, type MuscleLevel } from "@/lib/body/assessBody";
 import {
   type BodyGoal,
   type BodyProportions,
-  type PhysiqueArchetypeKey,
-  getBfCategory,
   localizedArchetype,
 } from "@/lib/nutrition/bodyGoal";
 import { XIcon, RulerIcon, ActivityIcon } from "lucide-react-native";
@@ -48,11 +47,12 @@ type Props = {
   targetWeight?: number;
   currentWeight?: number;
   /** Muscle on the body today. */
-  currentMuscle?: "beginner" | "intermediate" | "advanced";
+  currentMuscle?: MuscleLevel;
   /** Muscle level aimed for, when it differs from today. */
-  targetMuscle?: "beginner" | "intermediate" | "advanced";
+  targetMuscle?: MuscleLevel;
   resistanceTrainingExperience?:
     | "none"
+    | "never"
     | "beginner"
     | "intermediate"
     | "advanced";
@@ -98,16 +98,17 @@ export default function PhysiqueInspectionModal({
   const isImperial =
     (measurementSystem ?? getUserLocaleInfo().measurementSystem) === "imperial";
 
-  const currentCategory = getBfCategory(currentBf, sex).toLowerCase() as PhysiqueArchetypeKey;
-  const targetCategory = (
-    currentGoal === "lean" || currentGoal === "slim"
+  const currentCategory = getLookForFat(sex, currentBf);
+  const targetCategory =
+    currentGoal === "ultra_lean"
+      ? "ultra_lean"
+      : currentGoal === "lean" || currentGoal === "slim"
       ? "lean"
       : currentGoal === "fit" || currentGoal === "athletic" || currentGoal === "bulky"
       ? "fit"
       : currentGoal === "average" || currentGoal === "curvy"
       ? "average"
-      : getBfCategory(targetBf, sex).toLowerCase()
-  ) as PhysiqueArchetypeKey;
+      : getLookForFat(sex, targetBf);
 
   const activeArchetypeKey = isGoal ? targetCategory : currentCategory;
   const archetypeInfo = localizedArchetype(activeArchetypeKey, "fit");

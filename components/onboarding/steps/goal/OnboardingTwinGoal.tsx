@@ -2,11 +2,11 @@ import { getTwinAsset } from "@/components/body/StylizedDigitalTwin";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
 import { useOnboardingContext } from "@/context/OnboardingContext";
-import assessBody from "@/lib/body/assessBody";
+import assessBody, { getLookForFat } from "@/lib/body/assessBody";
 import { ADULT_AGE, getGoalOptions, getRecommendedGoal, type GoalOption } from "@/lib/body/goals";
 import { useTranslation } from "@/lib/i18n";
 import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
-import { getBfCategory, type BodyGoal } from "@/lib/nutrition/bodyGoal";
+import type { BodyGoal } from "@/lib/nutrition/bodyGoal";
 import { getMinBodyFat, projectBody, UNDERWEIGHT_BMI } from "@/lib/nutrition/bodyProjection";
 import { formatPlanTime } from "@/lib/nutrition/planTime";
 import { radius, space } from "@/lib/ui/tokens";
@@ -100,7 +100,7 @@ export default function OnboardingTwinGoal() {
         weeks: p.weeks,
       })),
       targetMuscle: option.muscle,
-      bodyGoal: getBfCategory(plan.targetBodyFat, sex).toLowerCase() as BodyGoal,
+      bodyGoal: getLookForFat(sex, plan.targetBodyFat) as BodyGoal,
     }));
   };
 

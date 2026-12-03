@@ -262,10 +262,12 @@ export type ProfileData = {
   /** Foods the user doesn't want in their meal plan ("paneer", "oats"); asked when a plan is made. */
   dislikedFoods?: string[];
   bodyGoal?:
+    | "ultra_lean"
     | "lean"
     | "fit"
     | "average"
     | "obese"
+    | "severely_obese"
     | "athletic"
     | "bulky"
     | "slim"
@@ -278,17 +280,20 @@ export type ProfileData = {
   /** Weight when the tape was last used. */
   tapeWeight?: number;
   /** The picture the user said looks most like them, and their weight then. */
-  look?: { key: "lean" | "fit" | "average" | "obese"; weight: number };
+  look?: {
+    key: "ultra_lean" | "lean" | "fit" | "average" | "obese" | "severely_obese";
+    weight: number;
+  };
   goal: "lose" | "maintain" | "gain";
   targetWeight: number;
   /** Body fat percent shaped on the digital twin; unset when maintaining. */
   targetBodyFat?: number;
   /** Muscle the user wants, as a training level. */
-  targetMuscle?: "beginner" | "intermediate" | "advanced";
+  targetMuscle?: "never" | "beginner" | "intermediate" | "advanced";
   /** Reasons not to change weight; see `isProtected`. */
   safety?: "none" | "pregnant" | "eating_disorder";
   /** Which goal body was tapped. */
-  goalOption?: "stay" | "slim" | "toned" | "muscular";
+  goalOption?: "stay" | "slim" | "toned" | "muscular" | "ultra_lean";
   /** Steps of the plan still ahead, current one first; empty once finished. */
   phases?: {
     plan: "lose" | "gain" | "recomp";

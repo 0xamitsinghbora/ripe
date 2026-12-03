@@ -60,6 +60,16 @@ void test("years of lifting alone don't make a muscular body", () => {
   assert.equal(soft.muscle, "beginner");
 });
 
+void test("never lifting experience resolves to never muscle on untrained/skinny-fat bodies", () => {
+  const untrained = assessBody({
+    ...beginner,
+    resistanceTrainingExperience: "none",
+    look: { key: "average", weight: 88 },
+  });
+  assert.equal(untrained.muscle, "never");
+  assert.equal(untrained.isNewLifter, true);
+});
+
 void test("the range always holds the estimate", () => {
   for (const weight of [40, 60, 90, 160]) {
     const a = assessBody({ ...beginner, weight });

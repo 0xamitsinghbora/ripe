@@ -89,7 +89,7 @@ export function computeFfmi(weight: number, bodyFat: number, height: number) {
 export function getMinBodyFat(sex: Sex, weight: number, height: number, bodyFat: number): number {
   const lean = weight * (1 - bodyFat / 100);
   const bmiFloor = (1 - lean / (UNDERWEIGHT_BMI * height * height)) * 100;
-  return Math.min(bodyFat, Math.max(sex === "male" ? 10 : 18, bmiFloor));
+  return Math.min(bodyFat, Math.max(sex === "male" ? 8 : 17, bmiFloor));
 }
 
 /** Muscle (kg) still to build, split by how fast it comes. */

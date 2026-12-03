@@ -3,7 +3,8 @@ import Title from "@/components/ui/Title";
 import getColor from "@/lib/ui/getColor";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import estimateBodyFatPercentage from "@/lib/nutrition/estimateBodyFatPercentage";
-import { bmiCategoryLabel, getArchetypeText, getBfCategory, getBmiCategory } from "@/lib/nutrition/bodyGoal";
+import { getLookForFat } from "@/lib/body/assessBody";
+import { bmiCategoryLabel, getArchetypeText, getBmiCategory } from "@/lib/nutrition/bodyGoal";
 import { useTranslation } from "@/lib/i18n";
 import getAge from "@/lib/utils/getAge";
 import CircularProgress from "@/components/ui/CircularProgress";
@@ -30,7 +31,7 @@ export default function OnboardingGoalSection() {
   });
 
   const bmiCategory = bmiCategoryLabel(getBmiCategory(bmi));
-  const bfCategory = getArchetypeText(getBfCategory(bfPercent, sex).toLowerCase() as "lean").label;
+  const bfCategory = getArchetypeText(getLookForFat(sex, bfPercent)).label;
   const waistToHip =
     data.waist !== undefined && data.hip !== undefined && data.hip !== 0
       ? data.waist / data.hip

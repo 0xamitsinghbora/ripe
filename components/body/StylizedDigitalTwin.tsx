@@ -10,8 +10,9 @@ import Text from "@/components/ui/Text";
 import getColor from "@/lib/ui/getColor";
 import { useTranslation } from "@/lib/i18n";
 import { getAvatar } from "@/lib/body/avatars";
+import { getExperience, getLookForFat, type MuscleLevel } from "@/lib/body/assessBody";
 import { UNDERWEIGHT_BMI } from "@/lib/nutrition/bodyProjection";
-import type { BodyGoal } from "@/lib/nutrition/bodyGoal";
+import type { BodyGoal, PhysiqueArchetypeKey } from "@/lib/nutrition/bodyGoal";
 import inToFtIn from "@/lib/units/inToFtIn";
 import mToIn from "@/lib/units/mToIn";
 import kgToLbs from "@/lib/units/kgToLbs";
@@ -24,13 +25,11 @@ const CALLOUTS = {
   female: { neck: "25%", chest: "32%", waist: "39%", hips: "47%", thighs: "58%", calves: "73%", ankles: "83%" },
 } as const;
 
-export type TrainingStage = "beginner" | "intermediate" | "advanced";
-export type ArchetypeType = "lean" | "fit" | "average" | "obese";
+export type TrainingStage = MuscleLevel;
+export type ArchetypeType = PhysiqueArchetypeKey;
 
 export function resolveStage(exp?: string): TrainingStage {
-  if (exp === "advanced") return "advanced";
-  if (exp === "intermediate") return "intermediate";
-  return "beginner";
+  return getExperience(exp);
 }
 
 export function resolveArchetype(
@@ -38,31 +37,21 @@ export function resolveArchetype(
   bodyFat: number,
   goal?: string
 ): ArchetypeType {
+  if (goal === "ultra_lean") return "ultra_lean";
   if (goal === "lean" || goal === "slim") return "lean";
-  if (goal === "fit" || goal === "athletic") return "fit";
-  if (goal === "bulky") return "fit";
+  if (goal === "fit" || goal === "athletic" || goal === "bulky") return "fit";
   if (goal === "average" || goal === "curvy") return "average";
   if (goal === "obese") return "obese";
+  if (goal === "severely_obese") return "severely_obese";
 
-  // Derive by body fat percentage
-  if (sex === "male") {
-    if (bodyFat < 15) return "lean";
-    if (bodyFat < 20) return "fit";
-    if (bodyFat < 25) return "average";
-    return "obese";
-  } else {
-    if (bodyFat < 22) return "lean";
-    if (bodyFat < 26) return "fit";
-    if (bodyFat < 32) return "average";
-    return "obese";
-  }
+  return getLookForFat(sex, bodyFat);
 }
 
 export type StylizedTwinProps = {
   sex: "male" | "female";
   bodyFatPercent?: number;
   goal?: BodyGoal;
-  trainingExperience?: "none" | "beginner" | "intermediate" | "advanced";
+  trainingExperience?: "none" | "never" | "beginner" | "intermediate" | "advanced";
   /** Muscle on the body shown; defaults to what the training suggests. */
   muscleLevel?: TrainingStage;
   width?: number;
@@ -85,13 +74,18 @@ export function getTwinAsset(
   sex: "male" | "female",
   bodyFat = 22,
   goal?: BodyGoal,
-  trainingExp?: "none" | "beginner" | "intermediate" | "advanced",
+  trainingExp?: "none" | "never" | "beginner" | "intermediate" | "advanced",
   bmi?: number
 ) {
   const stage = resolveStage(trainingExp);
   const archetype = resolveArchetype(sex, bodyFat, goal);
-  const isThin = bmi !== undefined && bmi < UNDERWEIGHT_BMI && archetype !== "average" && archetype !== "obese";
-  return getAvatar(sex, isThin ? "thin" : archetype, stage).source;
+  const isThin =
+    bmi !== undefined &&
+    bmi < UNDERWEIGHT_BMI &&
+    archetype !== "average" &&
+    archetype !== "obese" &&
+    archetype !== "severely_obese";
+  return getAvatar(sex, isThin ? "ultra_lean" : archetype, isThin ? "never" : stage).source;
 }
 
 export default function StylizedDigitalTwin({

@@ -1,3 +1,4 @@
+import { getLookForFat } from "@/lib/body/assessBody";
 import { ProfileData } from "@/lib/db/types";
 import { SelectOption } from "@/components/ui/Select";
 import { getBmiClassification } from "../units/healthStandards";
@@ -19,7 +20,13 @@ export type BodyProportions = {
   hips: number;
 };
 
-export type PhysiqueArchetypeKey = "lean" | "fit" | "average" | "obese";
+export type PhysiqueArchetypeKey =
+  | "ultra_lean"
+  | "lean"
+  | "fit"
+  | "average"
+  | "obese"
+  | "severely_obese";
 
 export type PhysiqueArchetypeDetails = {
   key: PhysiqueArchetypeKey;
@@ -34,6 +41,17 @@ export type PhysiqueArchetypeDetails = {
 };
 
 export const PHYSIQUE_ARCHETYPES: Record<PhysiqueArchetypeKey, PhysiqueArchetypeDetails> = {
+  ultra_lean: {
+    key: "ultra_lean",
+    label: "Ultra Lean",
+    bfRangeMale: "< 10%",
+    bfRangeFemale: "< 20%",
+    targetBfMale: { min: 6, max: 9 },
+    targetBfFemale: { min: 15, max: 19 },
+    appearance: "Deep ab & muscle separation, minimal fat",
+    pros: ["Sharp definition and vascularity", "Maximum visible muscle detail"],
+    cons: ["Strict dieting required", "Harder to sustain energy and hormones long-term"],
+  },
   lean: {
     key: "lean",
     label: "Lean",
@@ -77,16 +95,31 @@ export const PHYSIQUE_ARCHETYPES: Record<PhysiqueArchetypeKey, PhysiqueArchetype
   obese: {
     key: "obese",
     label: "Obese",
-    bfRangeMale: "25+%",
-    bfRangeFemale: "32+%",
+    bfRangeMale: "25–35%",
+    bfRangeFemale: "32–40%",
     targetBfMale: { min: 25, max: 35 },
-    targetBfFemale: { min: 32, max: 42 },
+    targetBfFemale: { min: 32, max: 40 },
     appearance: "Excess body fat, rounded silhouette",
     pros: ["No restrictions"],
     cons: [
       "Lifestyle diseases",
       "Psychological problems",
       "Poor fitness",
+      "Reduced life span",
+    ],
+  },
+  severely_obese: {
+    key: "severely_obese",
+    label: "Severely Obese",
+    bfRangeMale: "35+%",
+    bfRangeFemale: "40+%",
+    targetBfMale: { min: 35, max: 45 },
+    targetBfFemale: { min: 40, max: 50 },
+    appearance: "Heavy generalized and abdominal fat",
+    pros: ["No restrictions"],
+    cons: [
+      "High risk of metabolic & cardiovascular disease",
+      "Joint strain and mobility limits",
       "Reduced life span",
     ],
   },
@@ -100,6 +133,15 @@ type BodyGoalConfig = SelectOption & {
 };
 
 const bodyGoalConfigs: Record<BodyGoal, BodyGoalConfig> = {
+  ultra_lean: {
+    name: "ultra_lean",
+    label: "Ultra Lean",
+    description: "Deep definition, minimal body fat",
+    Icon: FlameIcon,
+    targetBfRange: { min: 6, max: 9 },
+    defaultWeeklyRateKg: 0.5,
+    proportions: { shoulders: 0.85, waist: 0.32, hips: 0.43 },
+  },
   lean: {
     name: "lean",
     label: "Lean",
@@ -135,6 +177,15 @@ const bodyGoalConfigs: Record<BodyGoal, BodyGoalConfig> = {
     targetBfRange: { min: 25, max: 35 },
     defaultWeeklyRateKg: 0.5,
     proportions: { shoulders: 0.7, waist: 0.75, hips: 0.65 },
+  },
+  severely_obese: {
+    name: "severely_obese",
+    label: "Severely Obese",
+    description: "Very high body fat",
+    Icon: ShieldIcon,
+    targetBfRange: { min: 35, max: 45 },
+    defaultWeeklyRateKg: 0.5,
+    proportions: { shoulders: 0.72, waist: 0.85, hips: 0.75 },
   },
   // Legacy mappings for backwards-compatibility
   athletic: {
@@ -205,6 +256,9 @@ export function getBodyGoalOptions(sex: ProfileData["sex"]): SelectOption[] {
 
 export function getTargetBfRange(bodyGoal: BodyGoal, sex?: ProfileData["sex"]) {
   const isFemale = sex === "female";
+  if (bodyGoal === "ultra_lean") {
+    return isFemale ? { min: 15, max: 19 } : { min: 6, max: 9 };
+  }
   if (bodyGoal === "lean" || bodyGoal === "slim") {
     return isFemale ? { min: 20, max: 22 } : { min: 10, max: 15 };
   }
@@ -216,6 +270,9 @@ export function getTargetBfRange(bodyGoal: BodyGoal, sex?: ProfileData["sex"]) {
   }
   if (bodyGoal === "obese") {
     return isFemale ? { min: 32, max: 40 } : { min: 25, max: 35 };
+  }
+  if (bodyGoal === "severely_obese") {
+    return isFemale ? { min: 40, max: 50 } : { min: 35, max: 45 };
   }
   return lookup(bodyGoalConfigs, bodyGoal)?.targetBfRange ?? { min: 12, max: 18 };
 }
@@ -331,20 +388,31 @@ export function getBmiCategory(
   }
 }
 
+export function getBfCategoryKey(
+  bfPercent: number,
+  sex: ProfileData["sex"]
+): PhysiqueArchetypeKey {
+  return getLookForFat(sex, bfPercent);
+}
+
 export function getBfCategory(
   bfPercent: number,
   sex: ProfileData["sex"]
-): "Lean" | "Fit" | "Average" | "Obese" {
-  if (sex === "male") {
-    if (bfPercent < 15) return "Lean";
-    if (bfPercent < 20) return "Fit";
-    if (bfPercent < 25) return "Average";
-    return "Obese";
+): "Ultra Lean" | "Lean" | "Fit" | "Average" | "Obese" | "Severely Obese" {
+  switch (getBfCategoryKey(bfPercent, sex)) {
+    case "ultra_lean":
+      return "Ultra Lean";
+    case "lean":
+      return "Lean";
+    case "fit":
+      return "Fit";
+    case "average":
+      return "Average";
+    case "obese":
+      return "Obese";
+    case "severely_obese":
+      return "Severely Obese";
   }
-  if (bfPercent < 22) return "Lean";
-  if (bfPercent < 26) return "Fit";
-  if (bfPercent < 32) return "Average";
-  return "Obese";
 }
 
 /** Localized display copy for a physique archetype (data above stays English). */

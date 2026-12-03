@@ -485,6 +485,30 @@
         "כושר ירוד",
         "תוחלת חיים קצרה יותר"
       ]
+    },
+    "ultra_lean": {
+      "label": "Ultra Lean",
+      "appearance": "Deep ab & muscle separation, minimal fat",
+      "pros": [
+        "Sharp definition and vascularity",
+        "Maximum visible muscle detail"
+      ],
+      "cons": [
+        "Strict dieting required",
+        "Harder to sustain energy and hormones long-term"
+      ]
+    },
+    "severely_obese": {
+      "label": "Severely Obese",
+      "appearance": "Heavy generalized and abdominal fat",
+      "pros": [
+        "No restrictions"
+      ],
+      "cons": [
+        "High risk of metabolic & cardiovascular disease",
+        "Joint strain and mobility limits",
+        "Reduced life span"
+      ]
     }
   },
   "twinBody": {
@@ -502,7 +526,8 @@
     "training": {
       "beginner": "0–1 שנות אימון",
       "intermediate": "1–3 שנות אימון",
-      "advanced": "3+ שנות אימון"
+      "advanced": "3+ שנות אימון",
+      "never": "Never lifted"
     }
   },
   "look": {
@@ -513,7 +538,9 @@
       "lean": "רזה",
       "fit": "חטוב",
       "average": "ממוצע",
-      "obese": "מלא"
+      "obese": "מלא",
+      "ultra_lean": "Ultra Lean",
+      "severely_obese": "Very Heavy"
     }
   },
   "safety": {
@@ -592,6 +619,16 @@
         ],
         "cons": [
           "שנה או יותר של אימון קבוע"
+        ]
+      },
+      "ultra_lean": {
+        "label": "Ultra Lean",
+        "pros": [
+          "Sharpest definition",
+          "Visible abs & muscle cuts"
+        ],
+        "cons": [
+          "Needs strict consistency and diet precision"
         ]
       }
     },

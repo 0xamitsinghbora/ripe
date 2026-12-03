@@ -485,6 +485,30 @@
         "Mala condición física",
         "Menor esperanza de vida"
       ]
+    },
+    "ultra_lean": {
+      "label": "Ultra Lean",
+      "appearance": "Deep ab & muscle separation, minimal fat",
+      "pros": [
+        "Sharp definition and vascularity",
+        "Maximum visible muscle detail"
+      ],
+      "cons": [
+        "Strict dieting required",
+        "Harder to sustain energy and hormones long-term"
+      ]
+    },
+    "severely_obese": {
+      "label": "Severely Obese",
+      "appearance": "Heavy generalized and abdominal fat",
+      "pros": [
+        "No restrictions"
+      ],
+      "cons": [
+        "High risk of metabolic & cardiovascular disease",
+        "Joint strain and mobility limits",
+        "Reduced life span"
+      ]
     }
   },
   "twinBody": {
@@ -502,7 +526,8 @@
     "training": {
       "beginner": "0–1 año de pesas",
       "intermediate": "1–3 años de pesas",
-      "advanced": "3+ años de pesas"
+      "advanced": "3+ años de pesas",
+      "never": "Never lifted"
     }
   },
   "look": {
@@ -513,7 +538,9 @@
       "lean": "Delgado",
       "fit": "En forma",
       "average": "Promedio",
-      "obese": "Robusto"
+      "obese": "Robusto",
+      "ultra_lean": "Ultra Lean",
+      "severely_obese": "Very Heavy"
     }
   },
   "safety": {
@@ -592,6 +619,16 @@
         ],
         "cons": [
           "Requiere un año o más de entreno constante"
+        ]
+      },
+      "ultra_lean": {
+        "label": "Ultra Lean",
+        "pros": [
+          "Sharpest definition",
+          "Visible abs & muscle cuts"
+        ],
+        "cons": [
+          "Needs strict consistency and diet precision"
         ]
       }
     },

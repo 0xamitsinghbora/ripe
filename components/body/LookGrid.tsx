@@ -1,4 +1,5 @@
 import PressableScale from "@/components/ui/PressableScale";
+import Text from "@/components/ui/Text";
 import assessBody, { type BodyFacts, type LookKey } from "@/lib/body/assessBody";
 import { getAvatar } from "@/lib/body/avatars";
 import { useTranslation } from "@/lib/i18n";
@@ -6,7 +7,14 @@ import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { Image, StyleSheet, View } from "react-native";
 
-const LOOKS: LookKey[] = ["lean", "fit", "average", "obese"];
+const LOOKS: LookKey[] = [
+  "ultra_lean",
+  "lean",
+  "fit",
+  "average",
+  "obese",
+  "severely_obese",
+];
 
 type Props = {
   data: BodyFacts;
@@ -49,6 +57,11 @@ export default function LookGrid({ data, selected, onSelect }: Props) {
               style={styles.image}
               resizeMode="cover"
             />
+            <View style={styles.caption}>
+              <Text variant="caption" weight={isSelected ? "700" : "500"} style={styles.centered}>
+                {t(`look.options.${key}`)}
+              </Text>
+            </View>
           </PressableScale>
         );
       })}
@@ -71,6 +84,13 @@ const styles = StyleSheet.create({
   },
   image: {
     width: "100%",
-    height: 220,
+    height: 200,
+  },
+  caption: {
+    paddingVertical: space.xs,
+    paddingHorizontal: space.sm,
+  },
+  centered: {
+    textAlign: "center",
   },
 });

@@ -5,6 +5,7 @@ import Title from "@/components/ui/Title";
 import getColor from "@/lib/ui/getColor";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import estimateBodyFatPercentage from "@/lib/nutrition/estimateBodyFatPercentage";
+import { getLookForFat } from "@/lib/body/assessBody";
 import {
   type BodyGoal,
   mapBodyGoalToGoal,
@@ -15,7 +16,6 @@ import {
   getTargetProportions,
   estimateCurrentProportions,
   type PhysiqueArchetypeKey,
-  getBfCategory,
   localizedArchetype,
 } from "@/lib/nutrition/bodyGoal";
 import { useTranslation } from "@/lib/i18n";
@@ -68,7 +68,7 @@ export default function OnboardingBodyGoal() {
     sex,
   });
 
-  const currentCategory = getBfCategory(bfPercent, sex).toLowerCase() as PhysiqueArchetypeKey;
+  const currentCategory = getLookForFat(sex, bfPercent);
   const currentArchetypeInfo = localizedArchetype(currentCategory, "average");
 
   // Filter out the user's current body fat range from the goal options,

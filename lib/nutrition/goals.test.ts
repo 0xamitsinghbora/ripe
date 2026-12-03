@@ -71,6 +71,14 @@ void test("a lean, muscular person still has somewhere to go, slowly", () => {
   assert.ok(p.weeks !== undefined && p.weeks / p.muscleKg > 15, `${String(p.weeks)} wk, ${p.muscleKg} kg`);
 });
 
+void test("ultra lean is offered when safe, and obese/severely obese are never goals", () => {
+  const adultMale = goals(facts("male", 25, 85, 1.78, { resistanceTrainingExperience: "intermediate" }));
+  assert.ok(adultMale.keys.includes("ultra_lean"), adultMale.keys.join());
+  const ultraPlan = adultMale.plan("ultra_lean");
+  assert.ok(ultraPlan.targetBodyFat < 10 && ultraPlan.targetBodyFat >= 8, String(ultraPlan.targetBodyFat));
+  assert.ok(!adultMale.keys.some((k) => (k as string) === "obese" || (k as string) === "severely_obese"));
+});
+
 void test("nobody under 18 is offered fat loss", () => {
   for (const weight of [48, 62, 80, 110]) {
     const g = goals(facts("male", 16, weight, 1.75));
@@ -112,7 +120,7 @@ void test("with much fat to lose, cutting comes before building", () => {
 void test("no plan ends underweight or in an odd place", () => {
   for (const sex of ["male", "female"] as const)
     for (const age of [18, 30, 60])
-      for (const experience of ["beginner", "advanced"] as const)
+      for (const experience of ["none", "beginner", "advanced"] as const)
         for (let weight = 45; weight <= 160; weight += 5) {
           const f = facts(sex, age, weight, 1.7, { resistanceTrainingExperience: experience });
           const g = goals(f);
