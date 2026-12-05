@@ -77,7 +77,7 @@ export default defineConfig(
   {
     // `.testimg` holds downloaded test fixtures and throwaway helper scripts
     // that sit outside the app's tsconfig project.
-    // `assets/vendor` is third-party minified code; `.agents` holds tooling config.
-    ignores: ["babel.config.js", "metro.config.js", ".testimg/**", "assets/vendor/**", ".agents/**"],
+    // `.agents` holds tooling config.
+    ignores: ["babel.config.js", "metro.config.js", ".testimg/**", ".agents/**"],
   }
 );

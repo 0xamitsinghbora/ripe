@@ -79,9 +79,8 @@ export const NUTRIENT_COLUMN_COUNT = NUTRIENT_COLUMNS.length;
 /**
  * FDC nutrient id for each stored column.
  *
- * Taken from `nutrientIdMap`, inverted. Kept explicit rather than derived,
- * because `nutrientIdMap` maps several ids onto the same key (energy in kcal and
- * kJ, for instance) and the inversion would be ambiguous.
+ * Kept as an explicit list because FDC has several ids for the same nutrient
+ * (energy in kcal and kJ, for instance), so each column names the one it reads.
  */
 export const NUTRIENT_COLUMN_IDS: Record<NutrientColumn, number> = {
   protein: 1003,
