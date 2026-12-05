@@ -228,6 +228,7 @@
     "ingredients": "Ingredients",
     "fixResults": "Fix results",
     "notQuite": "Not quite right?",
+    "notFound": "Not in our food tables, so not counted: {list}. Tap Fix results to describe it another way.",
     "canLeave": "You can leave. It keeps going in the background.",
     "stageIdentify": "Identifying foods…",
     "stagePortions": "Estimating portions…",
@@ -362,6 +363,12 @@
     "meatDaysTag_other": "Meat {count} days a week",
     "vegDayToday": "Vegetarian day",
     "meatDayToday": "Non-veg day",
+    "weekPercent": "{percent}% followed this week",
+    "mealsEaten": "{eaten} of {total} eaten",
+    "eaten": "Eaten",
+    "skipped": "Skipped",
+    "markEaten": "Mark {name} as eaten",
+    "unmark": "Undo {name}",
     "consistency": {
       "title": "This week",
       "empty": "Tap \"Ate it\" or \"Skip\" on each meal to see how closely you follow your plan.",
@@ -940,7 +947,16 @@
     "dislikeFromPlan": "From your last plan",
     "dislikeCommon": "Common picks",
     "otherDislikes": "Other foods (optional)",
-    "otherDislikesHint": "e.g. mushroom, bitter gourd (comma separated)"
+    "otherDislikesHint": "e.g. mushroom, bitter gourd (comma separated)",
+    "kitchenTitle": "Your meals and kitchen",
+    "kitchenDesc": "We've picked the best number of meals for your calorie target. Change it if your day works differently.",
+    "mealsCount_one": "{count} meal a day",
+    "mealsCount_other": "{count} meals a day",
+    "recommended": "Recommended",
+    "meals3Desc": "Breakfast, lunch and dinner",
+    "meals4Desc": "Breakfast, lunch, dinner and an evening snack",
+    "meals5Desc": "Breakfast, mid-morning snack, lunch, evening snack and dinner",
+    "appliancesTitle": "What can you cook with?"
   },
   "dietGen": {
     "stage": {
@@ -1830,5 +1846,41 @@
       "crumbly": "Crumbly",
       "liquid": "Liquid"
     }
+  },
+  "recipe": {
+    "title": "Recipe",
+    "open": "How to cook",
+    "button": "Recipe",
+    "missingTitle": "Meal not found",
+    "missingMsg": "This meal isn't in your plan any more. Go back to see today's meals.",
+    "times": "Prep {prep} min · Cook {cook} min",
+    "yourPortion": "Your portion",
+    "kitchen": "Your kitchen",
+    "kitchenDefault": "A usual home kitchen: gas stove, pressure cooker, mixer",
+    "change": "Change",
+    "updateRecipe": "Update recipe",
+    "writing": "Writing the recipe for your portion…",
+    "failed": "Couldn't get the recipe right now. Check your connection.",
+    "ingredients": "Ingredients",
+    "steps": "Steps",
+    "tips": "Tips",
+    "disclaimer": "Recipe written by AI for your portion. Check labels for allergens."
+  },
+  "kitchen": {
+    "appliance": {
+      "gas_stove": "Gas stove",
+      "induction": "Induction",
+      "pressure_cooker": "Pressure cooker",
+      "mixer_grinder": "Mixer grinder",
+      "fridge": "Fridge",
+      "microwave": "Microwave",
+      "oven": "Oven / OTG",
+      "air_fryer": "Air fryer",
+      "rice_cooker": "Rice cooker",
+      "sandwich_maker": "Sandwich maker / toaster",
+      "kettle": "Electric kettle"
+    },
+    "basicsAssumed": "Pots, kadai, tawa and knives are assumed.",
+    "noHob": "No gas stove or induction: recipes will use only what you picked, or no-cook dishes."
   }
 }

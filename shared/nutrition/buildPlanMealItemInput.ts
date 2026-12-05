@@ -3,6 +3,7 @@ import type { DietPlanMealFood, Micronutrient } from "../plans";
 import { nutrientsOf, toFdcRawNutrients } from "../plans/nutrients";
 import { findPlanFoodTemplate, type FoodTemplate } from "../plans/regionalDatabases";
 import buildMealItemInput from "./buildMealItemInput";
+import { estimateAmino } from "./estimateAminoAcids";
 import macrosToKcal from "./macrosToKcal";
 
 const GOOD_SOURCE_FRACTION = 0.15;
@@ -30,7 +31,15 @@ const RICH_IN_NUTRIENTS: Partial<Record<Micronutrient, Partial<FdcRawNutrients>>
 };
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
-const round4 = (value: number) => Math.round(value * 10000) / 10000;
+
+/**
+ * Whether this plan food has measured nutrients (USDA SR Legacy). Those beat
+ * a loose FDC text lookup, so such foods need no enrichment after logging.
+ */
+export function hasMeasuredPlanNutrients(foodName: string): boolean {
+  const template = findPlanFoodTemplate(foodName);
+  return !!template && !!nutrientsOf(template.name);
+}
 
 function estimateCholesterolGrams(foodName: string, template?: FoodTemplate): number {
   const lower = foodName.toLowerCase();
@@ -91,11 +100,11 @@ export default function buildPlanMealItemInput(
     fattyAcidsTotalPolyunsaturated: polyunsaturatedFat,
     fattyAcidsTotalTrans: 0,
     cholesterol,
-    // Standard dietary protein amino acid ratios (leucine, isoleucine, valine, tryptophan).
-    leucine: round4(macroNutrients.protein * 0.078),
-    isoleucine: round4(macroNutrients.protein * 0.045),
-    valine: round4(macroNutrients.protein * 0.052),
-    tryptophan: round4(macroNutrients.protein * 0.012),
+    // Typical dietary protein ratios; measured values below replace these.
+    leucine: estimateAmino("leucine", macroNutrients.protein),
+    isoleucine: estimateAmino("isoleucine", macroNutrients.protein),
+    valine: estimateAmino("valine", macroNutrients.protein),
+    tryptophan: estimateAmino("tryptophan", macroNutrients.protein),
     // Light baseline electrolytes/trace minerals so non-richIn whole foods aren't zeroed out.
     potassiumK: 0.15,
     magnesiumMg: 0.02,
@@ -143,17 +152,20 @@ function addScaledObject<T extends Record<string, number>>(
   return out;
 }
 
+/** Sources whose items carry measured nutrients (food composition tables). */
+const MEASURED_SOURCES = new Set(["fdc", "ifct", "indb"]);
+
 /**
- * Merges USDA FDC nutrient data returned by `/v1/analyze/text` into an
- * existing plan `MealItemInput` while preserving the meal plan's planned
- * portion weight and macros/calories.
+ * Merges measured nutrient data returned by `/v1/analyze/text` (Indian food
+ * tables or USDA FDC) into an existing plan `MealItemInput` while preserving
+ * the meal plan's planned portion weight and macros/calories.
  */
 export function mergeFdcNutrientsIntoPlanItem(
   localItem: MealItemInput,
   analyzedItems: MealItemInput[]
 ): MealItemInput {
-  const fdcItems = analyzedItems.filter(
-    (item) => item.foodIdentity.source === "fdc"
+  const fdcItems = analyzedItems.filter((item) =>
+    MEASURED_SOURCES.has(item.foodIdentity.source)
   );
   if (fdcItems.length === 0) return localItem;
 
@@ -194,6 +206,9 @@ export function mergeFdcNutrientsIntoPlanItem(
       ? Math.round(scoreWeighted / scoreCalories)
       : localItem.microsPer100g.score;
 
+  // FDC rows leave many nutrients unmeasured (Survey foods have no amino
+  // acids, for instance): where FDC has nothing, keep the local value.
+  const local = localItem.nutrientsPer100g;
   return {
     ...localItem,
     microsPer100g: {
@@ -210,19 +225,28 @@ export function mergeFdcNutrientsIntoPlanItem(
         sugar,
       },
       fats: {
-        ...fats,
+        ...preferNonZero(fats, local.fats),
         total: localItem.macrosPer100g.fat,
       },
       protein: {
-        ...protein,
+        ...preferNonZero(protein, local.protein),
         total: localItem.macrosPer100g.protein,
       },
-      vitamins,
+      vitamins: preferNonZero(vitamins, local.vitamins),
       minerals: {
-        ...minerals,
-        sodium: fdcSodium > 0 ? fdcSodium : localItem.nutrientsPer100g.minerals.sodium,
+        ...preferNonZero(minerals, local.minerals),
+        sodium: fdcSodium > 0 ? fdcSodium : local.minerals.sodium,
       },
-      other,
+      other: preferNonZero(other, local.other),
     },
   };
+}
+
+/** Each field of `fdc` where it is above zero, otherwise `fallback`'s. */
+function preferNonZero<T extends Record<string, number>>(fdc: T, fallback: T): T {
+  const out = { ...fdc };
+  for (const k of Object.keys(fallback) as (keyof T)[]) {
+    if (!((out[k] as number) > 0)) out[k] = fallback[k];
+  }
+  return out;
 }

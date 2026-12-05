@@ -25,11 +25,16 @@ type Macro = {
 
 type Props = {
   totalMacros: MacrosType;
+  /** Defaults to the profile's daily targets. */
+  targets?: MacrosType;
+  /** `left` (default): what remains of each target. `total`: value against target. */
+  mode?: "left" | "total";
 };
 
-export default function HomeMacroSummary({ totalMacros }: Props) {
+export default function HomeMacroSummary({ totalMacros, targets: targetsOverride, mode = "left" }: Props) {
   const { t } = useTranslation();
-  const { targets } = useProfile();
+  const profile = useProfile();
+  const targets = targetsOverride ?? profile.targets;
   const { color } = useColors();
 
   const progress = useProgress();
@@ -72,7 +77,7 @@ export default function HomeMacroSummary({ totalMacros }: Props) {
           color: color("text"),
         }}
         progress={progress}
-        mode="left"
+        mode={mode}
       />
       <View style={styles.cardsContainer}>
         {macros.map((macro) => (
@@ -80,7 +85,7 @@ export default function HomeMacroSummary({ totalMacros }: Props) {
             key={`macro-summary-${macro.name}`}
             item={macro}
             progress={progress}
-            mode="left"
+            mode={mode}
           />
         ))}
       </View>

@@ -226,20 +226,57 @@ describe("sync", () => {
 });
 
 describe("meal analysis", () => {
-  test("a typed description resolves to nutrient-complete items from FDC", async () => {
+  test("a typed description resolves Indian foods to IFCT/INDB and others to FDC", async () => {
     const server = await makeServer();
     const { tokens } = await server.guest();
     const res = await server.call("POST", "/v1/analyze/text", {
       token: tokens.accessToken,
-      body: { description: "2 eggs and 1 cup of white rice" },
+      body: { description: "2 eggs, 1 cup of white rice, 2 roti, palak paneer and grilled chicken breast" },
     });
     assert.equal(res.status, 200);
-    assert.ok(res.json.items.length >= 2, JSON.stringify(res.json));
+    const byName = Object.fromEntries(
+      (res.json.items as { name: { en: string }; foodIdentity: { source: string; id: string | number } }[]).map((i) => [
+        i.name.en,
+        i.foodIdentity,
+      ])
+    );
+    assert.deepEqual(byName["Boiled egg (Ubla anda)"], { source: "indb", id: "indb:ASC056" }, JSON.stringify(byName));
+    assert.deepEqual(byName["Boiled rice (Uble chawal)"], { source: "indb", id: "indb:ASC113" });
+    assert.deepEqual(byName["Chapati/Roti"], { source: "indb", id: "indb:ASC096" });
+    assert.deepEqual(byName["Spinach paneer (Palak paneer)"], { source: "indb", id: "indb:ASC215" });
+    assert.ok(Object.values(byName).some((identity) => identity.source === "fdc"), "chicken breast from FDC");
     for (const item of res.json.items) {
-      assert.equal(item.foodIdentity.source, "fdc");
       assert.ok(item.macrosPer100g.calories > 0);
+      assert.ok(item.nutrientsPer100g.protein.leucine > 0, `${String(item.name.en)} has leucine`);
       assert.ok(item.grams > 0);
     }
+    assert.deepEqual(res.json.unmatched, []);
+    await server.close();
+  });
+
+  test("a typed piece count uses the food table's piece weight", async () => {
+    const server = await makeServer();
+    const { tokens } = await server.guest();
+    const res = await server.call("POST", "/v1/analyze/text", {
+      token: tokens.accessToken,
+      body: { description: "2 dosa and 150g sambar" },
+    });
+    assert.equal(res.status, 200);
+    const grams = Object.fromEntries((res.json.items as { name: { en: string }; grams: number }[]).map((i) => [i.name.en, i.grams]));
+    assert.deepEqual(grams, { "Plain dosa": 72, Sambar: 150 });
+    await server.close();
+  });
+
+  test("a food no table has is reported as unmatched, not estimated", async () => {
+    const server = await makeServer();
+    const { tokens } = await server.guest();
+    const res = await server.call("POST", "/v1/analyze/text", {
+      token: tokens.accessToken,
+      body: { description: "zzqx frobnicated wibble" },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.json.items.length, 0);
+    assert.deepEqual(res.json.unmatched, ["zzqx frobnicated wibble"]);
     await server.close();
   });
 
@@ -257,7 +294,41 @@ describe("meal analysis", () => {
     await server.close();
   });
 
-  test("a photo is stored and its recognized foods resolve against FDC", async () => {
+  test("a photo's foods picked from the Indian list resolve to those exact entries", async () => {
+    const ai = fakeAi([
+      {
+        name: "rajma chawal",
+        items: [
+          { id: "indb:ASC165", name: "rajma curry", grams: 180 },
+          { id: "indb:ASC113", name: "rice", grams: 200 },
+          { id: "indb:NOPE", name: "kidney beans", grams: 10 },
+          { id: "indb:ASC096", name: "roti", pieces: 3 },
+        ],
+        alternatives: [],
+        confidence: 0.9,
+      },
+    ]);
+    const server = await makeServer(ai);
+    const { tokens } = await server.guest();
+    const form = new FormData();
+    form.append("photo", new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], "meal.jpg", { type: "image/jpeg" }));
+
+    const res = await server.call("POST", "/v1/analyze/photo", { token: tokens.accessToken, body: form });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    const ids = (res.json.items as { foodIdentity: { id: string }; grams: number }[]).map((i) => [i.foodIdentity.id, i.grams]);
+    assert.deepEqual(ids.slice(0, 2), [
+      ["indb:ASC165", 180],
+      ["indb:ASC113", 200],
+    ]);
+    // An id not in the list falls back to resolving the name.
+    assert.equal(res.json.items.length, 4);
+    // Pieces become grams with INDB's piece weight: 3 roti x 36 g.
+    assert.deepEqual(ids[3], ["indb:ASC096", 108]);
+    assert.match(ai.prompts[0], /indb:ASC096 \| Chapati\/Roti \(1 chapati = 36 g\)/);
+    await server.close();
+  });
+
+  test("a photo is stored with its recognized foods", async () => {
     const ai = fakeAi([
       {
         name: "eggs and toast",
@@ -318,6 +389,95 @@ describe("plans", () => {
     assert.ok(Math.abs(plan.totalCalories - 2200) / 2200 <= 0.05, String(plan.totalCalories));
     assert.match(plan.budgetAnalysis.estimatedMonthlyTotal, /₹/);
     assert.deepEqual(plan.generator, { engine: "rules", version: plan.generator.version, variant: 0 });
+    await server.close();
+  });
+
+  test("a five-meal day has two different snacks around lunch and still hits its calories", async () => {
+    const server = await makeServer(fakeAi());
+    const { tokens } = await server.guest();
+    const res = await server.call("POST", "/v1/plans/meal", {
+      token: tokens.accessToken,
+      body: {
+        locale: { countryCode: "IN", currencySymbol: "₹", isIndianRegion: true },
+        dietaryPreference: "vegetarian",
+        allergies: [],
+        monthlyBudget: "moderate",
+        mealsPerDay: 5,
+        targetCalories: 3000,
+      },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    const plan = res.json.plan as DietPlan;
+    assert.deepEqual(plan.meals.map((m) => m.mealType), ["breakfast", "snack", "lunch", "snack", "dinner"]);
+    const snacks = [plan.meals[1]!, plan.meals[3]!].map((m) => m.foods.map((f) => f.name).sort().join("|"));
+    assert.notEqual(snacks[0], snacks[1]);
+    assert.ok(Math.abs(plan.totalCalories - 3000) / 3000 <= 0.05, String(plan.totalCalories));
+    await server.close();
+  });
+
+  test("a plan meal's recipe follows the kitchen and language, and is written once for everyone", async () => {
+    const reply = {
+      prepMinutes: 10,
+      cookMinutes: "25",
+      ingredients: [{ name: "moong dal", amount: "60 g" }, "salt", { amount: "1 tsp" }],
+      steps: ["Rinse the dal.", "  ", "Cook in a covered pot for 25 minutes."],
+      tips: ["Soak overnight to cook faster."],
+    };
+    const ai = fakeAi([reply]);
+    const server = await makeServer(ai);
+    const body = {
+      meal: { name: "Moong dal with roti", mealType: "lunch", foods: [{ name: "moong dal (cooked)", grams: 203 }, { name: "roti", grams: 80 }] },
+      dietaryPreference: "jain",
+      allergies: ["peanuts"],
+      appliances: ["induction", "mixer_grinder"],
+      language: "hi",
+    };
+
+    const first = await server.guest();
+    const res = await server.call("POST", "/v1/plans/meal/recipe", { token: first.tokens.accessToken, body });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.deepEqual(res.json.recipe, {
+      prepMinutes: 10,
+      cookMinutes: 25,
+      ingredients: [{ name: "moong dal", amount: "60 g" }, { name: "salt", amount: "" }],
+      steps: ["Rinse the dal.", "Cook in a covered pot for 25 minutes."],
+      tips: ["Soak overnight to cook faster."],
+    });
+    const prompt = ai.prompts[0]!;
+    assert.match(prompt, /moong dal \(cooked\): 203 g/);
+    assert.match(prompt, /ONLY: induction cooktop, mixer grinder/);
+    assert.match(prompt, /JAIN/);
+    assert.match(prompt, /peanuts/);
+    assert.match(prompt, /Hindi/);
+
+    // Another user, a few grams off: the cached recipe, no second model call.
+    const second = await server.guest();
+    const again = await server.call("POST", "/v1/plans/meal/recipe", {
+      token: second.tokens.accessToken,
+      body: { ...body, meal: { ...body.meal, foods: [{ name: "roti", grams: 78 }, { name: "Moong dal (cooked)", grams: 199 }] } },
+    });
+    assert.equal(again.status, 200, JSON.stringify(again.json));
+    assert.deepEqual(again.json.recipe, res.json.recipe);
+    assert.equal(ai.prompts.length, 1);
+
+    // A different kitchen is a different recipe; the model is down, so it says so.
+    const other = await server.call("POST", "/v1/plans/meal/recipe", {
+      token: second.tokens.accessToken,
+      body: { ...body, appliances: ["gas_stove", "pressure_cooker"] },
+    });
+    assert.equal(other.status, 503);
+    assert.equal(ai.prompts.length, 2);
+    await server.close();
+  });
+
+  test("a recipe reply without steps is not passed on", async () => {
+    const server = await makeServer(fakeAi([{ ingredients: [{ name: "rice", amount: "60 g" }], steps: [] }]));
+    const { tokens } = await server.guest();
+    const res = await server.call("POST", "/v1/plans/meal/recipe", {
+      token: tokens.accessToken,
+      body: { meal: { name: "Rice", foods: [{ name: "rice", grams: 150 }] }, dietaryPreference: "none", allergies: [], language: "en" },
+    });
+    assert.equal(res.status, 503);
     await server.close();
   });
 

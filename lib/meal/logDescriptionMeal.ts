@@ -13,7 +13,8 @@ export type DescriptionMealInput = {
 
 /**
  * Logs a meal from a free-text description ("2 eggs and a slice of toast").
- * The server parses it and resolves each food against the FDC database.
+ * The server parses it and resolves each food against the Indian food tables
+ * (IFCT, INDB), then USDA FDC.
  */
 export async function logDescriptionMeal(input: DescriptionMealInput): Promise<string> {
   const meal = createMeal({ status: "processing", name: "Meal", mealType: input.mealType });
@@ -26,7 +27,12 @@ export async function logDescriptionMeal(input: DescriptionMealInput): Promise<s
 
     if (mealItems.length === 0) {
       updateMeal(meal.id, { status: "error" });
-      throw new Error("Could not identify any foods from the description.");
+      const missing = result.unmatched ?? [];
+      throw new Error(
+        missing.length > 0
+          ? `Not in our food tables: ${missing.join(", ")}.`
+          : "Could not identify any foods from the description."
+      );
     }
 
     if (input.calorieOverride && input.calorieOverride > 0) {
@@ -41,7 +47,7 @@ export async function logDescriptionMeal(input: DescriptionMealInput): Promise<s
     }
 
     replaceMealItems(meal.id, mealItems);
-    updateMeal(meal.id, { status: "done", name: result.name });
+    updateMeal(meal.id, { status: "done", name: result.name, unmatched: result.unmatched ?? [] });
     track("meal_analysis_succeeded", {
       method: "description",
       item_count: mealItems.length,

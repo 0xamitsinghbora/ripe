@@ -4,9 +4,14 @@ import { useEffect } from "react";
 import { Stack, useNavigationContainerRef } from "expo-router";
 import RootLayoutProvider from "@/components/RootLayoutProvider";
 import { ScreenTracker } from "@/lib/analytics";
+import { backfillAminoAcids } from "@/lib/db/repositories/mealRepository";
 
 function RootLayout() {
   const navigationRef = useNavigationContainerRef();
+
+  useEffect(() => {
+    backfillAminoAcids();
+  }, []);
 
   useEffect(() => {
     navigationIntegration.registerNavigationContainer(navigationRef);

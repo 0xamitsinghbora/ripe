@@ -27,6 +27,16 @@ import { saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
 import { dietIncludesMeat, generatePersonalizedMealPlan } from "@/lib/mealPlan/generateMealPlan";
 import MeatDaysPicker from "@/components/mealPlan/MeatDaysPicker";
 import FoodDislikePicker from "@/components/mealPlan/FoodDislikePicker";
+import AppliancePicker from "@/components/mealPlan/AppliancePicker";
+import { CoffeeIcon, SunIcon, UtensilsIcon } from "lucide-react-native";
+import type { SelectOption } from "@/components/ui/Select";
+import { DEFAULT_KITCHEN_APPLIANCES, type KitchenAppliance } from "@/shared/domain";
+import {
+  idealMealsPerDay,
+  MEALS_PER_DAY_OPTIONS,
+  resolveMealsPerDay,
+  type MealsPerDay,
+} from "@/shared/plans/idealMealsPerDay";
 import { track } from "@/lib/analytics";
 import {
   DietaryPreference,
@@ -39,8 +49,8 @@ import useThemedStyles from "@/lib/ui/useThemedStyles";
 
 const CHECKLIST_KEYS = ["macros", "diet", "cuisine", "allergens", "budget"] as const;
 
-/** Steps: diet, cuisine, allergies, foods to leave out, budget. */
-const STEP_COUNT = 5;
+/** Steps: diet, cuisine, allergies, foods to leave out, kitchen (meals a day and appliances), budget. */
+const STEP_COUNT = 6;
 const LAST_STEP = STEP_COUNT - 1;
 
 export default function GenerateMealPlanScreen() {
@@ -92,6 +102,24 @@ export default function GenerateMealPlanScreen() {
     () =>
       [...(currentPlan?.meals ?? []), ...(currentPlan?.vegDay?.meals ?? [])].flatMap((m) => m.foods.map((f) => f.name)),
     [currentPlan]
+  );
+
+  // Meals a day: the ideal for today's targets unless the user picked another number.
+  const idealMeals = idealMealsPerDay(profile.targets.calories, currentData?.goal);
+  const [mealsPerDay, setMealsPerDay] = useState<MealsPerDay>(() =>
+    resolveMealsPerDay(currentData?.mealsPerDay, profile.targets.calories, currentData?.goal)
+  );
+  const mealsOptions: SelectOption[] = MEALS_PER_DAY_OPTIONS.map((n) => ({
+    name: String(n),
+    label:
+      n === idealMeals
+        ? `${t("planGen.mealsCount", { count: n })} · ${t("planGen.recommended")}`
+        : t("planGen.mealsCount", { count: n }),
+    description: t(`planGen.meals${n}Desc`),
+    Icon: n === 3 ? UtensilsIcon : n === 4 ? CoffeeIcon : SunIcon,
+  }));
+  const [appliances, setAppliances] = useState<KitchenAppliance[]>(
+    () => currentData?.kitchenAppliances ?? DEFAULT_KITCHEN_APPLIANCES
   );
 
   const [budgetTier, setBudgetTier] = useState<string>(
@@ -186,7 +214,7 @@ export default function GenerateMealPlanScreen() {
               culinaryPreference,
               allergies: allAllergies,
               monthlyBudget: finalMonthlyBudget,
-              mealsPerDay: 3,
+              mealsPerDay,
               variant,
               avoidFoods: allDislikes.length > 0 ? allDislikes : undefined,
               targetCalories: profile.targets.calories,
@@ -195,7 +223,7 @@ export default function GenerateMealPlanScreen() {
                 fat: profile.targets.fat,
                 carbs: profile.targets.carbs,
               },
-              profile: currentData ? { ...currentData, meatDays } : undefined,
+              profile: currentData ? { ...currentData, meatDays, kitchenAppliances: appliances } : undefined,
             });
 
             saveActiveMealPlan(plan);
@@ -210,6 +238,9 @@ export default function GenerateMealPlanScreen() {
                 monthlyBudget: finalMonthlyBudget,
                 meatDays,
                 dislikedFoods: allDislikes,
+                // The ideal is left unset, so it follows the targets as they change.
+                mealsPerDay: mealsPerDay === idealMeals ? undefined : mealsPerDay,
+                kitchenAppliances: appliances,
               });
             }
 
@@ -391,8 +422,29 @@ export default function GenerateMealPlanScreen() {
             </OnboardingStep>
           )}
 
-          {/* STEP 4: Monthly Grocery Budget */}
+          {/* STEP 4: Meals a day and kitchen appliances */}
           {step === 4 && (
+            <OnboardingStep title={t("planGen.kitchenTitle")} description={t("planGen.kitchenDesc")}>
+              <Select
+                options={mealsOptions}
+                selectedOptions={[String(mealsPerDay)]}
+                onSelectOption={(name) => {
+                  setMealsPerDay(Number(name) as MealsPerDay);
+                }}
+                animated
+                animationDelay={100}
+              />
+              <View style={styles.customAllergyWrapper}>
+                <Text size="14" weight="600" style={styles.customAllergyLabel}>
+                  {t("planGen.appliancesTitle")}
+                </Text>
+                <AppliancePicker value={appliances} onChange={setAppliances} />
+              </View>
+            </OnboardingStep>
+          )}
+
+          {/* STEP 5: Monthly Grocery Budget */}
+          {step === 5 && (
             <OnboardingStep
               title={t("budgetTier.title")}
               description={t("planGen.budgetDesc")}

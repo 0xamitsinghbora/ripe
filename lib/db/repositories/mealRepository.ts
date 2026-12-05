@@ -1,4 +1,5 @@
 import { storage } from "../../storage/mmkv";
+import { fillMissingAminoAcids } from "@/shared/nutrition/estimateAminoAcids";
 import generateId from "../id";
 import type {
   Macros,
@@ -40,6 +41,7 @@ function writeArray(key: string, value: unknown[]): void {
 }
 
 function readMeals(): Meal[] {
+  backfillAminoAcids();
   return readArray<Meal>(MEALS_KEY);
 }
 
@@ -48,11 +50,48 @@ function writeMeals(meals: Meal[]): void {
 }
 
 function readMealItems(): MealItem[] {
+  backfillAminoAcids();
   return readArray<MealItem>(MEAL_ITEMS_KEY);
 }
 
 function writeMealItems(items: MealItem[]): void {
   writeArray(MEAL_ITEMS_KEY, items);
+}
+
+// --- Amino acids --------------------------------------------------------------
+
+/** An item with its amino acids estimated from protein when none were measured. */
+function withAminoAcids<T extends Pick<MealItem, "nutrientsPer100g">>(item: T): T {
+  const protein = fillMissingAminoAcids(item.nutrientsPer100g.protein);
+  return protein === item.nutrientsPer100g.protein
+    ? item
+    : { ...item, nutrientsPer100g: { ...item.nutrientsPer100g, protein } };
+}
+
+const AMINO_BACKFILL_KEY = "meal_items_amino_backfill_v1";
+let aminoBackfillChecked = false;
+
+/**
+ * One-off: items logged before amino acids were estimated hold zeros for
+ * them. Fill those and recompute their meals' totals.
+ */
+export function backfillAminoAcids(): void {
+  if (aminoBackfillChecked) return;
+  aminoBackfillChecked = true;
+  if (storage.getBoolean(AMINO_BACKFILL_KEY)) return;
+
+  const items = readArray<MealItem>(MEAL_ITEMS_KEY);
+  const changed = new Set<string>();
+  const next = items.map((item) => {
+    const filled = withAminoAcids(item);
+    if (filled !== item) changed.add(item.mealId);
+    return filled;
+  });
+  if (changed.size > 0) {
+    writeMealItems(next);
+    for (const mealId of changed) recomputeMealTotals(mealId);
+  }
+  storage.set(AMINO_BACKFILL_KEY, true);
 }
 
 // --- Totals -----------------------------------------------------------------
@@ -209,7 +248,7 @@ export function replaceMealItems(
 ): void {
   const others = readMealItems().filter((i) => i.mealId !== mealId);
   const newItems: MealItem[] = itemInputs.map((input) => ({
-    ...input,
+    ...withAminoAcids(input),
     id: generateId(),
     mealId,
   }));

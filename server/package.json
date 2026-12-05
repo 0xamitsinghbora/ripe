@@ -13,7 +13,8 @@
     "plan-nutrients:build": "tsx scripts/plan-nutrients/build.ts",
     "food-db:inspect": "tsx scripts/food-db/inspect.ts",
     "food-db:pins": "tsx scripts/food-db/pinCatalog.ts",
-    "food-db:verify": "tsx scripts/food-db/verify.ts"
+    "food-db:verify": "tsx scripts/food-db/verify.ts",
+    "india-foods:build": "tsx scripts/india-foods/build.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

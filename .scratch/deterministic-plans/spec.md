@@ -10,7 +10,7 @@ plan. The code must also guarantee things the model never did: calorie and
 macro accuracy, no diet or allergy violations, and complete coverage of the
 major muscle groups.
 
-Out of scope: photo meal recognition, and `estimateFood` (both still use the
+Out of scope: photo meal recognition, and `estimateFood` (since removed by ADR 0002) (both still use the
 model; they are a separate effort).
 
 ## Why
@@ -345,6 +345,19 @@ so the client can link a planned exercise to `EXERCISE_CATALOG`.
 Add these to the zod schemas (`MealPlanSchema` and `WorkoutPlanSchema` in
 `app.ts`).
 
+Added since (2026-12-06):
+
+- `MealPlanRequest.mealsPerDay` may be 5 (it was 3 or 4). `DAY_SLOTS[5]`
+  in `engine/mealArchetypes.ts` is breakfast, mid-morning snack, lunch,
+  evening snack, dinner; outputs for 3 and 4 are unchanged, so
+  `MEAL_ENGINE_VERSION` stayed. Values above 5 give 5, below 3 give 3.
+  The app sends the user's pick or, by default, `idealMealsPerDay`
+  (`shared/plans/idealMealsPerDay.ts`): 3 below 2100 kcal, 4 from 2100
+  kcal or when gaining, 5 from 2800 kcal.
+- `ProfileData.kitchenAppliances` travels in `profile`. Only the model's
+  `mealPlanPrompt` and the recipe prompt read it; the rules engine
+  doesn't (see D7).
+
 ### D5. Cutover
 
 - Add the env flag `PLAN_ENGINE = "rules" | "model"` in `server/src/env.ts`,
@@ -401,6 +414,9 @@ Add these to the zod schemas (`MealPlanSchema` and `WorkoutPlanSchema` in
   `calculateOneRepMax`, on the client.
 - **Link `FoodTemplate`s to FDC ids** so plan macros match logged macros
   exactly.
+- **Plan with the user's kitchen** (`ProfileData.kitchenAppliances`): leave
+  out archetypes that need a hob or pressure cooker the kitchen doesn't
+  have. Today only recipes adapt (ADR 0003).
 
 ## Acceptance criteria (for the whole effort)
 

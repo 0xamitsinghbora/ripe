@@ -7,7 +7,7 @@
  */
 
 import type { BarcodeProduct } from "./barcode";
-import type { MacroNutrients, MealAlternative, MealItemInput, ProfileData, WorkoutEquipment } from "./domain";
+import type { KitchenAppliance, MacroNutrients, MealAlternative, MealItemInput, ProfileData, WorkoutEquipment } from "./domain";
 import type { CulinaryPreference, DietaryPreference, DietPlan, DietPlanMeal, WorkoutPlan } from "./plans";
 
 // --- Errors ------------------------------------------------------------------
@@ -131,6 +131,11 @@ export type SyncPullResponse = {
 export type MealAnalysis = {
   name: string;
   items: MealItemInput[];
+  /**
+   * Foods recognised but found in no food composition table: left out of
+   * `items` rather than guessed. Absent from older servers.
+   */
+  unmatched?: string[];
   /** Other plausible identifications, best first. */
   alternatives: MealAlternative[];
 };
@@ -201,6 +206,35 @@ export type MealSwapRequest = Omit<MealPlanRequest, "targetCalories" | "targetMa
 };
 
 export type MealSwapResponse = { alternatives: DietPlanMeal[] };
+
+/** How to cook one planned meal, for the portions the plan gives. */
+export type MealRecipeRequest = {
+  meal: {
+    name: string;
+    mealType?: DietPlanMeal["mealType"];
+    /** The planned foods; grams are as eaten (cooked, for cooked dishes). */
+    foods: { name: string; grams: number }[];
+  };
+  dietaryPreference: MealPlanRequest["dietaryPreference"];
+  allergies: string[];
+  /** What the user can cook with; left out: an ordinary Indian home kitchen. */
+  appliances?: KitchenAppliance[];
+  /** The app's language code ("en", "hi"); the recipe is written in it. */
+  language: string;
+};
+
+export type MealRecipe = {
+  /** Minutes of hands-on preparation and of cooking. */
+  prepMinutes: number;
+  cookMinutes: number;
+  /** Everything to buy or take out, raw, with an amount for this portion ("60 g", "1 tsp", "2 cloves"). */
+  ingredients: { name: string; amount: string }[];
+  steps: string[];
+  /** Short practical tips (make ahead, swaps, tiffin). May be empty. */
+  tips: string[];
+};
+
+export type MealRecipeResponse = { recipe: MealRecipe };
 
 /** A food the user couldn't find, so the catalog can add it. */
 export type FoodRequest = { name: string; note?: string };

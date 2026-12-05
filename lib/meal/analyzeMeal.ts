@@ -50,6 +50,7 @@ export async function analyzeMealPhoto(photoUri: string): Promise<string> {
       name: result.items.length > 0 ? result.name : UNIDENTIFIED_MEAL_NAME,
       photoId: result.photoId,
       alternatives: result.alternatives,
+      unmatched: result.unmatched ?? [],
     });
     analysis.succeeded(result.items.length);
     return meal.id;
@@ -77,6 +78,7 @@ export async function retryMealPhoto(mealId: string): Promise<void> {
       name: result.items.length > 0 ? result.name : UNIDENTIFIED_MEAL_NAME,
       photoId: result.photoId,
       alternatives: result.alternatives,
+      unmatched: result.unmatched ?? [],
     });
     analysis.succeeded(result.items.length);
   } catch (error) {
@@ -121,7 +123,7 @@ export async function correctMeal(mealId: string, correction: string): Promise<v
     replaceMealItems(mealId, result.items);
     const name =
       existing.meal.name && existing.meal.name !== UNIDENTIFIED_MEAL_NAME ? existing.meal.name : result.name;
-    updateMeal(mealId, { status: "done", name });
+    updateMeal(mealId, { status: "done", name, unmatched: result.unmatched ?? [] });
     track("meal_corrected", { kind: "text" });
   } catch (error) {
     logError("correctMeal error", error);
@@ -145,6 +147,7 @@ export async function reidentifyMeal(mealId: string, label: string): Promise<voi
     updateMeal(mealId, {
       status: "done",
       name: result.name,
+      unmatched: result.unmatched ?? [],
       alternatives: previousAlternatives
         .filter((alternative) => alternative.label !== label)
         .concat(previousName ? [{ label: previousName.toLowerCase(), score: 0 }] : []),

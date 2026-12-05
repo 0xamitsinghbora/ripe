@@ -9,6 +9,7 @@ import type {
   SignInResponse,
   MealAnalysis,
   MealPlanResponse,
+  MealRecipeResponse,
   MealSwapResponse,
   PhotoAnalysis,
   SubscriptionStatus,
@@ -18,15 +19,18 @@ import type {
 } from "../../shared/api";
 import type { ProfileData } from "../../shared/domain";
 import { FEEDBACK_CATEGORIES } from "../../shared/api";
+import { KITCHEN_APPLIANCES } from "../../shared/domain";
 import { SUPPORTED_IMAGE_TYPES, type Ai, type SupportedImageType } from "./ai/model";
 import { revokeRefreshToken, rotateRefreshToken, safeEqual, verifyAccessToken } from "./auth/tokens";
 import type { Db } from "./db/client";
 import { feedback, foodRequests } from "./db/schema";
 import { ApiError, errorHandler, readJson } from "./http";
 import { generateMealPlan, suggestMealSwaps } from "./plans/mealPlan";
+import { generateMealRecipe, mealRecipeCacheKey } from "./plans/mealRecipe";
 import { generateWorkoutPlan } from "./plans/workoutPlan";
 import { createRateLimiter } from "./rateLimit";
 import type { AccountService } from "./services/accounts";
+import type { LookupCache } from "./services/cache";
 import type { FoodService } from "./services/foods";
 import { MAX_PHOTO_BYTES, type PhotoStore } from "./services/photos";
 import type { SubscriptionService } from "./services/subscriptions";
@@ -41,6 +45,8 @@ export type AppDeps = {
   photos: PhotoStore;
   sync: SyncService;
   subscriptions: SubscriptionService;
+  /** Shared key-value cache; recipes are kept here so a meal is written once for everyone. */
+  cache: LookupCache;
   /** The Authorization header RevenueCat's webhook must send. Unset: webhook off. */
   revenueCatWebhookAuth?: string;
   /** Log each request. Off in tests. */
@@ -137,6 +143,24 @@ const MealSwapSchema = PlanPreferencesSchema.extend({
   avoidFoods: z.array(z.string().max(200)).max(100).optional(),
 });
 
+const MealRecipeSchema = z.object({
+  meal: z.object({
+    name: z.string().max(300),
+    mealType: z.enum(["breakfast", "lunch", "dinner", "snack"]).optional(),
+    foods: z
+      .array(z.object({ name: z.string().trim().min(1).max(200), grams: z.number().nonnegative().max(5000) }))
+      .min(1)
+      .max(30),
+  }),
+  dietaryPreference: PlanPreferencesSchema.shape.dietaryPreference,
+  allergies: z.array(z.string().max(60)).max(30),
+  appliances: z.array(z.enum(KITCHEN_APPLIANCES)).max(KITCHEN_APPLIANCES.length).optional(),
+  language: z.string().max(16),
+});
+
+/** Recipes don't go stale; a month bounds what an older prompt left behind. */
+const RECIPE_CACHE_MS = 30 * 24 * 60 * 60 * 1000;
+
 const FoodRequestSchema = z.object({
   name: z.string().trim().min(1).max(200),
   note: z.string().trim().max(1000).optional(),
@@ -168,7 +192,7 @@ const WorkoutPlanSchema = z.object({
 // --- App ------------------------------------------------------------------------
 
 export function createApp(deps: AppDeps) {
-  const { accounts, foods, photos, sync, subscriptions, ai, db, jwtSecret } = deps;
+  const { accounts, foods, photos, sync, subscriptions, ai, db, jwtSecret, cache } = deps;
 
   // Per-user limits on the expensive (model-backed) endpoints, and per-IP on sign-up.
   const aiLimit = createRateLimiter({ limit: 30, windowMs: 60 * 60 * 1000 });
@@ -355,6 +379,18 @@ export function createApp(deps: AppDeps) {
   app.post("/v1/plans/meal/swap", requireUser, async (c) => {
     const request = await readJson(c, MealSwapSchema);
     return c.json<MealSwapResponse>({ alternatives: suggestMealSwaps(request) });
+  });
+
+  // Model-written, but cached for everyone: only a recipe not written yet counts against the limit.
+  app.post("/v1/plans/meal/recipe", requireUser, async (c) => {
+    const request = await readJson(c, MealRecipeSchema);
+    const key = mealRecipeCacheKey(request);
+    const cached = await cache.get<MealRecipeResponse["recipe"]>(key, RECIPE_CACHE_MS);
+    if (cached) return c.json<MealRecipeResponse>({ recipe: cached });
+    aiLimit(c.get("userId"));
+    const recipe = await generateMealRecipe(ai, request);
+    await cache.set(key, recipe);
+    return c.json<MealRecipeResponse>({ recipe });
   });
 
   app.post("/v1/plans/workout", requireUser, async (c) => {

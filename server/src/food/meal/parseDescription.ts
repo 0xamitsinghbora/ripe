@@ -22,6 +22,12 @@ export type DetectedItem = {
   name: string;
   /** Estimated weight in grams. */
   grams: number;
+  /**
+   * How many pieces were named ("2 roti", "a large dosa" = 1.5), when the
+   * weight comes from a per-piece guess rather than grams or a measure. Lets
+   * the resolver use the food table's own piece weight instead.
+   */
+  pieces?: number;
 };
 
 export type DetectedMeal = {
@@ -268,10 +274,7 @@ function takeQuantity(tokens: string[]): number | null {
   return null;
 }
 
-type ParsedSegment = {
-  name: string;
-  grams: number;
-};
+type ParsedSegment = DetectedItem;
 
 function parseSegment(segment: string): ParsedSegment | null {
   const tokens = segment.split(" ").filter((token) => token.length > 0);
@@ -320,7 +323,8 @@ function parseSegment(segment: string): ParsedSegment | null {
   })();
 
   const clamped = Math.min(MAX_GRAMS, Math.max(MIN_GRAMS, Math.round(grams)));
-  return { name, grams: clamped };
+  const byPiece = massGrams === null && measure === null;
+  return byPiece ? { name, grams: clamped, pieces: count * sizeMultiplier } : { name, grams: clamped };
 }
 
 function titleCase(text: string): string {
@@ -347,17 +351,21 @@ function buildMealName(items: DetectedItem[]): string {
 export default function parseDescription(description: string): DetectedMeal {
   const segments = splitSegments(normalize(description));
 
-  const merged = new Map<string, number>();
+  // The same food named twice adds up; pieces only while every mention is in pieces.
+  const merged = new Map<string, DetectedItem>();
   for (const segment of segments) {
     const parsed = parseSegment(segment);
     if (!parsed) continue;
-    merged.set(parsed.name, (merged.get(parsed.name) ?? 0) + parsed.grams);
+    const prev = merged.get(parsed.name);
+    if (!prev) {
+      merged.set(parsed.name, parsed);
+      continue;
+    }
+    const pieces = prev.pieces !== undefined && parsed.pieces !== undefined ? prev.pieces + parsed.pieces : undefined;
+    merged.set(parsed.name, { name: parsed.name, grams: prev.grams + parsed.grams, ...(pieces !== undefined ? { pieces } : {}) });
   }
 
-  const items: DetectedItem[] = [...merged.entries()].map(([name, grams]) => ({
-    name,
-    grams: Math.min(MAX_GRAMS, grams),
-  }));
+  const items: DetectedItem[] = [...merged.values()].map((item) => ({ ...item, grams: Math.min(MAX_GRAMS, item.grams) }));
 
   return { mealName: buildMealName(items), items };
 }

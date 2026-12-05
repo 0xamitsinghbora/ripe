@@ -126,6 +126,24 @@ export default function ShoppingListScreen() {
             </View>
           ))}
 
+          {plan.budgetAnalysis?.costSavingTips?.length ? (
+            <View style={styles.section}>
+              <Text variant="title2">{t("dietPlan.budgetTips")}</Text>
+              <View style={styles.tips}>
+                {plan.budgetAnalysis.costSavingTips.map((tip, idx) => (
+                  <View key={`tip-${idx}`} style={styles.tip}>
+                    <Text variant="body" tone="textTertiary" numeric style={styles.tipNumber}>
+                      {idx + 1}
+                    </Text>
+                    <Text variant="body" tone="textSecondary" style={styles.flex}>
+                      {tip}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
           <Text variant="caption" tone="textTertiary">
             {t("shopping.footnote")}
           </Text>
@@ -173,6 +191,17 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
+  },
+  tips: {
+    gap: space.md,
+  },
+  tip: {
+    flexDirection: "row",
+    gap: space.md,
+    alignItems: "flex-start",
+  },
+  tipNumber: {
+    minWidth: space.lg,
   },
   struck: {
     textDecorationLine: "line-through",

@@ -18,7 +18,7 @@ npm run dev               # http://localhost:8000
 Nothing else is required. Without `DATABASE_URL`, the server uses embedded
 PGlite (real Postgres compiled to WASM) and stores it in `data/pglite/`.
 
-Photo recognition, text-estimate fallbacks and model-written plans use
+Photo recognition, plan meal recipes and model-written plans use
 Google Gemini by default (`gemini-3.5-flash-lite`). It has a free tier that
 needs no billing: create a key at <https://aistudio.google.com/apikey> and put it
 in `.env` as `GEMINI_API_KEY`. The free tier has per-minute and per-day limits,
@@ -30,7 +30,8 @@ To use Claude instead, set `AI_PROVIDER=claude` and `ANTHROPIC_API_KEY` (paid).
 
 Without a key, the server still answers. Typed meals, corrections and barcodes
 resolve from the food database. Plans fall back to the built-in rules
-engines. Only photo analysis returns `503 ai_unavailable`.
+engines. Photo analysis and recipes not yet in the cache return
+`503 ai_unavailable`.
 
 Meal and workout plans can also skip the model entirely: set
 `PLAN_ENGINE=rules`. The rules engines (`src/plans/engine/`) are deterministic:
@@ -66,7 +67,8 @@ src/
   services/       accounts, sync, foods (analysis + lookups), photos, cache
   ai/             Gemini and Claude clients, prompts, tolerant JSON parsing
   food/           FDC database, ranking, text parsing, food catalog, Open Food Facts
-  plans/          meal-plan and workout-plan generators (engine/: the rules engines)
+  plans/          meal-plan and workout-plan generators (engine/: the rules engines),
+                  and plan meal recipes (mealRecipe.ts)
 test/             HTTP-level and engine tests; golden/ holds plan snapshots
 ../shared/        types and pure nutrition maths shared with the app
 ```
@@ -92,7 +94,9 @@ response types live in [`shared/api.ts`](../shared/api.ts).
 | POST         | `/v1/analyze/correct`     | Apply "it's tofu, not chicken" to existing items                   |
 | POST         | `/v1/analyze/label`       | Re-resolve the meal as one of its alternatives                     |
 | GET          | `/v1/foods/barcode/:code` | Open Food Facts product (cached for every user)                    |
-| POST         | `/v1/plans/meal`          | Generate a meal plan                                               |
+| POST         | `/v1/plans/meal`          | Generate a meal plan (3, 4 or 5 meals a day)                       |
+| POST         | `/v1/plans/meal/swap`     | Other meals for one slot of a plan: same diet, about the same kcal |
+| POST         | `/v1/plans/meal/recipe`   | How to cook a plan meal for the user's kitchen and language        |
 | POST         | `/v1/plans/workout`       | Generate a workout plan                                            |
 | GET          | `/v1/photos/:id`          | A stored meal photo (owner only)                                   |
 
@@ -104,7 +108,9 @@ response types live in [`shared/api.ts`](../shared/api.ts).
   `APPLE_CLIENT_IDS` if the bundle id is not `com.ripe.app`) for Apple /
   Google sign-in.
 - Model calls count against the provider's quota or bill. The per-user limit is 30
-  model-backed requests an hour (`aiLimit` in `src/app.ts`).
+  model-backed requests an hour (`aiLimit` in `src/app.ts`). Recipes are cached
+  for every user in the lookup cache, so only a recipe not written yet counts
+  (see [ADR 0003](../docs/adr/0003-plan-meal-recipes-model-written.md)).
 - Build from the repo root: `docker build -f server/Dockerfile -t ripe-server .`
   Mount a volume at `/app/server/data/photos` for meal photos, or set
   `PHOTO_STORAGE=db` to keep them in Postgres.

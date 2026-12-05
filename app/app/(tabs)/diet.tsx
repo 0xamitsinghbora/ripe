@@ -1,11 +1,10 @@
-import React, { useState } from "react";
+import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Href, useRouter } from "expo-router";
-import { RefreshCwIcon, ScanBarcodeIcon } from "lucide-react-native";
+import { RefreshCwIcon, ShoppingBasketIcon } from "lucide-react-native";
 
 import DietEmpty from "@/components/diet/DietEmpty";
 import DietPlanView from "@/components/diet/DietPlanView";
-import BarcodeScannerModal from "@/components/nutrition/BarcodeScannerModal";
 import PressableScale from "@/components/ui/PressableScale";
 import SafeArea from "@/components/ui/SafeArea";
 import Text from "@/components/ui/Text";
@@ -15,6 +14,7 @@ import useColors from "@/lib/ui/useColors";
 import { useTranslation } from "@/lib/i18n";
 
 const GENERATE = "/app/(mealPlan)/generate" as Href;
+const SHOPPING = "/app/(mealPlan)/shopping" as Href;
 
 export default function DietTabScreen() {
   const { t } = useTranslation();
@@ -24,27 +24,27 @@ export default function DietTabScreen() {
   const currentData = profile.data;
   const { color } = useColors();
 
-  const [barcodeScannerVisible, setBarcodeScannerVisible] = useState(false);
-
   const openGenerate = () => {
     router.push(GENERATE);
   };
 
-  const openScanner = () => {
-    setBarcodeScannerVisible(true);
+  const openShopping = () => {
+    router.push(SHOPPING);
   };
 
   const header = (
     <View style={styles.header}>
       <Text variant="title1">{t("diet.title")}</Text>
       <View style={styles.headerActions}>
-        <PressableScale hitSlop={4}
-          accessibilityLabel={t("dietPlan.scanBarcode")}
-          onPress={openScanner}
-          style={[styles.headerBtn, { backgroundColor: color("surface") }]}
-        >
-          <ScanBarcodeIcon size={20} strokeWidth={1.75} color={color("text")} />
-        </PressableScale>
+        {plan ? (
+          <PressableScale hitSlop={4}
+            accessibilityLabel={t("shopping.title")}
+            onPress={openShopping}
+            style={[styles.headerBtn, { backgroundColor: color("surface") }]}
+          >
+            <ShoppingBasketIcon size={20} strokeWidth={1.75} color={color("text")} />
+          </PressableScale>
+        ) : null}
         {plan ? (
           <PressableScale hitSlop={4}
             accessibilityLabel={t("dietPlan.regenerate")}
@@ -79,11 +79,10 @@ export default function DietTabScreen() {
         allergies={allergies}
         budget={t(`dietPlan.tier.${currentData?.monthlyBudget ?? "moderate"}`, undefined, currentData?.monthlyBudget)}
         onGenerate={openGenerate}
-        onScan={openScanner}
       />
     );
   } else {
-    body = <DietPlanView plan={plan} onRegenerate={openGenerate} />;
+    body = <DietPlanView plan={plan} />;
   }
 
   return (
@@ -92,12 +91,6 @@ export default function DietTabScreen() {
         {header}
         {body}
       </ScrollView>
-      <BarcodeScannerModal
-        visible={barcodeScannerVisible}
-        onClose={() => {
-          setBarcodeScannerVisible(false);
-        }}
-      />
     </SafeArea>
   );
 }

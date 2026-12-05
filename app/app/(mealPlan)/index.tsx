@@ -1,5 +1,5 @@
 import { Href, useRouter } from "expo-router";
-import { RefreshCwIcon, SparklesIcon } from "lucide-react-native";
+import { RefreshCwIcon, ShoppingBasketIcon, SparklesIcon } from "lucide-react-native";
 import { ScrollView, StyleSheet, View } from "react-native";
 import DietPlanView from "@/components/diet/DietPlanView";
 import EmptyState from "@/components/ui/EmptyState";
@@ -16,6 +16,7 @@ import { useTranslation } from "@/lib/i18n";
 
 const GENERATE = "/app/(mealPlan)/generate" as Href;
 const HOME = "/app/(tabs)" as Href;
+const SHOPPING = "/app/(mealPlan)/shopping" as Href;
 
 /** The active meal plan (same view as the Diet tab); regenerating opens the preferences flow. */
 export default function MealPlanScreen() {
@@ -39,7 +40,16 @@ export default function MealPlanScreen() {
         />
         <ScreenHeaderTitle title={t("addMenu.mealPlan")} />
         {plan ? (
-          <ScreenHeaderButton accessibilityLabel={t("dietPlan.regenerate")} Icon={RefreshCwIcon} onPress={openGenerate} />
+          <View style={styles.headerActions}>
+            <ScreenHeaderButton
+              accessibilityLabel={t("shopping.title")}
+              Icon={ShoppingBasketIcon}
+              onPress={() => {
+                router.push(SHOPPING);
+              }}
+            />
+            <ScreenHeaderButton accessibilityLabel={t("dietPlan.regenerate")} Icon={RefreshCwIcon} onPress={openGenerate} />
+          </View>
         ) : (
           <View style={styles.headerSpacer} />
         )}
@@ -47,7 +57,7 @@ export default function MealPlanScreen() {
 
       {plan ? (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <DietPlanView plan={plan} onRegenerate={openGenerate} />
+          <DietPlanView plan={plan} />
         </ScrollView>
       ) : (
         <View style={styles.empty}>
@@ -70,6 +80,10 @@ const styles = StyleSheet.create({
   },
   headerSpacer: {
     width: 40,
+  },
+  headerActions: {
+    flexDirection: "row",
+    gap: space.sm,
   },
   content: {
     paddingHorizontal: gutter,

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { ChevronDownIcon, ChevronUpIcon, SproutIcon } from "lucide-react-native";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react-native";
 import PressableScale from "@/components/ui/PressableScale";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
@@ -50,8 +50,21 @@ export default function DietPlanNutrition({ nutrition }: Props) {
   const { t } = useTranslation();
   const { color } = useColors();
   const [expanded, setExpanded] = useState(false);
-  const { nutrients, targets, fiber, fiberBand, probiotics, prebiotics, aminoAcidScore, coverage, saltGrams, water, flavors, textures, gaps } =
-    nutrition;
+  const {
+    nutrients,
+    targets,
+    fiber,
+    fiberBand,
+    probiotics,
+    prebiotics,
+    aminoAcidScore,
+    coverage,
+    saltGrams,
+    water,
+    flavors,
+    textures,
+    gaps,
+  } = nutrition;
 
   const name = (key: string) =>
     t(`planNutrition.n.${key}`, undefined, key in PLAN_NUTRIENTS ? PLAN_NUTRIENTS[key as PlanNutrientKey].label : key);
@@ -71,7 +84,10 @@ export default function DietPlanNutrition({ nutrition }: Props) {
       const target = targets[key];
       if (!target) continue;
       if (target.min !== undefined && nutrients[key] < target.min) {
-        shortList.push({ key, percent: Math.round((nutrients[key] / target.min) * 100) });
+        shortList.push({
+          key,
+          percent: Math.round((nutrients[key] / target.min) * 100),
+        });
       } else if (target.max !== undefined && nutrients[key] > target.max) {
         overList.push(key);
       }
@@ -95,298 +111,304 @@ export default function DietPlanNutrition({ nutrition }: Props) {
         ? t("planNutrition.complete")
         : t("planNutrition.lowIn", { name: name(aminoAcidScore.limiting) });
 
+  const facts: { label: string; value: string; hint: string; tone?: string }[] = [
+    {
+      label: t("planNutrition.fiber"),
+      value: `${formatAmount(fiber)} g`,
+      hint: t("planNutrition.range", {
+        min: Math.round(fiberBand.min),
+        max: Math.round(fiberBand.max),
+      }),
+      tone: fiberStatus === "in" ? undefined : toneOf(fiberStatus),
+    },
+    {
+      label: t("planNutrition.gut"),
+      value: probiotics.length > 0 ? probiotics.join(", ") : t("planNutrition.noProbiotic"),
+      hint:
+        prebiotics.length > 0
+          ? t("planNutrition.prebioticGrams", {
+              grams: formatAmount(prebioticGrams),
+              aim: PREBIOTIC_MIN_G,
+            })
+          : t("planNutrition.probiotic"),
+    },
+    ...(protein
+      ? [
+          {
+            label: t("planNutrition.proteinQuality"),
+            value: protein,
+            hint: t("planNutrition.score", {
+              score: Math.round((aminoAcidScore?.score ?? 0) * 100),
+            }),
+          },
+        ]
+      : []),
+    {
+      label: t("planNutrition.salt"),
+      value: t("planNutrition.saltUpTo", { grams: saltGrams }),
+      hint: t("planNutrition.saltHint", { tsp: teaspoons(saltGrams) }),
+    },
+    {
+      label: t("planNutrition.water"),
+      value: t("planNutrition.drink", { litres: water.toDrink }),
+      hint: t("planNutrition.waterHint", {
+        food: water.fromFood,
+        total: water.target,
+      }),
+    },
+  ];
+
+  const tastes = [
+    ...flavors.map((f) => t(`planNutrition.flavor.${f}`, undefined, f)),
+    ...textures.map((x) => t(`planNutrition.texture.${x}`, undefined, x).toLowerCase()),
+  ];
+
   return (
-    <Surface style={styles.card}>
-      <View style={styles.inline}>
-        <SproutIcon size={18} strokeWidth={1.75} color={color("text")} />
-        <View style={styles.flex}>
-          <Text variant="headline">{t("planNutrition.title")}</Text>
-          <Text variant="subhead" tone="textSecondary">
-            {t("planNutrition.subtitle")}
-          </Text>
-        </View>
-      </View>
+    <View style={styles.section}>
+      {/* The screen header carries the title. */}
+      <Text variant="subhead" tone="textSecondary" style={styles.header}>
+        {coverage < FULL_COVERAGE ? t("planNutrition.partial") : t("planNutrition.subtitle")}
+      </Text>
 
-      {coverage < FULL_COVERAGE ? (
-        <Text variant="caption" tone="textSecondary">
-          {t("planNutrition.partial")}
-        </Text>
-      ) : null}
+      <Surface style={styles.card}>
+        <View>
+          {facts.map((fact, i) => (
+            <View
+              key={fact.label}
+              style={[
+                styles.fact,
+                i > 0 && {
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderColor: color("border"),
+                },
+              ]}
+            >
+              <View style={styles.flex}>
+                <Text variant="body">{fact.label}</Text>
+                <Text variant="caption" tone="textTertiary" numeric>
+                  {fact.hint}
+                </Text>
+              </View>
+              <Text
+                variant="body"
+                numeric
+                numberOfLines={2}
+                style={[styles.factValue, fact.tone ? { color: fact.tone } : null]}
+              >
+                {fact.value}
+              </Text>
+            </View>
+          ))}
+        </View>
 
-      <View style={styles.stats}>
-        <View style={[styles.stat, { backgroundColor: color("fill") }]}>
+        {nutrients.caffeine > 0 ? (
           <Text variant="caption" tone="textSecondary">
-            {t("planNutrition.fiber")}
+            {t("planNutrition.caffeineNote", {
+              mg: Math.round(nutrients.caffeine),
+            })}
           </Text>
-          <Text variant="headline" numeric style={{ color: toneOf(fiberStatus) }}>
-            {formatAmount(fiber)} g
-          </Text>
-          <Text variant="caption" tone="textTertiary" numeric>
-            {t("planNutrition.range", { min: Math.round(fiberBand.min), max: Math.round(fiberBand.max) })}
-          </Text>
-        </View>
-        <View style={[styles.stat, { backgroundColor: color("fill") }]}>
-          <Text variant="caption" tone="textSecondary">
-            {t("planNutrition.gut")}
-          </Text>
-          <Text variant="headline" style={{ color: toneOf(probiotics.length > 0 ? "in" : null) }} numberOfLines={2}>
-            {probiotics.length > 0 ? probiotics.join(", ") : t("planNutrition.noProbiotic")}
-          </Text>
-          <Text variant="caption" tone="textTertiary" numeric>
-            {prebiotics.length > 0
-              ? t("planNutrition.prebioticGrams", { grams: formatAmount(prebioticGrams), aim: PREBIOTIC_MIN_G })
-              : t("planNutrition.probiotic")}
-          </Text>
-        </View>
-        {protein ? (
-          <View style={[styles.stat, { backgroundColor: color("fill") }]}>
-            <Text variant="caption" tone="textSecondary">
-              {t("planNutrition.proteinQuality")}
+        ) : null}
+
+        {tastes.length > 0 ? (
+          <View style={styles.block}>
+            <Text variant="subhead" tone="textSecondary">
+              {t("planNutrition.tasteTexture")}
             </Text>
-            <Text variant="headline" style={{ color: toneOf(aminoAcidScore && aminoAcidScore.score >= 1 ? "in" : null) }}>
-              {protein}
+            <Text variant="body">{tastes.join(", ")}</Text>
+          </View>
+        ) : null}
+
+        {short.length > 0 ? (
+          <View style={styles.block}>
+            <Text variant="subhead" tone="textSecondary">
+              {t("planNutrition.shortOf")}
             </Text>
-            <Text variant="caption" tone="textTertiary" numeric>
-              {t("planNutrition.score", { score: Math.round((aminoAcidScore?.score ?? 0) * 100) })}
+            <Text variant="body">
+              {short.map(({ key, percent }, i) => (
+                <Text key={key} variant="body">
+                  {i > 0 ? ", " : ""}
+                  {name(key)}{" "}
+                  <Text variant="body" tone="textTertiary" numeric>
+                    {percent}%
+                  </Text>
+                </Text>
+              ))}
             </Text>
           </View>
         ) : null}
-        <View style={[styles.stat, { backgroundColor: color("fill") }]}>
-          <Text variant="caption" tone="textSecondary">
-            {t("planNutrition.salt")}
-          </Text>
-          <Text variant="headline" numeric>
-            {t("planNutrition.saltUpTo", { grams: saltGrams })}
-          </Text>
-          <Text variant="caption" tone="textTertiary" numeric>
-            {t("planNutrition.saltHint", { tsp: teaspoons(saltGrams) })}
-          </Text>
-        </View>
-        <View style={[styles.stat, { backgroundColor: color("fill") }]}>
-          <Text variant="caption" tone="textSecondary">
-            {t("planNutrition.water")}
-          </Text>
-          <Text variant="headline" numeric>
-            {t("planNutrition.drink", { litres: water.toDrink })}
-          </Text>
-          <Text variant="caption" tone="textTertiary" numeric>
-            {t("planNutrition.waterHint", { food: water.fromFood, total: water.target })}
-          </Text>
-        </View>
-      </View>
 
-      {nutrients.caffeine > 0 ? (
-        <Text variant="caption" tone="textSecondary">
-          {t("planNutrition.caffeineNote", { mg: Math.round(nutrients.caffeine) })}
-        </Text>
-      ) : null}
-
-      {flavors.length > 0 || textures.length > 0 ? (
-        <View style={styles.block}>
-          <Text variant="subhead">{t("planNutrition.tasteTexture")}</Text>
-          <View style={styles.chips}>
-            {flavors.map((f) => (
-              <View key={`f-${f}`} style={[styles.chip, { backgroundColor: color("fill") }]}>
-                <Text variant="caption">{t(`planNutrition.flavor.${f}`, undefined, f)}</Text>
-              </View>
-            ))}
-            {textures.map((x) => (
-              <View key={`t-${x}`} style={[styles.chip, { borderWidth: 1, borderColor: color("fill") }]}>
-                <Text variant="caption" tone="textSecondary">
-                  {t(`planNutrition.texture.${x}`, undefined, x)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      {short.length > 0 ? (
-        <View style={styles.block}>
-          <Text variant="subhead">{t("planNutrition.shortOf")}</Text>
-          <View style={styles.chips}>
-            {short.map(({ key, percent }) => (
-              <View key={key} style={[styles.chip, { backgroundColor: color("fill") }]}>
-                <Text variant="caption">{name(key)}</Text>
-                <Text variant="caption" tone="textSecondary" numeric>
-                  {percent}%
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      {over.length > 0 ? (
-        <View style={styles.block}>
-          <Text variant="subhead">{t("planNutrition.overLimit")}</Text>
-          <View style={styles.chips}>
-            {over.map((key) => (
-              <View key={key} style={[styles.chip, { backgroundColor: color("fill") }]}>
-                <Text variant="caption" style={{ color: color("danger") }}>
-                  {name(key)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      {short.length === 0 && over.length === 0 ? (
-        <Text variant="subhead" style={{ color: color("success") }}>
-          {t("planNutrition.allMet")}
-        </Text>
-      ) : null}
-
-      {gaps.fortified.length > 0 || gaps.supplements.length > 0 ? (
-        <View style={styles.block}>
-          <Text variant="subhead">{t("planNutrition.closeGaps")}</Text>
-          <Text variant="caption" tone="textSecondary">
-            {t("planNutrition.foodFirst")}
-          </Text>
-          {gaps.fortified.map((step) => (
-            <View key={step.staple} style={styles.gapRow}>
-              <Text variant="subhead" style={styles.flex}>
-                {t(`planNutrition.fortified.${step.staple}`)}
-              </Text>
-              <Text variant="caption" tone="textSecondary" style={styles.gapDetail}>
-                {t("planNutrition.adds", { list: Object.keys(step.adds).map(name).join(", ") })}
-              </Text>
-            </View>
-          ))}
-          {gaps.supplements.map((step) => (
-            <View key={step.key} style={styles.gapRow}>
-              <Text variant="subhead" style={styles.flex}>
-                {step.key === "omega3" ? t("planNutrition.omega3") : name(step.key)}
-              </Text>
-              <Text variant="caption" tone="textSecondary" numeric style={styles.gapDetail}>
-                {step.askDoctor
-                  ? t("planNutrition.shortByDoctor", { amount: `${formatAmount(step.amount)} ${step.unit}` })
-                  : t("planNutrition.supplementBy", { amount: `${formatAmount(step.amount)} ${step.unit}` })}
-              </Text>
-            </View>
-          ))}
-          {gaps.supplements.length > 0 ? (
-            <Text variant="caption" tone="textTertiary">
-              {t("planNutrition.doctorNote")}
+        {over.length > 0 ? (
+          <View style={styles.block}>
+            <Text variant="subhead" tone="textSecondary">
+              {t("planNutrition.overLimit")}
             </Text>
-          ) : null}
-        </View>
-      ) : null}
+            <Text variant="body" style={{ color: color("danger") }}>
+              {over.map(name).join(", ")}
+            </Text>
+          </View>
+        ) : null}
 
-      {expanded
-        ? GROUPS.map((group) => (
-            <View key={group} style={styles.block}>
-              <Text variant="headline">{t(`planNutrition.group.${group}`)}</Text>
-              {PLAN_NUTRIENT_KEYS.filter((k) => PLAN_NUTRIENTS[k].group === group).map((key) => {
-                const target = targets[key];
-                const status = statusOf(key);
-                const goal = target?.min ?? target?.max;
-                const ratio = goal ? Math.min(1, nutrients[key] / goal) : 0;
-                const { unit, estimated }: NutrientInfo = PLAN_NUTRIENTS[key];
-                return (
-                  <View key={key} style={styles.row}>
-                    <View style={styles.rowLabels}>
-                      <Text variant="subhead" style={styles.flex}>
-                        {name(key)}
-                      </Text>
-                      <Text variant="subhead" tone="textSecondary" numeric>
-                        {estimated ? "≈ " : ""}
-                        {formatAmount(nutrients[key])}
-                        {goal !== undefined
-                          ? ` / ${target?.max !== undefined && target.min === undefined ? "≤ " : ""}${formatAmount(goal)}`
-                          : ""}{" "}
-                        {unit}
-                      </Text>
-                    </View>
-                    {goal !== undefined ? (
-                      <View style={[styles.track, { backgroundColor: color("fill") }]}>
-                        <View style={[styles.fill, { width: `${ratio * 100}%`, backgroundColor: toneOf(status) }]} />
-                      </View>
-                    ) : null}
-                  </View>
-                );
-              })}
-              {group === "carbs" && otherSugars >= 0.1 ? (
-                <View style={styles.rowLabels}>
-                  <Text variant="subhead" style={styles.flex}>
-                    {t("planNutrition.otherSugars")}
-                  </Text>
-                  <Text variant="subhead" tone="textSecondary" numeric>
-                    {formatAmount(otherSugars)} g
-                  </Text>
-                </View>
-              ) : null}
-              {group === "fiber" ? (
-                <Text variant="caption" tone="textTertiary">
-                  {t("planNutrition.estimatedNote")}
+        {short.length === 0 && over.length === 0 ? (
+          <Text variant="body" style={{ color: color("success") }}>
+            {t("planNutrition.allMet")}
+          </Text>
+        ) : null}
+
+        {gaps.fortified.length > 0 || gaps.supplements.length > 0 ? (
+          <View style={styles.block}>
+            <Text variant="subhead">{t("planNutrition.closeGaps")}</Text>
+            <Text variant="caption" tone="textSecondary">
+              {t("planNutrition.foodFirst")}
+            </Text>
+            {gaps.fortified.map((step) => (
+              <View key={step.staple} style={styles.gapRow}>
+                <Text variant="subhead" style={styles.flex}>
+                  {t(`planNutrition.fortified.${step.staple}`)}
                 </Text>
-              ) : null}
-            </View>
-          ))
-        : null}
+                <Text variant="caption" tone="textSecondary" style={styles.gapDetail}>
+                  {t("planNutrition.adds", {
+                    list: Object.keys(step.adds).map(name).join(", "),
+                  })}
+                </Text>
+              </View>
+            ))}
+            {gaps.supplements.map((step) => (
+              <View key={step.key} style={styles.gapRow}>
+                <Text variant="subhead" style={styles.flex}>
+                  {step.key === "omega3" ? t("planNutrition.omega3") : name(step.key)}
+                </Text>
+                <Text variant="caption" tone="textSecondary" numeric style={styles.gapDetail}>
+                  {step.askDoctor
+                    ? t("planNutrition.shortByDoctor", {
+                        amount: `${formatAmount(step.amount)} ${step.unit}`,
+                      })
+                    : t("planNutrition.supplementBy", {
+                        amount: `${formatAmount(step.amount)} ${step.unit}`,
+                      })}
+                </Text>
+              </View>
+            ))}
+            {gaps.supplements.length > 0 ? (
+              <Text variant="caption" tone="textTertiary">
+                {t("planNutrition.doctorNote")}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
 
-      <PressableScale
-        accessibilityRole="button"
-        onPress={() => {
-          setExpanded((e) => !e);
-        }}
-        style={styles.toggle}
-      >
-        <Text variant="subhead">{expanded ? t("planNutrition.showLess") : t("planNutrition.showAll")}</Text>
-        {expanded ? (
-          <ChevronUpIcon size={16} color={color("text")} />
-        ) : (
-          <ChevronDownIcon size={16} color={color("text")} />
-        )}
-      </PressableScale>
+        {expanded
+          ? GROUPS.map((group) => (
+              <View key={group} style={styles.block}>
+                <Text variant="headline">{t(`planNutrition.group.${group}`)}</Text>
+                {PLAN_NUTRIENT_KEYS.filter((k) => PLAN_NUTRIENTS[k].group === group).map((key) => {
+                  const target = targets[key];
+                  const status = statusOf(key);
+                  const goal = target?.min ?? target?.max;
+                  const ratio = goal ? Math.min(1, nutrients[key] / goal) : 0;
+                  const { unit, estimated }: NutrientInfo = PLAN_NUTRIENTS[key];
+                  return (
+                    <View key={key} style={styles.row}>
+                      <View style={styles.rowLabels}>
+                        <Text variant="subhead" style={styles.flex}>
+                          {name(key)}
+                        </Text>
+                        <Text variant="subhead" tone="textSecondary" numeric>
+                          {estimated ? "≈ " : ""}
+                          {formatAmount(nutrients[key])}
+                          {goal !== undefined
+                            ? ` / ${target?.max !== undefined && target.min === undefined ? "≤ " : ""}${formatAmount(goal)}`
+                            : ""}{" "}
+                          {unit}
+                        </Text>
+                      </View>
+                      {goal !== undefined ? (
+                        <View style={[styles.track, { backgroundColor: color("fill") }]}>
+                          <View
+                            style={[
+                              styles.fill,
+                              {
+                                width: `${ratio * 100}%`,
+                                backgroundColor: toneOf(status),
+                              },
+                            ]}
+                          />
+                        </View>
+                      ) : null}
+                    </View>
+                  );
+                })}
+                {group === "carbs" && otherSugars >= 0.1 ? (
+                  <View style={styles.rowLabels}>
+                    <Text variant="subhead" style={styles.flex}>
+                      {t("planNutrition.otherSugars")}
+                    </Text>
+                    <Text variant="subhead" tone="textSecondary" numeric>
+                      {formatAmount(otherSugars)} g
+                    </Text>
+                  </View>
+                ) : null}
+                {group === "fiber" ? (
+                  <Text variant="caption" tone="textTertiary">
+                    {t("planNutrition.estimatedNote")}
+                  </Text>
+                ) : null}
+              </View>
+            ))
+          : null}
 
-      <Text variant="caption" tone="textTertiary">
+        <PressableScale
+          accessibilityRole="button"
+          onPress={() => {
+            setExpanded((e) => !e);
+          }}
+          style={styles.toggle}
+        >
+          <Text variant="subhead">{expanded ? t("planNutrition.showLess") : t("planNutrition.showAll")}</Text>
+          {expanded ? (
+            <ChevronUpIcon size={16} color={color("text")} />
+          ) : (
+            <ChevronDownIcon size={16} color={color("text")} />
+          )}
+        </PressableScale>
+      </Surface>
+
+      <Text variant="caption" tone="textTertiary" style={styles.source}>
         {t("planNutrition.source")}
       </Text>
-    </Surface>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: space.lg,
+  section: {
+    gap: space.md,
   },
-  inline: {
+  header: {
+    gap: space.xs,
+    paddingHorizontal: space.xs,
+  },
+  card: {
+    gap: space.xl,
+  },
+  fact: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: space.sm,
+    alignItems: "center",
+    gap: space.md,
+    paddingVertical: space.md,
+  },
+  factValue: {
+    flexShrink: 1,
+    maxWidth: "50%",
+    textAlign: "right",
+  },
+  source: {
+    paddingHorizontal: space.xs,
   },
   flex: {
     flex: 1,
   },
-  stats: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: space.sm,
-  },
-  stat: {
-    flexGrow: 1,
-    flexBasis: 96,
-    gap: 2,
-    padding: space.md,
-    borderRadius: radius.md,
-  },
   block: {
     gap: space.sm,
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: space.xs,
-  },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
-    borderRadius: radius.full,
   },
   row: {
     gap: space.xs,

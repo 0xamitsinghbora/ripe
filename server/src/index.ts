@@ -7,6 +7,7 @@ import { createIdTokenVerifier, parseAudiences } from "./auth/idTokens";
 import { openDb } from "./db/client";
 import { loadEnv } from "./env";
 import loadFoodStore from "./food/fdc/loadStore";
+import { loadIndiaStore } from "./food/india/indiaStore";
 import { createAccountService } from "./services/accounts";
 import { createLookupCache } from "./services/cache";
 import { createFoodService } from "./services/foods";
@@ -18,6 +19,7 @@ const env = loadEnv();
 
 const { db, close } = await openDb({ databaseUrl: env.DATABASE_URL, pgliteDir: env.paths.pglite });
 const { store } = await loadFoodStore(env.paths.food);
+const india = await loadIndiaStore(env.paths.food);
 const DEFAULT_MODEL = { gemini: "gemini-3.5-flash-lite", claude: "claude-opus-5-5" } as const;
 const aiModel = env.AI_MODEL ?? DEFAULT_MODEL[env.AI_PROVIDER];
 const ai =
@@ -25,6 +27,7 @@ const ai =
     ? createClaude({ apiKey: env.ANTHROPIC_API_KEY, model: aiModel, effort: env.AI_EFFORT })
     : createGemini({ apiKey: env.GEMINI_API_KEY, model: aiModel });
 
+const cache = createLookupCache(db);
 const app = createApp({
   db,
   ai,
@@ -39,7 +42,8 @@ const app = createApp({
       googleAudiences: parseAudiences(env.GOOGLE_CLIENT_IDS),
     }),
   }),
-  foods: createFoodService({ store, ai, cache: createLookupCache(db) }),
+  foods: createFoodService({ store, india, ai, cache }),
+  cache,
   photos: createPhotoStore({ db, directory: env.PHOTO_STORAGE === "disk" ? env.paths.photos : undefined }),
   sync: createSyncService(db),
   subscriptions: createSubscriptionService({
@@ -56,7 +60,7 @@ const app = createApp({
 
 const server = serve({ fetch: app.fetch, port: env.PORT, hostname: "0.0.0.0" }, (info) => {
   console.log(
-    `[server] Ripe API on http://localhost:${info.port} (${env.DATABASE_URL ? "postgres" : "pglite"}, ${store.foodCount} foods, model ${env.AI_PROVIDER}/${aiModel})`
+    `[server] Ripe API on http://localhost:${info.port} (${env.DATABASE_URL ? "postgres" : "pglite"}, ${store.foodCount} FDC + ${india.size} Indian foods, model ${env.AI_PROVIDER}/${aiModel})`
   );
 });
 

@@ -7,7 +7,7 @@ import FiberIcon from "../icons/micros/FiberIcon";
 import SugarIcon from "../icons/micros/SugarIcon";
 import SodiumIcon from "../icons/micros/SodiumIcon";
 import HealthIcon from "../icons/micros/HealthIcon";
-import { Link } from "expo-router";
+import { type Href, Link } from "expo-router";
 import { MicrosType } from "@/lib/db/types";
 import { getTargets } from "@/config/nutrientsConfig";
 import useProgress from "@/lib/hooks/reanimated/useProgress";
@@ -25,10 +25,12 @@ type Micro = {
 
 type Props = {
   totalMicros: MicrosType;
-  dayIndex: number;
+  dayIndex?: number;
+  /** Where the quality card leads. Defaults to the day's nutrients screen. */
+  href?: Href;
 };
 
-export default function HomeMicroSummary({ totalMicros, dayIndex }: Props) {
+export default function HomeMicroSummary({ totalMicros, dayIndex = 0, href }: Props) {
   const { t } = useTranslation();
   const getColor = useLegacyColor();
   const targets = {
@@ -70,7 +72,7 @@ export default function HomeMicroSummary({ totalMicros, dayIndex }: Props) {
   return (
     <View style={styles.container}>
       <Link
-        href={{ pathname: "/app/(home)/nutrients", params: { dayIndex } }}
+        href={href ?? { pathname: "/app/(home)/nutrients", params: { dayIndex } }}
         asChild
       >
         <HomeSummaryCardBig

@@ -73,6 +73,8 @@ type Props = {
   totalMicros?: MicrosType;
   mealItems?: React.ComponentProps<typeof MealItems>["items"];
   alternatives?: MealAlternative[];
+  /** Foods recognised but in no food table: shown so the user knows they aren't counted. */
+  unmatched?: string[];
   /** Whole-meal multiplier (default 1); items and totals already include it. */
   servings?: number;
 };
@@ -91,6 +93,7 @@ export default function Meal({
   totalMicros,
   mealItems,
   alternatives,
+  unmatched,
   servings = 1,
 }: Props) {
   const { t } = useTranslation();
@@ -228,6 +231,11 @@ export default function Meal({
       </Carousel>
       <SafeArea edges={["left", "right"]} style={[styles.flex0, styles.lower]}>
         <MealAlternatives alternatives={alternatives} onSelect={handleSelectAlternative} disabled={loading} />
+        {!loading && unmatched && unmatched.length > 0 ? (
+          <Text variant="caption" tone="textSecondary" style={styles.unmatched}>
+            {t("meal.notFound", { list: unmatched.join(", ") })}
+          </Text>
+        ) : null}
         <MealItems loading={loading} items={mealItems} />
       </SafeArea>
     </>
@@ -380,6 +388,9 @@ function PhotoLayout({
 }
 
 const styles = StyleSheet.create({
+  unmatched: {
+    paddingTop: space.sm,
+  },
   amount: {
     paddingBottom: space.lg,
   },

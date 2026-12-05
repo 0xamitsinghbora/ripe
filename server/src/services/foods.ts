@@ -3,9 +3,11 @@ import type { BarcodeProduct } from "../../../shared/barcode";
 import type { Food, MealAlternative, MealItemInput } from "../../../shared/domain";
 import buildMealItemInput from "../../../shared/nutrition/buildMealItemInput";
 import type { Ai, ModelImage } from "../ai/model";
-import { foodEstimatePrompt, PHOTO_PROMPT } from "../ai/prompts";
+import { photoPrompt } from "../ai/prompts";
 import { FOOD_CATALOG, type CatalogEntry } from "../food/catalog/foodCatalog";
 import type { FoodStore } from "../food/fdc/foodStore";
+import { indiaFoodToFood, type IndiaStore } from "../food/india/indiaStore";
+import type { IndiaFood } from "../food/india/types";
 import { pinnedFdcId } from "../food/fdc/queryPins";
 import applyCorrection from "../food/meal/applyCorrection";
 import expandEntry, { entryGrams } from "../food/meal/expandEntry";
@@ -16,7 +18,6 @@ import { ApiError } from "../http";
 import type { LookupCache } from "./cache";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const ESTIMATE_TTL_MS = 180 * DAY_MS;
 const BARCODE_TTL_MS = 30 * DAY_MS;
 const PHOTO_TIMEOUT_MS = 120_000;
 const MAX_ALTERNATIVES = 4;
@@ -24,77 +25,80 @@ const UNIDENTIFIED_MEAL_NAME = "Untitled meal";
 
 export type FoodService = ReturnType<typeof createFoodService>;
 
+/** A detected food; `id` when the model picked it from the Indian food list. */
+type Detected = DetectedItem & { id?: string };
+
 /**
- * Everything that turns "what was eaten" into nutrient-complete meal items:
- * FDC lookups, model estimates, photo recognition, text parsing, corrections,
- * and barcodes.
+ * Everything that turns "what was eaten" into nutrient-complete meal items.
+ *
+ * The model only identifies foods and estimates their weight. Nutrients
+ * always come from a food composition table, resolved deterministically:
+ * the Indian database (IFCT 2017, INDB) first, then USDA FDC. A food none of
+ * them has is reported as unmatched; nothing is estimated by a model.
  */
-export function createFoodService(deps: { store: FoodStore; ai: Ai; cache: LookupCache }) {
-  const { store, ai, cache } = deps;
+export function createFoodService(deps: { store: FoodStore; india: IndiaStore; ai: Ai; cache: LookupCache }) {
+  const { store, india, ai, cache } = deps;
+
+  for (const fdcId of india.fdcAliasIds()) {
+    if (!store.getFood(fdcId)) throw new Error(`India alias points at FDC ${String(fdcId)}, which isn't in the database`);
+  }
 
   const catalogByLabel = new Map<string, CatalogEntry>(
     FOOD_CATALOG.map((entry) => [normalize(entry.label), entry])
   );
+  const PHOTO_PROMPT = photoPrompt(photoCatalog(india.photoCandidates()));
 
-  /** FDC first (pinned row, then ranked search); a cached model estimate last. */
-  async function resolveFood(query: string): Promise<Food | null> {
+  type Resolved = { food: Food; india?: IndiaFood };
+
+  /**
+   * Indian database first (reviewed alias, then name match), then FDC (pinned
+   * row, then ranked search). Null when no table has the food.
+   */
+  function resolve(query: string): Resolved | null {
     const key = normalize(query);
     if (!key) return null;
+
+    const alias = india.alias(key);
+    if (alias) {
+      if (alias.kind === "india") return { food: indiaFoodToFood(alias.food), india: alias.food };
+      const food = store.getFood(alias.fdcId);
+      return food ? { food } : null;
+    }
+
+    const match = india.match(key);
+    if (match) return { food: indiaFoodToFood(match.food), india: match.food };
 
     const pinned = pinnedFdcId(key);
     if (pinned !== undefined) {
       const food = store.getFood(pinned);
-      if (food) return food;
+      if (food) return { food };
     }
 
     for (const candidate of rankAcceptableCandidates(key, store.searchCandidates(key))) {
       const food = store.getFood(candidate.fdcId);
-      if (food) return food;
+      if (food) return { food };
     }
-
-    return estimateFood(key);
+    return null;
   }
 
-  async function estimateFood(query: string): Promise<Food | null> {
-    const cacheKey = `estimate:${query}`;
-    const cached = await cache.get<Food>(cacheKey, ESTIMATE_TTL_MS);
-    if (cached) return cached;
-
-    let reply: unknown;
-    try {
-      reply = await ai.json(foodEstimatePrompt(query));
-    } catch {
-      return null;
+  function toMealItems(detected: Detected[]): { items: MealItemInput[]; unmatched: string[] } {
+    const items: MealItemInput[] = [];
+    const unmatched: string[] = [];
+    for (const item of detected) {
+      const listed = item.id ? india.get(item.id) : undefined;
+      const resolved = listed ? { food: indiaFoodToFood(listed), india: listed } : resolve(item.name);
+      if (!resolved) {
+        unmatched.push(item.name);
+        continue;
+      }
+      // "2 dosa": the table's own piece weight. INDB's per-100 g values are on
+      // its own weight basis (its dosa is weighed near-dry), so its piece
+      // weight is what keeps a piece's calories right.
+      const piece = resolved.india && countableServing(resolved.india);
+      const grams = item.pieces !== undefined && piece ? Math.round(item.pieces * piece) : item.grams;
+      items.push(buildMealItemInput(resolved.food, grams));
     }
-    const parsed = reply as Record<string, unknown>;
-    const protein = num(parsed.protein_per_100g);
-    const fat = num(parsed.fat_per_100g);
-    const carbs = num(parsed.carbs_per_100g);
-    if (protein + fat + carbs <= 0) return null;
-
-    const food: Food = {
-      identity: { source: "manual", id: `estimate:${query}` },
-      name: { en: typeof parsed.name === "string" && parsed.name ? parsed.name : query },
-      macroNutrients: { protein, fat, carbs },
-      nutrients: {
-        energy: protein * 4 + carbs * 4 + fat * 9,
-        protein,
-        totalLipidFat: fat,
-        carbohydrateByDifference: carbs,
-      },
-    };
-    await cache.set(cacheKey, food);
-    return food;
-  }
-
-  async function toMealItems(detected: DetectedItem[]): Promise<MealItemInput[]> {
-    const resolved = await Promise.all(
-      detected.map(async (item) => {
-        const food = await resolveFood(item.name);
-        return food ? buildMealItemInput(food, item.grams) : null;
-      })
-    );
-    return resolved.filter((item): item is MealItemInput => item !== null);
+    return { items, unmatched };
   }
 
   /** A recognized name: a catalog dish expands into its ingredients. */
@@ -106,31 +110,28 @@ export function createFoodService(deps: { store: FoodStore; ai: Ai; cache: Looku
   }
 
   return {
-    resolveFood,
+    resolveFood: (query: string): Food | null => resolve(query)?.food ?? null,
 
-    async analyzeText(description: string): Promise<MealAnalysis> {
+    analyzeText(description: string): Promise<MealAnalysis> {
       const { mealName, items } = parseDescription(description);
-      return { name: mealName || "Meal", items: await toMealItems(items), alternatives: [] };
+      return Promise.resolve({ name: mealName || "Meal", ...toMealItems(items), alternatives: [] });
     },
 
-    async analyzeCorrection(
-      previous: DetectedItem[],
-      correction: string
-    ): Promise<MealAnalysis> {
+    analyzeCorrection(previous: DetectedItem[], correction: string): Promise<MealAnalysis> {
       const corrected = applyCorrection(previous, correction);
-      return {
+      return Promise.resolve({
         name: parseDescription(corrected.map((item) => item.name).join(", ")).mealName,
-        items: await toMealItems(corrected),
+        ...toMealItems(corrected),
         alternatives: [],
-      };
+      });
     },
 
-    async analyzeLabel(label: string): Promise<MealAnalysis> {
-      return {
+    analyzeLabel(label: string): Promise<MealAnalysis> {
+      return Promise.resolve({
         name: titleCase(label),
-        items: await toMealItems(detectedForName(label)),
+        ...toMealItems(detectedForName(label)),
         alternatives: [],
-      };
+      });
     },
 
     async analyzePhoto(image: ModelImage): Promise<MealAnalysis> {
@@ -143,13 +144,23 @@ export function createFoodService(deps: { store: FoodStore; ai: Ai; cache: Looku
       const rawItems = Array.isArray(reply.items) ? reply.items : [];
       const confidence = Math.min(1, Math.max(0, num(reply.confidence) || 0.5));
 
-      const detected = rawItems.flatMap((raw) => {
+      const detected = rawItems.flatMap((raw): Detected[] => {
         const item = raw as Record<string, unknown>;
         const itemName = typeof item.name === "string" ? item.name.trim() : "";
-        return itemName ? detectedForName(itemName, num(item.grams) || undefined) : [];
+        const grams = num(item.grams) || undefined;
+        const pieces = num(item.pieces) || undefined;
+        const id = typeof item.id === "string" ? item.id.trim() : "";
+        // Picked from the Indian food list: that food, at the model's weight
+        // or piece count (turned into grams with the table's piece weight).
+        const listed = id ? india.get(id) : undefined;
+        if (listed) {
+          const fallback = grams ?? listed.servingGrams ?? entryDefault(itemName);
+          return [{ id, name: itemName || listed.name, grams: Math.round(fallback), ...(pieces ? { pieces } : {}) }];
+        }
+        return itemName ? detectedForName(itemName, grams) : [];
       });
       // The model named the dish but listed nothing: decompose the dish name.
-      const items = await toMealItems(detected.length > 0 ? detected : name ? detectedForName(name) : []);
+      const { items, unmatched } = toMealItems(detected.length > 0 ? detected : name ? detectedForName(name) : []);
 
       const alternatives: MealAlternative[] = (Array.isArray(reply.alternatives) ? reply.alternatives : [])
         .filter((alt): alt is string => typeof alt === "string" && alt.trim().length > 0)
@@ -160,6 +171,7 @@ export function createFoodService(deps: { store: FoodStore; ai: Ai; cache: Looku
       return {
         name: items.length > 0 && name ? titleCase(name) : UNIDENTIFIED_MEAL_NAME,
         items,
+        unmatched,
         alternatives,
       };
     },
@@ -178,6 +190,35 @@ export function createFoodService(deps: { store: FoodStore; ai: Ai; cache: Looku
       return product;
     },
   };
+}
+
+/** Default grams for a food with no weight from the model. */
+function entryDefault(name: string): number {
+  return parseDescription(name).items[0]?.grams ?? 100;
+}
+
+/** Household units INDB servings come in that can be counted on a plate. */
+const COUNTABLE_UNITS = /^(chapati|roti|parantha|paratha|poori|puri|idli|dosa|vada|piece|slice|egg|biscuit|cookie|cutlet|samosa|ladoo|kachori|pakora|uttapam|sandwich|roll|tikki|bhatura|naan)$/i;
+
+/**
+ * The Indian food list the photo model picks from: one line per food, with a
+ * countable serving's weight where INDB gives one ("1 idli = 25 g"), which
+ * anchors the model's portion estimate. Bowl and plate servings are left out:
+ * INDB's vary too much to help.
+ */
+/** Grams of one piece of a food, where INDB serves it by a countable unit. */
+function countableServing(food: IndiaFood): number | undefined {
+  return food.servingUnit && food.servingGrams && COUNTABLE_UNITS.test(food.servingUnit) ? food.servingGrams : undefined;
+}
+
+function photoCatalog(foods: IndiaFood[]): string {
+  return foods
+    .map((f) => {
+      const piece = countableServing(f);
+      const serving = piece ? ` (1 ${String(f.servingUnit)} = ${String(piece)} g)` : "";
+      return `${f.id} | ${f.name}${serving}`;
+    })
+    .join("\n");
 }
 
 function normalize(text: string): string {

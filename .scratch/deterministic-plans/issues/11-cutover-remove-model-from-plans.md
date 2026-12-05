@@ -11,18 +11,22 @@ Spec: ../spec.md §D5, acceptance criteria
 2. Delete:
    - the model branches in `generateMealPlan` and `generateWorkoutPlan`;
    - `normalizeModelMeals` and `normalizeModelPlan`;
-   - `mealPlanPrompt` and `workoutPlanPrompt`;
-   - the `ai` parameter;
+   - `mealPlanPrompt` and `workoutPlanPrompt` (the kitchen line in
+     `mealPlanPrompt` goes with it; `mealRecipePrompt` stays);
+   - the `ai` parameter of the plan generators (the app keeps `ai` for
+     photos and `/v1/plans/meal/recipe`);
    - `templatesOnly`;
    - the `PLAN_ENGINE` flag itself.
-3. Plan routes: drop `aiLimit` in favour of an ordinary rate limit. Change or
+3. Plan routes: drop `aiLimit` in favour of an ordinary rate limit. The
+   recipe route keeps `aiLimit` on cache misses: it still calls the model
+   (ADR 0003). Change or
    remove `recordUse(userId, "plan")` according to the decision.
 4. Tests: remove "a workout plan uses the model's answer when it is well
    formed", and rewrite "past the free plan allowance…" for the new Pro rules.
 5. Docs: update `server/README.md` and the client comments ("model first,
    template engine as its fallback") in `lib/mealPlan/generateMealPlan.ts`
-   and `lib/workout/generateWorkoutPlan.ts`. Add an ADR,
-   `docs/adr/0002-deterministic-plans.md`.
+   and `lib/workout/generateWorkoutPlan.ts`. Add an ADR with the next free
+   number (0002 and 0003 are taken), e.g. `docs/adr/0004-deterministic-plans.md`.
 
 ## Progress
 

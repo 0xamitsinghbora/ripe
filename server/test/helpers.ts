@@ -7,6 +7,7 @@ import type { Ai } from "../src/ai/model";
 import { createApp } from "../src/app";
 import { openDb } from "../src/db/client";
 import loadFoodStore from "../src/food/fdc/loadStore";
+import { loadIndiaStore } from "../src/food/india/indiaStore";
 import { ApiError } from "../src/http";
 import { createAccountService } from "../src/services/accounts";
 import { createLookupCache } from "../src/services/cache";
@@ -17,6 +18,7 @@ import { createSyncService } from "../src/services/sync";
 
 const JWT_SECRET = "test-secret-at-least-16-chars";
 const foodDb = loadFoodStore(path.join(import.meta.dirname, "..", "data", "food"));
+const indiaDb = loadIndiaStore(path.join(import.meta.dirname, "..", "data", "food"));
 
 /** A model stand-in: answers from `replies` in order, or fails like an unreachable model. */
 export function fakeAi(replies: unknown[] = []): Ai & { prompts: string[] } {
@@ -51,11 +53,13 @@ export async function makeServer(
 ) {
   const { db, close } = await openDb({ pgliteDir: "memory://" });
   const { store } = await foodDb;
+  const india = await indiaDb;
   const codes = new Map<string, string>();
   const photoDir = await mkdtemp(path.join(tmpdir(), "ripe-photos-"));
   /** What the fake RevenueCat reports, by app user id. */
   const entitlements = new Map<string, Entitlement>();
 
+  const cache = createLookupCache(db);
   const app = createApp({
     db,
     ai,
@@ -70,7 +74,8 @@ export async function makeServer(
       },
       verifyIdToken: fakeIdTokens,
     }),
-    foods: createFoodService({ store, ai, cache: createLookupCache(db) }),
+    foods: createFoodService({ store, india, ai, cache }),
+    cache,
     photos: createPhotoStore({ db, directory: photoDir }),
     sync: createSyncService(db),
     subscriptions: createSubscriptionService({

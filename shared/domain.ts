@@ -37,6 +37,11 @@ export type FoodIdentity =
   | {
       source: "manual";
       id: string;
+    }
+  | {
+      /** IFCT 2017 (ICMR-NIN) food or INDB recipe; id is "ifct:A019" / "indb:ASC096". */
+      source: "ifct" | "indb";
+      id: string;
     };
 
 /** Raw macronutrient grams per 100g (as stored for a food). */
@@ -180,6 +185,8 @@ export type Meal = {
   mealType?: MealType;
   /** Recognition runner-ups, best first. Absent for text and barcode meals. */
   alternatives?: MealAlternative[];
+  /** Foods recognised but found in no food composition table, so not counted. */
+  unmatched?: string[];
   /** Local file URI of the meal photo. Only meaningful on the device that took it. */
   photoUri?: string;
   /** Server-stored copy of the photo, viewable from any signed-in device. */
@@ -268,6 +275,13 @@ export type ProfileData = {
   meatDays?: number[];
   /** Foods the user doesn't want in their meal plan ("paneer", "oats"); asked when a plan is made. */
   dislikedFoods?: string[];
+  /**
+   * Meals a day the user picked for their plan. Unset: the ideal number for
+   * their calories and goal (`idealMealsPerDay`), so it follows them as targets change.
+   */
+  mealsPerDay?: number;
+  /** What the user can cook with; recipes use only these. Unset: never asked. */
+  kitchenAppliances?: KitchenAppliance[];
   bodyGoal?:
     | "ultra_lean"
     | "lean"
@@ -341,6 +355,28 @@ export type ProfileData = {
 /** Reasons a user can give for starting, asked in onboarding. */
 export const MOTIVATIONS = ["health", "family", "confidence", "strength", "event", "prove"] as const;
 export type Motivation = (typeof MOTIVATIONS)[number];
+
+/**
+ * Appliances a kitchen may have. Pots, a kadai, a tawa and hand tools are
+ * assumed; these are the ones that change how a dish can be cooked.
+ */
+export const KITCHEN_APPLIANCES = [
+  "gas_stove",
+  "induction",
+  "pressure_cooker",
+  "mixer_grinder",
+  "fridge",
+  "microwave",
+  "oven",
+  "air_fryer",
+  "rice_cooker",
+  "sandwich_maker",
+  "kettle",
+] as const;
+export type KitchenAppliance = (typeof KITCHEN_APPLIANCES)[number];
+
+/** What most Indian homes cook with, preselected before the user says otherwise. */
+export const DEFAULT_KITCHEN_APPLIANCES: KitchenAppliance[] = ["gas_stove", "pressure_cooker", "mixer_grinder", "fridge"];
 
 /** Equipment a workout plan can use. Bodyweight is always assumed. */
 export type WorkoutEquipment = "barbell" | "dumbbell" | "machine" | "cable" | "bodyweight" | "kettlebell" | "band";

@@ -1,4 +1,5 @@
 import { Food, NutrientsType } from "../domain";
+import { estimateAmino } from "./estimateAminoAcids";
 
 export default function getFoodNutrients(food: Food): NutrientsType {
   const n = food.nutrients;
@@ -21,10 +22,12 @@ export default function getFoodNutrients(food: Food): NutrientsType {
     },
     protein: {
       total: m.protein,
-      leucine: n.leucine ?? 0,
-      isoleucine: n.isoleucine ?? 0,
-      valine: n.valine ?? 0,
-      tryptophan: n.tryptophan ?? 0,
+      // Not measured for most FDC Survey/Foundation rows, estimates and
+      // barcode products: estimate from protein rather than show 0.
+      leucine: n.leucine ?? estimateAmino("leucine", m.protein),
+      isoleucine: n.isoleucine ?? estimateAmino("isoleucine", m.protein),
+      valine: n.valine ?? estimateAmino("valine", m.protein),
+      tryptophan: n.tryptophan ?? estimateAmino("tryptophan", m.protein),
     },
     vitamins: {
       a: n.vitaminARae ?? n.vitaminAIu ?? 0, // Prefer RAE

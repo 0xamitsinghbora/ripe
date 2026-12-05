@@ -45,8 +45,17 @@
 - [ ] `PHOTO_PROMPT`: list cooking fats (oil, ghee, butter), sauces, gravies and dressings as separate items with estimated grams, even when not visible
 - [ ] Add `isFood` to the photo schema; return a clear "not food" error and don't count it against `FREE_PHOTOS_PER_DAY`
 - [ ] Use photo `confidence`: when low, surface alternatives prominently in the UI instead of presenting the guess as fact
-- [ ] Conditional second-pass check: after FDC resolution, run sanity checks (item > ~800 g, meal > ~2500 kcal, fell through to `estimateFood`, confidence < 0.5); only on failure, send photo + resolved items back to the model to confirm or fix
+- [ ] Conditional second-pass check: after FDC resolution, run sanity checks (item > ~800 g, meal > ~2500 kcal, a food came back `unmatched`, confidence < 0.5); only on failure, send photo + resolved items back to the model to confirm or fix
 - [ ] Corrections hybrid: keep rules in `applyCorrection.ts` first; when nothing matches, ask the model for edit ops (`add`/`remove`/`scale`/`replace`) on existing items, apply in code and reject ops touching items the user didn't name. Re-send the image for photo meals
 - [ ] Add `preparation` per detected item (fried, boiled, raw) and use it in FDC lookup
 - [ ] Check the default `AI_MODEL` is a current Flash-tier model (latency)
 - [ ] Log user corrections against the model's original output to measure recognition accuracy
+
+## Meal plan
+
+- [x] Recipes for plan meals: steps for the planned portion, the user's kitchen appliances and language, cached for every user (ADR 0003)
+- [x] Meals a day: 3, 4 or 5, defaulting to the ideal for the calorie target (`shared/plans/idealMealsPerDay.ts`)
+- [ ] Rules engine reads `kitchenAppliances`: skip dishes the kitchen can't make (no hob, no pressure cooker). Today only the recipe adapts
+- [ ] Enforce the recipe reply shape with a Gemini response schema, like the photo prompt item above
+- [ ] Warm the recipe cache: write recipes for the rules engine's common Indian meals ahead of time (en + hi), so first opens are instant
+- [ ] "Save as recipe" for a plan meal, and swap a saved recipe into a plan slot (`lib/db/repositories/recipeRepository.ts`)

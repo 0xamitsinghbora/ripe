@@ -6,6 +6,9 @@ import type {
   MealAnalysis,
   MealPlanRequest,
   MealPlanResponse,
+  MealRecipe,
+  MealRecipeRequest,
+  MealRecipeResponse,
   MealSwapRequest,
   MealSwapResponse,
   FeedbackRequest,
@@ -163,6 +166,15 @@ export function sendFeedback(feedback: FeedbackRequest): Promise<void> {
 export async function suggestMealSwaps(options: MealSwapRequest): Promise<DietPlanMeal[]> {
   const { alternatives } = await request<MealSwapResponse>("/v1/plans/meal/swap", { body: options });
   return alternatives;
+}
+
+/** How to cook a plan meal; the model writes it, so allow it the plan timeout. */
+export async function getMealRecipe(options: MealRecipeRequest): Promise<MealRecipe> {
+  const { recipe } = await request<MealRecipeResponse>("/v1/plans/meal/recipe", {
+    body: options,
+    timeoutMs: apiConfig.planTimeoutMs,
+  });
+  return recipe;
 }
 
 export async function generateMealPlan(options: MealPlanRequest): Promise<DietPlan> {

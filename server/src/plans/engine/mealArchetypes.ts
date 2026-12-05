@@ -44,7 +44,7 @@ export type MealArchetype = {
 };
 
 /** Meal slots and their share of the day's calories, in plan order. */
-export const DAY_SLOTS: Record<3 | 4, { mealType: MealType; calorieRatio: number }[]> = {
+export const DAY_SLOTS: Record<3 | 4 | 5, { mealType: MealType; calorieRatio: number }[]> = {
   3: [
     { mealType: "breakfast", calorieRatio: 0.3 },
     { mealType: "lunch", calorieRatio: 0.38 },
@@ -55,6 +55,14 @@ export const DAY_SLOTS: Record<3 | 4, { mealType: MealType; calorieRatio: number
     { mealType: "lunch", calorieRatio: 0.34 },
     { mealType: "dinner", calorieRatio: 0.28 },
     { mealType: "snack", calorieRatio: 0.1 },
+  ],
+  // In eating order: mid-morning and evening (chai-time) snacks around lunch.
+  5: [
+    { mealType: "breakfast", calorieRatio: 0.24 },
+    { mealType: "snack", calorieRatio: 0.09 },
+    { mealType: "lunch", calorieRatio: 0.3 },
+    { mealType: "snack", calorieRatio: 0.11 },
+    { mealType: "dinner", calorieRatio: 0.26 },
   ],
 };
 

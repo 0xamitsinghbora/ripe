@@ -78,7 +78,7 @@ export type NormalizedMealRequest = {
   allergies: string[];
   budget: BudgetTier;
   goal: Goal;
-  mealsPerDay: 3 | 4;
+  mealsPerDay: 3 | 4 | 5;
   targets: MacroNutrients;
   variant: number;
   /** Set on a plan's vegetarian day: the main day's diet, whose foods it steers away from. */
@@ -115,7 +115,7 @@ export function normalizeMealRequest(request: MealPlanRequest): NormalizedMealRe
     allergies,
     budget: budgetTier(request.monthlyBudget ?? "moderate", request.locale.isIndianRegion),
     goal,
-    mealsPerDay: request.mealsPerDay === 4 ? 4 : 3,
+    mealsPerDay: request.mealsPerDay === 4 ? 4 : (request.mealsPerDay ?? 3) >= 5 ? 5 : 3,
     targets: { protein: targets.protein, carbs: targets.carbs, fat: targets.fat },
     variant: Math.max(0, Math.min(1_000_000, Math.round(request.variant ?? 0))) || 0,
     ...(mainDiet && mainDiet !== diet ? { mainDiet } : {}),

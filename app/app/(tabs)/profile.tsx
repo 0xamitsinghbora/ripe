@@ -24,6 +24,7 @@ import { resetPlanLog } from "@/lib/db/repositories/planLogRepository";
 import { resetRecipes } from "@/lib/db/repositories/recipeRepository";
 import { resetFavouriteFoods } from "@/lib/db/repositories/foodShortcutsRepository";
 import { clearChecked } from "@/lib/mealPlan/shoppingChecked";
+import { resetMealRecipes } from "@/lib/mealPlan/mealRecipes";
 import { splitOf } from "@/lib/nutrition/macroSplit";
 import useColors from "@/lib/ui/useColors";
 import { radius, space } from "@/lib/ui/tokens";
@@ -113,6 +114,7 @@ export default function ProfileScreen() {
     resetRecipes();
     resetFavouriteFoods();
     clearChecked();
+    resetMealRecipes();
     resetProfile();
     if (router.canDismiss()) router.dismissAll();
     router.replace("/onboarding");

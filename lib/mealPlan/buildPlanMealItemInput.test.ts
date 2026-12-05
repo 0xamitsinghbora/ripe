@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import buildPlanMealItemInput, {
+  hasMeasuredPlanNutrients,
   mergeFdcNutrientsIntoPlanItem,
 } from "@/shared/nutrition/buildPlanMealItemInput";
+import getFoodNutrients from "@/shared/nutrition/getFoodNutrients";
+import { fillMissingAminoAcids } from "@/shared/nutrition/estimateAminoAcids";
 import type { MealItemInput } from "@/shared/domain";
 import type { DietPlanMealFood } from "@/shared/plans";
 
@@ -109,4 +112,66 @@ void test("mergeFdcNutrientsIntoPlanItem keeps planned macros while merging FDC 
   assert.equal(merged.nutrientsPer100g.fats.saturated, 1.0);
   assert.equal(merged.nutrientsPer100g.vitamins.b12, 0.0000003);
   assert.equal(merged.nutrientsPer100g.minerals.potassium, 0.256);
+});
+
+void test("mergeFdcNutrientsIntoPlanItem keeps local amino acids and vitamins when the FDC row lacks them", () => {
+  const localItem = buildPlanMealItemInput(
+    { name: "Boiled Eggs (Desi / Farm)", grams: 100, macros: { protein: 13, fat: 11, carbs: 1 }, calories: 155 },
+    "item-5"
+  );
+  const fdcItem: MealItemInput = {
+    foodIdentity: { source: "fdc", id: 1, dataType: "Survey" },
+    name: { en: "Egg, boiled" },
+    grams: 100,
+    macrosPer100g: { calories: 155, protein: 13, fat: 11, carbs: 1 },
+    microsPer100g: { score: 70, fiber: 0, sugar: 0, sodium: 0.12 },
+    nutrientsPer100g: {
+      carbs: { total: 1, net: 1, fiber: 0, sugar: 0 },
+      fats: { total: 11, saturated: 3, monounsaturated: 4, polyunsaturated: 1.5, trans: 0, cholesterol: 0.37 },
+      protein: { total: 13, leucine: 0, isoleucine: 0, valine: 0, tryptophan: 0 },
+      vitamins: { a: 0, b12: 0, b9: 0, c: 0, d: 0, e: 0, k: 0 },
+      minerals: { sodium: 0.12, potassium: 0.12, magnesium: 0.01, calcium: 0.05, iron: 0.0012, zinc: 0.001 },
+      other: { water: 75, caffeine: 0, alcohol: 0 },
+    },
+  };
+
+  const merged = mergeFdcNutrientsIntoPlanItem(localItem, [fdcItem]);
+
+  assert.equal(merged.nutrientsPer100g.protein.leucine, localItem.nutrientsPer100g.protein.leucine);
+  assert.ok(merged.nutrientsPer100g.protein.leucine > 0);
+  assert.equal(merged.nutrientsPer100g.vitamins.b12, localItem.nutrientsPer100g.vitamins.b12);
+  assert.equal(merged.nutrientsPer100g.fats.saturated, 3);
+});
+
+void test("hasMeasuredPlanNutrients is true for plan foods with USDA data, false for unknown dishes", () => {
+  assert.equal(hasMeasuredPlanNutrients("Boiled Eggs (Desi / Farm)"), true);
+  assert.equal(hasMeasuredPlanNutrients("Custom Homemade Bowl"), false);
+});
+
+void test("getFoodNutrients estimates amino acids from protein when the food has none measured", () => {
+  const nutrients = getFoodNutrients({
+    identity: { source: "manual", id: "estimate:rajma chawal" },
+    name: { en: "Rajma chawal" },
+    macroNutrients: { protein: 6, fat: 3, carbs: 25 },
+    nutrients: { protein: 6, totalLipidFat: 3, carbohydrateByDifference: 25 },
+  });
+  assert.ok(Math.abs(nutrients.protein.leucine - 0.468) < 1e-6);
+  assert.ok(nutrients.protein.tryptophan > 0);
+
+  const measured = getFoodNutrients({
+    identity: { source: "manual", id: "x" },
+    name: { en: "x" },
+    macroNutrients: { protein: 10, fat: 0, carbs: 0 },
+    nutrients: { protein: 10, leucine: 0.9 },
+  });
+  assert.equal(measured.protein.leucine, 0.9);
+});
+
+void test("fillMissingAminoAcids fills only when nothing was measured", () => {
+  const filled = fillMissingAminoAcids({ total: 20, leucine: 0, isoleucine: 0, valine: 0, tryptophan: 0 });
+  assert.ok(filled.leucine > 1.5);
+  const partial = { total: 20, leucine: 1, isoleucine: 0, valine: 0, tryptophan: 0 };
+  assert.equal(fillMissingAminoAcids(partial), partial);
+  const noProtein = { total: 0, leucine: 0, isoleucine: 0, valine: 0, tryptophan: 0 };
+  assert.equal(fillMissingAminoAcids(noProtein), noProtein);
 });

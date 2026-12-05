@@ -11,6 +11,7 @@ import generateId from "../id";
 import { track } from "../../analytics/events";
 import * as api from "../../api/client";
 import buildPlanMealItemInput, {
+  hasMeasuredPlanNutrients,
   mergeFdcNutrientsIntoPlanItem,
 } from "@/shared/nutrition/buildPlanMealItemInput";
 
@@ -41,6 +42,9 @@ async function enrichPlanMealWithFdc(
 ): Promise<void> {
   const results = await Promise.allSettled(
     meal.foods.map((food) => {
+      // Measured plan foods already have every tracked nutrient; a loose text
+      // lookup would only replace them with a worse match.
+      if (hasMeasuredPlanNutrients(food.name)) return Promise.resolve({ items: [] as MealItemInput[] });
       const cleaned = food.name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
       const grams = Math.max(1, Math.round(food.grams));
       return api.analyzeText(`${grams}g ${cleaned || food.name}`);
