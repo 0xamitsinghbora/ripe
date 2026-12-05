@@ -485,6 +485,19 @@ describe("subscription", () => {
     await server.close();
   });
 
+  test("while everything is free, there is no daily allowance and the app is told so", async () => {
+    const server = await makeServer(fakeAi([PHOTO_REPLY, PHOTO_REPLY]), { freePhotosPerDay: 0, freeForAll: true });
+    const { tokens } = await server.guest();
+    const token = tokens.accessToken;
+    const status = await server.call("GET", "/v1/subscription", { token });
+    assert.deepEqual(status.json, { isPro: false, expiresAt: null, periodType: null, willRenew: false, freePhotosLeft: null, freeForAll: true });
+    for (let i = 0; i < 2; i++) {
+      const res = await server.call("POST", "/v1/analyze/photo", { token, body: photoForm() });
+      assert.equal(res.status, 200, JSON.stringify(res.json));
+    }
+    await server.close();
+  });
+
   test("a failed analysis doesn't use up the free allowance", async () => {
     const server = await makeServer(fakeAi(), { freePhotosPerDay: 1 });
     const { tokens } = await server.guest();

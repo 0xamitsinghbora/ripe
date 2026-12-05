@@ -234,6 +234,13 @@ export type ProfileData = {
   birthDate: number;
   activityLevel: "sedentary" | "lightly_active" | "moderately_active" | "very_active";
   resistanceTrainingExperience?: "none" | "beginner" | "intermediate" | "advanced";
+  /**
+   * Push-ups in a row, as a band from fewest (0) to most (3). Harder to
+   * overstate than years in a gym; sets `resistanceTrainingExperience`.
+   */
+  pushups?: 0 | 1 | 2 | 3;
+  /** Why the user is doing this; reminders quote it back to them. */
+  motivation?: Motivation;
   dietaryPreference?:
     | "none"
     | "vegetarian"
@@ -277,8 +284,15 @@ export type ProfileData = {
   neck?: number;
   waist?: number;
   hip?: number;
+  /**
+   * When weigh-ins first replaced the remembered onboarding weight. Unset: the
+   * weight is a memory, so the goal date is a wider guess.
+   */
+  weighedAt?: number;
   /** Weight when the tape was last used. */
   tapeWeight?: number;
+  /** Trouser waist size in inches, as the user remembers it, and their weight then. */
+  trouser?: { size: number; weight: number };
   /** The picture the user said looks most like them, and their weight then. */
   look?: {
     key: "ultra_lean" | "lean" | "fit" | "average" | "obese" | "severely_obese";
@@ -323,6 +337,10 @@ export type ProfileData = {
   /** What the user can train with, asked when a workout plan is generated. */
   workoutEquipment?: WorkoutEquipment[];
 };
+
+/** Reasons a user can give for starting, asked in onboarding. */
+export const MOTIVATIONS = ["health", "family", "confidence", "strength", "event", "prove"] as const;
+export type Motivation = (typeof MOTIVATIONS)[number];
 
 /** Equipment a workout plan can use. Bodyweight is always assumed. */
 export type WorkoutEquipment = "barbell" | "dumbbell" | "machine" | "cable" | "bodyweight" | "kettlebell" | "band";
@@ -375,6 +393,11 @@ export type Profile = {
     isMeasured: boolean;
     /** Where the current step leads, when it was worked out again. */
     goalWeight?: number;
+    /** The first weigh-ins replaced the remembered weight. */
+    calibrated?: boolean;
+    /** Expected arrival at the goal before and after, when it moved. */
+    fromArrival?: number;
+    toArrival?: number;
     nextPlan?: "lose" | "gain" | "recomp" | "maintain";
   };
   data?: ProfileData;

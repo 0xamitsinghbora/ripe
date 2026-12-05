@@ -54,7 +54,10 @@ export default function OnboardingBody() {
   const limits = isMetric ? KG : LBS;
   const setWeight = (value: number) => {
     const weight = isMetric ? value : lbsToKg(value);
-    setData((prev) => ({ ...prev, weight, targetWeight: weight }));
+    // A weight typed in is a memory until weigh-ins confirm it.
+    setData((prev) =>
+      prev.weight === weight ? prev : { ...prev, weight, targetWeight: weight, weighedAt: undefined },
+    );
   };
 
   return (

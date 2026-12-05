@@ -1,7 +1,7 @@
 # 11 — Cutover: plans no longer use the model
 
-Status: needs-info
-Blocked by: 04, 06, 09, and open question 1
+Status: ready-for-agent (step 1 done 2026-12-05; steps 2-5 after a stable period)
+Blocked by: a stable period on rules in production
 Spec: ../spec.md §D5, acceptance criteria
 
 ## What
@@ -24,6 +24,12 @@ Spec: ../spec.md §D5, acceptance criteria
    and `lib/workout/generateWorkoutPlan.ts`. Add an ADR,
    `docs/adr/0002-deterministic-plans.md`.
 
-## Needs
+## Progress
 
-Open question 1 answered: what Pro gets for plans once the model is gone.
+- 2026-12-05: `PLAN_ENGINE` defaults to `rules` and `render.yaml` sets it.
+  Rules-engine plan routes use their own rate limit (60/hour), not the
+  photo AI budget (step 3, first half).
+- Open question 1 answered for now: everything is free for everyone while
+  Ripe is tested in India (`FREE_FOR_ALL=true` on Render: no daily allowance
+  on photos or plans, no paywall). What Pro includes is decided later; until
+  then keep `recordUse` (it still counts use, which shows demand).

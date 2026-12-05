@@ -1,4 +1,5 @@
 import type { MacroNutrients } from "./domain";
+import type { AminoAcidScore, NutrientTargets, PlanNutrients } from "./plans/nutrients";
 
 /** Generated meal and workout plans, as stored on the profile and synced. */
 
@@ -53,13 +54,29 @@ export type PlanNutrition = {
   /** Grams of fibre, and the day's target (14 g per 1000 kcal). */
   fiber: number;
   fiberTarget: number;
+  /** The most fibre the day may have (twice the target); absent on older plans. */
+  fiberMax?: number;
   /** Foods with live cultures, and foods with prebiotic fibre. */
   probiotics: string[];
   prebiotics: string[];
-  /** Micronutrients at least one food is a good source of. */
+  /**
+   * Micronutrients the day's foods reach the daily target for. Older plans
+   * listed those at least one food was a good source of.
+   */
   richIn: Micronutrient[];
   /** kcal per gram of food: under 1.5 eats big and fills you up, over 2.5 packs energy in. */
   energyDensity: number;
+  /**
+   * Grams of salt the day's cooking can use and keep sodium under 2000 mg (the
+   * foods' own sodium is in `nutrients`); absent on older plans.
+   */
+  saltGrams?: number;
+  /** Day totals of sugars, fatty acids, essential amino acids, vitamins, minerals, sodium, caffeine and water (units in `PLAN_NUTRIENTS`); absent on older plans. */
+  nutrients?: PlanNutrients;
+  /** The targets those totals are measured against (ICMR-NIN 2020, WHO/FAO). */
+  nutrientTargets?: NutrientTargets;
+  /** How complete the day's protein is against the WHO adult amino acid pattern (1 = complete). */
+  aminoAcidScore?: AminoAcidScore;
 };
 
 /** Aisle a food is bought from, for the shopping list. */

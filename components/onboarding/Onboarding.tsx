@@ -103,6 +103,10 @@ export default function Onboarding() {
       waist: data.waist,
       hip: data.hip,
       look: data.look,
+      trouser: data.trouser,
+      pushups: data.pushups,
+      motivation: data.motivation,
+      weighedAt: data.weighedAt,
       safety: data.safety,
       goalOption: data.goalOption,
       goalBodyFat: data.goalBodyFat,
@@ -134,7 +138,9 @@ export default function Onboarding() {
 
     if (router.canDismiss()) router.dismissAll();
     // The plan was just revealed: the best moment to offer the free trial.
-    const showPaywall = isPurchasingAvailable() && !getSubscriptionStatus()?.isPro;
+    // Not while everything is free (the server's FREE_FOR_ALL).
+    const status = getSubscriptionStatus();
+    const showPaywall = isPurchasingAvailable() && !status?.isPro && !status?.freeForAll;
     router.replace((showPaywall ? "/app/paywall?source=onboarding" : "/app/(tabs)") as Href);
   }, [isCompletingOnboarding, data, router]);
 

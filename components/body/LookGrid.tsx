@@ -1,20 +1,11 @@
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
-import assessBody, { type BodyFacts, type LookKey } from "@/lib/body/assessBody";
+import assessBody, { getLookOptions, type BodyFacts, type LookKey } from "@/lib/body/assessBody";
 import { getAvatar } from "@/lib/body/avatars";
 import { useTranslation } from "@/lib/i18n";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { Image, StyleSheet, View } from "react-native";
-
-const LOOKS: LookKey[] = [
-  "ultra_lean",
-  "lean",
-  "fit",
-  "average",
-  "obese",
-  "severely_obese",
-];
 
 type Props = {
   data: BodyFacts;
@@ -22,17 +13,18 @@ type Props = {
   onSelect: (key: LookKey) => void;
 };
 
-/** Pictures to point at: which body is closest to yours? */
+/** Pictures to point at: which body is closest to yours? Only the ones near what the numbers say. */
 export default function LookGrid({ data, selected, onSelect }: Props) {
   const { t } = useTranslation();
   const { color } = useColors();
   const sex = data.sex ?? "male";
   // Without the picture itself, so the bodies don't change under the finger.
   const { muscle } = assessBody({ ...data, look: undefined });
+  const looks = getLookOptions(data, selected);
 
   return (
     <View style={styles.grid} accessibilityRole="radiogroup">
-      {LOOKS.map((key) => {
+      {looks.map((key) => {
         const isSelected = key === selected;
         return (
           <PressableScale
@@ -46,6 +38,7 @@ export default function LookGrid({ data, selected, onSelect }: Props) {
             accessibilityLabel={t(`look.options.${key}`)}
             style={[
               styles.card,
+              { width: looks.length > 3 ? "48%" : "31.5%" },
               {
                 backgroundColor: color("fill"),
                 borderColor: isSelected ? color("accent") : color("fill"),
@@ -77,14 +70,13 @@ const styles = StyleSheet.create({
     rowGap: space.md,
   },
   card: {
-    width: "48%",
     borderRadius: radius.lg,
     borderWidth: 3,
     overflow: "hidden",
   },
   image: {
     width: "100%",
-    height: 200,
+    aspectRatio: 0.75,
   },
   caption: {
     paddingVertical: space.xs,

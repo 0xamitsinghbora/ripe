@@ -101,3 +101,22 @@ void test("settings switch kinds off", () => {
   });
   assert.deepEqual(all, []);
 });
+
+void test("until the first weigh-ins, the plan asks sooner to lock in the date", () => {
+  const n = plan({ meals: [meal(0, 9)], planUpdatedAt: now, isCalibrating: true }).find((x) => x.kind === "plan");
+  assert.ok(n);
+  assert.equal(n.title, "notifications.calibrate.title");
+  assert.ok(n.at - now <= 2 * DAY + DAY / 2);
+});
+
+void test("a voice swaps nudges for tough-love copy by sex and reason", () => {
+  const voiced = plan({ meals: [meal(1, 9)], voice: { sex: "male", motivation: "family" } }).filter(
+    (n) => n.kind === "nudge",
+  );
+  assert.deepEqual(
+    voiced.map((n) => [n.title, n.body]),
+    [0, 1, 2].map((i) => [`notifications.push.male.nudge${i}`, `notifications.why.family.nudge${i}`]),
+  );
+  const plain = plan({ meals: [meal(1, 9)] }).filter((n) => n.kind === "nudge");
+  assert.equal(plain[0].title, "notifications.nudge.0.title");
+});

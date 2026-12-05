@@ -22,7 +22,9 @@ void test("buildPlanMealItemInput populates quality score, micros, fat/protein s
   // 125 mg sodium per 100g -> 0.125 g per 100g
   assert.equal(item.microsPer100g.sodium, 0.125);
   assert.equal(item.nutrientsPer100g.minerals.sodium, 0.125);
-  assert.equal(item.nutrientsPer100g.fats.saturated, 3.3);
+  // Measured (USDA SR Legacy hard-boiled egg, scaled to this egg's 11 g fat), not estimated from macros.
+  assert.ok(Math.abs(item.nutrientsPer100g.fats.saturated - 3.39) < 0.01, String(item.nutrientsPer100g.fats.saturated));
+  assert.ok(Math.abs(item.nutrientsPer100g.vitamins.b12 - 1.11e-6) < 0.05e-6, String(item.nutrientsPer100g.vitamins.b12));
   assert.ok(item.nutrientsPer100g.fats.monounsaturated > 0);
   assert.ok(item.nutrientsPer100g.fats.polyunsaturated > 0);
   assert.ok(item.nutrientsPer100g.fats.cholesterol > 0);

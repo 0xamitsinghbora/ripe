@@ -14,18 +14,18 @@
   "meals": [
     {
       "id": "id-2",
-      "name": "Requesón, Corn Tortillas and Papaya & Mango",
+      "name": "Queso Fresco, Corn Tortillas and Papaya & Mango",
       "mealType": "breakfast",
       "foods": [
         {
-          "name": "Requesón (Fresh Whey Cheese)",
-          "grams": 300,
+          "name": "Authentic Queso Fresco / Panela",
+          "grams": 175,
           "macros": {
-            "protein": 34.5,
-            "fat": 13.5,
-            "carbs": 10.5
+            "protein": 31.5,
+            "fat": 28,
+            "carbs": 4.4
           },
-          "calories": 302,
+          "calories": 396,
           "aisle": "dairy",
           "fiber": 0
         },
@@ -43,124 +43,135 @@
         },
         {
           "name": "Warm Corn Tortillas (Maíz Nixtamalizado)",
-          "grams": 160,
+          "grams": 135,
           "macros": {
-            "protein": 9.1,
-            "fat": 4.5,
-            "carbs": 72
+            "protein": 7.7,
+            "fat": 3.8,
+            "carbs": 60.8
           },
-          "calories": 365,
+          "calories": 308,
           "aisle": "grain",
-          "fiber": 10.1
-        },
-        {
-          "name": "Fresh Hass Avocado Slices",
-          "grams": 15,
-          "macros": {
-            "protein": 0.3,
-            "fat": 2.3,
-            "carbs": 1.3
-          },
-          "calories": 27,
-          "aisle": "fat",
-          "fiber": 1
+          "fiber": 8.5
         }
       ],
-      "totalCalories": 743,
+      "totalCalories": 753,
       "totalMacros": {
-        "protein": 44.5,
-        "fat": 20.5,
-        "carbs": 95
+        "protein": 39.8,
+        "fat": 32,
+        "carbs": 76.4
       },
-      "estimatedCost": "$2.47",
-      "fiber": 12.5,
+      "estimatedCost": "$2.02",
+      "fiber": 9.9,
       "flavors": [
         "salty",
-        "sweet",
-        "nutty"
+        "sweet"
       ],
       "textures": [
         "soft",
-        "creamy",
+        "crumbly",
         "juicy",
         "chewy"
       ]
     },
     {
       "id": "id-3",
-      "name": "Carne Asada with Plantains & Nopales",
+      "name": "Pescado Veracruzana with Pinto Beans & Plantains",
       "mealType": "lunch",
       "foods": [
         {
-          "name": "Lean Flank Steak (Carne Asada / Arrachera Magra)",
-          "grams": 190,
+          "name": "Grilled White Fish (Tilapia a la Veracruzana)",
+          "grams": 115,
           "macros": {
-            "protein": 53.2,
-            "fat": 14.3,
+            "protein": 29.9,
+            "fat": 3.1,
             "carbs": 0
           },
-          "calories": 342,
+          "calories": 148,
           "aisle": "protein",
-          "fiber": 0
+          "fiber": 0.6
+        },
+        {
+          "name": "Cooked Pinto Beans (Frijoles Bayos / Charros)",
+          "grams": 250,
+          "macros": {
+            "protein": 22.5,
+            "fat": 1.8,
+            "carbs": 65
+          },
+          "calories": 366,
+          "aisle": "protein",
+          "fiber": 22.5
         },
         {
           "name": "Boiled Sweet Plantains (Plátano Macho)",
-          "grams": 295,
+          "grams": 115,
           "macros": {
-            "protein": 3.8,
-            "fat": 1.2,
-            "carbs": 91.5
+            "protein": 1.5,
+            "fat": 0.5,
+            "carbs": 35.7
           },
-          "calories": 392,
+          "calories": 153,
           "aisle": "grain",
-          "fiber": 6.8
+          "fiber": 2.6
         },
         {
-          "name": "Steamed Tender Nopales (Cactus Salad)",
-          "grams": 190,
+          "name": "Sautéed Bell Peppers & Fajita Veggies",
+          "grams": 200,
           "macros": {
-            "protein": 2.7,
-            "fat": 0.2,
-            "carbs": 6.3
+            "protein": 2.4,
+            "fat": 0.8,
+            "carbs": 11
           },
-          "calories": 38,
+          "calories": 61,
           "aisle": "veg",
-          "fiber": 4.2
+          "fiber": 3.6
         },
         {
           "name": "Roasted Pumpkin Seeds (Pepitas de Calabaza)",
-          "grams": 25,
+          "grams": 30,
           "macros": {
-            "protein": 7.5,
-            "fat": 12.3,
+            "protein": 9,
+            "fat": 14.7,
+            "carbs": 3
+          },
+          "calories": 180,
+          "aisle": "fat",
+          "fiber": 1.8
+        },
+        {
+          "name": "Curtido (Fermented Cabbage Slaw)",
+          "grams": 50,
+          "macros": {
+            "protein": 0.6,
+            "fat": 0.1,
             "carbs": 2.5
           },
-          "calories": 151,
-          "aisle": "fat",
-          "fiber": 1.5
+          "calories": 13,
+          "aisle": "veg",
+          "fiber": 1.3
         }
       ],
-      "totalCalories": 923,
+      "totalCalories": 921,
       "totalMacros": {
-        "protein": 67.2,
-        "fat": 28,
-        "carbs": 100.3
+        "protein": 65.9,
+        "fat": 21,
+        "carbs": 117.2
       },
-      "estimatedCost": "$4.78",
-      "fiber": 12.5,
+      "estimatedCost": "$3.31",
+      "fiber": 32.4,
       "flavors": [
         "salty",
         "sour",
         "umami",
+        "spicy",
         "sweet",
         "fresh",
         "nutty"
       ],
       "textures": [
         "tender",
-        "crunchy",
-        "chewy",
-        "soft"
+        "soft",
+        "crunchy"
       ]
     },
     {
@@ -229,37 +240,231 @@
       ]
     }
   ],
-  "totalCalories": 2384,
+  "totalCalories": 2392,
   "totalMacros": {
-    "protein": 172.1,
-    "fat": 56.4,
-    "carbs": 296.7
+    "protein": 166.1,
+    "fat": 60.9,
+    "carbs": 295
   },
   "nutrition": {
-    "fiber": 34.9,
-    "fiberTarget": 33,
-    "probiotics": [],
+    "fiber": 52.2,
+    "fiberTarget": 34,
+    "fiberMax": 67,
+    "probiotics": [
+      "Curtido"
+    ],
     "prebiotics": [
+      "Pinto Beans",
       "Plantains"
     ],
     "richIn": [
-      "iron",
       "calcium",
       "potassium",
       "magnesium",
-      "zinc",
       "folate",
       "b12",
-      "vitA",
       "vitC",
-      "vitE",
       "vitK"
     ],
-    "energyDensity": 1.24
+    "energyDensity": 1.31,
+    "saltGrams": 1,
+    "nutrients": {
+      "sugar": 96.4,
+      "sucrose": 5.83,
+      "glucose": 43.4,
+      "fructose": 44.1,
+      "lactose": 2.77,
+      "maltose": 0.00309,
+      "galactose": 0.277,
+      "addedSugar": 0,
+      "starch": 147,
+      "solubleFiber": 13.3,
+      "insolubleFiber": 38.8,
+      "inulin": 4.94,
+      "gos": 2.48,
+      "resistantStarch": 19.8,
+      "betaGlucan": 0,
+      "sfa": 22.3,
+      "mufa": 17.2,
+      "pufa": 12.1,
+      "omega6": 10.6,
+      "ala": 0.827,
+      "epa": 0.0329,
+      "dha": 0.163,
+      "trans": 1.04,
+      "cholesterol": 286,
+      "histidine": 5.09,
+      "isoleucine": 7.76,
+      "leucine": 13.6,
+      "lysine": 13.1,
+      "methionine": 3.96,
+      "cystine": 1.74,
+      "phenylalanine": 7.7,
+      "tyrosine": 5.95,
+      "threonine": 6.56,
+      "tryptophan": 1.98,
+      "valine": 8.69,
+      "vitA": 781,
+      "vitD": 5.22,
+      "vitE": 7.94,
+      "vitK": 206,
+      "vitC": 329,
+      "thiamin": 1.41,
+      "riboflavin": 1.39,
+      "niacin": 38.8,
+      "pantothenic": 5.98,
+      "b6": 3.92,
+      "folate": 938,
+      "b12": 5.02,
+      "choline": 421,
+      "calcium": 1420,
+      "iron": 16,
+      "magnesium": 701,
+      "phosphorus": 2620,
+      "potassium": 5530,
+      "zinc": 13.8,
+      "copper": 1.88,
+      "manganese": 4.19,
+      "selenium": 153,
+      "iodine": 113,
+      "sodium": 1500,
+      "caffeine": 0,
+      "water": 1260
+    },
+    "nutrientTargets": {
+      "vitA": {
+        "min": 1000
+      },
+      "vitD": {
+        "min": 15,
+        "max": 100
+      },
+      "vitE": {
+        "min": 10
+      },
+      "vitK": {
+        "min": 55
+      },
+      "vitC": {
+        "min": 80
+      },
+      "thiamin": {
+        "min": 1.4
+      },
+      "riboflavin": {
+        "min": 2
+      },
+      "niacin": {
+        "min": 14
+      },
+      "b6": {
+        "min": 1.9
+      },
+      "folate": {
+        "min": 300
+      },
+      "b12": {
+        "min": 2.5
+      },
+      "pantothenic": {
+        "min": 5
+      },
+      "choline": {
+        "min": 550
+      },
+      "calcium": {
+        "min": 1000,
+        "max": 2500
+      },
+      "iron": {
+        "min": 29,
+        "max": 45
+      },
+      "magnesium": {
+        "min": 440
+      },
+      "phosphorus": {
+        "min": 1000,
+        "max": 4000
+      },
+      "potassium": {
+        "min": 3510
+      },
+      "zinc": {
+        "min": 17,
+        "max": 40
+      },
+      "copper": {
+        "min": 2,
+        "max": 10
+      },
+      "manganese": {
+        "min": 4,
+        "max": 11
+      },
+      "selenium": {
+        "min": 40,
+        "max": 400
+      },
+      "iodine": {
+        "min": 150,
+        "max": 1100
+      },
+      "histidine": {
+        "min": 0.65
+      },
+      "isoleucine": {
+        "min": 1.3
+      },
+      "leucine": {
+        "min": 2.54
+      },
+      "lysine": {
+        "min": 1.95
+      },
+      "threonine": {
+        "min": 0.98
+      },
+      "tryptophan": {
+        "min": 0.26
+      },
+      "valine": {
+        "min": 1.69
+      },
+      "sfa": {
+        "max": 26.7
+      },
+      "trans": {
+        "max": 2.7
+      },
+      "omega6": {
+        "min": 6.7,
+        "max": 24
+      },
+      "ala": {
+        "min": 1.3
+      },
+      "cholesterol": {
+        "max": 300
+      },
+      "addedSugar": {
+        "max": 30
+      },
+      "sodium": {
+        "max": 2000
+      },
+      "caffeine": {
+        "max": 300
+      }
+    },
+    "aminoAcidScore": {
+      "score": 1,
+      "limiting": "valine"
+    }
   },
-  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (168g P / 288g C / 64g F) for body recomposition. Tailored for Kosher lifestyle with authentic Latin American staples (~$10 / day).",
+  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (168g P / 288g C / 64g F) for body recomposition. Tailored for Kosher lifestyle with authentic Latin American staples (~$8.32 / day).",
   "budgetAnalysis": {
-    "estimatedMonthlyTotal": "~$307 / mo",
+    "estimatedMonthlyTotal": "~$250 / mo",
     "budgetTier": "Balanced / Moderate",
     "costSavingTips": [
       "Emphasize regional Latin American staples to optimize nutrient density per grocery dollar.",
@@ -270,7 +475,7 @@
   },
   "generator": {
     "engine": "rules",
-    "version": 3,
+    "version": 6,
     "variant": 0
   }
 }

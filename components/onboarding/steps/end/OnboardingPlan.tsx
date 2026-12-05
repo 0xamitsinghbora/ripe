@@ -6,7 +6,8 @@ import getColor from "@/lib/ui/getColor";
 import { isProtected } from "@/lib/body/safety";
 import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
 import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
-import { formatPlanTime, PLAN_RANGE } from "@/lib/nutrition/planTime";
+import assessBody from "@/lib/body/assessBody";
+import { formatPlanTime, getPlanRange } from "@/lib/nutrition/planTime";
 import { space } from "@/lib/ui/tokens";
 import kgToLbs from "@/lib/units/kgToLbs";
 import { formatLocalDate } from "@/lib/units/temporal";
@@ -80,6 +81,10 @@ export default function OnboardingPlan() {
     goal: data.goal ?? "maintain",
   });
   const { calories, carbs, protein, fat } = computeNutritionTargets(inputs);
+  const body = assessBody(data);
+  const spread = (body.high - body.low) / 2;
+  const isWeighed = data.weighedAt !== undefined;
+  const range = getPlanRange(spread, isWeighed);
 
   const isMetric = data.measurementSystem !== "imperial";
   const formatKg = (kg: number) =>
@@ -98,7 +103,7 @@ export default function OnboardingPlan() {
   const arrival =
     totalWeeks === undefined || totalWeeks === 0
       ? undefined
-      : [...new Set([totalWeeks * PLAN_RANGE.early, totalWeeks * PLAN_RANGE.late].map(month))].join(
+      : [...new Set([totalWeeks * range.early, totalWeeks * range.late].map(month))].join(
           " – ",
         );
 
@@ -181,12 +186,17 @@ export default function OnboardingPlan() {
                   {`${steps.length > 1 ? `${i + 1}. ` : ""}${formatKg(step.from)} → ${formatKg(step.targetWeight)}`}
                 </Text>
                 <Text variant="subhead" tone="textSecondary" numeric>
-                  {formatPlanTime(t, step.weeks) ?? ""}
+                  {formatPlanTime(t, step.weeks, spread, isWeighed) ?? ""}
                 </Text>
               </View>
             ))}
             {arrival !== undefined && (
               <Text variant="subhead">{t("planReveal.arrival", { date: arrival })}</Text>
+            )}
+            {arrival !== undefined && !isWeighed && (
+              <Text variant="subhead" tone="textSecondary">
+                {t("planReveal.estimate")}
+              </Text>
             )}
           </Surface>
         )}

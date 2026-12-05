@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import assessBody, { type BodyFacts } from "@/lib/body/assessBody";
+import assessBody, { getLookOptions, type BodyFacts } from "@/lib/body/assessBody";
 import { getGoalOptions, getRecommendedGoal, type GoalKey } from "@/lib/body/goals";
 import { getMinBodyFat, projectBody, UNDERWEIGHT_BMI } from "./bodyProjection";
 import buildNutritionInputs from "./buildNutritionInputs";
@@ -136,4 +136,18 @@ void test("no plan ends underweight or in an odd place", () => {
             }
           }
         }
+});
+
+void test("look picker shows only the estimated look and its neighbours", () => {
+  // Average build: three pictures around the middle.
+  const mid = getLookOptions(facts("male", 30, 78, 1.75));
+  assert.deepEqual(mid, ["fit", "average", "obese"]);
+  // Edges shift the window instead of shrinking it.
+  const heavy = getLookOptions(facts("male", 40, 140, 1.7));
+  assert.deepEqual(heavy, ["average", "obese", "severely_obese"]);
+  const light = getLookOptions(facts("female", 25, 42, 1.65));
+  assert.deepEqual(light, ["ultra_lean", "lean", "fit"]);
+  // A picture already picked stays visible even if far from the estimate.
+  const kept = getLookOptions(facts("male", 40, 140, 1.7), "lean");
+  assert.deepEqual(kept, ["lean", "average", "obese", "severely_obese"]);
 });

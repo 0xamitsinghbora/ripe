@@ -172,6 +172,12 @@ export function createApp(deps: AppDeps) {
 
   // Per-user limits on the expensive (model-backed) endpoints, and per-IP on sign-up.
   const aiLimit = createRateLimiter({ limit: 30, windowMs: 60 * 60 * 1000 });
+  // Rules-engine plans cost no model call: an ordinary limit, apart from the photo budget.
+  const rulesPlanLimit = createRateLimiter({ limit: 60, windowMs: 60 * 60 * 1000 });
+  const planLimit = (userId: string) => {
+    if (deps.planEngine === "rules") rulesPlanLimit(userId);
+    else aiLimit(userId);
+  };
   const guestLimit = createRateLimiter({ limit: 20, windowMs: 60 * 60 * 1000 });
   const signInLimit = createRateLimiter({ limit: 30, windowMs: 60 * 60 * 1000 });
   const foodRequestLimit = createRateLimiter({ limit: 30, windowMs: 24 * 60 * 60 * 1000 });
@@ -337,7 +343,7 @@ export function createApp(deps: AppDeps) {
 
   app.post("/v1/plans/meal", requireUser, async (c) => {
     const userId = c.get("userId");
-    aiLimit(userId);
+    planLimit(userId);
     const options = await readJson(c, MealPlanSchema);
     const planAi = await planModel(userId);
     const plan = await generateMealPlan(planAi, options);
@@ -353,7 +359,7 @@ export function createApp(deps: AppDeps) {
 
   app.post("/v1/plans/workout", requireUser, async (c) => {
     const userId = c.get("userId");
-    aiLimit(userId);
+    planLimit(userId);
     const options = await readJson(c, WorkoutPlanSchema);
     const planAi = await planModel(userId);
     const plan = await generateWorkoutPlan(planAi, options);

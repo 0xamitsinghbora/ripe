@@ -131,7 +131,12 @@ export default function OnboardingTwinGoal() {
           {cards.map((card) => {
             const { option, plan, picture } = card;
             const isSelected = card === selected;
-            const time = formatPlanTime(t, plan.weeks);
+            const time = formatPlanTime(
+              t,
+              plan.weeks,
+              (body.high - body.low) / 2,
+              data.weighedAt !== undefined,
+            );
             return (
               <PressableScale
                 key={option.key}

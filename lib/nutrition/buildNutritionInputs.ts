@@ -18,6 +18,8 @@ type Source = Pick<
   | "hip"
   | "look"
   | "tapeWeight"
+  | "trouser"
+  | "country"
   | "safety"
   | "energyFactor"
 >;

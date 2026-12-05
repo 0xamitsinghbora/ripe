@@ -2,9 +2,19 @@ import { useAllMeals, useProfile } from "@/lib/db/hooks";
 import useBodyweightLogs from "@/lib/workout/hooks/bodyweight/useBodyweightLogs";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { getPlanUpdate, getTrendWeight, needsWeighIn, type DayIntake } from "./checkIn";
+import {
+  countReadings,
+  getPlanUpdate,
+  getTrendWeight,
+  MIN_READINGS,
+  needsWeighIn,
+  type DayIntake,
+} from "./checkIn";
 
-/** The plan update due, whether to ask for a weigh-in, and today's weight in kg. */
+/**
+ * The plan update due, whether to ask for a weigh-in, today's weight in kg,
+ * and how many weigh-ins are left before the remembered weight is replaced.
+ */
 export default function useCheckIn() {
   const profile = useProfile();
   const meals = useAllMeals();
@@ -30,7 +40,12 @@ export default function useCheckIn() {
     }
     const intake: DayIntake[] = [...days].map(([day, kcal]) => ({ day, kcal }));
     const started = profile.data?.phaseStartedAt ?? 0;
+    const sincePlan = weighIns.filter((w) => w.at >= started);
     return {
+      calibrationLeft:
+        profile.data && profile.data.weighedAt === undefined
+          ? Math.max(0, MIN_READINGS - countReadings(sincePlan, now))
+          : 0,
       planUpdate: getPlanUpdate({ profile, weighIns, intake, now }),
       askForWeight: needsWeighIn({ profile, weighIns, now }),
       trendWeight: getTrendWeight(

@@ -7,6 +7,7 @@ import { getAllMeals } from "@/lib/db/repositories/mealRepository";
 import { getProfile } from "@/lib/db/repositories/profileRepository";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
 import { wouldTapeHelp } from "@/lib/body/replan";
+import { isProtected } from "@/lib/body/safety";
 import { t } from "@/lib/i18n/engine";
 import { reportError, track } from "@/lib/analytics";
 import { DEFAULT_SETTINGS, planNotifications, type NotificationSettings } from "./planner";
@@ -147,6 +148,10 @@ async function doReschedule(): Promise<void> {
       planUpdatedAt: data && data.goalReachedAt === undefined ? profile.planUpdatedAt : undefined,
       phaseStartedAt: data?.phaseStartedAt,
       wantsTape: !!data && !profile.hasDeclinedTape && wouldTapeHelp(data),
+      isCalibrating: !!data && data.weighedAt === undefined,
+      // No guilt-tripping anyone pregnant or with an eating disorder.
+      voice:
+        data?.motivation && !isProtected(data) ? { sex: data.sex, motivation: data.motivation } : undefined,
       t: (key, params) => t(key, params),
     });
 

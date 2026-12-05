@@ -47,7 +47,7 @@ export const WEBHOOK_AUTH = "Bearer test-webhook-secret";
 
 export async function makeServer(
   ai: Ai = fakeAi(),
-  options: { freePhotosPerDay?: number; planEngine?: "rules" | "model" } = {}
+  options: { freePhotosPerDay?: number; planEngine?: "rules" | "model"; freeForAll?: boolean } = {}
 ) {
   const { db, close } = await openDb({ pgliteDir: "memory://" });
   const { store } = await foodDb;
@@ -77,6 +77,7 @@ export async function makeServer(
       db,
       fetchEntitlement: (userId) => Promise.resolve(entitlements.get(userId) ?? null),
       freeAllowance: { photo: options.freePhotosPerDay ?? 3, plan: 2 },
+      freeForAll: options.freeForAll,
     }),
     revenueCatWebhookAuth: WEBHOOK_AUTH,
   });

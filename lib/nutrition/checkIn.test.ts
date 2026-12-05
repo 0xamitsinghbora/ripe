@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import assessBody from "@/lib/body/assessBody";
 import type { Profile, ProfileData } from "@/lib/db/types";
+import { simulateWeeks } from "./bodyProjection";
 import buildNutritionInputs from "./buildNutritionInputs";
 import { getPlanUpdate, getTrendWeight, measureEnergyFactor, needsWeighIn } from "./checkIn";
 import computeNutritionTargets, { computeEnergy } from "./computeNutritionTargets";
@@ -30,6 +31,8 @@ const base: ProfileData = {
   targetWeight: 84,
   weightChangeRate: 0.5,
   phaseStartedAt: now - 60 * DAY,
+  // A plan already running on weigh-ins; calibration has its own tests.
+  weighedAt: now - 50 * DAY,
   phases: [
     cutPhase,
     { plan: "gain", goal: "gain", targetWeight: 90, weeklyRateKg: 0.2, weeks: 30 },
@@ -192,6 +195,13 @@ void test("the measured burn is dropped when activity changes", () => {
   );
 });
 
+/** The plan's own timeline from today's weight, as onboarding would set it. */
+const retimed = (data: ProfileData): ProfileData => {
+  const [phase, ...rest] = data.phases ?? [];
+  const weeks = simulateWeeks(buildNutritionInputs(data), phase.targetWeight);
+  return { ...data, phases: [{ ...phase, weeks }, ...rest] };
+};
+
 const update = (data: ProfileData, weighIns = weights(95, 0), more: Partial<Profile> = {}) =>
   getPlanUpdate({ profile: profileOf(data, more), weighIns, intake: [], now });
 
@@ -202,7 +212,9 @@ void test("weight loss refreshes the targets by itself", () => {
 });
 
 void test("no news or too few readings, no update", () => {
-  assert.equal(update(base, weights(95, 0, 7)), undefined);
+  // On schedule: just started, still at the starting weight.
+  const onSchedule = retimed({ ...base, phaseStartedAt: now - 3 * DAY });
+  assert.equal(update(onSchedule, weights(95, 0, 3)), undefined);
   assert.equal(update(base, []), undefined);
   assert.equal(update(base, weights(90, 0, 2)), undefined);
 });
@@ -280,4 +292,44 @@ void test("an old tape measurement follows the weight lost since", () => {
   const before = assessBody(taped).bodyFat;
   const after = assessBody({ ...taped, weight: 85 }).bodyFat;
   assert.ok(after < before - 4 && after > 10, `${before} -> ${after}`);
+});
+
+/** Just signed up with a remembered weight of 95 kg; the goal body is kept. */
+const fresh: ProfileData = {
+  ...base,
+  weighedAt: undefined,
+  phaseStartedAt: now - 5 * DAY,
+  goalBodyFat: 15,
+  goalExtraMuscle: 0.15,
+};
+
+void test("the first weigh-ins replace the remembered weight at once", () => {
+  assert.equal(update(fresh, weights(99, 0, 2)), undefined);
+  const u = update(fresh, weights(99, 0, 4), { planUpdatedAt: now - DAY });
+  assert.ok(u);
+  assert.equal(u.notice.calibrated, true);
+  assert.equal(u.data.weighedAt, now);
+  assert.equal(u.data.weight, 99);
+  // Same goal body, planned from the real start, which is heavier.
+  assert.equal(u.data.goalBodyFat, 15);
+  assert.ok((u.data.phases?.[0].targetWeight ?? 0) > 0);
+  assert.equal(u.data.phaseStartedAt, fresh.phaseStartedAt);
+  // Calibrated once: the next week is a routine update.
+  assert.equal(update(u.data, weights(99, 0, 4), { planUpdatedAt: now, targets: u.targets }), undefined);
+});
+
+void test("losing faster than planned moves the goal date sooner", () => {
+  const u = update(base, weights(88, 0, 7));
+  assert.ok(u);
+  assert.equal(u.notice.kind, "update");
+  const { fromArrival, toArrival } = u.notice;
+  assert.ok(fromArrival !== undefined && toArrival !== undefined);
+  assert.ok(fromArrival - toArrival >= 3 * 7 * DAY, `${(fromArrival - toArrival) / DAY} days`);
+});
+
+void test("losing slower than planned moves the goal date later", () => {
+  const u = update(base, weights(94, 0, 7));
+  assert.ok(u);
+  const { fromArrival, toArrival } = u.notice;
+  assert.ok(fromArrival !== undefined && toArrival !== undefined && toArrival > fromArrival);
 });

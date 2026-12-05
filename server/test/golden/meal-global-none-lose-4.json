@@ -14,324 +14,479 @@
   "meals": [
     {
       "id": "id-2",
-      "name": "Greek Yogurt and Sourdough Toast",
+      "name": "Soy Yogurt & Oats",
       "mealType": "breakfast",
       "foods": [
         {
-          "name": "Plain Greek Yogurt (0% Fat)",
+          "name": "Rolled Oats (Gluten-Free)",
+          "grams": 95,
+          "macros": {
+            "protein": 12.4,
+            "fat": 6.2,
+            "carbs": 64.6
+          },
+          "calories": 364,
+          "aisle": "grain",
+          "fiber": 9.5
+        },
+        {
+          "name": "Plain Soy Yogurt (Live Cultures)",
           "grams": 300,
           "macros": {
-            "protein": 30,
-            "fat": 1.2,
-            "carbs": 10.8
+            "protein": 12,
+            "fat": 6.6,
+            "carbs": 13.5
           },
-          "calories": 174,
+          "calories": 161,
           "aisle": "dairy",
-          "fiber": 0
-        },
-        {
-          "name": "Whole Grain Sourdough Toast",
-          "grams": 70,
-          "macros": {
-            "protein": 6.3,
-            "fat": 1,
-            "carbs": 34.3
-          },
-          "calories": 171,
-          "aisle": "grain",
-          "fiber": 4.2
-        },
-        {
-          "name": "Chia & Flaxseed Mix",
-          "grams": 30,
-          "macros": {
-            "protein": 5.4,
-            "fat": 10.2,
-            "carbs": 11.4
-          },
-          "calories": 159,
-          "aisle": "fat",
-          "fiber": 10.2
+          "fiber": 1.5
         }
       ],
-      "totalCalories": 504,
+      "totalCalories": 525,
       "totalMacros": {
-        "protein": 41.7,
-        "fat": 12.4,
-        "carbs": 56.5
+        "protein": 24.4,
+        "fat": 12.8,
+        "carbs": 78.1
       },
-      "estimatedCost": "$2.66",
-      "fiber": 14.4,
+      "estimatedCost": "$1.83",
+      "fiber": 11,
       "flavors": [
-        "sour",
-        "nutty"
+        "nutty",
+        "sour"
       ],
       "textures": [
         "creamy",
-        "crispy",
-        "crunchy"
+        "soft"
       ]
     },
     {
       "id": "id-3",
-      "name": "Grilled Chicken & Lentils with Quinoa",
+      "name": "Tuna & Lentils with Sourdough Toast",
       "mealType": "lunch",
       "foods": [
         {
-          "name": "Grilled Chicken Breast",
-          "grams": 100,
+          "name": "Canned Light Tuna in Water",
+          "grams": 120,
           "macros": {
-            "protein": 31,
-            "fat": 3.6,
+            "protein": 31.2,
+            "fat": 1.2,
             "carbs": 0
           },
-          "calories": 156,
+          "calories": 136,
           "aisle": "protein",
           "fiber": 0
         },
         {
           "name": "Cooked Yellow / Red Lentils",
-          "grams": 120,
+          "grams": 140,
           "macros": {
-            "protein": 10.8,
-            "fat": 0.5,
-            "carbs": 24
+            "protein": 12.6,
+            "fat": 0.6,
+            "carbs": 28
           },
-          "calories": 144,
+          "calories": 168,
           "aisle": "protein",
-          "fiber": 9.5
+          "fiber": 11.1
         },
         {
-          "name": "Cooked Quinoa",
-          "grams": 165,
+          "name": "Whole Grain Sourdough Toast",
+          "grams": 55,
           "macros": {
-            "protein": 7.3,
-            "fat": 3.1,
-            "carbs": 34.7
+            "protein": 5,
+            "fat": 0.8,
+            "carbs": 27
           },
-          "calories": 196,
+          "calories": 135,
           "aisle": "grain",
-          "fiber": 4.6
+          "fiber": 3.3
         },
         {
-          "name": "Steamed Fresh Broccoli",
-          "grams": 165,
+          "name": "Sautéed Baby Spinach",
+          "grams": 255,
           "macros": {
-            "protein": 4.6,
-            "fat": 0.7,
-            "carbs": 10.9
+            "protein": 7.4,
+            "fat": 1,
+            "carbs": 9.2
           },
-          "calories": 68,
+          "calories": 75,
           "aisle": "veg",
-          "fiber": 5.4
+          "fiber": 6.1
         },
         {
           "name": "Extra Virgin Olive Oil",
-          "grams": 5,
+          "grams": 10,
           "macros": {
             "protein": 0,
-            "fat": 5,
+            "fat": 10,
             "carbs": 0
           },
-          "calories": 45,
+          "calories": 90,
           "aisle": "fat",
           "fiber": 0
         }
       ],
-      "totalCalories": 609,
+      "totalCalories": 604,
       "totalMacros": {
-        "protein": 53.7,
-        "fat": 12.9,
-        "carbs": 69.6
+        "protein": 56.2,
+        "fat": 13.6,
+        "carbs": 64.2
       },
-      "estimatedCost": "$3.11",
-      "fiber": 19.5,
+      "estimatedCost": "$2.54",
+      "fiber": 20.5,
       "flavors": [
         "umami",
         "bitter",
-        "fresh",
-        "nutty"
+        "salty",
+        "sour",
+        "fresh"
       ],
       "textures": [
-        "tender",
-        "juicy",
         "soft",
-        "chewy",
-        "crunchy"
+        "tender",
+        "crispy"
       ]
     },
     {
       "id": "id-4",
-      "name": "Tuna & Chickpeas with Brown Rice",
+      "name": "Baked Salmon with Brown Rice & Asparagus",
       "mealType": "dinner",
       "foods": [
         {
-          "name": "Canned Light Tuna in Water",
-          "grams": 110,
+          "name": "Baked Atlantic Salmon",
+          "grams": 125,
           "macros": {
-            "protein": 28.6,
-            "fat": 1.1,
+            "protein": 31.3,
+            "fat": 16.3,
             "carbs": 0
           },
-          "calories": 124,
+          "calories": 272,
           "aisle": "protein",
           "fiber": 0
         },
         {
-          "name": "Cooked Chickpeas (Garbanzo)",
-          "grams": 115,
-          "macros": {
-            "protein": 10.2,
-            "fat": 3,
-            "carbs": 31.1
-          },
-          "calories": 192,
-          "aisle": "protein",
-          "fiber": 8.7
-        },
-        {
           "name": "Steamed Brown Jasmine Rice",
-          "grams": 95,
+          "grams": 145,
           "macros": {
-            "protein": 2.5,
-            "fat": 0.9,
-            "carbs": 21.8
+            "protein": 3.8,
+            "fat": 1.3,
+            "carbs": 33.4
           },
-          "calories": 105,
+          "calories": 160,
           "aisle": "grain",
-          "fiber": 1.7
+          "fiber": 2.6
         },
         {
-          "name": "Raw Sauerkraut (Live Cultures)",
-          "grams": 130,
+          "name": "Roasted Asparagus Spears",
+          "grams": 300,
           "macros": {
-            "protein": 1.2,
-            "fat": 0.1,
-            "carbs": 5.6
+            "protein": 6.6,
+            "fat": 0.3,
+            "carbs": 11.7
           },
-          "calories": 28,
+          "calories": 76,
           "aisle": "veg",
-          "fiber": 3.8
-        },
-        {
-          "name": "Hass Avocado Slices",
-          "grams": 30,
-          "macros": {
-            "protein": 0.6,
-            "fat": 4.5,
-            "carbs": 2.7
-          },
-          "calories": 54,
-          "aisle": "fat",
-          "fiber": 2
+          "fiber": 6.3
         }
       ],
-      "totalCalories": 503,
+      "totalCalories": 508,
       "totalMacros": {
-        "protein": 43.1,
-        "fat": 9.6,
-        "carbs": 61.2
+        "protein": 41.7,
+        "fat": 17.9,
+        "carbs": 45.1
       },
-      "estimatedCost": "$2.10",
-      "fiber": 16.2,
+      "estimatedCost": "$5.33",
+      "fiber": 8.9,
       "flavors": [
-        "salty",
-        "nutty",
         "umami",
-        "sour"
+        "bitter",
+        "fresh"
       ],
       "textures": [
-        "soft",
         "tender",
         "chewy",
-        "crunchy",
-        "creamy"
+        "soft",
+        "crunchy"
       ]
     },
     {
       "id": "id-5",
-      "name": "Almonds & Walnuts and Berries",
+      "name": "Greek Yogurt with Berries",
       "mealType": "snack",
       "foods": [
         {
-          "name": "Raw Almonds & Walnuts",
-          "grams": 15,
+          "name": "Plain Greek Yogurt (0% Fat)",
+          "grams": 145,
           "macros": {
-            "protein": 3,
-            "fat": 8.3,
-            "carbs": 2.7
+            "protein": 14.5,
+            "fat": 0.6,
+            "carbs": 5.2
           },
-          "calories": 98,
-          "aisle": "fat",
-          "fiber": 1.5
+          "calories": 84,
+          "aisle": "dairy",
+          "fiber": 0
         },
         {
           "name": "Mixed Blueberries & Raspberries",
-          "grams": 145,
+          "grams": 150,
           "macros": {
             "protein": 1,
-            "fat": 0.4,
-            "carbs": 20.3
+            "fat": 0.5,
+            "carbs": 21
           },
-          "calories": 89,
+          "calories": 93,
           "aisle": "fruit",
-          "fiber": 7.3
+          "fiber": 7.5
         }
       ],
-      "totalCalories": 187,
+      "totalCalories": 177,
       "totalMacros": {
-        "protein": 4,
-        "fat": 8.7,
-        "carbs": 23
+        "protein": 15.5,
+        "fat": 1.1,
+        "carbs": 26.2
       },
-      "estimatedCost": "$1.95",
-      "fiber": 8.8,
+      "estimatedCost": "$2.81",
+      "fiber": 7.5,
       "flavors": [
-        "nutty",
-        "sweet",
-        "sour"
+        "sour",
+        "sweet"
       ],
       "textures": [
-        "crunchy",
+        "creamy",
         "juicy"
       ]
     }
   ],
-  "totalCalories": 1803,
+  "totalCalories": 1814,
   "totalMacros": {
-    "protein": 142.5,
-    "fat": 43.6,
-    "carbs": 210.3
+    "protein": 137.8,
+    "fat": 45.4,
+    "carbs": 213.6
   },
   "nutrition": {
-    "fiber": 58.9,
+    "fiber": 47.9,
     "fiberTarget": 25,
+    "fiberMax": 50,
     "probiotics": [
-      "Greek Yogurt",
-      "Sauerkraut"
+      "Soy Yogurt",
+      "Greek Yogurt"
     ],
     "prebiotics": [
-      "Chia & Flax",
+      "Oats",
       "Lentils",
-      "Chickpeas"
+      "Asparagus"
     ],
     "richIn": [
-      "iron",
       "calcium",
       "potassium",
       "magnesium",
       "folate",
       "b12",
+      "vitA",
       "vitC",
+      "vitD",
       "vitE",
       "vitK",
       "omega3"
     ],
-    "energyDensity": 1.13
+    "energyDensity": 0.99,
+    "saltGrams": 2.5,
+    "nutrients": {
+      "sugar": 37.4,
+      "sucrose": 10.8,
+      "glucose": 7.23,
+      "fructose": 11.1,
+      "lactose": 3.69,
+      "maltose": 2.48,
+      "galactose": 1.01,
+      "addedSugar": 0,
+      "starch": 128,
+      "solubleFiber": 13.1,
+      "insolubleFiber": 34.8,
+      "inulin": 8.06,
+      "gos": 2.21,
+      "resistantStarch": 4.58,
+      "betaGlucan": 7.15,
+      "sfa": 7.87,
+      "mufa": 17.5,
+      "pufa": 15.5,
+      "omega6": 7.93,
+      "ala": 1.25,
+      "epa": 0.976,
+      "dha": 2.24,
+      "trans": 0.0543,
+      "cholesterol": 134,
+      "histidine": 3.66,
+      "isoleucine": 6.17,
+      "leucine": 10.9,
+      "lysine": 10.3,
+      "methionine": 3.14,
+      "cystine": 1.91,
+      "phenylalanine": 6.09,
+      "tyrosine": 4.65,
+      "threonine": 5.49,
+      "tryptophan": 1.52,
+      "valine": 7.47,
+      "vitA": 1780,
+      "vitD": 24.1,
+      "vitE": 16.5,
+      "vitK": 1430,
+      "vitC": 80.6,
+      "thiamin": 2.51,
+      "riboflavin": 2.8,
+      "niacin": 42.6,
+      "pantothenic": 7.29,
+      "b6": 3.06,
+      "folate": 1210,
+      "b12": 11.6,
+      "choline": 562,
+      "calcium": 1230,
+      "iron": 27.1,
+      "magnesium": 698,
+      "phosphorus": 2110,
+      "potassium": 4540,
+      "zinc": 14.4,
+      "copper": 2.74,
+      "manganese": 10.5,
+      "selenium": 252,
+      "iodine": 80.3,
+      "sodium": 850,
+      "caffeine": 0,
+      "water": 1430
+    },
+    "nutrientTargets": {
+      "vitA": {
+        "min": 1000
+      },
+      "vitD": {
+        "min": 15,
+        "max": 100
+      },
+      "vitE": {
+        "min": 10
+      },
+      "vitK": {
+        "min": 55
+      },
+      "vitC": {
+        "min": 80
+      },
+      "thiamin": {
+        "min": 1.4
+      },
+      "riboflavin": {
+        "min": 2
+      },
+      "niacin": {
+        "min": 14
+      },
+      "b6": {
+        "min": 1.9
+      },
+      "folate": {
+        "min": 300
+      },
+      "b12": {
+        "min": 2.5
+      },
+      "pantothenic": {
+        "min": 5
+      },
+      "choline": {
+        "min": 550
+      },
+      "calcium": {
+        "min": 1000,
+        "max": 2500
+      },
+      "iron": {
+        "min": 29,
+        "max": 45
+      },
+      "magnesium": {
+        "min": 440
+      },
+      "phosphorus": {
+        "min": 1000,
+        "max": 4000
+      },
+      "potassium": {
+        "min": 3510
+      },
+      "zinc": {
+        "min": 17,
+        "max": 40
+      },
+      "copper": {
+        "min": 2,
+        "max": 10
+      },
+      "manganese": {
+        "min": 4,
+        "max": 11
+      },
+      "selenium": {
+        "min": 40,
+        "max": 400
+      },
+      "iodine": {
+        "min": 150,
+        "max": 1100
+      },
+      "histidine": {
+        "min": 0.65
+      },
+      "isoleucine": {
+        "min": 1.3
+      },
+      "leucine": {
+        "min": 2.54
+      },
+      "lysine": {
+        "min": 1.95
+      },
+      "threonine": {
+        "min": 0.98
+      },
+      "tryptophan": {
+        "min": 0.26
+      },
+      "valine": {
+        "min": 1.69
+      },
+      "sfa": {
+        "max": 20
+      },
+      "trans": {
+        "max": 2
+      },
+      "omega6": {
+        "min": 5,
+        "max": 18
+      },
+      "ala": {
+        "min": 1
+      },
+      "cholesterol": {
+        "max": 300
+      },
+      "addedSugar": {
+        "max": 22.5
+      },
+      "sodium": {
+        "max": 2000
+      },
+      "caffeine": {
+        "max": 300
+      }
+    },
+    "aminoAcidScore": {
+      "score": 1,
+      "limiting": "leucine"
+    }
   },
-  "notes": "Fat Loss & Cutting: Caloric deficit with high protein (144g) to maximize fat reduction while preserving lean muscle mass. Tailored for Balanced lifestyle with authentic Global staples (~$9.82 / day).",
+  "notes": "Fat Loss & Cutting: Caloric deficit with high protein (144g) to maximize fat reduction while preserving lean muscle mass. Tailored for Balanced lifestyle with authentic Global staples (~$13 / day).",
   "budgetAnalysis": {
-    "estimatedMonthlyTotal": "~$295 / mo",
+    "estimatedMonthlyTotal": "~$376 / mo",
     "budgetTier": "Balanced / Moderate",
     "costSavingTips": [
       "Emphasize regional Global staples to optimize nutrient density per grocery dollar.",
@@ -342,7 +497,7 @@
   },
   "generator": {
     "engine": "rules",
-    "version": 3,
+    "version": 6,
     "variant": 0
   }
 }

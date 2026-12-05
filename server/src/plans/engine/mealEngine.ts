@@ -23,6 +23,24 @@ import type {
   Texture,
 } from "../../../../shared/plans";
 import {
+  addNutrients,
+  aminoAcidScore,
+  dailyNutrientTargets,
+  emptyNutrients,
+  FIBER_PER_1000_KCAL,
+  fiberBand,
+  nutrientsOf,
+  pairedAminoTargets,
+  PLAN_NUTRIENTS,
+  roundNutrients,
+  FOOD_SODIUM_MAX_MG,
+  PREBIOTIC_MIN_G,
+  saltAllowance,
+  type NutrientTargets,
+  type PlanNutrientKey,
+  type PlanNutrients,
+} from "../../../../shared/plans/nutrients";
+import {
   type CulinaryPreference,
   type FoodCategory,
   type FoodTemplate,
@@ -42,7 +60,7 @@ import {
 import { hash32, mulberry32, pickTopK, stableStringify, weightedPick, type Rng } from "./random";
 
 /** Bump whenever the output for the same input changes on purpose. */
-export const MEAL_ENGINE_VERSION = 3;
+export const MEAL_ENGINE_VERSION = 6;
 
 const MAX_ATTEMPTS = 8;
 const MAX_SWAP_VARIANTS = 12;
@@ -67,6 +85,8 @@ export type NormalizedMealRequest = {
   mainDiet?: DietaryPreference;
   /** Foods the user doesn't want, lowercase and sorted; absent when there are none. */
   avoid?: string[];
+  /** Sex and body weight, which set the micronutrient and amino acid targets; absent when unknown. */
+  person?: { sex?: "male" | "female"; weightKg?: number };
 };
 
 export function normalizeMealRequest(request: MealPlanRequest): NormalizedMealRequest {
@@ -84,6 +104,10 @@ export function normalizeMealRequest(request: MealPlanRequest): NormalizedMealRe
     ...new Set((request.allergies ?? []).map((a) => a.toLowerCase().trim()).filter((a) => a && a !== "none")),
   ].sort();
   const avoid = [...new Set((request.avoidFoods ?? []).map((a) => a.toLowerCase().trim()).filter(Boolean))].sort();
+  const sex = request.profile?.sex === "male" || request.profile?.sex === "female" ? request.profile.sex : undefined;
+  const weight = request.profile?.weight;
+  // Whole kilograms, so a weigh-in a few grams off doesn't reshuffle the plan.
+  const weightKg = typeof weight === "number" && weight >= 25 && weight <= 300 ? Math.round(weight) : undefined;
 
   return {
     diet,
@@ -97,8 +121,20 @@ export function normalizeMealRequest(request: MealPlanRequest): NormalizedMealRe
     ...(mainDiet && mainDiet !== diet ? { mainDiet } : {}),
     // Only when set, so plans without dislikes keep their seeds.
     ...(avoid.length > 0 ? { avoid } : {}),
+    ...(sex || weightKg ? { person: { ...(sex ? { sex } : {}), ...(weightKg ? { weightKg } : {}) } } : {}),
   };
 }
+
+/** The day's micronutrient, amino acid and fat-quality targets for the request. */
+export function nutrientTargetsFor(req: NormalizedMealRequest): NutrientTargets {
+  return dailyNutrientTargets({ ...req.person, kcal: kcalOf(req.targets) });
+}
+
+/** A food's tracked nutrients per 100 g (zeros for a food without a recipe, which a test forbids). */
+export function foodNutrients(food: FoodTemplate): PlanNutrients {
+  return nutrientsOf(food.name) ?? ZERO_NUTRIENTS;
+}
+const ZERO_NUTRIENTS = emptyNutrients();
 
 /**
  * Whether a food is one the user doesn't want: a term matches its name or
@@ -164,6 +200,9 @@ export const isDairyFood = (f: FoodTemplate) =>
 
 const isOil = (f: FoodTemplate) => f.macrosPer100g.fat >= 90;
 
+/** Live cultures: dahi, yogurt, kimchi, kanji. */
+const isProbiotic = (f: FoodTemplate) => f.profile.gut.includes("probiotic");
+
 /** Sweet foods (yogurt, peanut butter) and savory ones (eggs, curries, tortillas) don't share a meal. */
 export const tasteOf = (f: FoodTemplate): "sweet" | "savory" | "neutral" =>
   f.taste ?? (f.category === "protein" || f.category === "plant_protein" || f.category === "veg" ? "savory" : "neutral");
@@ -182,6 +221,7 @@ const AISLE: Record<FoodCategory, FoodAisle> = {
   veg: "veg",
   fruit: "fruit",
   fat: "fat",
+  beverage: "other",
 };
 
 // --- Portion limits -------------------------------------------------------------------
@@ -197,6 +237,8 @@ export const ROLE_LIMITS: Record<FoodRole, Limits> = {
   fruit: { min: 80, max: 150, maxKcal: 250 },
   fat_add: { min: 5, max: 30, maxKcal: 270 },
   fermented_side: { min: 50, max: 200, maxKcal: 150 },
+  /** One cup. */
+  drink: { min: 150, max: 150, maxKcal: 200 },
 };
 const SNACK_FAT_LIMITS: Limits = { min: 10, max: 40, maxKcal: 250 };
 
@@ -239,8 +281,19 @@ export function gramBounds(food: FoodTemplate, role: FoodRole, mealType: MealTyp
     min = Math.max(min, step(food.defaultGrams * range[0]));
     max = Math.min(max, step(food.defaultGrams * range[1]));
   }
-  return [Math.min(min, Math.max(limits.min, max)), Math.max(limits.min, max)];
+  const bounds: [number, number] = [Math.min(min, Math.max(limits.min, max)), Math.max(limits.min, max)];
+  // A salty side (seaweed salad, kimchi as a side, olives) is a small dish,
+  // not a bowl: at most SIDE_SODIUM_MG, even when weight loss wants volume.
+  const sodium = foodNutrients(food).sodium;
+  if ((role === "veg_side" || role === "fruit") && sodium > 0) {
+    const cap = Math.max(GRAM_STEP * 4, Math.floor((SIDE_SODIUM_MG * 100) / sodium / GRAM_STEP) * GRAM_STEP);
+    if (cap < bounds[1]) return [Math.min(bounds[0], cap), cap];
+  }
+  return bounds;
 }
+
+/** mg of sodium a vegetable or fruit side may bring before cooking salt. */
+const SIDE_SODIUM_MG = 350;
 
 // --- Scoring ----------------------------------------------------------------------------
 
@@ -282,7 +335,20 @@ export const SCORE_WEIGHTS = {
   prebiotic: 0.4,
   /** Per micronutrient the day isn't covering yet (up to 4). */
   micros: 0.25,
+  /**
+   * Per share of the sodium or saturated fat limit the food would take the
+   * day past LIMIT_NEAR of it: salty and rich foods give way to others
+   * before the day is boxed in.
+   */
+  limit: 4,
 } as const;
+
+/** The share of a limit past which a food that adds to it starts losing points. */
+const LIMIT_NEAR = 0.7;
+/** Past this share of a limit, a food is picked only when nothing else fits. */
+const LIMIT_PICK = 0.8;
+/** kcal of a day of normal servings: portions scale from it to the day's target. */
+const SERVING_DAY_KCAL = 2000;
 
 const TIER_RANK: Record<BudgetTier, number> = { budget: 0, moderate: 1, premium: 2 };
 
@@ -293,6 +359,8 @@ type Context = {
   /** Foods to leave out whenever anything else fits (see `isAvoided`). */
   avoid: readonly string[];
   mainDay?: { bySlot: ReadonlySet<string>[]; all: ReadonlySet<string> };
+  /** The day's nutrient targets (`nutrientTargetsFor`). */
+  targets: NutrientTargets;
 };
 
 function scoreFood(
@@ -320,7 +388,31 @@ function scoreFood(
   if (ctx.mainDay?.bySlot[slotIndex]?.has(name)) score -= W.mainDaySameSlot;
   else if (ctx.mainDay?.all.has(name)) score -= W.mainDayUsed;
   if (isAvoided(food, ctx.avoid)) score -= W.avoid;
-  return score + qualityScore(food, spec.role, ctx.req.goal, meal, day);
+  return score + qualityScore(food, spec.role, ctx.req.goal, meal, day, ctx.targets) - limitPenalty(food, day, ctx);
+}
+
+/**
+ * The larger share of the sodium and saturated fat limits the day would reach
+ * with a normal serving of the food, at the day's portion scale. (Upper
+ * intake levels, like calcium's, are left to the portion solver: steering
+ * away from tofu and dairy early costs more variety than it saves.)
+ */
+function limitShare(food: FoodTemplate, day: DayCoverage, ctx: Context): number {
+  const kcal = kcalOf(ctx.req.targets);
+  const scale = kcal / SERVING_DAY_KCAL;
+  const per100 = foodNutrients(food);
+  let worst = 0;
+  for (const key of ["sodium", "sfa"] as const) {
+    const max = key === "sodium" ? FOOD_SODIUM_MAX_MG : sfaLimit(kcal);
+    if (per100[key] <= 0) continue;
+    worst = Math.max(worst, ((day.nutrients[key] + (per100[key] * food.defaultGrams) / 100) * scale) / max);
+  }
+  return worst;
+}
+
+function limitPenalty(food: FoodTemplate, day: DayCoverage, ctx: Context): number {
+  const share = limitShare(food, day, ctx);
+  return share > LIMIT_NEAR ? SCORE_WEIGHTS.limit * (share - LIMIT_NEAR) : 0;
 }
 
 // --- Meal quality ------------------------------------------------------------------------
@@ -348,9 +440,10 @@ const isRich = (f: FoodTemplate) => (f.macrosPer100g.fat * 9) / Math.max(1, kcal
 const isBright = (f: FoodTemplate) => f.profile.flavors.includes("sour") || f.profile.flavors.includes("fresh");
 const isCrisp = (t: Texture) => t === "crispy" || t === "crunchy";
 
-/** What the day's foods so far already bring; fibre is estimated at normal servings. */
+/** What the day's foods so far already bring, estimated at normal servings. */
 type DayCoverage = {
-  micros: ReadonlySet<Micronutrient>;
+  /** Vitamins and minerals, in their units. */
+  nutrients: PlanNutrients;
   probiotic: boolean;
   prebiotic: boolean;
   fiber: number;
@@ -360,9 +453,19 @@ type DayCoverage = {
 /** Past this share of the fibre target, more fibre counts against a food. */
 const FIBER_PLENTY = 1.6;
 
+/** Vitamins and minerals with a daily minimum: the ones a food can help a day reach. */
+const MICRO_KEYS: PlanNutrientKey[] = [
+  "vitA", "vitD", "vitE", "vitK", "vitC", "thiamin", "riboflavin", "niacin", "pantothenic", "b6", "folate", "b12", "choline",
+  "calcium", "iron", "magnesium", "phosphorus", "potassium", "zinc", "copper", "manganese", "selenium",
+];
+/** A serving that gives this share of a nutrient's daily target is a good source of it. */
+const GOOD_SOURCE = 0.15;
+
 function coverageOf(foods: readonly FoodTemplate[], targetKcal = 0): DayCoverage {
+  const nutrients = emptyNutrients();
+  for (const f of foods) addNutrients(nutrients, foodNutrients(f), f.defaultGrams);
   return {
-    micros: new Set(foods.flatMap((f) => f.profile.richIn)),
+    nutrients,
     probiotic: foods.some((f) => f.profile.gut.includes("probiotic")),
     prebiotic: foods.some((f) => f.profile.gut.includes("prebiotic")),
     fiber: foods.reduce((sum, f) => sum + (f.profile.fiber * f.defaultGrams) / 100, 0),
@@ -370,9 +473,28 @@ function coverageOf(foods: readonly FoodTemplate[], targetKcal = 0): DayCoverage
   };
 }
 
+/** Vitamins and minerals the day hasn't reached yet that a normal serving of the food is a good source of. */
+function microGapsFilled(food: FoodTemplate, day: DayCoverage, targets: NutrientTargets): number {
+  const per100 = foodNutrients(food);
+  let count = 0;
+  for (const key of MICRO_KEYS) {
+    const min = targets[key]?.min;
+    if (!min || day.nutrients[key] >= min) continue;
+    if ((per100[key] * food.defaultGrams) / 100 >= min * GOOD_SOURCE) count++;
+  }
+  return count;
+}
+
 const VOLUME_ROLES = new Set<FoodRole>(["main_protein", "second_protein", "carb_base", "veg_side", "fruit"]);
 
-function qualityScore(food: FoodTemplate, role: FoodRole, goal: Goal, meal: readonly FoodTemplate[], day: DayCoverage): number {
+function qualityScore(
+  food: FoodTemplate,
+  role: FoodRole,
+  goal: Goal,
+  meal: readonly FoodTemplate[],
+  day: DayCoverage,
+  targets: NutrientTargets
+): number {
   const W = SCORE_WEIGHTS;
   const p = food.profile;
   const fiber = W.fiber * (Math.min(p.fiber, 10) / 10);
@@ -395,7 +517,7 @@ function qualityScore(food: FoodTemplate, role: FoodRole, goal: Goal, meal: read
 
   if (!day.probiotic && p.gut.includes("probiotic")) score += W.probiotic;
   if (!day.prebiotic && p.gut.includes("prebiotic")) score += W.prebiotic;
-  score += W.micros * Math.min(4, p.richIn.filter((m) => !day.micros.has(m)).length);
+  score += W.micros * Math.min(4, microGapsFilled(food, day, targets));
   return score;
 }
 
@@ -485,9 +607,14 @@ function fillRoles(
     }
     const allowed = fresh.length > 0 ? fresh : wanted;
     if (allowed.length === 0 && spec.optional) continue;
-    const candidates = allowed.length > 0 ? allowed : fits;
     const meal = items.map((it) => it.food);
     const day = coverageOf([...dayFoods, ...meal], kcalOf(ctx.req.targets));
+    // A food that would take the day near a limit only when nothing else fits,
+    // leaving room for the meals still to come. The day's first probiotic food
+    // always stays: it meets a hard rule that may have no other way.
+    const wide = allowed.length > 0 ? allowed : fits;
+    const underLimits = wide.filter((f) => limitShare(f, day, ctx) <= LIMIT_PICK || (!day.probiotic && isProbiotic(f)));
+    const candidates = underLimits.length > 0 ? underLimits : wide;
     const food = pickTopK(
       rng,
       candidates.map((f) => ({ item: f, score: scoreFood(f, spec, ctx, slotIndex, usedToday, meal, day), key: f.name }))
@@ -497,7 +624,9 @@ function fillRoles(
     items.push({
       food,
       role: spec.role,
-      optional: spec.optional === true,
+      // A probiotic food (the fermented side, or kimchi picked as the veg
+      // side) is how the day meets a hard rule: the solver may not drop it.
+      optional: spec.optional === true && !isProbiotic(food),
       bounds,
       grams: startGrams(food, spec.role, bounds, ctx.req.goal),
       alternatives,
@@ -586,8 +715,11 @@ const REPAIR_STEPS = 20;
 const GRAM_STEP = 5;
 
 export type SolverFood = {
-  /** Protein, carbs, fat and kcal per gram. */
-  perGram: [number, number, number, number];
+  /**
+   * Per gram: protein, carbs, fat, kcal, fibre, then each of LIMIT_ROWS (in
+   * its unit), which may be left out (no limit rows then).
+   */
+  perGram: number[];
   min: number;
   max: number;
   /** Optional foods may go to zero, and are then dropped. */
@@ -599,15 +731,39 @@ export type SolverGroup = {
   members: number[];
   target: MacroNutrients;
   weight: number;
+  /** Grams of fibre to stay between; only the day group has one. */
+  fiber?: { min: number; max: number };
+  /** Amounts of LIMIT_ROWS nutrients to stay under; only the day group has them. */
+  limits?: Partial<Record<(typeof LIMIT_ROWS)[number], number>>;
 };
+
+/** Limits the solver keeps portions under, after the five macro and fibre metrics. */
+const LIMIT_ROWS = ["sfa", "sodium", "calcium", "cholesterol", "omega6"] as const;
+
+/**
+ * Fibre is a hard rule and macros aren't: leaving its band costs more than
+ * missing the calories by the same share, so an infeasible macro target never
+ * pushes fibre out of it.
+ */
+const FIBER_WEIGHT = (4 * MACRO_WEIGHTS.kcal) / TOLERANCE.kcal ** 2;
+/** Aim inside the fibre band, so rounding to 5 g doesn't tip the day out of it. */
+const FIBER_MARGIN = 0.05;
+/** Protein, carbs, fat, kcal, fibre, then LIMIT_ROWS. */
+const METRICS = 5 + LIMIT_ROWS.length;
 
 /**
  * The least-squares system, stored sparsely: one row per group and metric
- * (protein, carbs, fat, kcal), and for each food only the rows it is in (its
- * meal's and the day's).
+ * (protein, carbs, fat, kcal, fibre, then LIMIT_ROWS), and for each food only
+ * the rows it is in (its meal's and the day's). Fibre and limit rows are
+ * bands: no error inside them (limits have no floor).
  */
 type System = {
   weights: Float64Array;
+  /** Per row: how far above 1 its residual may go for free (band rows), else 0. */
+  slack: Float64Array;
+  band: Uint8Array;
+  /** Band rows with no lower edge (limits): any amount under the limit is free. */
+  noFloor: Uint8Array;
   /** Per food: the rows it appears in and its coefficient in each. */
   rowsOf: Int32Array[];
   coefsOf: Float64Array[];
@@ -620,24 +776,47 @@ function buildSystem(foods: SolverFood[], groups: SolverGroup[]): System {
     MACRO_WEIGHTS.fat / TOLERANCE.fat ** 2,
     MACRO_WEIGHTS.kcal / TOLERANCE.kcal ** 2,
   ];
-  const weights = new Float64Array(groups.length * 4);
+  const n = groups.length * METRICS;
+  const weights = new Float64Array(n);
+  const slack = new Float64Array(n);
+  const band = new Uint8Array(n);
+  const noFloor = new Uint8Array(n);
   const rows: number[][] = foods.map(() => []);
   const coefs: number[][] = foods.map(() => []);
   groups.forEach((group, g) => {
     const t = group.target;
     const targets = [t.protein * PROTEIN_AIM, t.carbs, t.fat, t.protein * 4 + t.carbs * 4 + t.fat * 9];
-    for (let m = 0; m < 4; m++) {
-      const r = g * 4 + m;
-      weights[r] = group.weight * W[m]!;
-      // Errors are relative to the target, so weights mean the same at any size.
-      const scale = Math.max(1, targets[m]!);
+    for (let m = 0; m < METRICS; m++) {
+      const r = g * METRICS + m;
+      let scale: number;
+      if (m < 4) {
+        weights[r] = group.weight * W[m]!;
+        // Errors are relative to the target, so weights mean the same at any size.
+        scale = Math.max(1, targets[m]!);
+      } else if (m === 4) {
+        if (!group.fiber) continue;
+        const low = group.fiber.min * (1 + FIBER_MARGIN);
+        const high = group.fiber.max * (1 - FIBER_MARGIN);
+        weights[r] = group.weight * FIBER_WEIGHT;
+        band[r] = 1;
+        scale = Math.max(1, low);
+        slack[r] = Math.max(0, high / scale - 1);
+      } else {
+        // A limit (saturated fat, sodium, calcium...): free anywhere under it.
+        const limit = group.limits?.[LIMIT_ROWS[m - 5]!];
+        if (limit === undefined) continue;
+        weights[r] = group.weight * FIBER_WEIGHT;
+        band[r] = 1;
+        noFloor[r] = 1;
+        scale = Math.max(1, limit * (1 - FIBER_MARGIN));
+      }
       for (const i of group.members) {
         rows[i]!.push(r);
-        coefs[i]!.push(foods[i]!.perGram[m]! / scale);
+        coefs[i]!.push((foods[i]!.perGram[m] ?? 0) / scale);
       }
     }
   });
-  return { weights, rowsOf: rows.map((r) => Int32Array.from(r)), coefsOf: coefs.map((c) => Float64Array.from(c)) };
+  return { weights, slack, band, noFloor, rowsOf: rows.map((r) => Int32Array.from(r)), coefsOf: coefs.map((c) => Float64Array.from(c)) };
 }
 
 /** Each row's relative error: sum of coefficient × grams, minus 1. */
@@ -651,17 +830,28 @@ function residuals(sys: System, grams: number[]): Float64Array {
   return res;
 }
 
+/** The error a row counts: its residual, or for a band row the distance outside the band. */
+function errorOf(sys: System, r: number, residual: number): number {
+  if (!sys.band[r]) return residual;
+  if (residual < 0) return sys.noFloor[r] ? 0 : residual;
+  return residual > sys.slack[r]! ? residual - sys.slack[r]! : 0;
+}
+
 function objectiveOf(sys: System, res: Float64Array): number {
   let total = 0;
-  for (let r = 0; r < res.length; r++) total += sys.weights[r]! * res[r]! * res[r]!;
+  for (let r = 0; r < res.length; r++) {
+    const e = errorOf(sys, r, res[r]!);
+    total += sys.weights[r]! * e * e;
+  }
   return total;
 }
 
 /**
- * Finds grams that minimize the weighted squared macro error within each
- * food's bounds: projected coordinate descent (fixed sweeps, fixed order),
- * then rounding to 5 g and a few greedy ±5 g repair steps. Returns 0 grams
- * for optional foods it dropped, and the weighted squared error left.
+ * Finds grams that minimize the weighted squared macro error (and keep fibre
+ * in its band) within each food's bounds: projected coordinate descent (fixed
+ * sweeps, fixed order), then rounding to 5 g and a few greedy ±5 g repair
+ * steps. Returns 0 grams for optional foods it dropped, and the weighted
+ * squared error left.
  */
 export function solvePortions(
   foods: SolverFood[],
@@ -692,7 +882,10 @@ export function solvePortions(
       for (let k = 0; k < rows.length; k++) {
         const r = rows[k]!;
         const a = coefs[k]!;
-        num += weights[r]! * a * (res[r]! - a * grams[i]!);
+        // A band row only pulls while the day is outside it, towards the edge it crossed.
+        const e = errorOf(sys, r, res[r]!);
+        if (sys.band[r] && e === 0) continue;
+        num += weights[r]! * a * (e - a * grams[i]!);
         den += weights[r]! * a * a;
       }
       if (den === 0) continue;
@@ -721,8 +914,9 @@ export function solvePortions(
         let change = 0;
         for (let k = 0; k < rows.length; k++) {
           const r = rows[k]!;
-          const after = res[r]! + coefs[k]! * delta;
-          change += weights[r]! * (after * after - res[r]! * res[r]!);
+          const before = errorOf(sys, r, res[r]!);
+          const after = errorOf(sys, r, res[r]! + coefs[k]! * delta);
+          change += weights[r]! * (after * after - before * before);
         }
         if (change < best.gain) best = { i, delta, gain: change };
       }
@@ -735,8 +929,16 @@ export function solvePortions(
 
 function toSolverFood(item: Item): SolverFood {
   const m = item.food.macrosPer100g;
+  const n = foodNutrients(item.food);
   return {
-    perGram: [m.protein / 100, m.carbs / 100, m.fat / 100, kcalPer100(item.food) / 100],
+    perGram: [
+      m.protein / 100,
+      m.carbs / 100,
+      m.fat / 100,
+      kcalPer100(item.food) / 100,
+      item.food.profile.fiber / 100,
+      ...LIMIT_ROWS.map((k) => n[k] / 100),
+    ],
     min: item.bounds[0],
     max: item.bounds[1],
     optional: item.optional,
@@ -750,7 +952,8 @@ function toSolverFood(item: Item): SolverFood {
 function sizeMeals(
   chosen: DraftMeal[],
   dayTarget: MacroNutrients | null,
-  sweeps = SOLVER_SWEEPS
+  sweeps = SOLVER_SWEEPS,
+  targets?: NutrientTargets
 ): { meals: DraftMeal[]; error: number } {
   const meals = chosen.map((m) => ({ ...m, items: m.items.map((it) => ({ ...it })) }));
   const items = meals.flatMap((m) => m.items);
@@ -762,7 +965,22 @@ function sizeMeals(
     offset += meal.items.length;
     groups.push({ members, target: meal.target, weight: dayTarget ? MEAL_GROUP_WEIGHT : 1 });
   }
-  if (dayTarget) groups.push({ members: items.map((_, i) => i), target: dayTarget, weight: 1 });
+  if (dayTarget) {
+    const kcal = kcalOf(dayTarget);
+    groups.push({
+      members: items.map((_, i) => i),
+      target: dayTarget,
+      weight: 1,
+      fiber: fiberBand(kcal),
+      limits: {
+        sfa: sfaLimit(kcal),
+        sodium: FOOD_SODIUM_MAX_MG,
+        calcium: targets?.calcium?.max,
+        cholesterol: targets?.cholesterol?.max,
+        omega6: targets?.omega6?.max,
+      },
+    });
+  }
 
   const { grams, error } = solvePortions(
     foods,
@@ -773,6 +991,88 @@ function sizeMeals(
   items.forEach((it, i) => (it.grams = grams[i]!));
   for (const meal of meals) meal.items = meal.items.filter((it) => it.grams > 0);
   return { meals, error };
+}
+
+// --- Fibre and gut health --------------------------------------------------------------
+
+// The fibre band (a hard rule) lives in shared/plans/nutrients.ts, so the app reads the same limits.
+export { FIBER_PER_1000_KCAL, fiberBand } from "../../../../shared/plans/nutrients";
+
+/** Grams of saturated fat a day at most: 10% of energy (ICMR-NIN 2020). */
+const sfaLimit = (kcal: number) => (kcal * 0.1) / 9;
+
+// --- Nutrient rules -----------------------------------------------------------------------
+
+const EAA_KEYS = ["histidine", "isoleucine", "leucine", "lysine", "threonine", "tryptophan", "valine"] as const;
+
+/** Limits a day's foods must stay under: fat quality, added sugar, caffeine, and upper intake levels. */
+const LIMIT_KEYS: PlanNutrientKey[] = [
+  "sodium", "sfa", "trans", "cholesterol", "omega6", "addedSugar", "caffeine",
+  "vitD", "calcium", "iron", "zinc", "selenium", "copper", "iodine", "phosphorus",
+];
+
+/** A sized day's tracked nutrients. */
+function nutrientsOfItems(items: readonly Item[]): PlanNutrients {
+  const nutrients = emptyNutrients();
+  for (const it of items) addNutrients(nutrients, foodNutrients(it.food), it.grams);
+  return nutrients;
+}
+
+/**
+ * Hard nutrient rules: every essential amino acid reaches its need, nothing
+ * passes its limit, and the foods leave room for cooking salt. Vitamins and
+ * minerals short of their targets aren't rules (`shortfallOf` steers those):
+ * some, like vitamin D, no diet of food alone reaches.
+ */
+function nutrientRules(n: PlanNutrients, req: NormalizedMealRequest, targets: NutrientTargets): MealViolation[] {
+  const out: MealViolation[] = [];
+  for (const key of EAA_KEYS) {
+    const min = targets[key]?.min;
+    if (min !== undefined && n[key] < min) out.push(`${key} ${round2(n[key])} g, at least ${min} g`);
+  }
+  const paired = pairedAminoTargets({ ...req.person, kcal: kcalOf(req.targets) });
+  if (n.methionine + n.cystine < paired.sulfur) out.push(`methionine + cystine ${round2(n.methionine + n.cystine)} g, at least ${paired.sulfur} g`);
+  if (n.phenylalanine + n.tyrosine < paired.aromatic) {
+    out.push(`phenylalanine + tyrosine ${round2(n.phenylalanine + n.tyrosine)} g, at least ${paired.aromatic} g`);
+  }
+  for (const key of LIMIT_KEYS) {
+    if (key === "sodium") continue;
+    const max = targets[key]?.max;
+    if (max !== undefined && n[key] > max) out.push(`${PLAN_NUTRIENTS[key].label.toLowerCase()} ${round1(n[key])} ${PLAN_NUTRIENTS[key].unit}, at most ${max}`);
+  }
+  if (n.sodium > FOOD_SODIUM_MAX_MG) out.push(`sodium ${Math.round(n.sodium)} mg before cooking salt, at most ${FOOD_SODIUM_MAX_MG}`);
+  // Omega-6 has a floor too: an essential fatty acid (2.5% of energy, WHO/FAO).
+  const n6 = targets.omega6?.min;
+  if (n6 !== undefined && n.omega6 < n6) out.push(`omega-6 ${round1(n.omega6)} g, at least ${n6} g`);
+  return out;
+}
+
+/** Vitamins, minerals and omega-3 ALA a food plan aims to reach (`shortfallOf`). */
+const SHORTFALL_KEYS: PlanNutrientKey[] = [
+  "vitA", "vitD", "vitE", "vitK", "vitC", "thiamin", "riboflavin", "niacin", "pantothenic", "b6", "folate", "b12", "choline",
+  "calcium", "iron", "magnesium", "phosphorus", "potassium", "zinc", "copper", "manganese", "selenium", "ala",
+];
+
+/**
+ * How far a day falls short of its vitamin and mineral targets: the sum of
+ * each one's missing share (0 when every target is met, 1 per nutrient with
+ * none at all). Once the hard rules hold, the plan with less wins.
+ */
+function shortfallOf(n: PlanNutrients, targets: NutrientTargets): number {
+  let total = 0;
+  for (const key of SHORTFALL_KEYS) {
+    const min = targets[key]?.min;
+    if (min) total += Math.max(0, 1 - n[key] / min);
+  }
+  // The established prebiotics (inulin, FOS, GOS), by the gram.
+  total += Math.max(0, 1 - (n.inulin + n.gos) / PREBIOTIC_MIN_G);
+  // Manganese's upper level (11 mg, IOM) is the most a Western diet was seen
+  // to hold, not a harm seen from food (EFSA set none), and soy-heavy vegan
+  // days often pass it. So it only decides between days that already meet
+  // every rule and macro: steering foods or portions by it cost protein.
+  const mn = targets.manganese?.max;
+  if (mn) total += Math.max(0, n.manganese / mn - 1);
+  return total;
 }
 
 // --- Validation ------------------------------------------------------------------------
@@ -788,7 +1088,7 @@ export function validateMeals(
   meals: DraftMeal[],
   req: NormalizedMealRequest,
   missing: MealType[] = []
-): { rules: MealViolation[]; macros: MealViolation[] } {
+): { rules: MealViolation[]; macros: MealViolation[]; nutrients: PlanNutrients } {
   const rules: MealViolation[] = missing.map((t) => `no ${t} fits the diet and cuisine`);
   const macros: MealViolation[] = [];
   const totals = sumFoods(meals.flatMap((m) => m.items.map((it) => planFood(it.food, it.grams))));
@@ -800,6 +1100,29 @@ export function validateMeals(
   if (totals.protein < t.protein * TOLERANCE.proteinFloor) macros.push(`protein ${totals.protein} g, target ${t.protein} g`);
   if (Math.abs(totals.carbs - t.carbs) > t.carbs * TOLERANCE.carbs) macros.push(`carbs ${totals.carbs} g, target ${t.carbs} g`);
   if (Math.abs(totals.fat - t.fat) > t.fat * TOLERANCE.fat) macros.push(`fat ${totals.fat} g, target ${t.fat} g`);
+
+  // Gut health is a hard rule, not a nicety: fibre in its band, and a food
+  // with live cultures every day the diet and cuisine have one.
+  const items = meals.flatMap((m) => m.items);
+  const fiber = items.reduce((sum, it) => sum + (it.food.profile.fiber * it.grams) / 100, 0);
+  const band = fiberBand(targetKcal);
+  if (fiber < band.min) rules.push(`fibre ${round1(fiber)} g, at least ${round1(band.min)} g`);
+  if (fiber > band.max) rules.push(`fibre ${round1(fiber)} g, at most ${round1(band.max)} g`);
+  if (probioticPossible(req) && !items.some((it) => it.food.profile.gut.includes("probiotic"))) {
+    rules.push("no probiotic food");
+  }
+  if (prebioticPossible(req) && !items.some((it) => it.food.profile.gut.includes("prebiotic"))) {
+    rules.push("no prebiotic food");
+  }
+  const nutrients = nutrientsOfItems(items);
+  rules.push(...nutrientRules(nutrients, req, nutrientTargetsFor(req)));
+
+  // Every main meal tastes and eats of more than one thing.
+  for (const meal of meals) {
+    if (meal.mealType === "snack" || meal.items.length < 2) continue;
+    if (new Set(meal.items.flatMap((it) => it.food.profile.flavors)).size < 2) rules.push(`${meal.mealType} has under 2 tastes`);
+    if (new Set(meal.items.flatMap((it) => it.food.profile.textures)).size < 2) rules.push(`${meal.mealType} has under 2 textures`);
+  }
 
   // A food may repeat only when the role had nothing else left: every
   // alternative is already on today's plan.
@@ -821,7 +1144,43 @@ export function validateMeals(
     }
     if (mealName(meal).includes("{")) rules.push(`${meal.mealType} name names a food it doesn't have`);
   }
-  return { rules, macros };
+  return { rules, macros, nutrients };
+}
+
+const probioticCache = new Map<string, boolean>();
+const prebioticCache = new Map<string, boolean>();
+
+/** Whether the day can have a food with prebiotic fibre (legumes, oats, onions) in any of its meals. */
+export function prebioticPossible(req: NormalizedMealRequest): boolean {
+  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}`;
+  let possible = prebioticCache.get(key);
+  if (possible === undefined) {
+    const mealTypes = new Set(DAY_SLOTS[req.mealsPerDay].map((s) => s.mealType));
+    possible = poolFor(req).some((f) => f.profile.gut.includes("prebiotic") && f.meals.some((m) => mealTypes.has(m)));
+    prebioticCache.set(key, possible);
+  }
+  return possible;
+}
+
+/**
+ * Whether the day can have a probiotic food: the diet, allergies and cuisine
+ * allow one that a meal of the day can hold (a fermented side or a dairy
+ * main). Jain with a dairy allergy, for one, has none.
+ */
+export function probioticPossible(req: NormalizedMealRequest): boolean {
+  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}`;
+  let possible = probioticCache.get(key);
+  if (possible === undefined) {
+    const mealTypes = new Set(DAY_SLOTS[req.mealsPerDay].map((s) => s.mealType));
+    possible = poolFor(req).some(
+      (f) =>
+        f.profile.gut.includes("probiotic") &&
+        (f.category === "veg" || f.category === "dairy") &&
+        f.meals.some((m) => mealTypes.has(m))
+    );
+    probioticCache.set(key, possible);
+  }
+  return possible;
 }
 
 // --- Plan building ---------------------------------------------------------------------
@@ -836,53 +1195,101 @@ type DayResult = {
   violations: MealViolation[];
   ruleBreaks: number;
   error: number;
+  /** Vitamin and mineral shortfall (`shortfallOf`). */
+  shortfall: number;
 };
 
 function evaluate(chosen: DraftMeal[], missing: MealType[], req: NormalizedMealRequest, sweeps = SOLVER_SWEEPS): DayResult {
-  const { meals, error } = sizeMeals(chosen, req.targets, sweeps);
-  const { rules, macros } = validateMeals(meals, req, missing);
-  return { chosen, meals, missing, violations: [...rules, ...macros], ruleBreaks: rules.length, error };
+  const { meals, error } = sizeMeals(chosen, req.targets, sweeps, nutrientTargetsFor(req));
+  const { rules, macros, nutrients } = validateMeals(meals, req, missing);
+  return {
+    chosen,
+    meals,
+    missing,
+    violations: [...rules, ...macros],
+    ruleBreaks: rules.length,
+    error,
+    shortfall: shortfallOf(nutrients, nutrientTargetsFor(req)),
+  };
 }
 
-/** Fewer rule breaks first (a rule beats any macro), then fewer misses, then the smaller macro error. */
+/** Shortfalls closer than this are a tie (so a solver's rounding doesn't decide). */
+const SHORTFALL_TIE = 0.01;
+
+/**
+ * Fewer rule breaks first (a rule beats any macro), then fewer misses; between
+ * days that meet every limit, more of the vitamin and mineral targets met;
+ * then the smaller macro error. (A day still missing its macros is judged on
+ * them alone, so the repair starts from the closest.)
+ */
 const isBetter = (a: DayResult, b: DayResult) =>
   a.ruleBreaks !== b.ruleBreaks
     ? a.ruleBreaks < b.ruleBreaks
     : a.violations.length !== b.violations.length
       ? a.violations.length < b.violations.length
-      : a.error < b.error - 1e-12;
+      : a.violations.length === 0 && Math.abs(a.shortfall - b.shortfall) > SHORTFALL_TIE
+        ? a.shortfall < b.shortfall
+        : a.error < b.error - 1e-12;
 
-const IMPROVE_ROUNDS = 3;
+/** Swap rounds: for a day breaking a rule or missing a macro, then (once it doesn't) for its vitamins and minerals. */
+const IMPROVE_ROUNDS = 4;
+const NUTRIENT_ROUNDS = 5;
+/** The least shortfall a polishing swap must remove: a sixth of one nutrient's target. */
+const POLISH_MIN_GAIN = 0.15;
 /** Roles whose food choice moves the day's macros; sides barely do. */
 const MACRO_ROLES = new Set<FoodRole>(["main_protein", "second_protein", "carb_base", "fat_add"]);
+/** For a broken rule (fibre, sodium, a taste or texture) or the micronutrients, every food may change. */
+const ALL_ROLES = new Set<FoodRole>([...MACRO_ROLES, "veg_side", "fruit", "fermented_side", "drink"]);
 
 /**
- * Macro-aware repair for a day that still misses its limits: tries every
- * allowed alternative for every food (fixed order) and keeps the single swap
- * that helps most, for a few rounds.
+ * Repair, then polish: tries every allowed alternative for every food (fixed
+ * order) and keeps the single swap that helps most, for a few rounds. First
+ * for a day that breaks a rule or misses its macros, then, once it doesn't,
+ * to bring its vitamins and minerals closer to their targets.
  */
 function improveDay(day: DayResult, req: NormalizedMealRequest): DayResult {
   let current = day;
-  for (let round = 0; round < IMPROVE_ROUNDS && current.violations.length > 0; round++) {
+  let fixRounds = 0;
+  let nutrientRounds = 0;
+  for (;;) {
+    const fixing = current.violations.length > 0;
+    if (fixing ? fixRounds++ >= IMPROVE_ROUNDS : nutrientRounds++ >= NUTRIENT_ROUNDS || current.shortfall < SHORTFALL_TIE) break;
     let best = current;
+    const roles = current.ruleBreaks > 0 || !fixing ? ALL_ROLES : MACRO_ROLES;
+    const probiotics = current.chosen.flatMap((m) => m.items).filter((it) => it.food.profile.gut.includes("probiotic")).length;
     current.chosen.forEach((meal, mi) => {
       meal.items.forEach((item, ii) => {
-        if (!MACRO_ROLES.has(item.role)) return;
+        if (!roles.has(item.role)) return;
+        // Never swap away the day's only probiotic food.
+        const lastProbiotic = probiotics === 1 && item.food.profile.gut.includes("probiotic");
         for (const alt of item.alternatives) {
-          if (best.violations.length === 0) return;
+          // Repairing: the first clean day will do; polishing goes on to the end.
+          if (fixing && best.violations.length === 0) return;
           const others = meal.items.filter((_, k) => k !== ii).map((it) => it.food);
           if (alt === item.food || !fitsWith(alt, others, req.diet === "kosher")) continue;
+          if (lastProbiotic && !alt.profile.gut.includes("probiotic")) continue;
           // Never trade a macro miss for a repeated food: only staples may repeat.
           if (!isStaple(alt) && current.meals.some((m) => m.items.some((other) => other.food === alt))) continue;
           if (isAvoided(alt, req.avoid ?? [])) continue;
+          // Polishing keeps to the user's budget: never a food further from their tier.
+          if (!fixing && Math.abs(TIER_RANK[alt.costTier] - TIER_RANK[req.budget]) > Math.abs(TIER_RANK[item.food.costTier] - TIER_RANK[req.budget])) continue;
           // The fermented side is the day's one probiotic food; don't add another beside it.
           if (alt.profile.gut.includes("probiotic") && current.chosen.some((m) => m.items.some((it) => it.role === "fermented_side"))) continue;
           const bounds = gramBounds(alt, item.role, meal.mealType, req.goal);
-          const swapped: Item = { ...item, food: alt, bounds, grams: startGrams(alt, item.role, bounds, req.goal) };
+          const swapped: Item = {
+            ...item,
+            food: alt,
+            optional: item.optional && !isProbiotic(alt),
+            bounds,
+            grams: startGrams(alt, item.role, bounds, req.goal),
+          };
           const chosen = current.chosen.map((m, j) =>
             j === mi ? { ...m, items: m.items.map((it, k) => (k === ii ? swapped : it)) } : m
           );
           const result = evaluate(chosen, current.missing, req, QUICK_SWEEPS);
+          // Polishing only swaps for a real gain, so plans keep their variety
+          // instead of all drifting to the same few nutrient-dense foods.
+          if (!fixing && (result.violations.length > 0 || result.shortfall > current.shortfall - POLISH_MIN_GAIN)) continue;
           if (isBetter(result, best)) best = result;
         }
       });
@@ -910,15 +1317,15 @@ function bestDay(req: NormalizedMealRequest): DayResult {
     for (const meal of main.meals) bySlot[meal.slotIndex] = new Set(meal.items.map((it) => it.food.name.toLowerCase()));
     mainDay = { bySlot, all: new Set(bySlot.flatMap((s) => (s ? [...s] : []))) };
   }
-  const ctx: Context = { req, pool: poolFor(req), avoid: req.avoid ?? [], mainDay };
+  const ctx: Context = { req, pool: poolFor(req), avoid: req.avoid ?? [], mainDay, targets: nutrientTargetsFor(req) };
 
   let best: DayResult | null = null;
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+  // A day still breaking a hard rule (no meal shape held a probiotic food, say) gets more seeds.
+  for (let attempt = 0; attempt < MAX_ATTEMPTS || (best!.ruleBreaks > 0 && attempt < MAX_ATTEMPTS * 2); attempt++) {
     const rng = mulberry32(hash32(`${stableStringify(req)}:${MEAL_ENGINE_VERSION}:${attempt}`));
     const { meals, missing } = chooseDay(ctx, rng);
     const result = evaluate(meals, missing, req);
     if (!best || isBetter(result, best)) best = result;
-    if (result.violations.length === 0) return result;
   }
   return improveDay(best!, req);
 }
@@ -960,7 +1367,7 @@ export function generateRulesMealPlan(request: MealPlanRequest, deps: EngineDeps
       meals,
       totalCalories: totals.calories,
       totalMacros: { protein: totals.protein, fat: totals.fat, carbs: totals.carbs },
-      nutrition: dayNutrition(drafts),
+      nutrition: dayNutrition(drafts, nutrientTargetsFor(req), kcalOf(req.targets)),
       notes: planNotes(req, formatCurrency(dailyCost, request.locale)),
       budgetAnalysis: {
         estimatedMonthlyTotal: `~${formatCurrency(Math.round(dailyCost * 30), request.locale)} / mo`,
@@ -995,7 +1402,7 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
   const slotIndex = Math.min(Math.max(0, request.slotIndex), slots.length - 1);
   const mealType = meal.mealType ?? slots[slotIndex]!.mealType;
   const avoid = [...new Set([...(req.avoid ?? []), ...meal.foods.map((f) => f.name.toLowerCase())])].sort();
-  const ctx: Context = { req, pool: poolFor(req), avoid };
+  const ctx: Context = { req, pool: poolFor(req), avoid, targets: nutrientTargetsFor(req) };
   const currency = currencyMultiplier(request.locale, req.cuisine);
   const seed = stableStringify({ req, mealType, avoid });
 
@@ -1043,9 +1450,6 @@ function planFood(food: FoodTemplate, grams: number): DietPlanMealFood {
   };
 }
 
-/** Grams of fibre to aim for: 14 g per 1000 kcal. */
-export const FIBER_PER_1000_KCAL = 14;
-
 export const MICRONUTRIENTS: Micronutrient[] = [
   "iron",
   "calcium",
@@ -1063,22 +1467,58 @@ export const MICRONUTRIENTS: Micronutrient[] = [
   "omega3",
 ];
 
-/** A sized day's nutrition beyond macros. */
-export function dayNutrition(meals: readonly { items: readonly Item[] }[]): PlanNutrition {
+/** `Micronutrient` tags and the tracked amounts they stand for (omega-3 counts ALA, EPA and DHA). */
+const RICH_IN_KEYS: Partial<Record<Micronutrient, PlanNutrientKey[]>> = {
+  iron: ["iron"],
+  calcium: ["calcium"],
+  potassium: ["potassium"],
+  magnesium: ["magnesium"],
+  zinc: ["zinc"],
+  folate: ["folate"],
+  b12: ["b12"],
+  vitA: ["vitA"],
+  vitC: ["vitC"],
+  vitD: ["vitD"],
+  vitE: ["vitE"],
+  vitK: ["vitK"],
+};
+/** Grams of omega-3 (ALA + EPA + DHA) a day's foods need to count as rich in it. */
+const OMEGA3_RICH_GRAMS = 1.6;
+
+/**
+ * A sized day's nutrition beyond macros: fibre, gut health, every tracked
+ * nutrient with its target, and how complete the day's protein is.
+ */
+export function dayNutrition(meals: readonly { items: readonly Item[] }[], targets: NutrientTargets, targetKcal: number): PlanNutrition {
   const items = meals.flatMap((m) => m.items);
   const foods = items.map((it) => planFood(it.food, it.grams));
   const kcal = foods.reduce((sum, f) => sum + (f.calories ?? 0), 0);
   const grams = foods.reduce((sum, f) => sum + f.grams, 0);
+  const protein = foods.reduce((sum, f) => sum + f.macros.protein, 0);
   const named = (gut: "probiotic" | "prebiotic") => [
     ...new Set(items.filter((it) => it.food.profile.gut.includes(gut)).map((it) => it.food.label)),
   ];
+  const nutrients = emptyNutrients();
+  for (const it of items) addNutrients(nutrients, foodNutrients(it.food), it.grams);
+  const band = fiberBand(targetKcal);
+  const score = aminoAcidScore(nutrients, protein);
   return {
     fiber: round1(foods.reduce((sum, f) => sum + (f.fiber ?? 0), 0)),
-    fiberTarget: Math.round((FIBER_PER_1000_KCAL * kcal) / 1000),
+    fiberTarget: Math.round(band.min),
+    fiberMax: Math.round(band.max),
     probiotics: named("probiotic"),
     prebiotics: named("prebiotic"),
-    richIn: MICRONUTRIENTS.filter((m) => items.some((it) => it.food.profile.richIn.includes(m))),
+    // A day is rich in a nutrient when its foods reach the daily target.
+    richIn: MICRONUTRIENTS.filter((m) =>
+      m === "omega3"
+        ? nutrients.ala + nutrients.epa + nutrients.dha >= OMEGA3_RICH_GRAMS
+        : (RICH_IN_KEYS[m] ?? []).some((k) => targets[k]?.min !== undefined && nutrients[k] >= targets[k]!.min!)
+    ),
     energyDensity: grams > 0 ? Math.round((kcal / grams) * 100) / 100 : 0,
+    saltGrams: saltAllowance(nutrients.sodium),
+    nutrients: roundNutrients(nutrients),
+    nutrientTargets: targets,
+    ...(score ? { aminoAcidScore: score } : {}),
   };
 }
 
@@ -1190,6 +1630,10 @@ function signature(names: string[]): string {
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
 }
 
 function clamp(n: number, min: number, max: number): number {

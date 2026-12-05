@@ -1,12 +1,13 @@
 {
   "note": "Matrix cells (cuisine, diet, goal) where some days miss a macro limit (kcal ±5%, protein ≥95%, carbs and fat ±12%). The cause is the cuisine's food list, not a rule break: bestProteinPct is the highest share of kcal from protein among the foods that diet allows, and these targets need 25-32% across a whole day of grains, vegetables and fruit. The best attempt is still returned and logged as plan_quality_miss. Regenerate with UPDATE_GOLDEN=1 after a deliberate change.",
-  "engineVersion": 3,
+  "engineVersion": 6,
   "cells": {
     "east_asian eggetarian gain": {
-      "misses": 6,
+      "misses": 9,
       "of": 18,
       "kinds": [
-        "fat over",
+        "carbs under",
+        "fat under",
         "kcal under",
         "protein under"
       ],
@@ -16,42 +17,62 @@
       "misses": 18,
       "of": 18,
       "kinds": [
-        "fat over",
+        "carbs over",
+        "carbs under",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 49
     },
     "east_asian eggetarian maintain": {
-      "misses": 7,
+      "misses": 13,
       "of": 18,
       "kinds": [
-        "fat over",
+        "carbs under",
+        "fat under",
         "kcal under",
         "protein under"
       ],
       "bestProteinPct": 49
     },
     "east_asian halal gain": {
-      "misses": 2,
+      "misses": 6,
       "of": 18,
       "kinds": [
         "carbs under",
-        "fat over"
+        "fat over",
+        "kcal under",
+        "protein under"
       ],
       "bestProteinPct": 76
     },
     "east_asian halal lose": {
-      "misses": 3,
+      "misses": 12,
       "of": 18,
       "kinds": [
-        "fat over"
+        "carbs over",
+        "fat over",
+        "kcal under",
+        "protein under"
+      ],
+      "bestProteinPct": 76
+    },
+    "east_asian halal maintain": {
+      "misses": 7,
+      "of": 18,
+      "kinds": [
+        "carbs under",
+        "fat over",
+        "kcal under",
+        "protein under"
       ],
       "bestProteinPct": 76
     },
     "east_asian jain gain": {
-      "misses": 6,
+      "misses": 9,
       "of": 18,
       "kinds": [
+        "carbs under",
         "fat under",
         "kcal under",
         "protein under"
@@ -62,51 +83,37 @@
       "misses": 18,
       "of": 18,
       "kinds": [
-        "fat over",
+        "carbs over",
+        "fat under",
         "kcal under",
         "protein under"
       ],
       "bestProteinPct": 49
     },
     "east_asian jain maintain": {
-      "misses": 7,
+      "misses": 12,
       "of": 18,
       "kinds": [
+        "carbs under",
+        "fat under",
         "kcal under",
         "protein under"
       ],
       "bestProteinPct": 49
     },
     "east_asian kosher gain": {
-      "misses": 2,
+      "misses": 6,
       "of": 18,
       "kinds": [
         "carbs under",
         "fat over",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 76
     },
     "east_asian kosher lose": {
-      "misses": 2,
-      "of": 18,
-      "kinds": [
-        "fat over",
-        "protein under"
-      ],
-      "bestProteinPct": 76
-    },
-    "east_asian none gain": {
-      "misses": 2,
-      "of": 18,
-      "kinds": [
-        "carbs under",
-        "fat over"
-      ],
-      "bestProteinPct": 76
-    },
-    "east_asian none lose": {
-      "misses": 6,
+      "misses": 11,
       "of": 18,
       "kinds": [
         "fat over",
@@ -115,11 +122,64 @@
       ],
       "bestProteinPct": 76
     },
-    "east_asian pescatarian lose": {
-      "misses": 16,
+    "east_asian kosher maintain": {
+      "misses": 6,
       "of": 18,
       "kinds": [
         "carbs under",
+        "fat over",
+        "kcal under",
+        "protein under"
+      ],
+      "bestProteinPct": 76
+    },
+    "east_asian none gain": {
+      "misses": 6,
+      "of": 18,
+      "kinds": [
+        "carbs under",
+        "fat over",
+        "kcal under",
+        "protein under"
+      ],
+      "bestProteinPct": 76
+    },
+    "east_asian none lose": {
+      "misses": 14,
+      "of": 18,
+      "kinds": [
+        "carbs under",
+        "fat over",
+        "kcal under",
+        "protein under"
+      ],
+      "bestProteinPct": 76
+    },
+    "east_asian none maintain": {
+      "misses": 6,
+      "of": 18,
+      "kinds": [
+        "carbs under",
+        "fat over",
+        "kcal under",
+        "protein under"
+      ],
+      "bestProteinPct": 76
+    },
+    "east_asian pescatarian gain": {
+      "misses": 6,
+      "of": 18,
+      "kinds": [
+        "carbs under",
+        "fat over",
+        "kcal under"
+      ],
+      "bestProteinPct": 49
+    },
+    "east_asian pescatarian lose": {
+      "misses": 17,
+      "of": 18,
+      "kinds": [
         "fat over",
         "kcal under",
         "protein under"
@@ -127,16 +187,18 @@
       "bestProteinPct": 49
     },
     "east_asian pescatarian maintain": {
-      "misses": 5,
+      "misses": 7,
       "of": 18,
       "kinds": [
         "carbs under",
-        "fat over"
+        "fat over",
+        "kcal under",
+        "protein under"
       ],
       "bestProteinPct": 49
     },
     "east_asian vegan gain": {
-      "misses": 6,
+      "misses": 11,
       "of": 18,
       "kinds": [
         "carbs under",
@@ -147,28 +209,32 @@
       "bestProteinPct": 49
     },
     "east_asian vegan lose": {
-      "misses": 17,
+      "misses": 18,
       "of": 18,
       "kinds": [
-        "fat over",
+        "carbs over",
+        "fat under",
         "kcal under",
         "protein under"
       ],
       "bestProteinPct": 49
     },
     "east_asian vegan maintain": {
-      "misses": 6,
+      "misses": 10,
       "of": 18,
       "kinds": [
+        "carbs under",
+        "fat under",
         "kcal under",
         "protein under"
       ],
       "bestProteinPct": 49
     },
     "east_asian vegetarian gain": {
-      "misses": 12,
+      "misses": 24,
       "of": 36,
       "kinds": [
+        "carbs under",
         "fat under",
         "kcal under",
         "protein under"
@@ -179,31 +245,33 @@
       "misses": 36,
       "of": 36,
       "kinds": [
-        "fat over",
+        "carbs over",
         "kcal under",
         "protein under"
       ],
       "bestProteinPct": 49
     },
     "east_asian vegetarian maintain": {
-      "misses": 12,
+      "misses": 22,
       "of": 36,
       "kinds": [
+        "carbs under",
+        "fat under",
         "kcal under",
         "protein under"
       ],
       "bestProteinPct": 49
     },
-    "global eggetarian lose": {
-      "misses": 11,
+    "global eggetarian gain": {
+      "misses": 4,
       "of": 18,
       "kinds": [
         "protein under"
       ],
       "bestProteinPct": 69
     },
-    "global eggetarian maintain": {
-      "misses": 3,
+    "global eggetarian lose": {
+      "misses": 15,
       "of": 18,
       "kinds": [
         "fat over",
@@ -211,15 +279,7 @@
       ],
       "bestProteinPct": 69
     },
-    "global halal lose": {
-      "misses": 1,
-      "of": 18,
-      "kinds": [
-        "fat over"
-      ],
-      "bestProteinPct": 92
-    },
-    "global jain lose": {
+    "global eggetarian maintain": {
       "misses": 9,
       "of": 18,
       "kinds": [
@@ -228,14 +288,79 @@
       ],
       "bestProteinPct": 69
     },
-    "global jain maintain": {
-      "misses": 6,
+    "global halal lose": {
+      "misses": 4,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 92
+    },
+    "global halal maintain": {
+      "misses": 1,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 92
+    },
+    "global jain gain": {
+      "misses": 2,
       "of": 18,
       "kinds": [
         "fat over",
         "protein under"
       ],
       "bestProteinPct": 69
+    },
+    "global jain lose": {
+      "misses": 15,
+      "of": 18,
+      "kinds": [
+        "fat over",
+        "protein under"
+      ],
+      "bestProteinPct": 69
+    },
+    "global jain maintain": {
+      "misses": 7,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 69
+    },
+    "global kosher gain": {
+      "misses": 1,
+      "of": 18,
+      "kinds": [
+        "fat over"
+      ],
+      "bestProteinPct": 92
+    },
+    "global kosher lose": {
+      "misses": 2,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 92
+    },
+    "global none gain": {
+      "misses": 1,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 92
+    },
+    "global none lose": {
+      "misses": 1,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 92
     },
     "global none maintain": {
       "misses": 1,
@@ -246,6 +371,15 @@
       "bestProteinPct": 92
     },
     "global pescatarian lose": {
+      "misses": 5,
+      "of": 18,
+      "kinds": [
+        "fat over",
+        "protein under"
+      ],
+      "bestProteinPct": 92
+    },
+    "global pescatarian maintain": {
       "misses": 1,
       "of": 18,
       "kinds": [
@@ -253,17 +387,8 @@
       ],
       "bestProteinPct": 92
     },
-    "global pescatarian maintain": {
-      "misses": 2,
-      "of": 18,
-      "kinds": [
-        "fat over",
-        "protein under"
-      ],
-      "bestProteinPct": 92
-    },
     "global vegan gain": {
-      "misses": 2,
+      "misses": 8,
       "of": 18,
       "kinds": [
         "protein under"
@@ -271,25 +396,34 @@
       "bestProteinPct": 44
     },
     "global vegan lose": {
-      "misses": 17,
+      "misses": 18,
       "of": 18,
       "kinds": [
         "fat over",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 44
     },
     "global vegan maintain": {
-      "misses": 9,
+      "misses": 17,
       "of": 18,
       "kinds": [
-        "fat over",
         "protein under"
       ],
       "bestProteinPct": 44
     },
+    "global vegetarian gain": {
+      "misses": 8,
+      "of": 36,
+      "kinds": [
+        "fat over",
+        "protein under"
+      ],
+      "bestProteinPct": 69
+    },
     "global vegetarian lose": {
-      "misses": 20,
+      "misses": 30,
       "of": 36,
       "kinds": [
         "fat over",
@@ -298,51 +432,39 @@
       "bestProteinPct": 69
     },
     "global vegetarian maintain": {
-      "misses": 6,
+      "misses": 12,
       "of": 36,
       "kinds": [
-        "fat over"
+        "protein under"
       ],
       "bestProteinPct": 69
     },
     "indian eggetarian lose": {
-      "misses": 12,
-      "of": 18,
-      "kinds": [
-        "fat over",
-        "protein under"
-      ],
-      "bestProteinPct": 53
-    },
-    "indian jain lose": {
-      "misses": 11,
-      "of": 18,
-      "kinds": [
-        "fat over",
-        "protein under"
-      ],
-      "bestProteinPct": 53
-    },
-    "indian jain maintain": {
       "misses": 2,
       "of": 18,
       "kinds": [
-        "fat over",
         "protein under"
       ],
-      "bestProteinPct": 53
+      "bestProteinPct": 59
+    },
+    "indian jain lose": {
+      "misses": 2,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 59
     },
     "indian pescatarian lose": {
       "misses": 2,
       "of": 18,
       "kinds": [
-        "fat over",
         "protein under"
       ],
       "bestProteinPct": 66
     },
     "indian vegan lose": {
-      "misses": 12,
+      "misses": 6,
       "of": 18,
       "kinds": [
         "carbs over",
@@ -359,70 +481,149 @@
       "bestProteinPct": 53
     },
     "indian vegetarian lose": {
-      "misses": 22,
+      "misses": 2,
       "of": 36,
       "kinds": [
-        "fat over",
         "protein under"
       ],
-      "bestProteinPct": 53
+      "bestProteinPct": 59
     },
     "latin_american eggetarian gain": {
-      "misses": 6,
+      "misses": 8,
       "of": 18,
       "kinds": [
+        "fat under",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 69
     },
     "latin_american eggetarian lose": {
-      "misses": 17,
+      "misses": 16,
       "of": 18,
       "kinds": [
         "carbs over",
         "fat over",
+        "fat under",
         "kcal under",
         "protein under"
       ],
       "bestProteinPct": 69
     },
     "latin_american eggetarian maintain": {
-      "misses": 9,
+      "misses": 14,
       "of": 18,
       "kinds": [
+        "carbs over",
         "fat over",
+        "fat under",
         "protein under"
       ],
       "bestProteinPct": 69
     },
-    "latin_american jain gain": {
-      "misses": 5,
+    "latin_american halal gain": {
+      "misses": 1,
       "of": 18,
       "kinds": [
+        "fat under"
+      ],
+      "bestProteinPct": 81
+    },
+    "latin_american halal lose": {
+      "misses": 7,
+      "of": 18,
+      "kinds": [
+        "fat under",
+        "protein under"
+      ],
+      "bestProteinPct": 81
+    },
+    "latin_american halal maintain": {
+      "misses": 1,
+      "of": 18,
+      "kinds": [
+        "fat under"
+      ],
+      "bestProteinPct": 81
+    },
+    "latin_american jain gain": {
+      "misses": 9,
+      "of": 18,
+      "kinds": [
+        "fat under",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 69
     },
     "latin_american jain lose": {
-      "misses": 15,
+      "misses": 16,
       "of": 18,
       "kinds": [
         "carbs over",
-        "fat over",
+        "fat under",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 69
     },
     "latin_american jain maintain": {
-      "misses": 8,
+      "misses": 11,
       "of": 18,
       "kinds": [
-        "fat over",
+        "carbs over",
+        "fat under",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 69
     },
-    "latin_american pescatarian gain": {
+    "latin_american kosher gain": {
+      "misses": 4,
+      "of": 18,
+      "kinds": [
+        "fat under",
+        "protein under"
+      ],
+      "bestProteinPct": 81
+    },
+    "latin_american kosher lose": {
+      "misses": 5,
+      "of": 18,
+      "kinds": [
+        "carbs over",
+        "protein under"
+      ],
+      "bestProteinPct": 81
+    },
+    "latin_american kosher maintain": {
+      "misses": 3,
+      "of": 18,
+      "kinds": [
+        "fat under",
+        "kcal under",
+        "protein under"
+      ],
+      "bestProteinPct": 81
+    },
+    "latin_american none gain": {
+      "misses": 3,
+      "of": 18,
+      "kinds": [
+        "fat under"
+      ],
+      "bestProteinPct": 81
+    },
+    "latin_american none lose": {
+      "misses": 6,
+      "of": 18,
+      "kinds": [
+        "fat under",
+        "protein under"
+      ],
+      "bestProteinPct": 81
+    },
+    "latin_american none maintain": {
       "misses": 2,
       "of": 18,
       "kinds": [
@@ -430,28 +631,43 @@
       ],
       "bestProteinPct": 81
     },
-    "latin_american pescatarian lose": {
-      "misses": 11,
+    "latin_american pescatarian gain": {
+      "misses": 5,
       "of": 18,
       "kinds": [
+        "fat under",
+        "kcal under",
+        "protein under"
+      ],
+      "bestProteinPct": 81
+    },
+    "latin_american pescatarian lose": {
+      "misses": 10,
+      "of": 18,
+      "kinds": [
+        "fat over",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 81
     },
     "latin_american pescatarian maintain": {
-      "misses": 1,
+      "misses": 7,
       "of": 18,
       "kinds": [
+        "fat under",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 81
     },
     "latin_american vegan gain": {
-      "misses": 15,
+      "misses": 18,
       "of": 18,
       "kinds": [
         "carbs over",
         "fat under",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 40
@@ -461,27 +677,29 @@
       "of": 18,
       "kinds": [
         "carbs over",
-        "fat over",
         "fat under",
-        "kcal over",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 40
     },
     "latin_american vegan maintain": {
-      "misses": 17,
+      "misses": 18,
       "of": 18,
       "kinds": [
         "carbs over",
         "fat under",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 40
     },
     "latin_american vegetarian gain": {
-      "misses": 8,
+      "misses": 14,
       "of": 36,
       "kinds": [
+        "fat under",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 69
@@ -492,21 +710,24 @@
       "kinds": [
         "carbs over",
         "fat over",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 69
     },
     "latin_american vegetarian maintain": {
-      "misses": 20,
+      "misses": 26,
       "of": 36,
       "kinds": [
-        "fat over",
+        "carbs over",
+        "fat under",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 69
     },
     "mediterranean eggetarian gain": {
-      "misses": 2,
+      "misses": 6,
       "of": 18,
       "kinds": [
         "protein under"
@@ -514,25 +735,49 @@
       "bestProteinPct": 70
     },
     "mediterranean eggetarian lose": {
-      "misses": 14,
+      "misses": 15,
       "of": 18,
       "kinds": [
         "carbs over",
-        "protein under"
-      ],
-      "bestProteinPct": 70
-    },
-    "mediterranean eggetarian maintain": {
-      "misses": 7,
-      "of": 18,
-      "kinds": [
         "fat over",
         "protein under"
       ],
       "bestProteinPct": 70
     },
+    "mediterranean eggetarian maintain": {
+      "misses": 15,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 70
+    },
+    "mediterranean halal gain": {
+      "misses": 1,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 89
+    },
+    "mediterranean halal lose": {
+      "misses": 7,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 89
+    },
+    "mediterranean halal maintain": {
+      "misses": 3,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 89
+    },
     "mediterranean jain gain": {
-      "misses": 5,
+      "misses": 6,
       "of": 18,
       "kinds": [
         "protein under"
@@ -540,28 +785,105 @@
       "bestProteinPct": 70
     },
     "mediterranean jain lose": {
-      "misses": 13,
+      "misses": 15,
       "of": 18,
       "kinds": [
         "carbs over",
+        "fat over",
         "protein under"
       ],
       "bestProteinPct": 70
     },
     "mediterranean jain maintain": {
-      "misses": 9,
+      "misses": 12,
       "of": 18,
       "kinds": [
-        "fat under",
         "protein under"
       ],
       "bestProteinPct": 70
     },
-    "mediterranean vegan gain": {
-      "misses": 15,
+    "mediterranean kosher gain": {
+      "misses": 1,
       "of": 18,
       "kinds": [
-        "carbs over",
+        "protein under"
+      ],
+      "bestProteinPct": 89
+    },
+    "mediterranean kosher lose": {
+      "misses": 7,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 89
+    },
+    "mediterranean kosher maintain": {
+      "misses": 6,
+      "of": 18,
+      "kinds": [
+        "fat over",
+        "protein under"
+      ],
+      "bestProteinPct": 89
+    },
+    "mediterranean none gain": {
+      "misses": 1,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 89
+    },
+    "mediterranean none lose": {
+      "misses": 6,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 89
+    },
+    "mediterranean none maintain": {
+      "misses": 5,
+      "of": 18,
+      "kinds": [
+        "fat over",
+        "fat under",
+        "kcal under",
+        "protein under"
+      ],
+      "bestProteinPct": 89
+    },
+    "mediterranean pescatarian gain": {
+      "misses": 3,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 89
+    },
+    "mediterranean pescatarian lose": {
+      "misses": 7,
+      "of": 18,
+      "kinds": [
+        "fat over",
+        "protein under"
+      ],
+      "bestProteinPct": 89
+    },
+    "mediterranean pescatarian maintain": {
+      "misses": 5,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 89
+    },
+    "mediterranean vegan gain": {
+      "misses": 18,
+      "of": 18,
+      "kinds": [
+        "fat over",
         "protein under"
       ],
       "bestProteinPct": 49
@@ -571,6 +893,8 @@
       "of": 18,
       "kinds": [
         "carbs over",
+        "fat over",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 49
@@ -580,12 +904,14 @@
       "of": 18,
       "kinds": [
         "carbs over",
+        "fat over",
+        "kcal under",
         "protein under"
       ],
       "bestProteinPct": 49
     },
     "mediterranean vegetarian gain": {
-      "misses": 10,
+      "misses": 16,
       "of": 36,
       "kinds": [
         "protein under"
@@ -602,18 +928,18 @@
       "bestProteinPct": 70
     },
     "mediterranean vegetarian maintain": {
-      "misses": 24,
+      "misses": 20,
       "of": 36,
       "kinds": [
-        "carbs over",
         "protein under"
       ],
       "bestProteinPct": 70
     },
     "middle_eastern eggetarian gain": {
-      "misses": 8,
+      "misses": 13,
       "of": 18,
       "kinds": [
+        "carbs over",
         "protein under"
       ],
       "bestProteinPct": 69
@@ -632,23 +958,44 @@
       "misses": 18,
       "of": 18,
       "kinds": [
-        "fat over",
+        "carbs over",
         "protein under"
       ],
       "bestProteinPct": 69
     },
-    "middle_eastern halal lose": {
-      "misses": 2,
+    "middle_eastern halal gain": {
+      "misses": 3,
       "of": 18,
       "kinds": [
-        "fat over"
+        "fat over",
+        "protein under"
+      ],
+      "bestProteinPct": 73
+    },
+    "middle_eastern halal lose": {
+      "misses": 8,
+      "of": 18,
+      "kinds": [
+        "carbs over",
+        "fat over",
+        "protein under"
+      ],
+      "bestProteinPct": 73
+    },
+    "middle_eastern halal maintain": {
+      "misses": 7,
+      "of": 18,
+      "kinds": [
+        "fat over",
+        "protein under"
       ],
       "bestProteinPct": 73
     },
     "middle_eastern jain gain": {
-      "misses": 8,
+      "misses": 10,
       "of": 18,
       "kinds": [
+        "fat under",
         "protein under"
       ],
       "bestProteinPct": 69
@@ -674,47 +1021,89 @@
       ],
       "bestProteinPct": 69
     },
-    "middle_eastern kosher lose": {
-      "misses": 4,
-      "of": 18,
-      "kinds": [
-        "fat over",
-        "protein under"
-      ],
-      "bestProteinPct": 73
-    },
-    "middle_eastern none lose": {
-      "misses": 2,
-      "of": 18,
-      "kinds": [
-        "fat over",
-        "protein under"
-      ],
-      "bestProteinPct": 73
-    },
-    "middle_eastern pescatarian lose": {
-      "misses": 12,
-      "of": 18,
-      "kinds": [
-        "fat over",
-        "protein under"
-      ],
-      "bestProteinPct": 69
-    },
-    "middle_eastern pescatarian maintain": {
+    "middle_eastern kosher gain": {
       "misses": 3,
       "of": 18,
       "kinds": [
         "fat over",
         "protein under"
       ],
-      "bestProteinPct": 69
+      "bestProteinPct": 73
     },
-    "middle_eastern vegan gain": {
-      "misses": 13,
+    "middle_eastern kosher lose": {
+      "misses": 10,
       "of": 18,
       "kinds": [
         "carbs over",
+        "fat over",
+        "protein under"
+      ],
+      "bestProteinPct": 73
+    },
+    "middle_eastern kosher maintain": {
+      "misses": 5,
+      "of": 18,
+      "kinds": [
+        "fat over",
+        "protein under"
+      ],
+      "bestProteinPct": 73
+    },
+    "middle_eastern none gain": {
+      "misses": 2,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 73
+    },
+    "middle_eastern none lose": {
+      "misses": 8,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 73
+    },
+    "middle_eastern none maintain": {
+      "misses": 6,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 73
+    },
+    "middle_eastern pescatarian gain": {
+      "misses": 4,
+      "of": 18,
+      "kinds": [
+        "protein under"
+      ],
+      "bestProteinPct": 69
+    },
+    "middle_eastern pescatarian lose": {
+      "misses": 15,
+      "of": 18,
+      "kinds": [
+        "carbs over",
+        "fat over",
+        "protein under"
+      ],
+      "bestProteinPct": 69
+    },
+    "middle_eastern pescatarian maintain": {
+      "misses": 8,
+      "of": 18,
+      "kinds": [
+        "fat under",
+        "protein under"
+      ],
+      "bestProteinPct": 69
+    },
+    "middle_eastern vegan gain": {
+      "misses": 17,
+      "of": 18,
+      "kinds": [
         "protein under"
       ],
       "bestProteinPct": 41
@@ -724,7 +1113,7 @@
       "of": 18,
       "kinds": [
         "carbs over",
-        "kcal over",
+        "fat over",
         "protein under"
       ],
       "bestProteinPct": 41
@@ -734,16 +1123,15 @@
       "of": 18,
       "kinds": [
         "carbs over",
-        "kcal over",
+        "fat over",
         "protein under"
       ],
       "bestProteinPct": 41
     },
     "middle_eastern vegetarian gain": {
-      "misses": 22,
+      "misses": 24,
       "of": 36,
       "kinds": [
-        "fat over",
         "protein under"
       ],
       "bestProteinPct": 69
@@ -754,7 +1142,6 @@
       "kinds": [
         "carbs over",
         "fat over",
-        "kcal over",
         "protein under"
       ],
       "bestProteinPct": 69

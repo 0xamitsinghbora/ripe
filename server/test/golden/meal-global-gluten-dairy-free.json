@@ -17,181 +17,104 @@
   "meals": [
     {
       "id": "id-2",
-      "name": "Pan-Seared Tofu & Oats",
+      "name": "Soy Yogurt & Oats",
       "mealType": "breakfast",
       "foods": [
         {
+          "name": "Plain Soy Yogurt (Live Cultures)",
+          "grams": 300,
+          "macros": {
+            "protein": 12,
+            "fat": 6.6,
+            "carbs": 13.5
+          },
+          "calories": 161,
+          "aisle": "dairy",
+          "fiber": 1.5
+        },
+        {
           "name": "Rolled Oats (Gluten-Free)",
-          "grams": 65,
+          "grams": 85,
           "macros": {
-            "protein": 8.5,
-            "fat": 4.2,
-            "carbs": 44.2
+            "protein": 11,
+            "fat": 5.5,
+            "carbs": 57.8
           },
-          "calories": 249,
+          "calories": 325,
           "aisle": "grain",
-          "fiber": 6.5
+          "fiber": 8.5
         },
         {
-          "name": "Firm Tofu (Pan-seared)",
-          "grams": 230,
+          "name": "Roasted Pumpkin Seeds",
+          "grams": 30,
           "macros": {
-            "protein": 39.1,
-            "fat": 19.5,
-            "carbs": 6.4
+            "protein": 9,
+            "fat": 14.7,
+            "carbs": 3
           },
-          "calories": 358,
-          "aisle": "protein",
-          "fiber": 5.3
-        },
-        {
-          "name": "Sautéed Baby Spinach",
-          "grams": 80,
-          "macros": {
-            "protein": 2.3,
-            "fat": 0.3,
-            "carbs": 2.9
-          },
-          "calories": 23,
-          "aisle": "veg",
-          "fiber": 1.9
+          "calories": 180,
+          "aisle": "fat",
+          "fiber": 1.8
         }
       ],
-      "totalCalories": 630,
+      "totalCalories": 666,
       "totalMacros": {
-        "protein": 49.9,
-        "fat": 24,
-        "carbs": 53.5
+        "protein": 32,
+        "fat": 26.8,
+        "carbs": 74.3
       },
-      "estimatedCost": "$1.81",
-      "fiber": 13.7,
+      "estimatedCost": "$1.99",
+      "fiber": 11.8,
       "flavors": [
-        "umami",
         "nutty",
-        "bitter"
+        "sour"
       ],
       "textures": [
-        "soft",
         "creamy",
-        "crispy",
-        "tender"
+        "soft",
+        "crunchy"
       ]
     },
     {
       "id": "id-3",
-      "name": "Lentils Bowl with Quinoa & Sauerkraut",
+      "name": "Grilled Chicken Bowl with Sweet Potato",
       "mealType": "lunch",
       "foods": [
         {
-          "name": "Cooked Yellow / Red Lentils",
-          "grams": 300,
-          "macros": {
-            "protein": 27,
-            "fat": 1.2,
-            "carbs": 60
-          },
-          "calories": 359,
-          "aisle": "protein",
-          "fiber": 23.7
-        },
-        {
-          "name": "Cooked Quinoa",
-          "grams": 335,
-          "macros": {
-            "protein": 14.7,
-            "fat": 6.4,
-            "carbs": 70.4
-          },
-          "calories": 398,
-          "aisle": "grain",
-          "fiber": 9.4
-        },
-        {
-          "name": "Raw Sauerkraut (Live Cultures)",
-          "grams": 80,
-          "macros": {
-            "protein": 0.7,
-            "fat": 0.1,
-            "carbs": 3.4
-          },
-          "calories": 17,
-          "aisle": "veg",
-          "fiber": 2.3
-        },
-        {
-          "name": "Hass Avocado Slices",
-          "grams": 30,
-          "macros": {
-            "protein": 0.6,
-            "fat": 4.5,
-            "carbs": 2.7
-          },
-          "calories": 54,
-          "aisle": "fat",
-          "fiber": 2
-        }
-      ],
-      "totalCalories": 828,
-      "totalMacros": {
-        "protein": 43,
-        "fat": 12.2,
-        "carbs": 136.5
-      },
-      "estimatedCost": "$4.08",
-      "fiber": 37.4,
-      "flavors": [
-        "nutty",
-        "umami",
-        "sour",
-        "salty"
-      ],
-      "textures": [
-        "soft",
-        "chewy",
-        "crunchy",
-        "creamy"
-      ]
-    },
-    {
-      "id": "id-4",
-      "name": "Grilled Chicken with Sweet Potato & Asparagus",
-      "mealType": "dinner",
-      "foods": [
-        {
           "name": "Grilled Chicken Breast",
-          "grams": 150,
+          "grams": 170,
           "macros": {
-            "protein": 46.5,
-            "fat": 5.4,
+            "protein": 52.7,
+            "fat": 6.1,
             "carbs": 0
           },
-          "calories": 235,
+          "calories": 266,
           "aisle": "protein",
           "fiber": 0
         },
         {
           "name": "Baked Sweet Potato",
-          "grams": 260,
+          "grams": 340,
           "macros": {
-            "protein": 4.2,
+            "protein": 5.4,
             "fat": 0.3,
-            "carbs": 52
+            "carbs": 68
           },
-          "calories": 228,
+          "calories": 296,
           "aisle": "grain",
-          "fiber": 8.6
+          "fiber": 11.2
         },
         {
           "name": "Roasted Asparagus Spears",
-          "grams": 110,
+          "grams": 200,
           "macros": {
-            "protein": 2.4,
-            "fat": 0.1,
-            "carbs": 4.3
+            "protein": 4.4,
+            "fat": 0.2,
+            "carbs": 7.8
           },
-          "calories": 28,
+          "calories": 51,
           "aisle": "veg",
-          "fiber": 2.3
+          "fiber": 4.2
         },
         {
           "name": "Extra Virgin Olive Oil",
@@ -206,14 +129,14 @@
           "fiber": 0
         }
       ],
-      "totalCalories": 671,
+      "totalCalories": 793,
       "totalMacros": {
-        "protein": 53.1,
-        "fat": 25.8,
-        "carbs": 56.3
+        "protein": 62.5,
+        "fat": 26.6,
+        "carbs": 75.8
       },
-      "estimatedCost": "$3.21",
-      "fiber": 10.9,
+      "estimatedCost": "$4.44",
+      "fiber": 15.4,
       "flavors": [
         "bitter",
         "fresh",
@@ -226,41 +149,298 @@
         "soft",
         "crunchy"
       ]
+    },
+    {
+      "id": "id-4",
+      "name": "Baked Salmon with Quinoa & Spinach",
+      "mealType": "dinner",
+      "foods": [
+        {
+          "name": "Baked Atlantic Salmon",
+          "grams": 135,
+          "macros": {
+            "protein": 33.8,
+            "fat": 17.6,
+            "carbs": 0
+          },
+          "calories": 294,
+          "aisle": "protein",
+          "fiber": 0
+        },
+        {
+          "name": "Cooked Quinoa",
+          "grams": 270,
+          "macros": {
+            "protein": 11.9,
+            "fat": 5.1,
+            "carbs": 56.7
+          },
+          "calories": 320,
+          "aisle": "grain",
+          "fiber": 7.6
+        },
+        {
+          "name": "Sautéed Baby Spinach",
+          "grams": 200,
+          "macros": {
+            "protein": 5.8,
+            "fat": 0.8,
+            "carbs": 7.2
+          },
+          "calories": 59,
+          "aisle": "veg",
+          "fiber": 4.8
+        }
+      ],
+      "totalCalories": 673,
+      "totalMacros": {
+        "protein": 51.5,
+        "fat": 23.5,
+        "carbs": 63.9
+      },
+      "estimatedCost": "$5.32",
+      "fiber": 12.4,
+      "flavors": [
+        "umami",
+        "nutty",
+        "bitter"
+      ],
+      "textures": [
+        "tender",
+        "chewy",
+        "soft"
+      ]
     }
   ],
-  "totalCalories": 2129,
+  "totalCalories": 2132,
   "totalMacros": {
     "protein": 146,
-    "fat": 62,
-    "carbs": 246.3
+    "fat": 76.9,
+    "carbs": 214
   },
   "nutrition": {
-    "fiber": 62,
+    "fiber": 39.6,
     "fiberTarget": 30,
+    "fiberMax": 59,
     "probiotics": [
-      "Sauerkraut"
+      "Soy Yogurt"
     ],
     "prebiotics": [
       "Oats",
-      "Lentils",
       "Asparagus"
     ],
     "richIn": [
-      "iron",
       "calcium",
       "potassium",
       "magnesium",
       "folate",
+      "b12",
       "vitA",
       "vitC",
+      "vitD",
       "vitE",
-      "vitK"
+      "vitK",
+      "omega3"
     ],
-    "energyDensity": 1.28
+    "energyDensity": 1.22,
+    "saltGrams": 3,
+    "nutrients": {
+      "sugar": 38,
+      "sucrose": 17.6,
+      "glucose": 2.68,
+      "fructose": 4.79,
+      "lactose": 0,
+      "maltose": 12,
+      "galactose": 0,
+      "addedSugar": 0,
+      "starch": 136,
+      "solubleFiber": 10.2,
+      "insolubleFiber": 29.4,
+      "inulin": 4.74,
+      "gos": 0.822,
+      "resistantStarch": 3.82,
+      "betaGlucan": 6.4,
+      "sfa": 13.2,
+      "mufa": 32.2,
+      "pufa": 25.1,
+      "omega6": 17.2,
+      "ala": 1.37,
+      "epa": 0.997,
+      "dha": 2.14,
+      "trans": 0.0126,
+      "cholesterol": 235,
+      "histidine": 4.06,
+      "isoleucine": 6.73,
+      "leucine": 10.9,
+      "lysine": 10.6,
+      "methionine": 3.49,
+      "cystine": 2.07,
+      "phenylalanine": 6.28,
+      "tyrosine": 4.66,
+      "threonine": 5.87,
+      "tryptophan": 1.86,
+      "valine": 7.31,
+      "vitA": 4540,
+      "vitD": 23.5,
+      "vitE": 16.8,
+      "vitK": 1100,
+      "vitC": 103,
+      "thiamin": 2.26,
+      "riboflavin": 2.59,
+      "niacin": 47.9,
+      "pantothenic": 8.88,
+      "b6": 4.08,
+      "folate": 826,
+      "b12": 7.78,
+      "choline": 607,
+      "calcium": 1020,
+      "iron": 24.7,
+      "magnesium": 878,
+      "phosphorus": 2390,
+      "potassium": 5300,
+      "zinc": 15.1,
+      "copper": 3.12,
+      "manganese": 10.1,
+      "selenium": 166,
+      "iodine": 16.9,
+      "sodium": 694,
+      "caffeine": 0,
+      "water": 1300
+    },
+    "nutrientTargets": {
+      "vitA": {
+        "min": 1000
+      },
+      "vitD": {
+        "min": 15,
+        "max": 100
+      },
+      "vitE": {
+        "min": 10
+      },
+      "vitK": {
+        "min": 55
+      },
+      "vitC": {
+        "min": 80
+      },
+      "thiamin": {
+        "min": 1.4
+      },
+      "riboflavin": {
+        "min": 2
+      },
+      "niacin": {
+        "min": 14
+      },
+      "b6": {
+        "min": 1.9
+      },
+      "folate": {
+        "min": 300
+      },
+      "b12": {
+        "min": 2.5
+      },
+      "pantothenic": {
+        "min": 5
+      },
+      "choline": {
+        "min": 550
+      },
+      "calcium": {
+        "min": 1000,
+        "max": 2500
+      },
+      "iron": {
+        "min": 29,
+        "max": 45
+      },
+      "magnesium": {
+        "min": 440
+      },
+      "phosphorus": {
+        "min": 1000,
+        "max": 4000
+      },
+      "potassium": {
+        "min": 3510
+      },
+      "zinc": {
+        "min": 17,
+        "max": 40
+      },
+      "copper": {
+        "min": 2,
+        "max": 10
+      },
+      "manganese": {
+        "min": 4,
+        "max": 11
+      },
+      "selenium": {
+        "min": 40,
+        "max": 400
+      },
+      "iodine": {
+        "min": 150,
+        "max": 1100
+      },
+      "histidine": {
+        "min": 0.65
+      },
+      "isoleucine": {
+        "min": 1.3
+      },
+      "leucine": {
+        "min": 2.54
+      },
+      "lysine": {
+        "min": 1.95
+      },
+      "threonine": {
+        "min": 0.98
+      },
+      "tryptophan": {
+        "min": 0.26
+      },
+      "valine": {
+        "min": 1.69
+      },
+      "sfa": {
+        "max": 23.4
+      },
+      "trans": {
+        "max": 2.3
+      },
+      "omega6": {
+        "min": 5.9,
+        "max": 21.1
+      },
+      "ala": {
+        "min": 1.2
+      },
+      "cholesterol": {
+        "max": 300
+      },
+      "addedSugar": {
+        "max": 26.4
+      },
+      "sodium": {
+        "max": 2000
+      },
+      "caffeine": {
+        "max": 300
+      }
+    },
+    "aminoAcidScore": {
+      "score": 1,
+      "limiting": "leucine"
+    }
   },
-  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (150g P / 220g C / 70g F) for body recomposition. Tailored for Balanced lifestyle with authentic Global staples (~$9.10 / day).",
+  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (150g P / 220g C / 70g F) for body recomposition. Tailored for Balanced lifestyle with authentic Global staples (~$12 / day).",
   "budgetAnalysis": {
-    "estimatedMonthlyTotal": "~$273 / mo",
+    "estimatedMonthlyTotal": "~$353 / mo",
     "budgetTier": "Balanced / Moderate",
     "costSavingTips": [
       "Emphasize regional Global staples to optimize nutrient density per grocery dollar.",
@@ -271,7 +451,7 @@
   },
   "generator": {
     "engine": "rules",
-    "version": 3,
+    "version": 6,
     "variant": 0
   }
 }

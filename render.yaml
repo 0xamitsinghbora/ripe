@@ -32,11 +32,14 @@ services:
         sync: false
       - key: PHOTO_STORAGE
         value: db
-      # One tester: keep the free allowance out of the way.
-      - key: FREE_PHOTOS_PER_DAY
-        value: "100"
-      - key: FREE_PLANS_PER_DAY
-        value: "50"
+      # Testing in India: everything is free for everyone (no daily
+      # allowance, no paywall) until we decide what Pro includes.
+      - key: FREE_FOR_ALL
+        value: "true"
+      # Meal and workout plans come from the deterministic rules engines;
+      # "model" switches back to the model (rules as fallback).
+      - key: PLAN_ENGINE
+        value: rules
 
 databases:
   - name: ripe-db

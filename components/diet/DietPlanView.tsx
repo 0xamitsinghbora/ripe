@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { type Href, useRouter } from "expo-router";
 import {
@@ -40,11 +40,13 @@ import {
   weeklyConsistency,
 } from "@/lib/mealPlan/planDay";
 import type { DietPlan, DietPlanMeal } from "@/shared/plans";
+import { planDayNutrition } from "@/shared/plans/dayNutrition";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import DietConsistency from "./DietConsistency";
 import DietMealCard from "./DietMealCard";
+import DietPlanNutrition from "./DietPlanNutrition";
 import DietPlanSummary from "./DietPlanSummary";
 import MealSwapModal, { type SwapTarget } from "./MealSwapModal";
 import { useTranslation } from "@/lib/i18n";
@@ -82,6 +84,23 @@ export default function DietPlanView({ plan, onRegenerate }: Props) {
   };
   const recentDays = useRecentPlanDays();
   const consistency = weeklyConsistency(plan, (key) => recentDays.get(key) ?? {}, today);
+
+  const targetMacros = plan.targetMacros ?? profile.targets;
+  const sex = profile.data?.sex;
+  const weight = profile.data?.weight;
+  // Fortified (+F) staples are an FSSAI standard: offered for Indian plans and users.
+  const fortified = plan.culinaryPreference === "indian" || profile.data?.country === "IN";
+  // Worked out from today's meals, so a swap or the vegetarian day shows its own numbers.
+  const nutrition = useMemo(
+    () =>
+      planDayNutrition(day.meals, {
+        sex,
+        weightKg: weight && weight > 0 ? weight : undefined,
+        kcal: targetMacros.protein * 4 + targetMacros.carbs * 4 + targetMacros.fat * 9,
+        fortified,
+      }),
+    [day.meals, sex, weight, fortified, targetMacros.protein, targetMacros.carbs, targetMacros.fat]
+  );
 
   const goal = plan.goal ?? profile.data?.goal ?? "maintain";
   const goalTag =
@@ -134,7 +153,7 @@ export default function DietPlanView({ plan, onRegenerate }: Props) {
         calories={day.totalCalories}
         monthlyCost={plan.budgetAnalysis?.estimatedMonthlyTotal}
         planMacros={day.totalMacros}
-        targetMacros={plan.targetMacros ?? profile.targets}
+        targetMacros={targetMacros}
         notes={plan.notes}
         tags={tags}
       />
@@ -176,6 +195,9 @@ export default function DietPlanView({ plan, onRegenerate }: Props) {
           );
         })}
       </View>
+
+      {/* Model-made plans name foods freely: nothing to show when none has measured nutrients. */}
+      {nutrition.coverage > 0 ? <DietPlanNutrition nutrition={nutrition} /> : null}
 
       <PressableScale
         onPress={() => {

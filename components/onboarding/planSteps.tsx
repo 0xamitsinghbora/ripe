@@ -6,9 +6,11 @@ import OnboardingActivityLevel from "./steps/basics/OnboardingActivityLevel";
 import OnboardingBirthDate from "./steps/basics/OnboardingBirthDate";
 import OnboardingBody from "./steps/basics/OnboardingBody";
 import OnboardingLook from "./steps/basics/OnboardingLook";
-import OnboardingResistanceTraining from "./steps/basics/OnboardingResistanceTraining";
+import OnboardingMotivation from "./steps/basics/OnboardingMotivation";
+import OnboardingPushups from "./steps/basics/OnboardingPushups";
 import OnboardingSafety from "./steps/basics/OnboardingSafety";
 import OnboardingSex from "./steps/basics/OnboardingSex";
+import OnboardingWaist from "./steps/basics/OnboardingWaist";
 import OnboardingCreatingPlan from "./steps/end/OnboardingCreatingPlan";
 import OnboardingTwinGoal from "./steps/goal/OnboardingTwinGoal";
 
@@ -26,6 +28,13 @@ export const planSteps: OnboardingStepType[] = [
   {
     screen: <OnboardingSex key="sex" />,
     completed: ({ data }) => data.sex !== undefined,
+    skip: () => false,
+    showHeader: true,
+    scrollView: true,
+  },
+  {
+    screen: <OnboardingMotivation key="motivation" />,
+    completed: ({ data }) => data.motivation !== undefined,
     skip: () => false,
     showHeader: true,
     scrollView: true,
@@ -53,6 +62,14 @@ export const planSteps: OnboardingStepType[] = [
     scrollView: false,
   },
   {
+    screen: <OnboardingWaist key="waist" />,
+    // Optional: Next without a tap skips it.
+    completed: () => true,
+    skip: () => false,
+    showHeader: true,
+    scrollView: true,
+  },
+  {
     screen: <OnboardingActivityLevel key="activity-level" />,
     completed: ({ data }) => data.activityLevel !== undefined,
     skip: () => false,
@@ -60,8 +77,8 @@ export const planSteps: OnboardingStepType[] = [
     scrollView: true,
   },
   {
-    screen: <OnboardingResistanceTraining key="experience" />,
-    completed: ({ data }) => data.resistanceTrainingExperience !== undefined,
+    screen: <OnboardingPushups key="pushups" />,
+    completed: ({ data }) => data.pushups !== undefined,
     skip: () => false,
     showHeader: true,
     scrollView: true,

@@ -53,16 +53,60 @@ export function getLookForFat(sex: ProfileData["sex"], bodyFat: number): Physiqu
   return bodyFat < LOOK_BANDS.female.obese[1] ? "obese" : "severely_obese";
 }
 
+/** Every picture, leanest first. */
+export const LOOKS: LookKey[] = ["ultra_lean", "lean", "fit", "average", "obese", "severely_obese"];
+
+/**
+ * The pictures worth showing: the one the numbers point at and its neighbours,
+ * always three, so the choice stays small. A picture already picked stays in.
+ */
+export function getLookOptions(data: BodyFacts, selected?: LookKey): LookKey[] {
+  const { bodyFat } = assessBody({ ...data, look: undefined });
+  const center = LOOKS.indexOf(getLookForFat(data.sex ?? "male", bodyFat));
+  const start = Math.max(0, Math.min(LOOKS.length - 3, center - 1));
+  const options = LOOKS.slice(start, start + 3);
+  if (selected && !options.includes(selected)) {
+    return LOOKS.filter((key) => options.includes(key) || key === selected);
+  }
+  return options;
+}
+
+/**
+ * Countries whose people carry more fat at the same BMI than the European
+ * bodies BMI formulas were fitted on (WHO expert consultation, 2004;
+ * Deurenberg 2002). WHO lowers Asian BMI cut-offs by about 2.5, which is about
+ * 3 points of body fat.
+ */
+const SOUTH_ASIA = new Set(["IN", "PK", "BD", "LK", "NP", "BT", "MV"]);
+const SOUTH_ASIAN_FAT = 3;
+
+/** Trouser labels run small, and trousers sit below the belly. Inches. */
+const TROUSER_EXTRA_IN = 1.5;
+/** The waist formula is for adults. */
+const WAIST_MIN_AGE = 18;
+
+/**
+ * Relative Fat Mass (Woolcott & Bergman, 2018) from a trouser size: needs only
+ * height and waist, and tells fat from muscle where BMI can't.
+ */
+export function trouserBodyFat(sex: ProfileData["sex"], height: number, size: number): number {
+  const waist = (size + TROUSER_EXTRA_IN) * 0.0254;
+  return 64 - (20 * height) / waist + (sex === "female" ? 12 : 0);
+}
+
 // Years of lifting are self-reported, so they count for only part of the muscle
 // they usually bring.
 const TRAINING_TRUST = 0.7;
 // How much a picture pulls the estimate.
 // Lifters most: BMI tells least about them.
-const LOOK_WEIGHT = { tape: 0.35, bmi: 0.7, bmiLifter: 0.85 };
+const LOOK_WEIGHT = { tape: 0.35, waist: 0.5, bmi: 0.7, bmiLifter: 0.85 };
+// How much a trouser size pulls the BMI estimate. Lifters most, for the same reason.
+// Brands label the same waist differently, so it never decides alone.
+const WAIST_WEIGHT = { untrained: 0.5, lifter: 0.65 };
 // Share of a weight change that is fat.
 const FAT_SHARE = 0.75;
 // Half-width of the range, percentage points.
-const SPREAD = { tape: 3, look: 4, bmi: 6 };
+const SPREAD = { tape: 3, waistLook: 3.5, look: 4, waist: 4.5, bmi: 6 };
 // A picture goes stale once weight has moved this much.
 const LOOK_WEIGHT_CHANGE = 0.05;
 // Most of the way to a level counts as that level.
@@ -70,7 +114,7 @@ const LEVEL_SHARE = 0.85;
 
 export type BodyFacts = Pick<
   ProfileData,
-  "birthDate" | "height" | "weight" | "resistanceTrainingExperience" | "neck" | "waist" | "hip" | "look" | "tapeWeight"
+  "birthDate" | "height" | "weight" | "resistanceTrainingExperience" | "neck" | "waist" | "hip" | "look" | "tapeWeight" | "trouser" | "country"
 > & { sex?: ProfileData["sex"] };
 
 export type BodyAssessment = {
@@ -79,7 +123,7 @@ export type BodyAssessment = {
   bodyFat: number;
   low: number;
   high: number;
-  source: "tape" | "look" | "bmi";
+  source: "tape" | "waist" | "look" | "bmi";
   /** Muscle on the body today, judged from the body rather than from years of lifting. */
   muscle: MuscleLevel;
   /** Muscle above an untrained body, kg/m² of height. */
@@ -87,6 +131,23 @@ export type BodyAssessment = {
   /** New or never-lifted lifters build muscle faster. */
   isNewLifter: boolean;
 };
+
+/**
+ * Push-ups in a row that mark each band, per sex: [10, 25, 40] means 0–9,
+ * 10–24, 25–39 and 40+. Fat makes push-ups harder, so a heavy body reads as
+ * less trained: the safe side.
+ */
+export const PUSHUP_BANDS: Record<ProfileData["sex"], [number, number, number]> = {
+  male: [10, 25, 40],
+  female: [3, 10, 20],
+};
+
+/** What a push-up band says about training, in the old experience terms. */
+export function experienceFromPushups(
+  band: NonNullable<ProfileData["pushups"]>,
+): NonNullable<ProfileData["resistanceTrainingExperience"]> {
+  return (["none", "beginner", "intermediate", "advanced"] as const)[band];
+}
 
 export function getExperience(experience?: string): MuscleLevel {
   if (experience === "none" || experience === "never") return "never";
@@ -101,6 +162,13 @@ export function getCurrentLook(data: BodyFacts): LookKey | undefined {
   return look.key;
 }
 
+/** The trouser size the user gave, while it still describes them. */
+export function getCurrentTrouser(data: BodyFacts): number | undefined {
+  const { trouser, weight } = data;
+  if (!trouser || Math.abs(weight - trouser.weight) > trouser.weight * LOOK_WEIGHT_CHANGE) return undefined;
+  return trouser.size;
+}
+
 /** What the body is made of today, from whatever the user has told us. */
 export default function assessBody(data: BodyFacts): BodyAssessment {
   const { weight, height } = data;
@@ -111,8 +179,19 @@ export default function assessBody(data: BodyFacts): BodyAssessment {
   const experience = getExperience(data.resistanceTrainingExperience);
 
   // BMI takes muscle for fat, so remove what training usually adds.
-  const typical = bmiBodyFat({ weight, height, age, sex });
+  const typical =
+    bmiBodyFat({ weight, height, age, sex }) +
+    (data.country && SOUTH_ASIA.has(data.country) ? SOUTH_ASIAN_FAT : 0);
   const trained = typical - (100 * levels[experience] * TRAINING_TRUST) / bmi;
+  const isNewLifter = experience === "never" || experience === "beginner";
+  // A trouser size tells fat from muscle; BMI can't.
+  const trouser = age >= WAIST_MIN_AGE ? getCurrentTrouser(data) : undefined;
+  const fromWaist =
+    trouser === undefined
+      ? undefined
+      : trained +
+        (trouserBodyFat(sex, height, trouser) - trained) *
+          (isNewLifter ? WAIST_WEIGHT.untrained : WAIST_WEIGHT.lifter);
   const measured = navyBodyFat({ sex, height, weight, age, neck: data.neck, waist: data.waist, hip: data.hip });
   // Weight changed since the tape came out: most of the change is fat.
   const tapeWeight = data.tapeWeight ?? weight;
@@ -120,10 +199,11 @@ export default function assessBody(data: BodyFacts): BodyAssessment {
     measured === undefined
       ? undefined
       : ((measured / 100) * tapeWeight + (weight - tapeWeight) * FAT_SHARE) / weight * 100;
-  const base = clampBodyFat(tape ?? trained);
+  const base = clampBodyFat(tape ?? fromWaist ?? trained);
+  const hasWaist = tape === undefined && fromWaist !== undefined;
 
   let bodyFat = base;
-  let spread = tape === undefined ? SPREAD.bmi : SPREAD.tape;
+  let spread = tape !== undefined ? SPREAD.tape : hasWaist ? SPREAD.waist : SPREAD.bmi;
   const look = getCurrentLook(data);
   if (look) {
     // A picture covers a band: inside it, it agrees; outside, it pulls.
@@ -131,12 +211,16 @@ export default function assessBody(data: BodyFacts): BodyAssessment {
     const lookWeight =
       tape !== undefined
         ? LOOK_WEIGHT.tape
-        : experience === "never" || experience === "beginner"
-          ? LOOK_WEIGHT.bmi
-          : LOOK_WEIGHT.bmiLifter;
+        : hasWaist
+          ? LOOK_WEIGHT.waist
+          : isNewLifter
+            ? LOOK_WEIGHT.bmi
+            : LOOK_WEIGHT.bmiLifter;
     const pull = Math.max(min, Math.min(max, base)) - base;
     bodyFat = clampBodyFat(base + pull * lookWeight);
-    spread = (tape === undefined ? SPREAD.look : SPREAD.tape) + Math.abs(pull) * 0.3;
+    spread =
+      (tape !== undefined ? SPREAD.tape : hasWaist ? SPREAD.waistLook : SPREAD.look) +
+      Math.abs(pull) * 0.3;
   }
 
   // Leaner than an untrained body this heavy means more muscle. One body can't
@@ -160,9 +244,9 @@ export default function assessBody(data: BodyFacts): BodyAssessment {
     bodyFat,
     low: clampBodyFat(bodyFat - spread),
     high: clampBodyFat(bodyFat + spread),
-    source: tape !== undefined ? "tape" : look ? "look" : "bmi",
+    source: tape !== undefined ? "tape" : hasWaist ? "waist" : look ? "look" : "bmi",
     muscle,
     extraMuscle,
-    isNewLifter: experience === "never" || experience === "beginner",
+    isNewLifter,
   };
 }

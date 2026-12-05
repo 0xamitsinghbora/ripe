@@ -11,7 +11,7 @@ export type ResolvedCulinary = (typeof CUISINES)[number];
 
 export type MealType = MealTime;
 
-export type FoodRole = "main_protein" | "second_protein" | "carb_base" | "veg_side" | "fruit" | "fat_add" | "fermented_side";
+export type FoodRole = "main_protein" | "second_protein" | "carb_base" | "veg_side" | "fruit" | "fat_add" | "fermented_side" | "drink";
 
 export type RoleSpec = {
   role: FoodRole;
@@ -80,6 +80,8 @@ const fat: RoleSpec = { role: "fat_add", categories: ["fat"], optional: true };
 /** Dahi with a thali, kimchi with rice, curtido with beans: unnamed, and only on a day without one. */
 const fermented: RoleSpec = { role: "fermented_side", categories: ["veg", "dairy"], optional: true, probiotic: true };
 const snackFat: RoleSpec = { role: "fat_add", categories: ["fat"], noOil: true };
+/** A cup of chai or filter coffee: only at a snack, an hour from meals (ICMR-NIN: tea and coffee cut iron absorption). */
+const drink: RoleSpec = { role: "drink", categories: ["beverage"] };
 
 type Names = Partial<Record<ResolvedCulinary, string>>;
 type Shape = { key: string; mealType: MealType; roles: RoleSpec[]; names: Names };
@@ -222,6 +224,12 @@ const SHAPES: Shape[] = [
       latin_american: "{main_protein} with {fat_add}",
       global: "{main_protein} & {fat_add}",
     },
+  },
+  {
+    key: "snack-chai",
+    mealType: "snack",
+    roles: [drink, snackFat],
+    names: { indian: "{drink} & {fat_add}" },
   },
   {
     key: "snack-savory",

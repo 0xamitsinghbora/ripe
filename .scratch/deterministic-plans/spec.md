@@ -416,7 +416,9 @@ Add these to the zod schemas (`MealPlanSchema` and `WorkoutPlanSchema` in
 
 ## Open questions (product)
 
-1. **What does Pro get for plans once the model is gone?** Options:
+1. **What does Pro get for plans once the model is gone?** *For now
+   (2026-12-05): nothing is paywalled; everything is free for everyone
+   during the India test (`FREE_FOR_ALL`). Decide later.* Options:
    - Unlimited regenerate (`variant`) for Pro and 1 per day for free.
    - Pro-only extras: a 7-day rotation, equipment and session-length
      settings, progression.

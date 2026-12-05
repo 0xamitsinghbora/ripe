@@ -1,9 +1,11 @@
+import { planAgain } from "@/lib/body/replan";
 import { isProtected } from "@/lib/body/safety";
 import type { Profile, ProfileData, Targets } from "@/lib/db/types";
-import { UNDERWEIGHT_BMI } from "./bodyProjection";
+import { simulateWeeks, UNDERWEIGHT_BMI } from "./bodyProjection";
 import buildNutritionInputs from "./buildNutritionInputs";
 import { kcalPerKg } from "./computeCalorieTarget";
 import computeNutritionTargets, { computeEnergy } from "./computeNutritionTargets";
+import { getArrival } from "./planTime";
 
 /**
  * Keeps a plan honest: reads the weight log and the food log, learns what this
@@ -22,7 +24,7 @@ const WEEK = 7 * DAY;
 const TREND_DAYS = 7;
 const UPDATE_EVERY = WEEK;
 /** Days with a weigh-in, out of the last seven, before anything moves. */
-const MIN_READINGS = 3;
+export const MIN_READINGS = 3;
 /** Arriving well before the timeline takes more proof: it may be water. */
 const EARLY_READINGS = 5;
 const EARLY_SHARE = 0.75;
@@ -56,6 +58,8 @@ const OUTLIER_SHARE = 0.06;
 const ARRIVAL_KG = 0.2;
 const MIN_KCAL_CHANGE = 40;
 const MIN_KG_CHANGE = 2;
+/** A goal date that moves less than this isn't news. */
+const MIN_ARRIVAL_CHANGE = WEEK;
 
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -69,7 +73,7 @@ function withoutTypos(weighIns: WeighIn[]): WeighIn[] {
 }
 
 /** Different days with a weigh-in in the last week. */
-function countReadings(weighIns: WeighIn[], now: number): number {
+export function countReadings(weighIns: WeighIn[], now: number): number {
   const recent = weighIns.filter((w) => w.at <= now && now - w.at <= TREND_DAYS * DAY);
   return new Set(recent.map((w) => new Date(w.at).toDateString())).size;
 }
@@ -190,6 +194,45 @@ function isPhaseDone(
   return true;
 }
 
+/**
+ * The current step's remaining weeks, worked out again from today's weight and
+ * burn, so the goal date follows how things are really going.
+ */
+function retime(data: ProfileData, now: number): ProfileData {
+  const phase = data.phases?.at(0);
+  const rest = data.phases?.slice(1) ?? [];
+  if (!phase || phase.plan === "recomp" || phase.goal === "maintain" || data.phaseStartedAt === undefined) {
+    return data;
+  }
+  const left = simulateWeeks(buildNutritionInputs(data), phase.targetWeight);
+  if (left === undefined) return data;
+  const elapsed = Math.max(0, Math.round((now - data.phaseStartedAt) / WEEK));
+  return { ...data, phases: [{ ...phase, weeks: elapsed + left }, ...rest] };
+}
+
+/**
+ * The first weigh-ins replace the weight remembered at onboarding: the same
+ * goal body, planned again from the real starting point. Only in the first
+ * step; later on the weight already came from the scale.
+ */
+function calibrate(data: ProfileData, now: number): ProfileData {
+  const weighed = { ...data, weighedAt: now };
+  if (data.stepsDone || data.phaseStartedAt === undefined) return weighed;
+  const planned = planAgain(weighed, now);
+  if (planned === weighed || planned.goalReachedAt !== undefined) return weighed;
+  // Keep the step's start, so weigh-ins so far still count; add the time gone.
+  const elapsed = Math.max(0, Math.round((now - data.phaseStartedAt) / WEEK));
+  const first = planned.phases?.at(0);
+  const rest = planned.phases?.slice(1) ?? [];
+  return {
+    ...planned,
+    phaseStartedAt: data.phaseStartedAt,
+    phases: first
+      ? [{ ...first, weeks: first.weeks === undefined ? undefined : first.weeks + elapsed }, ...rest]
+      : [],
+  };
+}
+
 export type PlanUpdate = {
   data: ProfileData;
   targets: Targets;
@@ -219,7 +262,9 @@ export function getPlanUpdate(params: {
   const isDone =
     isTooLight || (phase !== undefined && isPhaseDone(data, phase, weight, readings, now));
   const isDue = now - (profile.planUpdatedAt ?? 0) >= UPDATE_EVERY;
-  if (!isDone && !isDue) return undefined;
+  // The first real weight is worth acting on at once.
+  const isFirstWeighIn = data.weighedAt === undefined;
+  if (!isDone && !isDue && !isFirstWeighIn) return undefined;
 
   const measured = measureEnergyFactor({
     data,
@@ -228,7 +273,7 @@ export function getPlanUpdate(params: {
     targetHistory: profile.targetHistory ?? [],
     now,
   });
-  const next: ProfileData = {
+  let next: ProfileData = {
     ...data,
     weight,
     ...(measured === undefined
@@ -255,11 +300,31 @@ export function getPlanUpdate(params: {
     if (!isTooLight && weight / data.height ** 2 >= UNDERWEIGHT_BMI) next.asksLook = true;
     notice.kind = isTooLight ? "stopped" : following ? "phase" : "goal";
     notice.nextPlan = following?.plan ?? "maintain";
+    if (isFirstWeighIn) next.weighedAt = now;
+  } else if (isFirstWeighIn) {
+    next = calibrate(next, now);
+    notice.calibrated = true;
+    notice.goalWeight = next.phases?.at(0)?.targetWeight;
+  } else {
+    next = retime(next, now);
+  }
+
+  const fromArrival = getArrival(data);
+  const toArrival = isDone ? undefined : getArrival(next);
+  const arrivalMoved =
+    fromArrival !== undefined &&
+    toArrival !== undefined &&
+    Math.abs(toArrival - fromArrival) >= MIN_ARRIVAL_CHANGE;
+  if (arrivalMoved) {
+    notice.fromArrival = fromArrival;
+    notice.toArrival = toArrival;
   }
 
   const targets = computeNutritionTargets(buildNutritionInputs(next));
   const isWorthIt =
     isDone ||
+    isFirstWeighIn ||
+    arrivalMoved ||
     Math.abs(targets.calories - oldTargets.calories) >= MIN_KCAL_CHANGE ||
     Math.abs(weight - data.weight) >= MIN_KG_CHANGE;
   if (!isWorthIt) return undefined;

@@ -1,4 +1,4 @@
-import type { Meal } from "@/lib/db/types";
+import type { Meal, Motivation } from "@/lib/db/types";
 import { addLocalDays, dayOf, getStreak, isLogged } from "@/lib/progress/streaks";
 
 /**
@@ -60,6 +60,14 @@ export type PlannerInput = {
   phaseStartedAt?: number;
   /** A tape measurement would sharpen the plan and the user hasn't declined. */
   wantsTape: boolean;
+  /** The weight is still the remembered one: weigh-ins would fix the goal date. */
+  isCalibrating?: boolean;
+  /**
+   * Who they are and why they started. When set, streak and come-back
+   * nudges switch to tough-love copy: a title in their sex's voice and a body
+   * that quotes their reason back. Leave unset for protected users.
+   */
+  voice?: { sex: "male" | "female"; motivation: Motivation };
   t: Translate;
 };
 
@@ -74,6 +82,8 @@ const NUDGE_HOUR = 18;
 const STREAK_RISK_HOUR = 20;
 const MIN_STREAK_TO_GUARD = 2;
 const PLAN_CHECK_IN_DAYS = 7;
+/** Until the first weigh-ins, ask sooner: they turn a guess into a date. */
+const CALIBRATION_DAYS = 2;
 const MORNING_HOUR = 9;
 const TAPE_DAYS = [3, 17, 31];
 /** Weekly reports go only to people who logged lately. */
@@ -116,6 +126,13 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
   const lastLog = logged.reduce<number | undefined>((max, m) => (max === undefined || m.createdAt > max ? m.createdAt : max), undefined);
   const streak = getStreak(meals, now);
 
+  // Tough-love copy: `push.<sex>.<moment>` titles, `why.<motivation>.<moment>` bodies.
+  const { voice } = input;
+  const pushTitle = (moment: string, fallback: string) =>
+    voice ? t(`notifications.push.${voice.sex}.${moment}`, { count: streak.current }) : fallback;
+  const pushBody = (moment: string, fallback: string) =>
+    voice ? t(`notifications.why.${voice.motivation}.${moment}`) : fallback;
+
   const add = (n: Omit<PlannedNotification, "id">) => {
     if (n.at > now) planned.push({ ...n, id: `${n.kind}:${n.at}` });
   };
@@ -145,8 +162,8 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
       add({
         kind: "streak",
         at: at(today, STREAK_RISK_HOUR * 60 + 30),
-        title: t("notifications.streak.title", { count: streak.current }),
-        body: t("notifications.streak.body"),
+        title: pushTitle("streak", t("notifications.streak.title", { count: streak.current })),
+        body: pushBody("streak", t("notifications.streak.body")),
         url: "/app/(add)/manual-meal",
       });
     }
@@ -154,8 +171,8 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
       add({
         kind: "nudge",
         at: at(addLocalDays(dayOf(lastLog), days), NUDGE_HOUR * 60),
-        title: t(`notifications.nudge.${index}.title`),
-        body: t(`notifications.nudge.${index}.body`),
+        title: pushTitle(`nudge${index}`, t(`notifications.nudge.${index}.title`)),
+        body: pushBody(`nudge${index}`, t(`notifications.nudge.${index}.body`)),
         url: "/app",
       });
     });
@@ -165,12 +182,13 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
   if (settings.planUpdates && input.planUpdatedAt !== undefined) {
     // The morning of the day it's due, or the moment it's due if that's later.
     // Once overdue, the Home card carries it: no notification.
-    const due = input.planUpdatedAt + PLAN_CHECK_IN_DAYS * DAY;
+    const calibrating = input.isCalibrating === true;
+    const due = input.planUpdatedAt + (calibrating ? CALIBRATION_DAYS : PLAN_CHECK_IN_DAYS) * DAY;
     add({
       kind: "plan",
       at: Math.max(at(dayOf(due), MORNING_HOUR * 60), due),
-      title: t("notifications.plan.title"),
-      body: t("notifications.plan.body"),
+      title: t(calibrating ? "notifications.calibrate.title" : "notifications.plan.title"),
+      body: t(calibrating ? "notifications.calibrate.body" : "notifications.plan.body"),
       url: "/app",
     });
   }

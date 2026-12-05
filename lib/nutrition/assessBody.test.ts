@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import assessBody, { LEVEL_MUSCLE, type BodyFacts } from "@/lib/body/assessBody";
+import assessBody, { experienceFromPushups, LEVEL_MUSCLE, type BodyFacts } from "@/lib/body/assessBody";
+import { getPlanRange, PLAN_RANGE } from "./planTime";
 import { projectBody } from "./bodyProjection";
 import buildNutritionInputs from "./buildNutritionInputs";
 
@@ -110,4 +111,62 @@ void test("muscle already there is not promised again, and veterans build slower
   assert.ok(part.muscleKg > 0 && part.muscleKg < fresh.muscleKg);
   assert.ok(soft.weeks !== undefined && fresh.weeks !== undefined);
   assert.ok(soft.weeks / soft.muscleKg > fresh.weeks / fresh.muscleKg);
+});
+
+/** 80 kg, 1.75 m, 30, a little lifting: BMI alone can't tell fat from muscle. */
+const average: BodyFacts = {
+  sex: "male",
+  birthDate: yearsAgo(30),
+  height: 1.75,
+  weight: 80,
+  resistanceTrainingExperience: "beginner",
+};
+
+void test("a trouser size tells fat from muscle at the same weight", () => {
+  const none = assessBody(average);
+  const slim = assessBody({ ...average, trouser: { size: 30, weight: 80 } });
+  const wide = assessBody({ ...average, trouser: { size: 38, weight: 80 } });
+  assert.equal(slim.source, "waist");
+  assert.ok(wide.bodyFat - slim.bodyFat > 4, `${slim.bodyFat} ${wide.bodyFat}`);
+  assert.ok(slim.bodyFat < none.bodyFat && wide.bodyFat > none.bodyFat);
+  assert.ok(slim.extraMuscle > none.extraMuscle);
+  assert.ok(slim.high - slim.low < none.high - none.low);
+});
+
+void test("a trouser size goes stale with weight, and doesn't count for minors", () => {
+  const stale = assessBody({ ...average, weight: 90, trouser: { size: 30, weight: 80 } });
+  assert.equal(stale.source, "bmi");
+  const teen = assessBody({ ...average, birthDate: yearsAgo(16), trouser: { size: 30, weight: 80 } });
+  assert.equal(teen.source, "bmi");
+});
+
+void test("a tape still beats a trouser size", () => {
+  const both = assessBody({ ...lifter, neck: 41, waist: 82, hip: 98, trouser: { size: 36, weight: 88 } });
+  assert.equal(both.source, "tape");
+  assert.ok(Math.abs(both.bodyFat - 11.2) < 0.5, String(both.bodyFat));
+});
+
+void test("South Asian bodies carry more fat at the same BMI", () => {
+  const elsewhere = assessBody({ ...average, country: "US" }).bodyFat;
+  const india = assessBody({ ...average, country: "IN" }).bodyFat;
+  assert.ok(Math.abs(india - elsewhere - 3) < 0.01, `${elsewhere} ${india}`);
+});
+
+void test("the less we know about the body, the wider the timeline", () => {
+  assert.deepEqual(getPlanRange(3), PLAN_RANGE);
+  assert.deepEqual(getPlanRange(), PLAN_RANGE);
+  const unsure = getPlanRange(6);
+  assert.ok(unsure.early < PLAN_RANGE.early && unsure.late > PLAN_RANGE.late);
+  assert.ok(getPlanRange(4.5).late < unsure.late);
+  // A remembered weight widens it until weigh-ins replace it.
+  assert.ok(getPlanRange(3, false).late > PLAN_RANGE.late);
+});
+
+void test("push-ups stand in for years of lifting", () => {
+  assert.equal(experienceFromPushups(0), "none");
+  assert.equal(experienceFromPushups(3), "advanced");
+  // Can't do many push-ups: no muscle is assumed, whatever the gym membership says.
+  const weak = assessBody({ ...average, resistanceTrainingExperience: experienceFromPushups(0) });
+  const strong = assessBody({ ...average, resistanceTrainingExperience: experienceFromPushups(2) });
+  assert.ok(strong.bodyFat < weak.bodyFat);
 });

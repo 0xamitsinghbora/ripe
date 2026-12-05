@@ -16,156 +16,172 @@
   "meals": [
     {
       "id": "id-2",
-      "name": "Besan Chilla with Paneer Bhurji",
+      "name": "Moong Dal Chilla with Soya Keema",
       "mealType": "breakfast",
       "foods": [
         {
-          "name": "Besan (Gram Flour) Chilla",
-          "grams": 205,
+          "name": "Moong Dal Chilla (Jain Friendly)",
+          "grams": 315,
           "macros": {
-            "protein": 22.5,
-            "fat": 9.2,
-            "carbs": 59.5
+            "protein": 31.5,
+            "fat": 9.5,
+            "carbs": 69.3
           },
-          "calories": 411,
+          "calories": 489,
           "aisle": "grain",
-          "fiber": 10.3
+          "fiber": 11
         },
         {
-          "name": "Low-Fat Paneer Bhurji",
-          "grams": 130,
+          "name": "Soya Keema (Soya Granules Bhurji)",
+          "grams": 110,
           "macros": {
-            "protein": 24.7,
-            "fat": 14.3,
-            "carbs": 4.6
+            "protein": 18.7,
+            "fat": 3.9,
+            "carbs": 12.1
           },
-          "calories": 246,
-          "aisle": "dairy",
-          "fiber": 0.7
+          "calories": 158,
+          "aisle": "protein",
+          "fiber": 5
         }
       ],
-      "totalCalories": 657,
+      "totalCalories": 647,
       "totalMacros": {
-        "protein": 47.2,
-        "fat": 23.5,
-        "carbs": 64.1
+        "protein": 50.2,
+        "fat": 13.4,
+        "carbs": 81.4
       },
-      "estimatedCost": "₹70",
-      "fiber": 11,
+      "estimatedCost": "₹40",
+      "fiber": 16,
       "flavors": [
         "spicy",
-        "salty"
+        "fresh",
+        "umami"
       ],
       "textures": [
         "soft",
         "crispy",
-        "crumbly"
+        "crumbly",
+        "chewy"
       ]
     },
     {
       "id": "id-3",
-      "name": "Tofu Masala & Shakarkandi Thali",
+      "name": "Paneer Tikka with Shakarkandi & Palak Sabzi",
       "mealType": "lunch",
       "foods": [
         {
-          "name": "Firm Tofu Masala (Pan-Seared)",
-          "grams": 300,
+          "name": "Skimmed-Milk Paneer Tikka (Grilled)",
+          "grams": 250,
           "macros": {
-            "protein": 51,
-            "fat": 25.5,
-            "carbs": 8.4
+            "protein": 52.5,
+            "fat": 15,
+            "carbs": 12.5
           },
-          "calories": 467,
-          "aisle": "protein",
-          "fiber": 6.9
+          "calories": 395,
+          "aisle": "dairy",
+          "fiber": 2
         },
         {
           "name": "Boiled Sweet Potato (Shakarkandi)",
-          "grams": 330,
+          "grams": 285,
           "macros": {
-            "protein": 5.3,
-            "fat": 0.7,
-            "carbs": 66
+            "protein": 4.6,
+            "fat": 0.6,
+            "carbs": 57
           },
-          "calories": 292,
+          "calories": 252,
           "aisle": "grain",
-          "fiber": 9.9
+          "fiber": 8.6
         },
         {
-          "name": "Steamed Lauki / Tori Sabzi",
+          "name": "Sautéed Palak (Spinach Saag)",
           "grams": 80,
           "macros": {
-            "protein": 0.8,
-            "fat": 0.6,
-            "carbs": 2.7
+            "protein": 2.3,
+            "fat": 1.2,
+            "carbs": 2.9
           },
-          "calories": 19,
+          "calories": 32,
           "aisle": "veg",
-          "fiber": 0.8
+          "fiber": 1.9
         },
         {
-          "name": "Fresh Homemade Dahi (Curd)",
-          "grams": 90,
+          "name": "Cold-Pressed Mustard Oil",
+          "grams": 10,
           "macros": {
-            "protein": 3.2,
-            "fat": 2.7,
-            "carbs": 4.2
+            "protein": 0,
+            "fat": 10,
+            "carbs": 0
           },
-          "calories": 54,
+          "calories": 90,
+          "aisle": "fat",
+          "fiber": 0
+        },
+        {
+          "name": "Spiced Chaas (Mint-Jeera Buttermilk)",
+          "grams": 200,
+          "macros": {
+            "protein": 4,
+            "fat": 2,
+            "carbs": 7
+          },
+          "calories": 62,
           "aisle": "dairy",
           "fiber": 0
         }
       ],
-      "totalCalories": 832,
+      "totalCalories": 831,
       "totalMacros": {
-        "protein": 60.3,
-        "fat": 29.5,
-        "carbs": 81.3
+        "protein": 63.4,
+        "fat": 28.8,
+        "carbs": 79.4
       },
-      "estimatedCost": "₹95",
-      "fiber": 17.6,
+      "estimatedCost": "₹147",
+      "fiber": 12.5,
       "flavors": [
         "spicy",
-        "umami",
+        "sour",
         "sweet",
-        "fresh",
-        "sour"
+        "umami",
+        "bitter",
+        "salty",
+        "fresh"
       ],
       "textures": [
         "soft",
         "tender",
         "crispy",
-        "creamy"
+        "liquid"
       ]
     },
     {
       "id": "id-4",
-      "name": "Chole & Rajma with Jowar Roti",
+      "name": "Rajma & Chole with Jowar Roti",
       "mealType": "dinner",
       "foods": [
         {
-          "name": "Chole Masala (Chickpeas Curry)",
-          "grams": 155,
+          "name": "Rajma Masala (Red Kidney Beans)",
+          "grams": 245,
           "macros": {
-            "protein": 13.6,
-            "fat": 4.3,
-            "carbs": 38.8
+            "protein": 20.8,
+            "fat": 6.1,
+            "carbs": 53.9
           },
-          "calories": 248,
+          "calories": 354,
           "aisle": "protein",
-          "fiber": 10.1
+          "fiber": 15.7
         },
         {
-          "name": "Rajma Masala (Red Kidney Beans)",
-          "grams": 250,
+          "name": "Chole Masala (Chickpeas Curry)",
+          "grams": 95,
           "macros": {
-            "protein": 21.3,
-            "fat": 6.3,
-            "carbs": 55
+            "protein": 8.4,
+            "fat": 2.7,
+            "carbs": 23.8
           },
-          "calories": 362,
+          "calories": 153,
           "aisle": "protein",
-          "fiber": 16
+          "fiber": 6.2
         },
         {
           "name": "Gluten-Free Jowar / Bajra Roti",
@@ -178,59 +194,273 @@
           "calories": 141,
           "aisle": "grain",
           "fiber": 3.8
+        },
+        {
+          "name": "Gajar Matar Sabzi (Carrots & Peas)",
+          "grams": 130,
+          "macros": {
+            "protein": 3.3,
+            "fat": 2,
+            "carbs": 11.7
+          },
+          "calories": 78,
+          "aisle": "veg",
+          "fiber": 4.6
         }
       ],
-      "totalCalories": 751,
+      "totalCalories": 726,
       "totalMacros": {
-        "protein": 40,
-        "fat": 11.7,
-        "carbs": 121.4
+        "protein": 37.6,
+        "fat": 11.9,
+        "carbs": 117
       },
       "estimatedCost": "₹53",
-      "fiber": 29.9,
+      "fiber": 30.3,
       "flavors": [
         "spicy",
-        "sour",
         "umami",
-        "nutty"
+        "sour",
+        "nutty",
+        "sweet"
       ],
       "textures": [
         "soft",
         "creamy",
-        "chewy"
+        "chewy",
+        "tender"
       ]
     }
   ],
-  "totalCalories": 2240,
+  "totalCalories": 2204,
   "totalMacros": {
-    "protein": 147.5,
-    "fat": 64.7,
-    "carbs": 266.8
+    "protein": 151.2,
+    "fat": 54.1,
+    "carbs": 277.8
   },
   "nutrition": {
-    "fiber": 58.5,
+    "fiber": 58.8,
     "fiberTarget": 31,
+    "fiberMax": 62,
     "probiotics": [
-      "Dahi"
+      "Chaas"
     ],
     "prebiotics": [
-      "Besan Chilla",
-      "Chole",
-      "Rajma"
+      "Moong Dal Chilla",
+      "Soya Keema",
+      "Rajma",
+      "Chole"
     ],
     "richIn": [
-      "iron",
       "calcium",
       "potassium",
       "magnesium",
       "folate",
-      "vitA"
+      "b12",
+      "vitA",
+      "vitC",
+      "vitE",
+      "vitK",
+      "omega3"
     ],
-    "energyDensity": 1.4
+    "energyDensity": 1.24,
+    "saltGrams": 3.5,
+    "nutrients": {
+      "sugar": 55.7,
+      "sucrose": 20.5,
+      "glucose": 4.96,
+      "fructose": 5.77,
+      "lactose": 8.54,
+      "maltose": 13.2,
+      "galactose": 1.69,
+      "addedSugar": 0,
+      "starch": 164,
+      "solubleFiber": 15,
+      "insolubleFiber": 43.7,
+      "inulin": 1.48,
+      "gos": 7.59,
+      "resistantStarch": 9.93,
+      "betaGlucan": 0,
+      "sfa": 12.3,
+      "mufa": 25,
+      "pufa": 12.2,
+      "omega6": 8.86,
+      "ala": 3.24,
+      "epa": 0.00449,
+      "dha": 0.000965,
+      "trans": 0.562,
+      "cholesterol": 52.1,
+      "histidine": 4.26,
+      "isoleucine": 6.92,
+      "leucine": 12.9,
+      "lysine": 11,
+      "methionine": 2.79,
+      "cystine": 1.5,
+      "phenylalanine": 8.1,
+      "tyrosine": 5.82,
+      "threonine": 6.04,
+      "tryptophan": 1.83,
+      "valine": 8.51,
+      "vitA": 3770,
+      "vitD": 0.488,
+      "vitE": 13.5,
+      "vitK": 502,
+      "vitC": 125,
+      "thiamin": 2.22,
+      "riboflavin": 1.94,
+      "niacin": 12,
+      "pantothenic": 8.24,
+      "b6": 2.45,
+      "folate": 1520,
+      "b12": 2.91,
+      "choline": 370,
+      "calcium": 1460,
+      "iron": 28.9,
+      "magnesium": 732,
+      "phosphorus": 2350,
+      "potassium": 5850,
+      "zinc": 14.6,
+      "copper": 4.17,
+      "manganese": 6.73,
+      "selenium": 62.4,
+      "iodine": 195,
+      "sodium": 449,
+      "caffeine": 0,
+      "water": 1320
+    },
+    "nutrientTargets": {
+      "vitA": {
+        "min": 1000
+      },
+      "vitD": {
+        "min": 15,
+        "max": 100
+      },
+      "vitE": {
+        "min": 10
+      },
+      "vitK": {
+        "min": 55
+      },
+      "vitC": {
+        "min": 80
+      },
+      "thiamin": {
+        "min": 1.4
+      },
+      "riboflavin": {
+        "min": 2
+      },
+      "niacin": {
+        "min": 14
+      },
+      "b6": {
+        "min": 1.9
+      },
+      "folate": {
+        "min": 300
+      },
+      "b12": {
+        "min": 2.5
+      },
+      "pantothenic": {
+        "min": 5
+      },
+      "choline": {
+        "min": 550
+      },
+      "calcium": {
+        "min": 1000,
+        "max": 2500
+      },
+      "iron": {
+        "min": 29,
+        "max": 45
+      },
+      "magnesium": {
+        "min": 440
+      },
+      "phosphorus": {
+        "min": 1000,
+        "max": 4000
+      },
+      "potassium": {
+        "min": 3510
+      },
+      "zinc": {
+        "min": 17,
+        "max": 40
+      },
+      "copper": {
+        "min": 2,
+        "max": 10
+      },
+      "manganese": {
+        "min": 4,
+        "max": 11
+      },
+      "selenium": {
+        "min": 40,
+        "max": 400
+      },
+      "iodine": {
+        "min": 150,
+        "max": 1100
+      },
+      "histidine": {
+        "min": 0.65
+      },
+      "isoleucine": {
+        "min": 1.3
+      },
+      "leucine": {
+        "min": 2.54
+      },
+      "lysine": {
+        "min": 1.95
+      },
+      "threonine": {
+        "min": 0.98
+      },
+      "tryptophan": {
+        "min": 0.26
+      },
+      "valine": {
+        "min": 1.69
+      },
+      "sfa": {
+        "max": 24.5
+      },
+      "trans": {
+        "max": 2.4
+      },
+      "omega6": {
+        "min": 6.1,
+        "max": 22
+      },
+      "ala": {
+        "min": 1.2
+      },
+      "cholesterol": {
+        "max": 300
+      },
+      "addedSugar": {
+        "max": 27.5
+      },
+      "sodium": {
+        "max": 2000
+      },
+      "caffeine": {
+        "max": 300
+      }
+    },
+    "aminoAcidScore": {
+      "score": 1,
+      "limiting": "sulfur"
+    }
   },
-  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (154g P / 264g C / 59g F) for body recomposition. Tailored for Vegetarian lifestyle with authentic Indian staples (~₹218 / day).",
+  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (154g P / 264g C / 59g F) for body recomposition. Tailored for Vegetarian lifestyle with authentic Indian staples (~₹240 / day).",
   "budgetAnalysis": {
-    "estimatedMonthlyTotal": "~₹6,540 / mo",
+    "estimatedMonthlyTotal": "~₹7,214 / mo",
     "budgetTier": "Balanced / Moderate",
     "costSavingTips": [
       "Emphasize regional Indian staples to optimize nutrient density per grocery dollar.",
@@ -241,7 +471,7 @@
   },
   "generator": {
     "engine": "rules",
-    "version": 3,
+    "version": 6,
     "variant": 3
   }
 }

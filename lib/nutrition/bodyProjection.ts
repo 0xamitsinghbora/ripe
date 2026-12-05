@@ -119,7 +119,7 @@ const MAX_WEEKS = 520;
  * Lives the plan week by week on the real calorie target, floors included,
  * refreshing it as weight changes.
  */
-function simulateWeeks(inputs: NutritionInputs, targetWeight: number): number | undefined {
+export function simulateWeeks(inputs: NutritionInputs, targetWeight: number): number | undefined {
   const total = targetWeight - inputs.weight;
   let weight = inputs.weight;
   for (let week = 1; week <= MAX_WEEKS; week++) {

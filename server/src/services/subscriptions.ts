@@ -39,9 +39,12 @@ export function createSubscriptionService(deps: {
   /** Unset when RevenueCat isn't configured: nobody is Pro, refreshes are no-ops. */
   fetchEntitlement?: FetchEntitlement;
   freeAllowance: Record<UsageKind, number>;
+  /** Everything free for everyone: no daily allowance, and the app hides the paywall. */
+  freeForAll?: boolean;
   now?: () => Date;
 }) {
   const { db, fetchEntitlement, freeAllowance } = deps;
+  const freeForAll = deps.freeForAll === true;
   const now = deps.now ?? (() => new Date());
 
   async function isPro(userId: string): Promise<boolean> {
@@ -68,7 +71,8 @@ export function createSubscriptionService(deps: {
       expiresAt: pro ? (row?.expiresAt?.getTime() ?? null) : null,
       periodType: pro ? toPeriodType(row?.periodType) : null,
       willRenew: pro && (row?.willRenew ?? false),
-      freePhotosLeft: pro ? null : Math.max(0, freeAllowance.photo - (await usedToday(userId, "photo"))),
+      freePhotosLeft: pro || freeForAll ? null : Math.max(0, freeAllowance.photo - (await usedToday(userId, "photo"))),
+      ...(freeForAll ? { freeForAll: true } : {}),
     };
   }
 
@@ -158,7 +162,7 @@ export function createSubscriptionService(deps: {
   };
 
   async function hasAllowance(userId: string, kind: UsageKind): Promise<boolean> {
-    if (await isPro(userId)) return true;
+    if (freeForAll || (await isPro(userId))) return true;
     return (await usedToday(userId, kind)) < freeAllowance[kind];
   }
 }

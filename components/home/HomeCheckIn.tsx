@@ -17,6 +17,7 @@ import { useTranslation } from "@/lib/i18n";
 import useCheckIn from "@/lib/nutrition/useCheckIn";
 import { space } from "@/lib/ui/tokens";
 import { formatWeight } from "@/lib/units/localization";
+import { formatLocalDate } from "@/lib/units/temporal";
 import { type Href, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -39,7 +40,7 @@ export default function HomeCheckIn() {
   const { t } = useTranslation();
   const { planNotice: notice, data, hasDeclinedTape } = useProfile();
   const router = useRouter();
-  const { planUpdate, askForWeight } = useCheckIn();
+  const { planUpdate, askForWeight, calibrationLeft } = useCheckIn();
   const [isLogging, setIsLogging] = useState(false);
   const hasLogged = useAllMeals().some((m) => m.status === "done");
   // Asked after the first logged meal, when a reminder clearly means something.
@@ -54,9 +55,20 @@ export default function HomeCheckIn() {
   let card: CardContent | undefined;
   if (notice) {
     const system = data?.measurementSystem;
+    const { fromArrival, toArrival } = notice;
+    const moved = fromArrival !== undefined && toArrival !== undefined;
+    const isAhead = moved && toArrival < fromArrival;
+    const date = (ms: number) => formatLocalDate(ms, { day: "numeric", month: "short", year: "numeric" });
+    const weeksSooner = moved ? Math.round((fromArrival - toArrival) / (7 * 86_400_000)) : 0;
     card = {
-      title: t(`checkIn.titles.${notice.kind}`),
+      title: isAhead
+        ? t("checkIn.titles.ahead")
+        : notice.calibrated
+          ? t("checkIn.titles.calibrated")
+          : t(`checkIn.titles.${notice.kind}`),
       lines: [
+        ...(isAhead ? [t("checkIn.aheadBody", { count: weeksSooner })] : []),
+        ...(moved ? [t("checkIn.goalDate", { from: date(fromArrival), to: date(toArrival) })] : []),
         ...(notice.nextPlan
           ? [t("checkIn.next", { plan: t(`twinGoal.plan.${notice.nextPlan}`) })]
           : []),
@@ -80,9 +92,14 @@ export default function HomeCheckIn() {
       onSkip: skipLook,
     };
   } else if (askForWeight) {
+    const isCalibrating = calibrationLeft > 0;
     card = {
-      title: t("checkIn.logTitle"),
-      lines: [t("checkIn.logBody")],
+      title: t(isCalibrating ? "checkIn.calibrateTitle" : "checkIn.logTitle"),
+      lines: [
+        isCalibrating
+          ? t("checkIn.calibrateBody", { count: calibrationLeft })
+          : t("checkIn.logBody"),
+      ],
       action: t("logBodyweight.title"),
       onAction: () => {
         setIsLogging(true);

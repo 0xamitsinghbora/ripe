@@ -1,5 +1,6 @@
 import type { FdcRawNutrients, Food, MealItemInput } from "../domain";
 import type { DietPlanMealFood, Micronutrient } from "../plans";
+import { nutrientsOf, toFdcRawNutrients } from "../plans/nutrients";
 import { findPlanFoodTemplate, type FoodTemplate } from "../plans/regionalDatabases";
 import buildMealItemInput from "./buildMealItemInput";
 import macrosToKcal from "./macrosToKcal";
@@ -45,9 +46,10 @@ function estimateCholesterolGrams(foodName: string, template?: FoodTemplate): nu
 
 /**
  * Converts a meal-plan food into a nutrient-complete `MealItemInput`.
- * Uses the regional food profile (with token-overlap fallback) plus macro-derived
- * fat/amino-acid subgroups so quality score, fiber, sugar, fat/protein subgroups,
- * and key micronutrients update immediately on log.
+ * Uses the regional food profile (with token-overlap fallback) and the plan
+ * food's measured fatty acids, amino acids, vitamins and minerals, so quality
+ * score, fiber, sugar, fat/protein subgroups and micronutrients update
+ * immediately on log. Foods that match no plan food fall back to estimates.
  */
 export default function buildPlanMealItemInput(
   food: DietPlanMealFood,
@@ -102,8 +104,17 @@ export default function buildPlanMealItemInput(
     zincZn: 0.0008,
   };
 
-  for (const micro of profile?.richIn ?? []) {
-    Object.assign(nutrients, RICH_IN_NUTRIENTS[micro]);
+  // Plan foods have measured values (USDA SR Legacy, see shared/plans/foodNutrients.ts):
+  // they replace the estimates above, scaled to this food's macros when the
+  // name only loosely matched a plan food. Fibre, sugar and sodium stay from
+  // the profile, which counts cooking salt.
+  const measured = template ? nutrientsOf(template.name) : undefined;
+  if (template && measured) {
+    Object.assign(nutrients, toFdcRawNutrients(measured, template.macrosPer100g, macroNutrients));
+  } else {
+    for (const micro of profile?.richIn ?? []) {
+      Object.assign(nutrients, RICH_IN_NUTRIENTS[micro]);
+    }
   }
 
   const record: Food = {

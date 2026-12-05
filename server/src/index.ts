@@ -48,6 +48,7 @@ const app = createApp({
       ? revenueCatFetcher({ secretKey: env.REVENUECAT_SECRET_KEY, entitlementId: env.REVENUECAT_ENTITLEMENT })
       : undefined,
     freeAllowance: { photo: env.FREE_PHOTOS_PER_DAY, plan: env.FREE_PLANS_PER_DAY },
+    freeForAll: env.FREE_FOR_ALL,
   }),
   revenueCatWebhookAuth: env.REVENUECAT_WEBHOOK_AUTH,
   logRequests: env.NODE_ENV !== "test",

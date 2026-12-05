@@ -323,19 +323,22 @@ export default function ProfileScreen() {
           </Link>
         </SettingsGroup>
         <SettingsGroup title={t("profile.sections.data")}>
-          <Link href={"/app/paywall?source=profile" as Href} asChild>
-            <SettingsItem
-              text={t("pro.title")}
-              Icon={SparklesIcon}
-              rightText={
-                subscription?.isPro
-                  ? subscription.periodType === "trial"
-                    ? t("pro.trial")
-                    : t("pro.active")
-                  : t("pro.upgrade")
-              }
-            />
-          </Link>
+          {/* Nothing to upgrade to while everything is free (the server's FREE_FOR_ALL). */}
+          {!subscription?.freeForAll && (
+            <Link href={"/app/paywall?source=profile" as Href} asChild>
+              <SettingsItem
+                text={t("pro.title")}
+                Icon={SparklesIcon}
+                rightText={
+                  subscription?.isPro
+                    ? subscription.periodType === "trial"
+                      ? t("pro.trial")
+                      : t("pro.active")
+                    : t("pro.upgrade")
+                }
+              />
+            </Link>
+          )}
           <Link href={"/app/(settings)/feedback" as Href} asChild>
             <SettingsItem text={t("feedback.title")} Icon={MessageSquareIcon} />
           </Link>

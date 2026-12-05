@@ -10,6 +10,7 @@
     "test": "tsx --test test/*.test.ts",
     "feedback": "tsx --env-file-if-exists=.env scripts/feedback.ts",
     "food-db:build": "tsx scripts/food-db/build.ts",
+    "plan-nutrients:build": "tsx scripts/plan-nutrients/build.ts",
     "food-db:inspect": "tsx scripts/food-db/inspect.ts",
     "food-db:pins": "tsx scripts/food-db/pinCatalog.ts",
     "food-db:verify": "tsx scripts/food-db/verify.ts"

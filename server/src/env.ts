@@ -45,14 +45,24 @@ const EnvSchema = z.object({
   /** The Authorization header value set on the RevenueCat webhook. */
   REVENUECAT_WEBHOOK_AUTH: z.string().optional(),
   REVENUECAT_ENTITLEMENT: z.string().default("pro"),
+  /**
+   * "true" makes everything free for everyone: no daily allowance on photos
+   * or plans, and the app shows no paywall (the hourly abuse limits stay).
+   * For testing, until we decide what Pro includes.
+   */
+  FREE_FOR_ALL: z
+    .enum(["true", "false", "1", "0"])
+    .default("false")
+    .transform((v) => v === "true" || v === "1"),
   /** What a free account gets per UTC day before the paywall. */
   FREE_PHOTOS_PER_DAY: z.coerce.number().int().nonnegative().default(3),
   FREE_PLANS_PER_DAY: z.coerce.number().int().nonnegative().default(2),
   /**
-   * Who makes meal and workout plans: "model" (the model, with the rules
-   * engines as fallback) or "rules" (the rules engines only, no model call).
+   * Who makes meal and workout plans: "rules" (the deterministic rules
+   * engines, no model call) or "model" (the model, with the rules engines as
+   * fallback; kept for rollback).
    */
-  PLAN_ENGINE: z.enum(["rules", "model"]).default("model"),
+  PLAN_ENGINE: z.enum(["rules", "model"]).default("rules"),
 });
 
 export type Env = z.infer<typeof EnvSchema> & {

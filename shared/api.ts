@@ -249,6 +249,8 @@ export type SubscriptionStatus = {
   periodType: "trial" | "intro" | "normal" | null;
   /** False once the user cancelled: Pro still runs until `expiresAt`. */
   willRenew: boolean;
-  /** Free photo analyses left today. Null for Pro (no daily allowance). */
+  /** Free photo analyses left today. Null for Pro, or when everything is free (no daily allowance). */
   freePhotosLeft: number | null;
+  /** Everything is free for everyone for now (FREE_FOR_ALL): the app shows no paywall or upgrade offer. */
+  freeForAll?: boolean;
 };

@@ -68,7 +68,7 @@ function extendCut(data: ProfileData, now: number): ProfileData {
 }
 
 /** The same goal body, planned again from a better idea of today's. */
-function planAgain(data: ProfileData, now: number): ProfileData {
+export function planAgain(data: ProfileData, now: number): ProfileData {
   const body = assessBody(data);
   const { sex, weight, height, goalBodyFat, goalExtraMuscle } = data;
   if (

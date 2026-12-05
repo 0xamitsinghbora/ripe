@@ -35,6 +35,12 @@
     "body": {
       "title": "Your height and weight"
     },
+    "waist": {
+      "title": "What's your jeans or trouser waist size?",
+      "description": "The number on the label, in inches. It tells us how much is muscle and how much is fat.",
+      "size": "Waist {size} inches",
+      "skip": "Not sure? Just tap Next."
+    },
     "quickSetup": "Quick Setup",
     "getStarted": "Get Started",
     "continue": "Continue",
@@ -595,7 +601,8 @@
   "planReveal": {
     "creating": "We're creating your personalized plan",
     "auto": "Weigh in a few times a week and the app adjusts everything for you.",
-    "arrival": "You should get there: {date}"
+    "arrival": "You should get there: {date}",
+    "estimate": "This is an estimate. Weigh in 3 times this week and we'll lock in your real date."
   },
   "checkIn": {
     "lookBody": "One tap keeps your goal right.",
@@ -605,13 +612,25 @@
       "update": "Your plan was updated",
       "phase": "You've finished this step",
       "goal": "You reached your goal!",
-      "stopped": "Fat loss stopped: your weight is low"
+      "stopped": "Fat loss stopped: your weight is low",
+      "ahead": "You're ahead of plan!",
+      "calibrated": "Your plan now uses your real weight"
     },
     "next": "Next: {plan}",
     "measured": "Adjusted to how your weight changed.",
     "notNow": "Not now",
     "logTitle": "How much do you weigh today?",
-    "logBody": "A few weigh-ins a week keep your calories accurate."
+    "logBody": "A few weigh-ins a week keep your calories accurate.",
+    "aheadBody": {
+      "one": "Great work. You'll get there a week sooner.",
+      "other": "Great work. You'll get there {count} weeks sooner."
+    },
+    "goalDate": "Goal date: {from} → {to}",
+    "calibrateTitle": "Lock in your goal date",
+    "calibrateBody": {
+      "one": "1 more weigh-in this week turns your estimate into a real date.",
+      "other": "{count} more weigh-ins this week turn your estimate into a real date."
+    }
   },
   "twinGoal": {
     "recommended": "Recommended",
@@ -1486,6 +1505,62 @@
       "title": "Get gentle reminders?",
       "body": "We'll nudge you at mealtimes, only when you haven't logged yet.",
       "button": "Turn on"
+    },
+    "calibrate": {
+      "title": "Lock in your goal date",
+      "body": "Weigh in today. A few weigh-ins turn your estimate into a real date."
+    },
+    "push": {
+      "male": {
+        "streak": "{count} days. You're really going to break it now?",
+        "nudge0": "Is that what your bloodline is capable of?",
+        "nudge1": "Your ancestors survived far worse than a diet.",
+        "nudge2": "Men finish what they start. Do you?"
+      },
+      "female": {
+        "streak": "{count} days. Don't hand it back now.",
+        "nudge0": "You didn't start this to stop at day one.",
+        "nudge1": "The women before you were stronger than an excuse.",
+        "nudge2": "She's still in there. Go get her."
+      }
+    },
+    "why": {
+      "health": {
+        "streak": "You said this was for your health. One meal before midnight.",
+        "nudge0": "You said you want clean reports. They start with today's next meal.",
+        "nudge1": "Your body keeps score even when you don't. Log a meal.",
+        "nudge2": "Your health didn't take a break. Neither should you."
+      },
+      "family": {
+        "streak": "You said this was for your family. One meal keeps the streak.",
+        "nudge0": "You said you're doing this for your family. They're still counting on you.",
+        "nudge1": "The people you love want you around for a long time. Log a meal.",
+        "nudge2": "Do it for them. Start with the next meal."
+      },
+      "confidence": {
+        "streak": "You said you want to like the mirror. One meal before midnight.",
+        "nudge0": "You said you want to feel confident. That comes from showing up.",
+        "nudge1": "Confidence is built on days like today. Log one meal.",
+        "nudge2": "The version of you that you're chasing is still waiting."
+      },
+      "strength": {
+        "streak": "You said you want to get strong. Strong people don't skip days.",
+        "nudge0": "You said you want to be strong. Strength is built one meal at a time.",
+        "nudge1": "Muscle needs fuel. Log what you eat today.",
+        "nudge2": "Weak days happen. Weak weeks are a choice."
+      },
+      "event": {
+        "streak": "You said you have a big day coming. It's getting closer.",
+        "nudge0": "You said you have a big day coming. The date isn't moving.",
+        "nudge1": "Every day you skip is one less before your big day.",
+        "nudge2": "Picture the photos. Now log your next meal."
+      },
+      "prove": {
+        "streak": "You said you have something to prove. Prove it tonight.",
+        "nudge0": "You said you had something to prove. They're watching. So are you.",
+        "nudge1": "The doubters would love it if you quit now.",
+        "nudge2": "Prove them wrong. Start with today."
+      }
     }
   },
   "notificationSettings": {
@@ -1593,5 +1668,167 @@
     "lauki": "Lauki",
     "sweetPotato": "Sweet potato",
     "makhana": "Makhana"
+  },
+  "pushups": {
+    "title": "How many push-ups can you do in a row?",
+    "description": "Proper ones, no rest. Not sure? Try now, we'll wait.",
+    "range": "{low}–{high}",
+    "more": "{count} or more"
+  },
+  "motivation": {
+    "title": "Why are you really doing this?",
+    "description": "Be honest. On the days you want to quit, we'll remind you.",
+    "health": "My health",
+    "healthDesc": "Sugar, BP, cholesterol: I want my reports clean",
+    "family": "My family",
+    "familyDesc": "I want to be around, and keep up, for the people I love",
+    "confidence": "Confidence",
+    "confidenceDesc": "I want to like what I see in the mirror",
+    "strength": "To get strong",
+    "strengthDesc": "I want to be capable, not just smaller",
+    "event": "A big day",
+    "eventDesc": "A wedding, a trip, a reunion: I have a date",
+    "prove": "To prove something",
+    "proveDesc": "To myself, or to someone who doubted me"
+  },
+  "planNutrition": {
+    "title": "Nutrition today",
+    "subtitle": "Fibre, gut health, protein quality and micronutrients from today's meals",
+    "partial": "Some foods today have no measured nutrient data, so these totals are partial.",
+    "fiber": "Fibre",
+    "range": "Aim {min}–{max} g",
+    "gut": "Gut health",
+    "noProbiotic": "None today",
+    "probiotic": "Probiotic foods",
+    "proteinQuality": "Protein quality",
+    "complete": "Complete",
+    "lowIn": "Low in {name}",
+    "score": "Amino acid score {score}%",
+    "shortOf": "Short of",
+    "overLimit": "Over the limit",
+    "allMet": "Every target met today",
+    "group": {
+      "vitamins": "Vitamins",
+      "minerals": "Minerals",
+      "fats": "Fats",
+      "aminoAcids": "Essential amino acids",
+      "carbs": "Carbohydrates",
+      "other": "Caffeine and water",
+      "fiber": "Fibre and prebiotics"
+    },
+    "showAll": "Show all nutrients",
+    "showLess": "Show less",
+    "source": "Targets: ICMR-NIN 2020 and WHO/FAO. Amounts are estimates from USDA food data; real food varies by about 10–20%.",
+    "n": {
+      "sfa": "Saturated fat",
+      "mufa": "Monounsaturated fat",
+      "pufa": "Polyunsaturated fat",
+      "omega6": "Omega-6",
+      "ala": "Omega-3 (ALA)",
+      "epa": "EPA",
+      "dha": "DHA",
+      "trans": "Trans fat",
+      "cholesterol": "Cholesterol",
+      "histidine": "Histidine",
+      "isoleucine": "Isoleucine",
+      "leucine": "Leucine",
+      "lysine": "Lysine",
+      "methionine": "Methionine",
+      "cystine": "Cystine",
+      "phenylalanine": "Phenylalanine",
+      "tyrosine": "Tyrosine",
+      "threonine": "Threonine",
+      "tryptophan": "Tryptophan",
+      "valine": "Valine",
+      "vitA": "Vitamin A",
+      "vitD": "Vitamin D",
+      "vitE": "Vitamin E",
+      "vitK": "Vitamin K",
+      "vitC": "Vitamin C",
+      "thiamin": "Thiamin (B1)",
+      "riboflavin": "Riboflavin (B2)",
+      "niacin": "Niacin (B3)",
+      "pantothenic": "Pantothenic acid (B5)",
+      "b6": "Vitamin B6",
+      "folate": "Folate (B9)",
+      "b12": "Vitamin B12",
+      "choline": "Choline",
+      "calcium": "Calcium",
+      "iron": "Iron",
+      "magnesium": "Magnesium",
+      "phosphorus": "Phosphorus",
+      "potassium": "Potassium",
+      "zinc": "Zinc",
+      "copper": "Copper",
+      "manganese": "Manganese",
+      "selenium": "Selenium",
+      "sulfur": "methionine + cystine",
+      "aromatic": "phenylalanine + tyrosine",
+      "sugar": "Sugars",
+      "addedSugar": "Added sugar",
+      "starch": "Starch",
+      "sodium": "Sodium (before cooking salt)",
+      "caffeine": "Caffeine",
+      "water": "Water from food",
+      "sucrose": "Sucrose",
+      "glucose": "Glucose",
+      "fructose": "Fructose",
+      "lactose": "Lactose",
+      "maltose": "Maltose",
+      "galactose": "Galactose",
+      "solubleFiber": "Soluble fibre",
+      "insolubleFiber": "Insoluble fibre",
+      "inulin": "Inulin and FOS",
+      "gos": "GOS",
+      "resistantStarch": "Resistant starch",
+      "betaGlucan": "Beta-glucan",
+      "iodine": "Iodine"
+    },
+    "prebioticGrams": "Prebiotics {grams} g (aim {aim} g)",
+    "caffeineNote": "Caffeine today: {mg} mg. Have tea or coffee at least an hour away from meals, so it doesn't cut iron absorption (ICMR-NIN).",
+    "otherSugars": "Other sugars",
+    "estimatedNote": "≈ marks estimates: soluble fibre and prebiotics are measured for few foods, so most come from published values for similar foods.",
+    "salt": "Cooking salt",
+    "saltUpTo": "Up to {grams} g",
+    "saltHint": "About {tsp} tsp for the whole day",
+    "water": "Water",
+    "drink": "Drink {litres} L",
+    "waterHint": "Food gives {food} of {total} L",
+    "tasteTexture": "Tastes and textures today",
+    "closeGaps": "Close the gaps",
+    "foodFirst": "Food first: these only cover what today's meals can't.",
+    "fortified": {
+      "oil": "Cook with +F fortified oil",
+      "milk": "Choose +F fortified toned milk",
+      "atta": "Use +F fortified atta",
+      "rice": "Use +F fortified rice",
+      "salt": "Use double fortified salt (iodine + iron)"
+    },
+    "adds": "adds {list}",
+    "omega3": "Omega-3 EPA + DHA (fish or algae oil)",
+    "supplementBy": "supplement {amount} a day",
+    "shortByDoctor": "short {amount} a day, ask your doctor",
+    "doctorNote": "Check with your doctor before starting a supplement, especially if pregnant, breastfeeding or on medication.",
+    "flavor": {
+      "sweet": "Sweet",
+      "sour": "Sour",
+      "salty": "Salty",
+      "bitter": "Bitter",
+      "umami": "Savoury (umami)",
+      "spicy": "Spicy",
+      "nutty": "Nutty",
+      "fresh": "Fresh"
+    },
+    "texture": {
+      "crispy": "Crispy",
+      "crunchy": "Crunchy",
+      "creamy": "Creamy",
+      "soft": "Soft",
+      "chewy": "Chewy",
+      "tender": "Tender",
+      "juicy": "Juicy",
+      "crumbly": "Crumbly",
+      "liquid": "Liquid"
+    }
   }
 }
