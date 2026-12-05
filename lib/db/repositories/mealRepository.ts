@@ -98,7 +98,8 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-function computeTotals(items: MealItem[]): {
+/** Computes a meal's totals from its items, weighting quality score by calories. */
+export function computeMealTotals(items: Pick<MealItem, "grams" | "macrosPer100g" | "microsPer100g" | "nutrientsPer100g">[]): {
   totalMacros: Macros;
   totalMicros: Micros;
   totalNutrients: Nutrients;
@@ -106,13 +107,25 @@ function computeTotals(items: MealItem[]): {
   let totalMacros = clone(emptyMacros);
   let totalMicros = clone(emptyMicros);
   let totalNutrients = clone(emptyNutrients);
+  let weightedScore = 0;
+  let scoreCalories = 0;
 
   for (const item of items) {
     const factor = item.grams / 100;
+    const itemCalories = item.macrosPer100g.calories * factor;
     totalMacros = addScaled(totalMacros, item.macrosPer100g, factor);
     totalMicros = addScaled(totalMicros, item.microsPer100g, factor);
     totalNutrients = addScaled(totalNutrients, item.nutrientsPer100g, factor);
+    weightedScore += item.microsPer100g.score * itemCalories;
+    scoreCalories += itemCalories;
   }
+
+  totalMicros.score =
+    scoreCalories > 0
+      ? weightedScore / scoreCalories
+      : items.length > 0
+        ? items.reduce((sum, item) => sum + item.microsPer100g.score, 0) / items.length
+        : 0;
 
   return { totalMacros, totalMicros, totalNutrients };
 }
@@ -123,7 +136,7 @@ function recomputeMealTotals(mealId: string): void {
   if (index === -1) return;
 
   const items = readMealItems().filter((i) => i.mealId === mealId);
-  const { totalMacros, totalMicros, totalNutrients } = computeTotals(items);
+  const { totalMacros, totalMicros, totalNutrients } = computeMealTotals(items);
 
   meals[index] = {
     ...meals[index],

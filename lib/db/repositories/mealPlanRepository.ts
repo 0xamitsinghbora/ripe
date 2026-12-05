@@ -2,14 +2,17 @@ import { storage } from "../../storage/mmkv";
 import type { DietPlan, DietPlanMeal } from "@/shared/plans";
 import {
   createMeal,
+  getMeal,
   replaceMealItems,
   updateMeal,
   type MealItemInput,
 } from "./mealRepository";
 import generateId from "../id";
 import { track } from "../../analytics/events";
-import { getEmptyNutrients } from "@/config/nutrientsConfig";
-import macrosToKcal from "@/shared/nutrition/macrosToKcal";
+import * as api from "../../api/client";
+import buildPlanMealItemInput, {
+  mergeFdcNutrientsIntoPlanItem,
+} from "@/shared/nutrition/buildPlanMealItemInput";
 
 const ACTIVE_MEAL_PLAN_KEY = "active_meal_plan";
 
@@ -31,6 +34,33 @@ export function deleteActiveMealPlan(): void {
   storage.delete(ACTIVE_MEAL_PLAN_KEY);
 }
 
+async function enrichPlanMealWithFdc(
+  mealId: string,
+  meal: DietPlanMeal,
+  localItems: MealItemInput[]
+): Promise<void> {
+  const results = await Promise.allSettled(
+    meal.foods.map((food) => {
+      const cleaned = food.name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+      const grams = Math.max(1, Math.round(food.grams));
+      return api.analyzeText(`${grams}g ${cleaned || food.name}`);
+    })
+  );
+
+  const current = getMeal(mealId);
+  if (!current || current.status === "deleted") return;
+
+  const enriched = localItems.map((localItem, idx) => {
+    const res = results[idx];
+    if (res.status !== "fulfilled" || res.value.items.length === 0) return localItem;
+    return mergeFdcNutrientsIntoPlanItem(localItem, res.value.items);
+  });
+
+  if (enriched.some((item, idx) => item !== localItems[idx])) {
+    replaceMealItems(mealId, enriched);
+  }
+}
+
 /**
  * Converts a DietPlanMeal from the generated plan into a logged user meal
  * in MMKV, making it appear in the day's meals, macros, and history.
@@ -42,37 +72,13 @@ export function logDietPlanMeal(meal: DietPlanMeal): string {
     mealType: meal.mealType,
   });
 
-  const itemInputs: MealItemInput[] = meal.foods.map((food) => {
-    const protein = food.macros.protein;
-    const fat = food.macros.fat;
-    const carbs = food.macros.carbs;
-    const calories = food.calories ?? macrosToKcal({ protein, fat, carbs });
-    const factor = food.grams > 0 ? 100 / food.grams : 1;
-
-    const macrosPer100g = {
-      protein: Math.round(protein * factor * 10) / 10,
-      fat: Math.round(fat * factor * 10) / 10,
-      carbs: Math.round(carbs * factor * 10) / 10,
-      calories: Math.round(calories * factor),
-    };
-
-    const nutrients = getEmptyNutrients();
-    nutrients.carbs.total = macrosPer100g.carbs;
-    nutrients.fats.total = macrosPer100g.fat;
-    nutrients.protein.total = macrosPer100g.protein;
-
-    return {
-      foodIdentity: { source: "manual", id: generateId() },
-      name: { en: food.name },
-      grams: food.grams,
-      macrosPer100g,
-      microsPer100g: { score: 0, fiber: 0, sugar: 0, sodium: 0 },
-      nutrientsPer100g: nutrients,
-    };
-  });
+  const itemInputs: MealItemInput[] = meal.foods.map((food) =>
+    buildPlanMealItemInput(food, generateId())
+  );
 
   replaceMealItems(newMeal.id, itemInputs);
   updateMeal(newMeal.id, { status: "done" });
   track("meal_logged", { method: "diet_plan", item_count: itemInputs.length });
+  void enrichPlanMealWithFdc(newMeal.id, meal, itemInputs);
   return newMeal.id;
 }
