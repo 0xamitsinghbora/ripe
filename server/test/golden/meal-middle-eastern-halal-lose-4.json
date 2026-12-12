@@ -1,0 +1,526 @@
+{
+  "id": "id-1",
+  "createdAt": 1700000000000,
+  "dietaryPreference": "halal",
+  "culinaryPreference": "middle_eastern",
+  "allergies": [],
+  "monthlyBudget": "moderate",
+  "goal": "lose",
+  "targetMacros": {
+    "protein": 100,
+    "carbs": 212,
+    "fat": 39
+  },
+  "stepFloor": 8000,
+  "days": [
+    {
+      "meals": [
+        {
+          "id": "id-2",
+          "name": "Halloumi with Pita",
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "name": "Whole Wheat Flatbread / Lebanese Khubz Pita",
+              "grams": 85,
+              "macros": {
+                "protein": 8.3,
+                "fat": 1,
+                "carbs": 46.8
+              },
+              "calories": 229,
+              "aisle": "grain",
+              "fiber": 6.3
+            },
+            {
+              "name": "Grilled Halloumi Cheese",
+              "grams": 60,
+              "macros": {
+                "protein": 12.6,
+                "fat": 15.6,
+                "carbs": 1.2
+              },
+              "calories": 196,
+              "aisle": "dairy",
+              "fiber": 0
+            },
+            {
+              "name": "Persian Cucumber & Tomato Salad with Fresh Mint",
+              "grams": 300,
+              "macros": {
+                "protein": 3.6,
+                "fat": 0.6,
+                "carbs": 10.5
+              },
+              "calories": 62,
+              "aisle": "veg",
+              "fiber": 3
+            }
+          ],
+          "totalCalories": 487,
+          "totalMacros": {
+            "protein": 24.5,
+            "fat": 17.2,
+            "carbs": 58.5
+          },
+          "estimatedCost": "$2.11",
+          "fiber": 9.3,
+          "flavors": [
+            "salty",
+            "fresh",
+            "sour"
+          ],
+          "textures": [
+            "chewy",
+            "soft",
+            "crispy",
+            "crunchy",
+            "juicy"
+          ],
+          "minutes": {
+            "active": 15,
+            "total": 15
+          },
+          "flavorFinish": "sumac & pomegranate molasses + toasted almonds"
+        },
+        {
+          "id": "id-3",
+          "name": "Shish Tawook Plate with Basmati Rice",
+          "mealType": "lunch",
+          "foods": [
+            {
+              "name": "Chicken Shish Tawook (Marinated Grilled Skewer)",
+              "grams": 95,
+              "macros": {
+                "protein": 28.5,
+                "fat": 4.3,
+                "carbs": 1
+              },
+              "calories": 157,
+              "aisle": "protein",
+              "fiber": 0.3
+            },
+            {
+              "name": "Steamed Fragrant Brown Basmati Rice",
+              "grams": 130,
+              "macros": {
+                "protein": 3.5,
+                "fat": 1,
+                "carbs": 31.2
+              },
+              "calories": 148,
+              "aisle": "grain",
+              "fiber": 2.3
+            },
+            {
+              "name": "Smoky Roasted Eggplant (Baba Ganoush)",
+              "grams": 120,
+              "macros": {
+                "protein": 2.5,
+                "fat": 5.8,
+                "carbs": 7.4
+              },
+              "calories": 92,
+              "aisle": "veg",
+              "fiber": 3.6
+            },
+            {
+              "name": "Kabees Lift (Fermented Pink Turnips)",
+              "grams": 50,
+              "macros": {
+                "protein": 0.5,
+                "fat": 0.1,
+                "carbs": 3
+              },
+              "calories": 15,
+              "aisle": "veg",
+              "fiber": 0.9
+            }
+          ],
+          "totalCalories": 412,
+          "totalMacros": {
+            "protein": 35,
+            "fat": 11.2,
+            "carbs": 42.6
+          },
+          "estimatedCost": "$2.00",
+          "fiber": 7.1,
+          "flavors": [
+            "sour",
+            "umami",
+            "nutty",
+            "salty"
+          ],
+          "textures": [
+            "tender",
+            "juicy",
+            "soft",
+            "creamy",
+            "crunchy"
+          ],
+          "minutes": {
+            "active": 40,
+            "total": 40
+          },
+          "flavorFinish": "garlic-tahini sauce + toasted sesame seeds"
+        },
+        {
+          "id": "id-4",
+          "name": "Tofu Shawarma & Shorbat Adas with Basmati Rice",
+          "mealType": "dinner",
+          "foods": [
+            {
+              "name": "Grilled Tofu Shawarma",
+              "grams": 90,
+              "macros": {
+                "protein": 13.5,
+                "fat": 7.2,
+                "carbs": 3.6
+              },
+              "calories": 133,
+              "aisle": "protein",
+              "fiber": 1.4
+            },
+            {
+              "name": "Shorbat Adas (Spiced Red Lentil Soup)",
+              "grams": 150,
+              "macros": {
+                "protein": 12.8,
+                "fat": 2.3,
+                "carbs": 28.5
+              },
+              "calories": 186,
+              "aisle": "protein",
+              "fiber": 6
+            },
+            {
+              "name": "Steamed Fragrant Brown Basmati Rice",
+              "grams": 135,
+              "macros": {
+                "protein": 3.6,
+                "fat": 1.1,
+                "carbs": 32.4
+              },
+              "calories": 154,
+              "aisle": "grain",
+              "fiber": 2.4
+            }
+          ],
+          "totalCalories": 473,
+          "totalMacros": {
+            "protein": 29.9,
+            "fat": 10.6,
+            "carbs": 64.5
+          },
+          "estimatedCost": "$1.29",
+          "fiber": 9.8,
+          "flavors": [
+            "umami",
+            "spicy",
+            "sour"
+          ],
+          "textures": [
+            "crispy",
+            "tender",
+            "liquid",
+            "creamy",
+            "soft"
+          ],
+          "minutes": {
+            "active": 30,
+            "total": 35
+          },
+          "antiCraving": true,
+          "flavorFinish": "garlic-tahini sauce + toasted sesame seeds"
+        },
+        {
+          "id": "id-5",
+          "name": "Pistachios and Dates & Pomegranate",
+          "mealType": "snack",
+          "foods": [
+            {
+              "name": "Roasted Pistachios (Fustuq Halabi)",
+              "grams": 10,
+              "macros": {
+                "protein": 2,
+                "fat": 4.5,
+                "carbs": 2.8
+              },
+              "calories": 60,
+              "aisle": "fat",
+              "fiber": 1.1
+            },
+            {
+              "name": "Fresh Medjool Dates & Pomegranate Arils",
+              "grams": 80,
+              "macros": {
+                "protein": 1.4,
+                "fat": 0.6,
+                "carbs": 22.4
+              },
+              "calories": 101,
+              "aisle": "fruit",
+              "fiber": 4.8
+            }
+          ],
+          "totalCalories": 161,
+          "totalMacros": {
+            "protein": 3.4,
+            "fat": 5.1,
+            "carbs": 25.2
+          },
+          "estimatedCost": "$0.82",
+          "fiber": 5.9,
+          "flavors": [
+            "nutty",
+            "salty",
+            "sweet"
+          ],
+          "textures": [
+            "crunchy",
+            "chewy",
+            "juicy"
+          ],
+          "minutes": {
+            "active": 15,
+            "total": 30
+          }
+        }
+      ],
+      "totalCalories": 1533,
+      "totalMacros": {
+        "protein": 92.8,
+        "fat": 44.1,
+        "carbs": 190.8
+      },
+      "nutrition": {
+        "fiber": 32.1,
+        "fiberTarget": 22,
+        "fiberMax": 45,
+        "probiotics": [
+          "Pickled Turnips"
+        ],
+        "prebiotics": [
+          "Shorbat Adas",
+          "Pistachios"
+        ],
+        "richIn": [
+          "calcium",
+          "folate",
+          "vitK"
+        ],
+        "energyDensity": 1.17,
+        "saltGrams": 1.5,
+        "nutrients": {
+          "sugar": 37.4,
+          "sucrose": 4.24,
+          "glucose": 14.9,
+          "fructose": 15.3,
+          "lactose": 0.89,
+          "maltose": 0.999,
+          "galactose": 0.249,
+          "addedSugar": 0,
+          "starch": 122,
+          "solubleFiber": 7.37,
+          "insolubleFiber": 24.7,
+          "inulin": 2.75,
+          "gos": 1.43,
+          "resistantStarch": 4.59,
+          "betaGlucan": 0,
+          "sfa": 14.6,
+          "mufa": 16.1,
+          "pufa": 10.2,
+          "omega6": 9.25,
+          "ala": 0.817,
+          "epa": 0.00906,
+          "dha": 0.0181,
+          "trans": 0,
+          "cholesterol": 134,
+          "histidine": 2.62,
+          "isoleucine": 4.26,
+          "leucine": 7.07,
+          "lysine": 6.19,
+          "methionine": 1.83,
+          "cystine": 1.04,
+          "phenylalanine": 4.2,
+          "tyrosine": 3.3,
+          "threonine": 3.57,
+          "tryptophan": 1.13,
+          "valine": 4.73,
+          "vitA": 266,
+          "vitD": 0.394,
+          "vitE": 4.14,
+          "vitK": 65.9,
+          "vitC": 44.6,
+          "thiamin": 1.52,
+          "riboflavin": 0.903,
+          "niacin": 25.8,
+          "pantothenic": 4.7,
+          "b6": 1.97,
+          "folate": 424,
+          "b12": 0.778,
+          "choline": 224,
+          "calcium": 1060,
+          "iron": 14.7,
+          "magnesium": 374,
+          "phosphorus": 1480,
+          "potassium": 2480,
+          "zinc": 9.98,
+          "copper": 1.8,
+          "manganese": 6.31,
+          "selenium": 108,
+          "iodine": 72,
+          "sodium": 1400,
+          "caffeine": 0,
+          "water": 955
+        },
+        "nutrientTargets": {
+          "vitA": {
+            "min": 1000
+          },
+          "vitD": {
+            "min": 15,
+            "max": 100
+          },
+          "vitE": {
+            "min": 10
+          },
+          "vitK": {
+            "min": 55
+          },
+          "vitC": {
+            "min": 80
+          },
+          "thiamin": {
+            "min": 1.4
+          },
+          "riboflavin": {
+            "min": 2
+          },
+          "niacin": {
+            "min": 14
+          },
+          "b6": {
+            "min": 1.9
+          },
+          "folate": {
+            "min": 300
+          },
+          "b12": {
+            "min": 2.5
+          },
+          "pantothenic": {
+            "min": 5
+          },
+          "choline": {
+            "min": 550
+          },
+          "calcium": {
+            "min": 1000,
+            "max": 2500
+          },
+          "iron": {
+            "min": 29,
+            "max": 45
+          },
+          "magnesium": {
+            "min": 440
+          },
+          "phosphorus": {
+            "min": 1000,
+            "max": 4000
+          },
+          "potassium": {
+            "min": 3510
+          },
+          "zinc": {
+            "min": 17,
+            "max": 40
+          },
+          "copper": {
+            "min": 2,
+            "max": 10
+          },
+          "manganese": {
+            "min": 4,
+            "max": 11
+          },
+          "selenium": {
+            "min": 40,
+            "max": 400
+          },
+          "iodine": {
+            "min": 150,
+            "max": 1100
+          },
+          "histidine": {
+            "min": 0.65
+          },
+          "isoleucine": {
+            "min": 1.3
+          },
+          "leucine": {
+            "min": 2.54
+          },
+          "lysine": {
+            "min": 1.95
+          },
+          "threonine": {
+            "min": 0.98
+          },
+          "tryptophan": {
+            "min": 0.26
+          },
+          "valine": {
+            "min": 1.69
+          },
+          "sfa": {
+            "max": 17.8
+          },
+          "trans": {
+            "max": 1.8
+          },
+          "omega6": {
+            "min": 4.4,
+            "max": 16
+          },
+          "ala": {
+            "min": 0.9
+          },
+          "cholesterol": {
+            "max": 300
+          },
+          "addedSugar": {
+            "max": 20
+          },
+          "sodium": {
+            "max": 2000
+          },
+          "caffeine": {
+            "max": 300
+          }
+        },
+        "aminoAcidScore": {
+          "score": 1,
+          "limiting": "leucine"
+        }
+      }
+    }
+  ],
+  "notes": "Fat Loss & Cutting: Caloric deficit with high protein (100g) to maximize fat reduction while preserving lean muscle mass. Tailored for Halal lifestyle with authentic Middle Eastern staples (~$6.22 / day).",
+  "budgetAnalysis": {
+    "estimatedMonthlyTotal": "~$187 / mo",
+    "budgetTier": "Balanced / Moderate",
+    "costSavingTips": [
+      "Emphasize regional Middle Eastern staples for the most nutrition for your money.",
+      "Buy whole grains and dried legumes in bulk for 30-40% savings per serving.",
+      "Prep ingredients in batches twice weekly to eliminate unnecessary food waste.",
+      "Freeze extra portions immediately to preserve optimal freshness and vitamins."
+    ]
+  },
+  "generator": {
+    "engine": "rules",
+    "version": 23,
+    "variant": 0
+  }
+}

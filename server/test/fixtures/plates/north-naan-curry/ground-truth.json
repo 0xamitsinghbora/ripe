@@ -1,0 +1,40 @@
+{
+    "foods":  [
+                  {
+                      "grams":  160,
+                      "name":  "Butter naan",
+                      "aliases":  [
+                                      "naan",
+                                      "tandoori naan"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  180,
+                      "name":  "Kadai paneer",
+                      "aliases":  [
+                                      "paneer curry",
+                                      "kadai masala",
+                                      "paneer"
+                                  ],
+                      "container":  "bowl"
+                  },
+                  {
+                      "grams":  160,
+                      "name":  "Mix veg sabzi",
+                      "aliases":  [
+                                      "mixed vegetable",
+                                      "mix veg",
+                                      "veg curry",
+                                      "bhindi"
+                                  ],
+                      "container":  "bowl"
+                  }
+              ],
+    "light":  "canteen",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "north-naan-curry",
+    "cuisine":  "north"
+}

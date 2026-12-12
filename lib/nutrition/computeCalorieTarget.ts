@@ -1,0 +1,72 @@
+import { ProfileData } from "@/lib/db/types";
+
+type Params = {
+  goal: ProfileData["goal"];
+  weightChangeRate: number;
+  maintenanceCalories: number;
+  sex: ProfileData["sex"];
+  bmr: number;
+  age: number;
+  /** Capped at 0.20 (20%) for lifestyle-managed clinical borderline mode (ISS-091). */
+  maxDeficitRatio?: number;
+};
+
+export const kcalPerKg = 7700;
+const minKcalMale = 1600;
+const minKcalFemale = 1200;
+
+/** The lowest daily target the app ever sets, whatever the height or pace (ISS-029). */
+export function calorieFloor(sex: ProfileData["sex"]): number {
+  return sex === "male" ? minKcalMale : minKcalFemale;
+}
+
+export function computeCalorieTargetWithMeta({
+  goal,
+  weightChangeRate,
+  maintenanceCalories,
+  sex,
+  bmr,
+  age,
+  maxDeficitRatio = 0.3,
+}: Params): { calories: number; hitCalorieFloor: boolean } {
+  const safeRate = Math.min(Math.max(weightChangeRate, 0), 1.5);
+  const rateKgPerWeek = goal === "maintain" ? 0 : safeRate;
+  const dailyDelta = rateKgPerWeek * (kcalPerKg / 7);
+
+  const maxDeficit = maintenanceCalories * Math.min(0.3, Math.max(0.05, maxDeficitRatio));
+  const maxSurplus = maintenanceCalories * 0.2;
+
+  // Healthy seniors (60+): cap daily deficit at <= 300 kcal/day to preserve muscle mass (ISS-092).
+  const capKcal = age >= 60 ? Math.min(maxDeficit, 300) : maxDeficit;
+
+  let appliedDelta = 0;
+  if (goal === "lose") {
+    appliedDelta = Math.max(0, Math.min(dailyDelta, capKcal));
+  } else if (goal === "gain") {
+    appliedDelta = Math.max(0, Math.min(dailyDelta, maxSurplus));
+  }
+
+  let rawTargetCalories = maintenanceCalories;
+  if (goal === "lose") {
+    rawTargetCalories = maintenanceCalories - appliedDelta;
+  } else if (goal === "gain") {
+    rawTargetCalories = maintenanceCalories + appliedDelta;
+  }
+
+  const minAbsolute = calorieFloor(sex);
+  // Adults never go under resting needs; people still growing stay above them.
+  const minDynamic = bmr * (age < 18 ? 1.15 : 1);
+  const floor = Math.max(minAbsolute, minDynamic);
+  const targetCalories = Math.max(floor, rawTargetCalories);
+  const hitCalorieFloor = goal === "lose" && rawTargetCalories < floor && maintenanceCalories > floor;
+
+  // A floor may shrink a deficit, but never turn it into a surplus -- except
+  // the absolute floor, which holds even for a very small body (ISS-029).
+  const calories =
+    goal === "lose" ? Math.max(minAbsolute, Math.min(targetCalories, maintenanceCalories)) : targetCalories;
+  return { calories, hitCalorieFloor };
+}
+
+export default function computeCalorieTarget(params: Params) {
+  return computeCalorieTargetWithMeta(params).calories;
+}

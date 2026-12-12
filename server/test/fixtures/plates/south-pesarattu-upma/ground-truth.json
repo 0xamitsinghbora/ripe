@@ -1,0 +1,40 @@
+{
+    "foods":  [
+                  {
+                      "grams":  110,
+                      "name":  "Pesarattu dosa",
+                      "aliases":  [
+                                      "pesarattu",
+                                      "moong dal dosa",
+                                      "green dosa",
+                                      "dosa"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  120,
+                      "name":  "Rava upma",
+                      "aliases":  [
+                                      "upma",
+                                      "suji upma",
+                                      "semolina upma"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  30,
+                      "name":  "Ginger chutney",
+                      "aliases":  [
+                                      "allam chutney",
+                                      "chutney"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "south-pesarattu-upma",
+    "cuisine":  "south"
+}

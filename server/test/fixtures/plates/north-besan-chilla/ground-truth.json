@@ -1,0 +1,28 @@
+{
+    "foods":  [
+                  {
+                      "grams":  160,
+                      "name":  "Besan chilla",
+                      "aliases":  [
+                                      "besan cheela",
+                                      "chilla"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  40,
+                      "name":  "Cheese",
+                      "aliases":  [
+                                      "processed cheese",
+                                      "mozzarella"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "north-besan-chilla",
+    "cuisine":  "north"
+}

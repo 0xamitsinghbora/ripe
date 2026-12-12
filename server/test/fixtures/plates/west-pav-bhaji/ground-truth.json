@@ -1,0 +1,39 @@
+{
+    "foods":  [
+                  {
+                      "grams":  240,
+                      "name":  "Pav bhaji",
+                      "aliases":  [
+                                      "bhaji",
+                                      "vegetable bhaji"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  90,
+                      "name":  "Pav bread",
+                      "aliases":  [
+                                      "pav",
+                                      "butter pav",
+                                      "bun"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  35,
+                      "name":  "Sliced onions",
+                      "aliases":  [
+                                      "onion",
+                                      "red onion",
+                                      "chopped onion"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "canteen",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "west-pav-bhaji",
+    "cuisine":  "west"
+}

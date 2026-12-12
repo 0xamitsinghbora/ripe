@@ -1,0 +1,99 @@
+import { Image } from "expo-image";
+import Text from "@/components/ui/Text";
+import { useTranslation } from "@/lib/i18n";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
+import { MessageSquareTextIcon, SaladIcon, TargetIcon, type LucideIcon } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
+
+const icon = require("@/assets/images/icon.png") as number;
+
+const POINTS: { key: "goal" | "meals" | "log"; Icon: LucideIcon }[] = [
+  { key: "goal", Icon: TargetIcon },
+  { key: "meals", Icon: SaladIcon },
+  { key: "log", Icon: MessageSquareTextIcon },
+];
+
+/**
+ * The first screen: what the app does for them, before any question. The
+ * questions that follow make more sense once they know what they're for.
+ */
+export default function OnboardingWelcome() {
+  const { t } = useTranslation();
+  const { color } = useColors();
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.hero}>
+        <Image
+          source={icon}
+          style={[styles.icon, { backgroundColor: color("fill") }]}
+          contentFit="cover"
+          cachePolicy="disk"
+          transition={200}
+          accessibilityIgnoresInvertColors
+        />
+        <Text variant="title1">{t("welcome.title")}</Text>
+        <Text variant="body" tone="textSecondary">
+          {t("welcome.description")}
+        </Text>
+      </View>
+      <View style={styles.points}>
+        {POINTS.map(({ key, Icon }) => (
+          <View key={key} style={styles.point}>
+            <View style={[styles.pointIcon, { backgroundColor: color("fill") }]}>
+              <Icon size={22} color={color("text")} />
+            </View>
+            <View style={styles.pointText}>
+              <Text variant="headline">{t(`welcome.points.${key}.title`)}</Text>
+              <Text variant="subhead" tone="textSecondary">
+                {t(`welcome.points.${key}.description`)}
+              </Text>
+            </View>
+          </View>
+        ))}
+      </View>
+      <Text variant="caption" tone="textSecondary">
+        {t("welcome.time")}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexGrow: 1,
+    justifyContent: "center",
+    gap: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.xl,
+  },
+  hero: {
+    gap: space.sm,
+  },
+  icon: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.lg,
+    marginBottom: space.xs,
+  },
+  points: {
+    gap: space.md,
+  },
+  point: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+  },
+  pointIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pointText: {
+    flex: 1,
+    gap: 2,
+  },
+});

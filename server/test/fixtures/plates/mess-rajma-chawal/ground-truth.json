@@ -1,0 +1,48 @@
+{
+    "foods":  [
+                  {
+                      "grams":  180,
+                      "name":  "Rajma masala",
+                      "aliases":  [
+                                      "rajma",
+                                      "rajmah curry",
+                                      "kidney beans curry",
+                                      "kidney bean curry"
+                                  ]
+                  },
+                  {
+                      "grams":  200,
+                      "name":  "Steamed rice",
+                      "aliases":  [
+                                      "boiled rice",
+                                      "white rice",
+                                      "chawal",
+                                      "rice"
+                                  ]
+                  },
+                  {
+                      "grams":  35,
+                      "name":  "Roti",
+                      "aliases":  [
+                                      "chapati",
+                                      "phulka",
+                                      "wheat roti"
+                                  ]
+                  },
+                  {
+                      "grams":  100,
+                      "name":  "Boondi raita",
+                      "aliases":  [
+                                      "raita",
+                                      "curd",
+                                      "dahi"
+                                  ]
+                  }
+              ],
+    "light":  "canteen",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "mess-rajma-chawal",
+    "cuisine":  "north"
+}

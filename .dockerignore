@@ -1,0 +1,11 @@
+**/node_modules
+.git
+.expo
+android
+ios
+assets
+ideas-for-ripe
+todo
+server/data/pglite
+server/data/photos
+**/.env

@@ -1,0 +1,476 @@
+{
+  "id": "id-1",
+  "createdAt": 1700000000000,
+  "dietaryPreference": "none",
+  "culinaryPreference": "global",
+  "allergies": [
+    "Gluten",
+    "dairy"
+  ],
+  "monthlyBudget": "moderate",
+  "goal": "maintain",
+  "targetMacros": {
+    "protein": 150,
+    "carbs": 220,
+    "fat": 70
+  },
+  "stepFloor": 8000,
+  "days": [
+    {
+      "meals": [
+        {
+          "id": "id-2",
+          "name": "Soy Yogurt & Oats",
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "name": "Plain Soy Yogurt (Live Cultures)",
+              "grams": 300,
+              "macros": {
+                "protein": 12,
+                "fat": 6.6,
+                "carbs": 13.5
+              },
+              "calories": 161,
+              "aisle": "dairy",
+              "fiber": 1.5
+            },
+            {
+              "name": "Rolled Oats (Gluten-Free)",
+              "grams": 85,
+              "macros": {
+                "protein": 11,
+                "fat": 5.5,
+                "carbs": 57.8
+              },
+              "calories": 325,
+              "aisle": "grain",
+              "fiber": 8.5
+            },
+            {
+              "name": "Roasted Pumpkin Seeds",
+              "grams": 30,
+              "macros": {
+                "protein": 9,
+                "fat": 14.7,
+                "carbs": 3
+              },
+              "calories": 180,
+              "aisle": "fat",
+              "fiber": 1.8
+            }
+          ],
+          "totalCalories": 666,
+          "totalMacros": {
+            "protein": 32,
+            "fat": 26.8,
+            "carbs": 74.3
+          },
+          "estimatedCost": "$1.99",
+          "fiber": 11.8,
+          "flavors": [
+            "nutty",
+            "sour"
+          ],
+          "textures": [
+            "creamy",
+            "soft",
+            "crunchy"
+          ],
+          "minutes": {
+            "active": 10,
+            "total": 10
+          },
+          "flavorFinish": "garlic-herb vinaigrette + crisp celery & bell pepper"
+        },
+        {
+          "id": "id-3",
+          "name": "Tempeh Bowl with Brown Rice & Broccoli",
+          "mealType": "lunch",
+          "foods": [
+            {
+              "name": "Tempeh (Steamed & Lightly Seasoned)",
+              "grams": 255,
+              "macros": {
+                "protein": 48.4,
+                "fat": 28.1,
+                "carbs": 23
+              },
+              "calories": 539,
+              "aisle": "protein",
+              "fiber": 12.8
+            },
+            {
+              "name": "Steamed Brown Jasmine Rice",
+              "grams": 160,
+              "macros": {
+                "protein": 4.2,
+                "fat": 1.4,
+                "carbs": 36.8
+              },
+              "calories": 177,
+              "aisle": "grain",
+              "fiber": 2.9
+            },
+            {
+              "name": "Steamed Fresh Broccoli",
+              "grams": 200,
+              "macros": {
+                "protein": 5.6,
+                "fat": 0.8,
+                "carbs": 13.2
+              },
+              "calories": 82,
+              "aisle": "veg",
+              "fiber": 6.6
+            }
+          ],
+          "totalCalories": 798,
+          "totalMacros": {
+            "protein": 58.2,
+            "fat": 30.3,
+            "carbs": 73
+          },
+          "estimatedCost": "$3.44",
+          "fiber": 22.3,
+          "flavors": [
+            "nutty",
+            "umami",
+            "bitter",
+            "fresh"
+          ],
+          "textures": [
+            "chewy",
+            "soft",
+            "crunchy"
+          ],
+          "minutes": {
+            "active": 20,
+            "total": 20
+          },
+          "flavorFinish": "smoked paprika & lemon + roasted seeds"
+        },
+        {
+          "id": "id-4",
+          "name": "Grilled Chicken, Asparagus & Sweet Potato",
+          "mealType": "dinner",
+          "foods": [
+            {
+              "name": "Grilled Chicken Breast",
+              "grams": 145,
+              "macros": {
+                "protein": 44.9,
+                "fat": 5.2,
+                "carbs": 0
+              },
+              "calories": 226,
+              "aisle": "protein",
+              "fiber": 0
+            },
+            {
+              "name": "Roasted Asparagus Spears",
+              "grams": 170,
+              "macros": {
+                "protein": 3.7,
+                "fat": 0.2,
+                "carbs": 6.6
+              },
+              "calories": 43,
+              "aisle": "veg",
+              "fiber": 3.6
+            },
+            {
+              "name": "Baked Sweet Potato",
+              "grams": 305,
+              "macros": {
+                "protein": 4.9,
+                "fat": 0.3,
+                "carbs": 61
+              },
+              "calories": 266,
+              "aisle": "grain",
+              "fiber": 10.1
+            },
+            {
+              "name": "Extra Virgin Olive Oil",
+              "grams": 15,
+              "macros": {
+                "protein": 0,
+                "fat": 15,
+                "carbs": 0
+              },
+              "calories": 135,
+              "aisle": "fat",
+              "fiber": 0
+            }
+          ],
+          "totalCalories": 670,
+          "totalMacros": {
+            "protein": 53.5,
+            "fat": 20.7,
+            "carbs": 67.6
+          },
+          "estimatedCost": "$3.79",
+          "fiber": 13.7,
+          "flavors": [
+            "bitter",
+            "fresh",
+            "umami",
+            "sweet"
+          ],
+          "textures": [
+            "tender",
+            "juicy",
+            "crunchy",
+            "soft"
+          ],
+          "minutes": {
+            "active": 30,
+            "total": 30
+          },
+          "flavorFinish": "smoked paprika & lemon + roasted seeds"
+        }
+      ],
+      "totalCalories": 2134,
+      "totalMacros": {
+        "protein": 143.7,
+        "fat": 77.8,
+        "carbs": 214.9
+      },
+      "nutrition": {
+        "fiber": 47.8,
+        "fiberTarget": 30,
+        "fiberMax": 59,
+        "probiotics": [
+          "Soy Yogurt"
+        ],
+        "prebiotics": [
+          "Oats",
+          "Tempeh",
+          "Asparagus"
+        ],
+        "richIn": [
+          "potassium",
+          "magnesium",
+          "folate",
+          "b12",
+          "vitA",
+          "vitC",
+          "vitE",
+          "vitK"
+        ],
+        "energyDensity": 1.28,
+        "saltGrams": 3.5,
+        "nutrients": {
+          "sugar": 35.2,
+          "sucrose": 15.6,
+          "glucose": 3.27,
+          "fructose": 5.45,
+          "lactose": 0,
+          "maltose": 10.7,
+          "galactose": 0,
+          "addedSugar": 0,
+          "starch": 132,
+          "solubleFiber": 14.7,
+          "insolubleFiber": 33,
+          "inulin": 4.03,
+          "gos": 0.822,
+          "resistantStarch": 3.33,
+          "betaGlucan": 6.4,
+          "sfa": 17,
+          "mufa": 30.7,
+          "pufa": 22.1,
+          "omega6": 19.8,
+          "ala": 1.19,
+          "epa": 0.0146,
+          "dha": 0.0293,
+          "trans": 0.0126,
+          "cholesterol": 124,
+          "histidine": 3.69,
+          "isoleucine": 6.49,
+          "leucine": 10.4,
+          "lysine": 8.51,
+          "methionine": 2.5,
+          "cystine": 1.94,
+          "phenylalanine": 6.44,
+          "tyrosine": 4.66,
+          "threonine": 5.67,
+          "tryptophan": 1.75,
+          "valine": 7.04,
+          "vitA": 3220,
+          "vitD": 4.08,
+          "vitE": 11,
+          "vitK": 387,
+          "vitC": 197,
+          "thiamin": 1.7,
+          "riboflavin": 2.78,
+          "niacin": 39.9,
+          "pantothenic": 8.71,
+          "b6": 3.12,
+          "folate": 610,
+          "b12": 3.88,
+          "choline": 431,
+          "calcium": 993,
+          "iron": 20,
+          "magnesium": 765,
+          "phosphorus": 2340,
+          "potassium": 4790,
+          "zinc": 15.4,
+          "copper": 3.73,
+          "manganese": 11.4,
+          "selenium": 97.2,
+          "iodine": 0,
+          "sodium": 534,
+          "caffeine": 0,
+          "water": 1210
+        },
+        "nutrientTargets": {
+          "vitA": {
+            "min": 1000
+          },
+          "vitD": {
+            "min": 15,
+            "max": 100
+          },
+          "vitE": {
+            "min": 10
+          },
+          "vitK": {
+            "min": 55
+          },
+          "vitC": {
+            "min": 80
+          },
+          "thiamin": {
+            "min": 1.4
+          },
+          "riboflavin": {
+            "min": 2
+          },
+          "niacin": {
+            "min": 14
+          },
+          "b6": {
+            "min": 1.9
+          },
+          "folate": {
+            "min": 300
+          },
+          "b12": {
+            "min": 2.5
+          },
+          "pantothenic": {
+            "min": 5
+          },
+          "choline": {
+            "min": 550
+          },
+          "calcium": {
+            "min": 1000,
+            "max": 2500
+          },
+          "iron": {
+            "min": 29,
+            "max": 45
+          },
+          "magnesium": {
+            "min": 440
+          },
+          "phosphorus": {
+            "min": 1000,
+            "max": 4000
+          },
+          "potassium": {
+            "min": 3510
+          },
+          "zinc": {
+            "min": 17,
+            "max": 40
+          },
+          "copper": {
+            "min": 2,
+            "max": 10
+          },
+          "manganese": {
+            "min": 4,
+            "max": 11
+          },
+          "selenium": {
+            "min": 40,
+            "max": 400
+          },
+          "iodine": {
+            "min": 150,
+            "max": 1100
+          },
+          "histidine": {
+            "min": 0.65
+          },
+          "isoleucine": {
+            "min": 1.3
+          },
+          "leucine": {
+            "min": 2.54
+          },
+          "lysine": {
+            "min": 1.95
+          },
+          "threonine": {
+            "min": 0.98
+          },
+          "tryptophan": {
+            "min": 0.26
+          },
+          "valine": {
+            "min": 1.69
+          },
+          "sfa": {
+            "max": 23.4
+          },
+          "trans": {
+            "max": 2.3
+          },
+          "omega6": {
+            "min": 5.9,
+            "max": 21.1
+          },
+          "ala": {
+            "min": 1.2
+          },
+          "cholesterol": {
+            "max": 300
+          },
+          "addedSugar": {
+            "max": 26.4
+          },
+          "sodium": {
+            "max": 2000
+          },
+          "caffeine": {
+            "max": 300
+          }
+        },
+        "aminoAcidScore": {
+          "score": 1,
+          "limiting": "leucine"
+        }
+      }
+    }
+  ],
+  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (150g P / 220g C / 70g F) for body recomposition. Tailored for Balanced lifestyle with authentic Global staples (~$9.22 / day).",
+  "budgetAnalysis": {
+    "estimatedMonthlyTotal": "~$277 / mo",
+    "budgetTier": "Balanced / Moderate",
+    "costSavingTips": [
+      "Emphasize regional Global staples for the most nutrition for your money.",
+      "Buy whole grains and dried legumes in bulk for 30-40% savings per serving.",
+      "Prep ingredients in batches twice weekly to eliminate unnecessary food waste.",
+      "Freeze extra portions immediately to preserve optimal freshness and vitamins."
+    ]
+  },
+  "generator": {
+    "engine": "rules",
+    "version": 23,
+    "variant": 0
+  }
+}

@@ -1,0 +1,43 @@
+{
+    "foods":  [
+                  {
+                      "grams":  120,
+                      "name":  "Dal tadka",
+                      "aliases":  [
+                                      "yellow dal",
+                                      "dal",
+                                      "toor dal",
+                                      "dal fry"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  200,
+                      "name":  "Steamed rice",
+                      "aliases":  [
+                                      "boiled rice",
+                                      "white rice",
+                                      "basmati rice",
+                                      "chawal",
+                                      "rice"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  50,
+                      "name":  "Cucumber salad",
+                      "aliases":  [
+                                      "cucumber",
+                                      "sliced cucumber",
+                                      "kheera",
+                                      "salad"
+                                  ]
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "north-dal-chawal",
+    "cuisine":  "north"
+}

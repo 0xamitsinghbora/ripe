@@ -1,0 +1,38 @@
+{
+    "foods":  [
+                  {
+                      "grams":  240,
+                      "name":  "Curd rice",
+                      "aliases":  [
+                                      "dahi chawal",
+                                      "thayir sadam"
+                                  ],
+                      "container":  "bowl"
+                  },
+                  {
+                      "grams":  70,
+                      "name":  "Potato fry",
+                      "aliases":  [
+                                      "aloo fry",
+                                      "urulai roast",
+                                      "potato"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  15,
+                      "name":  "Mango pickle",
+                      "aliases":  [
+                                      "pickle",
+                                      "achaar"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "south-curd-rice-pickle",
+    "cuisine":  "south"
+}

@@ -1,0 +1,39 @@
+{
+    "foods":  [
+                  {
+                      "grams":  180,
+                      "name":  "Chole masala",
+                      "aliases":  [
+                                      "chana masala",
+                                      "chole",
+                                      "chickpea curry"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  140,
+                      "name":  "Bhatura",
+                      "aliases":  [
+                                      "bhatura",
+                                      "bhature"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  30,
+                      "name":  "Sliced onions",
+                      "aliases":  [
+                                      "onion",
+                                      "red onion",
+                                      "salad"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "canteen",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "north-chole-bhature",
+    "cuisine":  "north"
+}

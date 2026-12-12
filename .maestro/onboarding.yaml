@@ -1,0 +1,57 @@
+# Fresh install → onboarding → plan reveal. Run: maestro test .maestro/onboarding.yaml
+# Matches visible English text (the app has no testIDs yet); set the device language to English.
+# Steps: Welcome, Sex, Motivation, (event month, only for "A big day"), Birth
+# year, Safety, Height, Weight, Waist, Activity, Daily movement, Push-ups, Look,
+# Goal, plan reveal. Single-choice steps move on by
+# themselves when tapped; wheel and ruler steps need Next. Diet is no longer
+# asked here (it is set when the meal plan is made), and the goal is a body
+# picked on the Goal step, not "Lose Fat".
+appId: com.ripe.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Let's start"
+    timeout: 30000
+- tapOn: "Let's start"
+- tapOn: "Male"
+- tapOn: "My health"
+# Motivation is multi-select, so it needs Next.
+- tapOn: "Next"
+# Birth year: the centered year is saved, so Next works without scrolling.
+- tapOn: "Next"
+- tapOn: "None of these"
+# Height: the centered height is saved, so Next works without scrolling.
+- tapOn: "Next"
+# Weight: type it rather than drag the ruler; the keyboard's done key saves
+# and moves on.
+- tapOn: "Type your weight"
+- inputText: "68"
+- pressKey: Enter
+# Waist: optional.
+- tapOn: "I'm not sure"
+- tapOn: "Regularly"
+- tapOn: "Mostly sitting"
+- tapOn: "10–24"
+# Look: the male bodies are "Big belly", "Small belly", "Flat stomach" and
+# "Abs show" ("Average" was renamed). A pick moves on by itself.
+- extendedWaitUntil:
+    visible: "Which body looks most like yours?"
+    timeout: 10000
+- tapOn: "Small belly"
+# Goal: try each pace (Relaxed / Steady / All in), end on Steady, then pick
+# the recommended body. A pace tap only updates the cards; the body tap moves on.
+- extendedWaitUntil:
+    visible: "Which body do you want?"
+    timeout: 10000
+- assertVisible: "How hard do you want to push?"
+- tapOn: "All in"
+- tapOn: "Relaxed"
+- tapOn: "Steady"
+- tapOn: "Recommended"
+- extendedWaitUntil:
+    visible: "Congratulations! Your personalised plan is ready"
+    timeout: 60000
+- assertVisible: "Daily Recommendations"
+- takeScreenshot: onboarding-plan
+- tapOn: "Get Started"

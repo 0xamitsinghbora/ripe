@@ -1,0 +1,314 @@
+import { minTouch, pressOpacity, pressScale, radius, space, spring } from "@/lib/ui/tokens";
+import React, { useEffect, useMemo } from "react";
+import useColors from "@/lib/ui/useColors";
+import { haptic } from "@/lib/ui/haptics";
+import {
+  Pressable,
+  PressableProps,
+  PressableStateCallbackType,
+  StyleSheet,
+  ViewStyle,
+  TextStyle,
+} from "react-native";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  useReducedMotion,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import Text, { TextProps } from "./Text";
+
+type Variant =
+  | "primary"
+  | "secondary"
+  | "ghost"
+  | "outline"
+  | "text"
+  | "base"
+  | "destructive";
+type Size = "sm" | "md" | "lg" | "xl" | "base";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+type Props = {
+  variant?: Variant;
+  /** Light haptic on press. Defaults on for primary/secondary/outline/destructive. */
+  haptics?: boolean;
+  size?: Size;
+  textProps?: Omit<TextProps, "children">;
+  children?:
+    | React.ReactNode
+    | ((state: PressableStateCallbackType) => React.ReactNode);
+} & Omit<PressableProps, "children">;
+
+export default function Button({
+  variant = "primary",
+  size = "md",
+  haptics,
+  children,
+  textProps,
+  style: incomingStyle,
+  onPress,
+  onPressIn,
+  onPressOut,
+  disabled,
+  ...restPressable
+}: Props) {
+  const isFunctionChild = typeof children === "function";
+  const childArray = isFunctionChild ? [] : React.Children.toArray(children);
+  const shouldWrapInText =
+    !isFunctionChild &&
+    childArray.length > 0 &&
+    childArray.every((c) => typeof c === "string" || typeof c === "number");
+  const { color } = useColors();
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(1);
+  const opacity = useSharedValue(1);
+  const disabledOpacity = useSharedValue(disabled ? 0.5 : 1);
+  const animatedStyle = useAnimatedStyle(
+    () => ({
+      transform: [{ scale: scale.get() }],
+      opacity: disabledOpacity.get() * opacity.get(),
+    }),
+    []
+  );
+
+  const variantStyles = useMemo<
+    Record<Variant, { container?: ViewStyle; text?: TextStyle }>
+  >(
+    () => ({
+      primary: {
+        container: {
+          backgroundColor: color("text"),
+        },
+        text: {
+          color: color("bg"),
+        },
+      },
+      secondary: {
+        container: {
+          backgroundColor: color("fill"),
+        },
+        text: {
+          color: color("text"),
+        },
+      },
+      ghost: {},
+      outline: {
+        container: {
+          borderWidth: 1,
+          borderColor: color("text"),
+          backgroundColor: color("bg"),
+        },
+        text: {
+          color: color("text"),
+        },
+      },
+      text: {
+        container: {
+          height: "auto",
+          minHeight: minTouch,
+          paddingHorizontal: 0,
+        },
+        text: {
+          color: color("text"),
+          fontWeight: "700",
+          textDecorationLine: "underline",
+        },
+      },
+      base: {
+        container: {
+          borderRadius: undefined,
+          justifyContent: undefined,
+          alignItems: undefined,
+          paddingHorizontal: undefined,
+        },
+        text: {
+          fontWeight: undefined,
+        },
+      },
+      destructive: {
+        container: {
+          backgroundColor: color("danger"),
+        },
+        text: {
+          color: color("onColor"),
+        },
+      },
+    }),
+    [color],
+  );
+
+  const sizeStyles: Record<
+    Size,
+    {
+      container?: ViewStyle;
+      text?: TextStyle;
+      textDefaults?: Partial<TextProps>;
+    }
+  > = {
+    sm: {
+      container: {
+        minHeight: 40,
+        paddingVertical: 6,
+      },
+      textDefaults: {
+        size: "14",
+      },
+    },
+    md: {
+      container: {
+        minHeight: 56,
+        paddingVertical: 8,
+      },
+      textDefaults: {
+        size: "16",
+      },
+    },
+    lg: {
+      container: {
+        minHeight: 64,
+        paddingVertical: 10,
+      },
+      textDefaults: {
+        size: "18",
+      },
+    },
+    xl: {},
+    base: {},
+  };
+
+  const variantStyle = variantStyles[variant];
+  const sizeStyle = sizeStyles[size];
+
+  const composedContainerStyle: PressableProps["style"] =
+    typeof incomingStyle === "function"
+      ? (state) => [
+          animatedStyle,
+          styles.baseContainer,
+          sizeStyle.container,
+          variantStyle.container,
+          incomingStyle(state),
+        ]
+      : [
+          animatedStyle,
+          styles.baseContainer,
+          sizeStyle.container,
+          variantStyle.container,
+          incomingStyle,
+        ];
+
+  const defaultTextPropsFromSize = sizeStyle.textDefaults ?? {};
+  const composedTextStyle = [
+    styles.baseText,
+    variantStyle.text,
+    sizeStyle.text,
+    textProps?.style,
+  ] as TextProps["style"];
+
+  const MIN_PRESS_IN_MS = 100;
+  const pressStartRef = React.useRef<number | null>(null);
+  const outTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearOutTimer = () => {
+    if (outTimerRef.current) {
+      clearTimeout(outTimerRef.current);
+      outTimerRef.current = null;
+    }
+  };
+
+  const scheduleReleaseAnimation = (elapsedSincePressStart: number) => {
+    clearOutTimer();
+    const wait = Math.max(0, MIN_PRESS_IN_MS - elapsedSincePressStart);
+    outTimerRef.current = setTimeout(() => {
+      scale.set(withSpring(1, spring.snappy));
+      opacity.set(withSpring(1, spring.snappy));
+      outTimerRef.current = null;
+    }, wait);
+  };
+
+  const handlePressIn: NonNullable<PressableProps["onPressIn"]> = (e) => {
+    if (disabled) return;
+    onPressIn?.(e);
+    clearOutTimer();
+    pressStartRef.current = Date.now();
+    if (!reduceMotion) scale.set(withSpring(pressScale, spring.snappy));
+    opacity.set(withSpring(pressOpacity, spring.snappy));
+  };
+
+  const handlePressOut: NonNullable<PressableProps["onPressOut"]> = (e) => {
+    if (disabled) return;
+    onPressOut?.(e);
+    const now = Date.now();
+    const elapsed = pressStartRef.current
+      ? now - pressStartRef.current
+      : MIN_PRESS_IN_MS;
+    scheduleReleaseAnimation(elapsed);
+  };
+
+  const wantsHaptics =
+    haptics ?? ["primary", "secondary", "outline", "destructive"].includes(variant);
+
+  const handlePress: NonNullable<PressableProps["onPress"]> = (e) => {
+    if (disabled) return;
+    if (wantsHaptics) haptic.light();
+    onPress?.(e);
+    const now = Date.now();
+    const elapsed = pressStartRef.current
+      ? now - pressStartRef.current
+      : MIN_PRESS_IN_MS;
+    scheduleReleaseAnimation(elapsed);
+  };
+
+  useEffect(() => {
+    disabledOpacity.set(withTiming(disabled ? 0.5 : 1));
+  }, [disabled, disabledOpacity]);
+
+  useEffect(() => {
+    return () => {
+      clearOutTimer();
+    };
+  }, []);
+
+  return (
+    <AnimatedPressable
+      // `sm` is 40dp tall; pad the touch area to the 48dp minimum.
+      hitSlop={size === "sm" ? (minTouch - 40) / 2 : undefined}
+      pressRetentionOffset={16}
+      {...restPressable}
+      disabled={disabled}
+      onPress={handlePress}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      style={composedContainerStyle}
+    >
+      {shouldWrapInText ? (
+        <Text
+          {...defaultTextPropsFromSize}
+          {...textProps}
+          style={composedTextStyle}
+        >
+          {children}
+        </Text>
+      ) : (
+        children
+      )}
+    </AnimatedPressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  baseContainer: {
+    flexDirection: "row",
+    gap: space.sm,
+    borderRadius: radius.full,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: space.lg,
+  },
+  baseText: {
+    fontWeight: "600",
+    textAlign: "center",
+  },
+});

@@ -1,0 +1,543 @@
+{
+  "id": "id-1",
+  "createdAt": 1700000000000,
+  "dietaryPreference": "none",
+  "culinaryPreference": "global",
+  "allergies": [],
+  "monthlyBudget": "moderate",
+  "goal": "lose",
+  "targetMacros": {
+    "protein": 113,
+    "carbs": 239,
+    "fat": 44
+  },
+  "stepFloor": 8000,
+  "days": [
+    {
+      "meals": [
+        {
+          "id": "id-2",
+          "name": "Soy Yogurt with Berries and Sourdough Toast",
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "name": "Plain Soy Yogurt (Live Cultures)",
+              "grams": 300,
+              "macros": {
+                "protein": 12,
+                "fat": 6.6,
+                "carbs": 13.5
+              },
+              "calories": 161,
+              "aisle": "dairy",
+              "fiber": 1.5
+            },
+            {
+              "name": "Mixed Blueberries & Raspberries",
+              "grams": 80,
+              "macros": {
+                "protein": 0.6,
+                "fat": 0.2,
+                "carbs": 11.2
+              },
+              "calories": 49,
+              "aisle": "fruit",
+              "fiber": 4
+            },
+            {
+              "name": "Whole Grain Sourdough Toast",
+              "grams": 110,
+              "macros": {
+                "protein": 9.9,
+                "fat": 1.7,
+                "carbs": 53.9
+              },
+              "calories": 271,
+              "aisle": "grain",
+              "fiber": 6.6
+            },
+            {
+              "name": "Chia & Flaxseed Mix",
+              "grams": 10,
+              "macros": {
+                "protein": 1.8,
+                "fat": 3.4,
+                "carbs": 3.8
+              },
+              "calories": 53,
+              "aisle": "fat",
+              "fiber": 3.4
+            }
+          ],
+          "totalCalories": 534,
+          "totalMacros": {
+            "protein": 24.3,
+            "fat": 11.9,
+            "carbs": 82.4
+          },
+          "estimatedCost": "$3.08",
+          "fiber": 15.5,
+          "flavors": [
+            "sour",
+            "sweet",
+            "nutty"
+          ],
+          "textures": [
+            "creamy",
+            "juicy",
+            "crispy",
+            "crunchy"
+          ],
+          "minutes": {
+            "active": 20,
+            "total": 25
+          },
+          "flavorFinish": "mustard-peppercorn glaze + toasted walnuts"
+        },
+        {
+          "id": "id-3",
+          "name": "Grilled Chicken Bowl with Sweet Potato",
+          "mealType": "lunch",
+          "foods": [
+            {
+              "name": "Grilled Chicken Breast",
+              "grams": 95,
+              "macros": {
+                "protein": 29.5,
+                "fat": 3.4,
+                "carbs": 0
+              },
+              "calories": 149,
+              "aisle": "protein",
+              "fiber": 0
+            },
+            {
+              "name": "Baked Sweet Potato",
+              "grams": 300,
+              "macros": {
+                "protein": 4.8,
+                "fat": 0.3,
+                "carbs": 60
+              },
+              "calories": 262,
+              "aisle": "grain",
+              "fiber": 9.9
+            },
+            {
+              "name": "Roasted Asparagus Spears",
+              "grams": 120,
+              "macros": {
+                "protein": 2.6,
+                "fat": 0.1,
+                "carbs": 4.7
+              },
+              "calories": 30,
+              "aisle": "veg",
+              "fiber": 2.5
+            },
+            {
+              "name": "Extra Virgin Olive Oil",
+              "grams": 15,
+              "macros": {
+                "protein": 0,
+                "fat": 15,
+                "carbs": 0
+              },
+              "calories": 135,
+              "aisle": "fat",
+              "fiber": 0
+            }
+          ],
+          "totalCalories": 576,
+          "totalMacros": {
+            "protein": 36.9,
+            "fat": 18.8,
+            "carbs": 64.7
+          },
+          "estimatedCost": "$2.88",
+          "fiber": 12.4,
+          "flavors": [
+            "bitter",
+            "fresh",
+            "umami",
+            "sweet"
+          ],
+          "textures": [
+            "tender",
+            "juicy",
+            "soft",
+            "crunchy"
+          ],
+          "minutes": {
+            "active": 30,
+            "total": 30
+          },
+          "flavorFinish": "garlic-herb vinaigrette + crisp celery & bell pepper"
+        },
+        {
+          "id": "id-4",
+          "name": "Baked Salmon, Broccoli & Brown Rice",
+          "mealType": "dinner",
+          "foods": [
+            {
+              "name": "Baked Atlantic Salmon",
+              "grams": 90,
+              "macros": {
+                "protein": 22.5,
+                "fat": 11.7,
+                "carbs": 0
+              },
+              "calories": 195,
+              "aisle": "protein",
+              "fiber": 0
+            },
+            {
+              "name": "Steamed Fresh Broccoli",
+              "grams": 120,
+              "macros": {
+                "protein": 3.4,
+                "fat": 0.5,
+                "carbs": 7.9
+              },
+              "calories": 50,
+              "aisle": "veg",
+              "fiber": 4
+            },
+            {
+              "name": "Steamed Brown Jasmine Rice",
+              "grams": 240,
+              "macros": {
+                "protein": 6.2,
+                "fat": 2.2,
+                "carbs": 55.2
+              },
+              "calories": 265,
+              "aisle": "grain",
+              "fiber": 4.3
+            }
+          ],
+          "totalCalories": 510,
+          "totalMacros": {
+            "protein": 32.1,
+            "fat": 14.4,
+            "carbs": 63.1
+          },
+          "estimatedCost": "$2.47",
+          "fiber": 8.3,
+          "flavors": [
+            "umami",
+            "bitter",
+            "fresh"
+          ],
+          "textures": [
+            "tender",
+            "crunchy",
+            "chewy",
+            "soft"
+          ],
+          "minutes": {
+            "active": 20,
+            "total": 30
+          },
+          "antiCraving": true,
+          "flavorFinish": "smoked paprika & lemon + roasted seeds"
+        },
+        {
+          "id": "id-5",
+          "name": "Greek Yogurt with Apple",
+          "mealType": "snack",
+          "foods": [
+            {
+              "name": "Plain Greek Yogurt (0% Fat)",
+              "grams": 210,
+              "macros": {
+                "protein": 21,
+                "fat": 0.8,
+                "carbs": 7.6
+              },
+              "calories": 122,
+              "aisle": "dairy",
+              "fiber": 0
+            },
+            {
+              "name": "Crisp Red Apple",
+              "grams": 95,
+              "macros": {
+                "protein": 0.3,
+                "fat": 0.2,
+                "carbs": 13.3
+              },
+              "calories": 56,
+              "aisle": "fruit",
+              "fiber": 2.3
+            }
+          ],
+          "totalCalories": 178,
+          "totalMacros": {
+            "protein": 21.3,
+            "fat": 1,
+            "carbs": 20.9
+          },
+          "estimatedCost": "$1.75",
+          "fiber": 2.3,
+          "flavors": [
+            "sour",
+            "sweet"
+          ],
+          "textures": [
+            "creamy",
+            "crunchy",
+            "juicy"
+          ],
+          "minutes": {
+            "active": 5,
+            "total": 5
+          }
+        }
+      ],
+      "totalCalories": 1798,
+      "totalMacros": {
+        "protein": 114.6,
+        "fat": 46.1,
+        "carbs": 231.1
+      },
+      "nutrition": {
+        "fiber": 38.5,
+        "fiberTarget": 25,
+        "fiberMax": 51,
+        "probiotics": [
+          "Soy Yogurt",
+          "Greek Yogurt"
+        ],
+        "prebiotics": [
+          "Chia & Flax",
+          "Asparagus"
+        ],
+        "richIn": [
+          "calcium",
+          "potassium",
+          "magnesium",
+          "folate",
+          "b12",
+          "vitA",
+          "vitC",
+          "vitD",
+          "vitE",
+          "vitK",
+          "omega3"
+        ],
+        "energyDensity": 1.01,
+        "saltGrams": 2,
+        "nutrients": {
+          "sugar": 60.8,
+          "sucrose": 16.7,
+          "glucose": 9.23,
+          "fructose": 16.1,
+          "lactose": 5.35,
+          "maltose": 11.8,
+          "galactose": 1.47,
+          "addedSugar": 0,
+          "starch": 132,
+          "solubleFiber": 9.65,
+          "insolubleFiber": 28.8,
+          "inulin": 4.74,
+          "gos": 0.822,
+          "resistantStarch": 4.22,
+          "betaGlucan": 0,
+          "sfa": 7.99,
+          "mufa": 19.6,
+          "pufa": 15.1,
+          "omega6": 7.73,
+          "ala": 2.8,
+          "epa": 0.663,
+          "dha": 1.4,
+          "trans": 0.0289,
+          "cholesterol": 152,
+          "histidine": 3.12,
+          "isoleucine": 5.35,
+          "leucine": 9.04,
+          "lysine": 8.34,
+          "methionine": 2.8,
+          "cystine": 1.46,
+          "phenylalanine": 5.23,
+          "tyrosine": 3.97,
+          "threonine": 4.66,
+          "tryptophan": 1.3,
+          "valine": 6.41,
+          "vitA": 3160,
+          "vitD": 17,
+          "vitE": 13.5,
+          "vitK": 272,
+          "vitC": 164,
+          "thiamin": 2.1,
+          "riboflavin": 2.49,
+          "niacin": 40.6,
+          "pantothenic": 8.77,
+          "b6": 3.2,
+          "folate": 478,
+          "b12": 7.69,
+          "choline": 465,
+          "calcium": 1130,
+          "iron": 12,
+          "magnesium": 472,
+          "phosphorus": 1760,
+          "potassium": 4030,
+          "zinc": 9.73,
+          "copper": 2.11,
+          "manganese": 7.34,
+          "selenium": 150,
+          "iodine": 90.8,
+          "sodium": 1060,
+          "caffeine": 0,
+          "water": 1380
+        },
+        "nutrientTargets": {
+          "vitA": {
+            "min": 1000
+          },
+          "vitD": {
+            "min": 15,
+            "max": 100
+          },
+          "vitE": {
+            "min": 10
+          },
+          "vitK": {
+            "min": 55
+          },
+          "vitC": {
+            "min": 80
+          },
+          "thiamin": {
+            "min": 1.4
+          },
+          "riboflavin": {
+            "min": 2
+          },
+          "niacin": {
+            "min": 14
+          },
+          "b6": {
+            "min": 1.9
+          },
+          "folate": {
+            "min": 300
+          },
+          "b12": {
+            "min": 2.5
+          },
+          "pantothenic": {
+            "min": 5
+          },
+          "choline": {
+            "min": 550
+          },
+          "calcium": {
+            "min": 1000,
+            "max": 2500
+          },
+          "iron": {
+            "min": 29,
+            "max": 45
+          },
+          "magnesium": {
+            "min": 440
+          },
+          "phosphorus": {
+            "min": 1000,
+            "max": 4000
+          },
+          "potassium": {
+            "min": 3510
+          },
+          "zinc": {
+            "min": 17,
+            "max": 40
+          },
+          "copper": {
+            "min": 2,
+            "max": 10
+          },
+          "manganese": {
+            "min": 4,
+            "max": 11
+          },
+          "selenium": {
+            "min": 40,
+            "max": 400
+          },
+          "iodine": {
+            "min": 150,
+            "max": 1100
+          },
+          "histidine": {
+            "min": 0.65
+          },
+          "isoleucine": {
+            "min": 1.3
+          },
+          "leucine": {
+            "min": 2.54
+          },
+          "lysine": {
+            "min": 1.95
+          },
+          "threonine": {
+            "min": 0.98
+          },
+          "tryptophan": {
+            "min": 0.26
+          },
+          "valine": {
+            "min": 1.69
+          },
+          "sfa": {
+            "max": 20
+          },
+          "trans": {
+            "max": 2
+          },
+          "omega6": {
+            "min": 5,
+            "max": 18
+          },
+          "ala": {
+            "min": 1
+          },
+          "cholesterol": {
+            "max": 300
+          },
+          "addedSugar": {
+            "max": 22.6
+          },
+          "sodium": {
+            "max": 2000
+          },
+          "caffeine": {
+            "max": 300
+          }
+        },
+        "aminoAcidScore": {
+          "score": 1,
+          "limiting": "leucine"
+        }
+      }
+    }
+  ],
+  "notes": "Fat Loss & Cutting: Caloric deficit with high protein (113g) to maximize fat reduction while preserving lean muscle mass. Tailored for Balanced lifestyle with authentic Global staples (~$10 / day).",
+  "budgetAnalysis": {
+    "estimatedMonthlyTotal": "~$306 / mo",
+    "budgetTier": "Balanced / Moderate",
+    "costSavingTips": [
+      "Emphasize regional Global staples for the most nutrition for your money.",
+      "Buy whole grains and dried legumes in bulk for 30-40% savings per serving.",
+      "Prep ingredients in batches twice weekly to eliminate unnecessary food waste.",
+      "Freeze extra portions immediately to preserve optimal freshness and vitamins."
+    ]
+  },
+  "generator": {
+    "engine": "rules",
+    "version": 23,
+    "variant": 0
+  }
+}

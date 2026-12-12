@@ -1,0 +1,31 @@
+{
+    "foods":  [
+                  {
+                      "grams":  180,
+                      "name":  "Poha",
+                      "aliases":  [
+                                      "kanda poha",
+                                      "flattened rice",
+                                      "poha with peanuts"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  150,
+                      "name":  "Masala chai",
+                      "aliases":  [
+                                      "chai",
+                                      "tea",
+                                      "milk tea",
+                                      "indian tea"
+                                  ],
+                      "container":  "glass"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "west-poha-chai",
+    "cuisine":  "west"
+}

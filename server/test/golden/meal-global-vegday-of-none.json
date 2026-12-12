@@ -1,0 +1,473 @@
+{
+  "id": "id-1",
+  "createdAt": 1700000000000,
+  "dietaryPreference": "vegetarian",
+  "culinaryPreference": "global",
+  "allergies": [],
+  "monthlyBudget": "moderate",
+  "goal": "maintain",
+  "targetMacros": {
+    "protein": 110,
+    "carbs": 308,
+    "fat": 59
+  },
+  "stepFloor": 8000,
+  "days": [
+    {
+      "meals": [
+        {
+          "id": "id-2",
+          "name": "Soy Milk & Oats",
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "name": "Fortified Soy / Almond Milk",
+              "grams": 300,
+              "macros": {
+                "protein": 9.9,
+                "fat": 5.4,
+                "carbs": 7.5
+              },
+              "calories": 118,
+              "aisle": "dairy",
+              "fiber": 1.8
+            },
+            {
+              "name": "Rolled Oats (Gluten-Free)",
+              "grams": 145,
+              "macros": {
+                "protein": 18.8,
+                "fat": 9.4,
+                "carbs": 98.6
+              },
+              "calories": 554,
+              "aisle": "grain",
+              "fiber": 14.5
+            }
+          ],
+          "totalCalories": 672,
+          "totalMacros": {
+            "protein": 28.7,
+            "fat": 14.8,
+            "carbs": 106.1
+          },
+          "estimatedCost": "$1.17",
+          "fiber": 16.3,
+          "flavors": [
+            "nutty",
+            "sweet"
+          ],
+          "textures": [
+            "creamy",
+            "liquid",
+            "soft"
+          ],
+          "minutes": {
+            "active": 5,
+            "total": 10
+          },
+          "flavorFinish": "garlic-herb vinaigrette + crisp celery & bell pepper"
+        },
+        {
+          "id": "id-3",
+          "name": "Chickpeas Bowl with Sourdough Toast & Side Salad",
+          "mealType": "lunch",
+          "foods": [
+            {
+              "name": "Cooked Chickpeas (Garbanzo)",
+              "grams": 280,
+              "macros": {
+                "protein": 24.9,
+                "fat": 7.3,
+                "carbs": 75.6
+              },
+              "calories": 468,
+              "aisle": "protein",
+              "fiber": 21.3
+            },
+            {
+              "name": "Whole Grain Sourdough Toast",
+              "grams": 95,
+              "macros": {
+                "protein": 8.5,
+                "fat": 1.4,
+                "carbs": 46.6
+              },
+              "calories": 233,
+              "aisle": "grain",
+              "fiber": 5.7
+            },
+            {
+              "name": "Mixed Salad Greens (Cucumber & Tomato)",
+              "grams": 80,
+              "macros": {
+                "protein": 1.1,
+                "fat": 0.2,
+                "carbs": 3
+              },
+              "calories": 18,
+              "aisle": "veg",
+              "fiber": 1.2
+            },
+            {
+              "name": "Extra Virgin Olive Oil",
+              "grams": 15,
+              "macros": {
+                "protein": 0,
+                "fat": 15,
+                "carbs": 0
+              },
+              "calories": 135,
+              "aisle": "fat",
+              "fiber": 0
+            },
+            {
+              "name": "Raw Sauerkraut (Live Cultures)",
+              "grams": 50,
+              "macros": {
+                "protein": 0.5,
+                "fat": 0.1,
+                "carbs": 2.2
+              },
+              "calories": 12,
+              "aisle": "veg",
+              "fiber": 1.5
+            }
+          ],
+          "totalCalories": 866,
+          "totalMacros": {
+            "protein": 35,
+            "fat": 24,
+            "carbs": 127.4
+          },
+          "estimatedCost": "$2.06",
+          "fiber": 29.7,
+          "flavors": [
+            "sour",
+            "fresh",
+            "nutty",
+            "bitter",
+            "salty"
+          ],
+          "textures": [
+            "crunchy",
+            "soft",
+            "crispy",
+            "juicy"
+          ],
+          "minutes": {
+            "active": 40,
+            "total": 40
+          },
+          "flavorFinish": "smoked paprika & lemon + roasted seeds"
+        },
+        {
+          "id": "id-4",
+          "name": "Pan-Seared Tofu, Broccoli & Brown Rice",
+          "mealType": "dinner",
+          "foods": [
+            {
+              "name": "Firm Tofu (Pan-seared)",
+              "grams": 165,
+              "macros": {
+                "protein": 28.1,
+                "fat": 14,
+                "carbs": 4.6
+              },
+              "calories": 257,
+              "aisle": "protein",
+              "fiber": 3.8
+            },
+            {
+              "name": "Steamed Fresh Broccoli",
+              "grams": 80,
+              "macros": {
+                "protein": 2.2,
+                "fat": 0.3,
+                "carbs": 5.3
+              },
+              "calories": 33,
+              "aisle": "veg",
+              "fiber": 2.6
+            },
+            {
+              "name": "Steamed Brown Jasmine Rice",
+              "grams": 350,
+              "macros": {
+                "protein": 9.1,
+                "fat": 3.2,
+                "carbs": 80.5
+              },
+              "calories": 387,
+              "aisle": "grain",
+              "fiber": 6.3
+            }
+          ],
+          "totalCalories": 677,
+          "totalMacros": {
+            "protein": 39.4,
+            "fat": 17.5,
+            "carbs": 90.4
+          },
+          "estimatedCost": "$1.89",
+          "fiber": 12.7,
+          "flavors": [
+            "umami",
+            "bitter",
+            "fresh"
+          ],
+          "textures": [
+            "crispy",
+            "tender",
+            "crunchy",
+            "chewy",
+            "soft"
+          ],
+          "minutes": {
+            "active": 20,
+            "total": 30
+          },
+          "flavorFinish": "smoked paprika & lemon + roasted seeds"
+        }
+      ],
+      "totalCalories": 2215,
+      "totalMacros": {
+        "protein": 103.1,
+        "fat": 56.3,
+        "carbs": 323.9
+      },
+      "nutrition": {
+        "fiber": 58.7,
+        "fiberTarget": 31,
+        "fiberMax": 62,
+        "probiotics": [
+          "Sauerkraut"
+        ],
+        "prebiotics": [
+          "Oats",
+          "Chickpeas"
+        ],
+        "richIn": [
+          "calcium",
+          "magnesium",
+          "zinc",
+          "folate",
+          "vitE",
+          "vitK",
+          "omega3"
+        ],
+        "energyDensity": 1.42,
+        "saltGrams": 2,
+        "nutrients": {
+          "sugar": 30.3,
+          "sucrose": 15.9,
+          "glucose": 2.27,
+          "fructose": 6.14,
+          "lactose": 0.0109,
+          "maltose": 3.79,
+          "galactose": 0,
+          "addedSugar": 0,
+          "starch": 236,
+          "solubleFiber": 16.3,
+          "insolubleFiber": 42.3,
+          "inulin": 1.63,
+          "gos": 3.51,
+          "resistantStarch": 8.89,
+          "betaGlucan": 10.9,
+          "sfa": 8.13,
+          "mufa": 23.4,
+          "pufa": 19.8,
+          "omega6": 17.4,
+          "ala": 1.85,
+          "epa": 0,
+          "dha": 0,
+          "trans": 0.0229,
+          "cholesterol": 0,
+          "histidine": 2.56,
+          "isoleucine": 4.4,
+          "leucine": 7.67,
+          "lysine": 5.38,
+          "methionine": 1.48,
+          "cystine": 1.55,
+          "phenylalanine": 5.16,
+          "tyrosine": 3.24,
+          "threonine": 3.83,
+          "tryptophan": 1.28,
+          "valine": 4.95,
+          "vitA": 341,
+          "vitD": 3.45,
+          "vitE": 15.9,
+          "vitK": 236,
+          "vitC": 70.4,
+          "thiamin": 2.33,
+          "riboflavin": 1.5,
+          "niacin": 17.9,
+          "pantothenic": 5.36,
+          "b6": 1.62,
+          "folate": 772,
+          "b12": 1.91,
+          "choline": 334,
+          "calcium": 1890,
+          "iron": 25.3,
+          "magnesium": 688,
+          "phosphorus": 2060,
+          "potassium": 3030,
+          "zinc": 17.1,
+          "copper": 3.18,
+          "manganese": 15.6,
+          "selenium": 128,
+          "iodine": 0,
+          "sodium": 1050,
+          "caffeine": 0,
+          "water": 1050
+        },
+        "nutrientTargets": {
+          "vitA": {
+            "min": 1000
+          },
+          "vitD": {
+            "min": 15,
+            "max": 100
+          },
+          "vitE": {
+            "min": 10
+          },
+          "vitK": {
+            "min": 55
+          },
+          "vitC": {
+            "min": 80
+          },
+          "thiamin": {
+            "min": 1.4
+          },
+          "riboflavin": {
+            "min": 2
+          },
+          "niacin": {
+            "min": 14
+          },
+          "b6": {
+            "min": 1.9
+          },
+          "folate": {
+            "min": 300
+          },
+          "b12": {
+            "min": 2.5
+          },
+          "pantothenic": {
+            "min": 5
+          },
+          "choline": {
+            "min": 550
+          },
+          "calcium": {
+            "min": 1000,
+            "max": 2500
+          },
+          "iron": {
+            "min": 29,
+            "max": 45
+          },
+          "magnesium": {
+            "min": 440
+          },
+          "phosphorus": {
+            "min": 1000,
+            "max": 4000
+          },
+          "potassium": {
+            "min": 3510
+          },
+          "zinc": {
+            "min": 17,
+            "max": 40
+          },
+          "copper": {
+            "min": 2,
+            "max": 10
+          },
+          "manganese": {
+            "min": 4,
+            "max": 11
+          },
+          "selenium": {
+            "min": 40,
+            "max": 400
+          },
+          "iodine": {
+            "min": 150,
+            "max": 1100
+          },
+          "histidine": {
+            "min": 0.65
+          },
+          "isoleucine": {
+            "min": 1.3
+          },
+          "leucine": {
+            "min": 2.54
+          },
+          "lysine": {
+            "min": 1.95
+          },
+          "threonine": {
+            "min": 0.98
+          },
+          "tryptophan": {
+            "min": 0.26
+          },
+          "valine": {
+            "min": 1.69
+          },
+          "sfa": {
+            "max": 24.5
+          },
+          "trans": {
+            "max": 2.4
+          },
+          "omega6": {
+            "min": 6.1,
+            "max": 22
+          },
+          "ala": {
+            "min": 1.2
+          },
+          "cholesterol": {
+            "max": 300
+          },
+          "addedSugar": {
+            "max": 27.5
+          },
+          "sodium": {
+            "max": 2000
+          },
+          "caffeine": {
+            "max": 300
+          }
+        },
+        "aminoAcidScore": {
+          "score": 1,
+          "limiting": "lysine"
+        }
+      }
+    }
+  ],
+  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (110g P / 308g C / 59g F) for body recomposition. Tailored for Vegetarian lifestyle with authentic Global staples (~$5.11 / day).",
+  "budgetAnalysis": {
+    "estimatedMonthlyTotal": "~$153 / mo",
+    "budgetTier": "Balanced / Moderate",
+    "costSavingTips": [
+      "Emphasize regional Global staples for the most nutrition for your money.",
+      "Buy whole grains and dried legumes in bulk for 30-40% savings per serving.",
+      "Prep ingredients in batches twice weekly to eliminate unnecessary food waste.",
+      "Freeze extra portions immediately to preserve optimal freshness and vitamins."
+    ]
+  },
+  "generator": {
+    "engine": "rules",
+    "version": 23,
+    "variant": 0
+  }
+}

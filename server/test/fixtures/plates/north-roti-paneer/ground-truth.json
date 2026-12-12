@@ -1,0 +1,39 @@
+{
+    "foods":  [
+                  {
+                      "grams":  70,
+                      "name":  "Roti",
+                      "aliases":  [
+                                      "phulka",
+                                      "chapati",
+                                      "whole wheat roti",
+                                      "wheat roti"
+                                  ]
+                  },
+                  {
+                      "grams":  130,
+                      "name":  "Palak paneer",
+                      "aliases":  [
+                                      "spinach paneer",
+                                      "paneer"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  100,
+                      "name":  "Curd",
+                      "aliases":  [
+                                      "dahi",
+                                      "plain curd",
+                                      "yogurt"
+                                  ],
+                      "container":  "katori"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "north-roti-paneer",
+    "cuisine":  "north"
+}

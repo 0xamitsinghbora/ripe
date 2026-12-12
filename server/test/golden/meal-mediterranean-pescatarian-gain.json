@@ -1,0 +1,505 @@
+{
+  "id": "id-1",
+  "createdAt": 1700000000000,
+  "dietaryPreference": "pescatarian",
+  "culinaryPreference": "mediterranean",
+  "allergies": [],
+  "monthlyBudget": "premium",
+  "goal": "gain",
+  "targetMacros": {
+    "protein": 135,
+    "carbs": 427,
+    "fat": 83
+  },
+  "stepFloor": 8000,
+  "days": [
+    {
+      "meals": [
+        {
+          "id": "id-2",
+          "name": "Greek Yogurt and Sourdough",
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "name": "Whole Grain Sourdough Bread",
+              "grams": 200,
+              "macros": {
+                "protein": 18,
+                "fat": 3,
+                "carbs": 98
+              },
+              "calories": 491,
+              "aisle": "grain",
+              "fiber": 12
+            },
+            {
+              "name": "Authentic Strained Greek Yogurt (0% Fat)",
+              "grams": 265,
+              "macros": {
+                "protein": 27.3,
+                "fat": 1.1,
+                "carbs": 9.5
+              },
+              "calories": 157,
+              "aisle": "dairy",
+              "fiber": 0
+            },
+            {
+              "name": "Fresh Purple Figs & Green Grapes",
+              "grams": 150,
+              "macros": {
+                "protein": 1.2,
+                "fat": 0.5,
+                "carbs": 27
+              },
+              "calories": 117,
+              "aisle": "fruit",
+              "fiber": 3
+            }
+          ],
+          "totalCalories": 765,
+          "totalMacros": {
+            "protein": 46.5,
+            "fat": 4.6,
+            "carbs": 134.5
+          },
+          "estimatedCost": "$3.83",
+          "fiber": 15,
+          "flavors": [
+            "sour",
+            "sweet"
+          ],
+          "textures": [
+            "crispy",
+            "chewy",
+            "creamy",
+            "juicy",
+            "soft"
+          ],
+          "minutes": {
+            "active": 15,
+            "total": 15
+          },
+          "flavorFinish": "sumac-parsley dressing + toasted pine nuts & walnuts"
+        },
+        {
+          "id": "id-3",
+          "name": "Seared Tuna Mezze with Rosemary Chickpeas & Farro",
+          "mealType": "lunch",
+          "foods": [
+            {
+              "name": "Seared Wild Yellowfin Tuna Fillet",
+              "grams": 85,
+              "macros": {
+                "protein": 23.8,
+                "fat": 1.3,
+                "carbs": 0
+              },
+              "calories": 107,
+              "aisle": "protein",
+              "fiber": 0
+            },
+            {
+              "name": "Braised Rosemary Chickpeas",
+              "grams": 125,
+              "macros": {
+                "protein": 11.1,
+                "fat": 3.3,
+                "carbs": 33.8
+              },
+              "calories": 209,
+              "aisle": "protein",
+              "fiber": 8.8
+            },
+            {
+              "name": "Cooked Mediterranean Farro / Bulgur",
+              "grams": 350,
+              "macros": {
+                "protein": 15.8,
+                "fat": 2.8,
+                "carbs": 91
+              },
+              "calories": 452,
+              "aisle": "grain",
+              "fiber": 15.8
+            },
+            {
+              "name": "Greek Village Salad (Cucumber, Peppers & Kalamata)",
+              "grams": 150,
+              "macros": {
+                "protein": 2.1,
+                "fat": 3.2,
+                "carbs": 6.3
+              },
+              "calories": 62,
+              "aisle": "veg",
+              "fiber": 2.3
+            },
+            {
+              "name": "Extra Virgin Olive Oil",
+              "grams": 30,
+              "macros": {
+                "protein": 0,
+                "fat": 30,
+                "carbs": 0
+              },
+              "calories": 270,
+              "aisle": "fat",
+              "fiber": 0
+            }
+          ],
+          "totalCalories": 1100,
+          "totalMacros": {
+            "protein": 52.8,
+            "fat": 40.6,
+            "carbs": 131.1
+          },
+          "estimatedCost": "$4.57",
+          "fiber": 26.9,
+          "flavors": [
+            "fresh",
+            "nutty",
+            "umami",
+            "sour",
+            "salty",
+            "bitter"
+          ],
+          "textures": [
+            "tender",
+            "soft",
+            "chewy",
+            "crunchy",
+            "juicy"
+          ],
+          "minutes": {
+            "active": 35,
+            "total": 35
+          },
+          "flavorFinish": "garlic-tahini swirl + toasted seeds"
+        },
+        {
+          "id": "id-4",
+          "name": "Lentil Stew with Tomatoes & Basil and Farro",
+          "mealType": "dinner",
+          "foods": [
+            {
+              "name": "Mediterranean Herb Lentil Stew",
+              "grams": 300,
+              "macros": {
+                "protein": 27,
+                "fat": 2.4,
+                "carbs": 60
+              },
+              "calories": 370,
+              "aisle": "protein",
+              "fiber": 19.5
+            },
+            {
+              "name": "Cooked Mediterranean Farro / Bulgur",
+              "grams": 300,
+              "macros": {
+                "protein": 13.5,
+                "fat": 2.4,
+                "carbs": 78
+              },
+              "calories": 388,
+              "aisle": "grain",
+              "fiber": 13.5
+            },
+            {
+              "name": "Ripe Vine Tomatoes with Fresh Basil",
+              "grams": 150,
+              "macros": {
+                "protein": 1.7,
+                "fat": 0.3,
+                "carbs": 5.9
+              },
+              "calories": 33,
+              "aisle": "veg",
+              "fiber": 1.8
+            },
+            {
+              "name": "Extra Virgin Olive Oil",
+              "grams": 25,
+              "macros": {
+                "protein": 0,
+                "fat": 25,
+                "carbs": 0
+              },
+              "calories": 225,
+              "aisle": "fat",
+              "fiber": 0
+            }
+          ],
+          "totalCalories": 1016,
+          "totalMacros": {
+            "protein": 42.2,
+            "fat": 30.1,
+            "carbs": 143.9
+          },
+          "estimatedCost": "$3.07",
+          "fiber": 34.8,
+          "flavors": [
+            "fresh",
+            "umami",
+            "nutty",
+            "sweet",
+            "sour",
+            "bitter"
+          ],
+          "textures": [
+            "soft",
+            "liquid",
+            "chewy",
+            "juicy"
+          ],
+          "minutes": {
+            "active": 25,
+            "total": 35
+          },
+          "flavorFinish": "sumac-parsley dressing + toasted pine nuts & walnuts"
+        }
+      ],
+      "totalCalories": 2881,
+      "totalMacros": {
+        "protein": 141.5,
+        "fat": 75.3,
+        "carbs": 409.5
+      },
+      "nutrition": {
+        "fiber": 76.7,
+        "fiberTarget": 42,
+        "fiberMax": 84,
+        "probiotics": [
+          "Greek Yogurt"
+        ],
+        "prebiotics": [
+          "Rosemary Chickpeas",
+          "Farro",
+          "Lentil Stew"
+        ],
+        "richIn": [
+          "iron",
+          "potassium",
+          "magnesium",
+          "zinc",
+          "folate",
+          "b12",
+          "vitE",
+          "vitK"
+        ],
+        "energyDensity": 1.35,
+        "saltGrams": 2,
+        "nutrients": {
+          "sugar": 62.1,
+          "sucrose": 8.87,
+          "glucose": 17.6,
+          "fructose": 22.1,
+          "lactose": 6.75,
+          "maltose": 3.97,
+          "galactose": 1.89,
+          "addedSugar": 0,
+          "starch": 271,
+          "solubleFiber": 15.1,
+          "insolubleFiber": 61.4,
+          "inulin": 8.33,
+          "gos": 4.08,
+          "resistantStarch": 15.9,
+          "betaGlucan": 0,
+          "sfa": 11.3,
+          "mufa": 46.4,
+          "pufa": 12.1,
+          "omega6": 10.9,
+          "ala": 0.815,
+          "epa": 0.0324,
+          "dha": 0.227,
+          "trans": 0.0766,
+          "cholesterol": 115,
+          "histidine": 3.66,
+          "isoleucine": 5.99,
+          "leucine": 10.7,
+          "lysine": 8.64,
+          "methionine": 2.66,
+          "cystine": 2.11,
+          "phenylalanine": 6.78,
+          "tyrosine": 4.47,
+          "threonine": 5.03,
+          "tryptophan": 1.5,
+          "valine": 7.46,
+          "vitA": 282,
+          "vitD": 1.68,
+          "vitE": 17.8,
+          "vitK": 115,
+          "vitC": 63.5,
+          "thiamin": 2.42,
+          "riboflavin": 1.87,
+          "niacin": 47.3,
+          "pantothenic": 8.58,
+          "b6": 3.22,
+          "folate": 1000,
+          "b12": 3.98,
+          "choline": 403,
+          "calcium": 898,
+          "iron": 31.2,
+          "magnesium": 738,
+          "phosphorus": 2610,
+          "potassium": 4630,
+          "zinc": 18.4,
+          "copper": 3.13,
+          "manganese": 14,
+          "selenium": 199,
+          "iodine": 113,
+          "sodium": 1210,
+          "caffeine": 0,
+          "water": 1520
+        },
+        "nutrientTargets": {
+          "vitA": {
+            "min": 1000
+          },
+          "vitD": {
+            "min": 15,
+            "max": 100
+          },
+          "vitE": {
+            "min": 10
+          },
+          "vitK": {
+            "min": 55
+          },
+          "vitC": {
+            "min": 80
+          },
+          "thiamin": {
+            "min": 1.4
+          },
+          "riboflavin": {
+            "min": 2
+          },
+          "niacin": {
+            "min": 14
+          },
+          "b6": {
+            "min": 1.9
+          },
+          "folate": {
+            "min": 300
+          },
+          "b12": {
+            "min": 2.5
+          },
+          "pantothenic": {
+            "min": 5
+          },
+          "choline": {
+            "min": 550
+          },
+          "calcium": {
+            "min": 1000,
+            "max": 2500
+          },
+          "iron": {
+            "min": 29,
+            "max": 45
+          },
+          "magnesium": {
+            "min": 440
+          },
+          "phosphorus": {
+            "min": 1000,
+            "max": 4000
+          },
+          "potassium": {
+            "min": 3510
+          },
+          "zinc": {
+            "min": 17,
+            "max": 40
+          },
+          "copper": {
+            "min": 2,
+            "max": 10
+          },
+          "manganese": {
+            "min": 4,
+            "max": 11
+          },
+          "selenium": {
+            "min": 40,
+            "max": 400
+          },
+          "iodine": {
+            "min": 150,
+            "max": 1100
+          },
+          "histidine": {
+            "min": 0.65
+          },
+          "isoleucine": {
+            "min": 1.3
+          },
+          "leucine": {
+            "min": 2.54
+          },
+          "lysine": {
+            "min": 1.95
+          },
+          "threonine": {
+            "min": 0.98
+          },
+          "tryptophan": {
+            "min": 0.26
+          },
+          "valine": {
+            "min": 1.69
+          },
+          "sfa": {
+            "max": 33.3
+          },
+          "trans": {
+            "max": 3.3
+          },
+          "omega6": {
+            "min": 8.3,
+            "max": 30
+          },
+          "ala": {
+            "min": 1.7
+          },
+          "cholesterol": {
+            "max": 300
+          },
+          "addedSugar": {
+            "max": 37.4
+          },
+          "sodium": {
+            "max": 2000
+          },
+          "caffeine": {
+            "max": 300
+          }
+        },
+        "aminoAcidScore": {
+          "score": 1,
+          "limiting": "leucine"
+        }
+      }
+    }
+  ],
+  "notes": "Muscle Hypertrophy & Bulking: Anabolic surplus with high complex carbs (427g) and optimal protein (135g) to fuel hypertrophy. Tailored for Pescatarian lifestyle with authentic Mediterranean staples (~$11 / day).",
+  "budgetAnalysis": {
+    "estimatedMonthlyTotal": "~$344 / mo",
+    "budgetTier": "Flexible / Premium",
+    "costSavingTips": [
+      "Emphasize regional Mediterranean staples for the most nutrition for your money.",
+      "Buy whole grains and dried legumes in bulk for 30-40% savings per serving.",
+      "Prep ingredients in batches twice weekly to eliminate unnecessary food waste.",
+      "Freeze extra portions immediately to preserve optimal freshness and vitamins."
+    ]
+  },
+  "generator": {
+    "engine": "rules",
+    "version": 23,
+    "variant": 0
+  }
+}

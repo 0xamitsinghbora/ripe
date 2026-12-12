@@ -1,0 +1,40 @@
+{
+    "foods":  [
+                  {
+                      "grams":  220,
+                      "name":  "Misal curry",
+                      "aliases":  [
+                                      "misal",
+                                      "usal",
+                                      "matki usal"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  90,
+                      "name":  "Pav bread",
+                      "aliases":  [
+                                      "pav",
+                                      "ladi pav",
+                                      "bread bun"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  30,
+                      "name":  "Farsan sev",
+                      "aliases":  [
+                                      "sev",
+                                      "farsan",
+                                      "namkeen"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "canteen",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "west-misal-pav",
+    "cuisine":  "west"
+}

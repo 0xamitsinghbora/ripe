@@ -1,0 +1,1245 @@
+{
+  "common": {
+    "next": "次へ",
+    "back": "戻る",
+    "continue": "続ける",
+    "skip": "スキップ",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "done": "完了",
+    "edit": "編集",
+    "delete": "削除",
+    "reset": "リセット",
+    "search": "検索",
+    "searchPlaceholder": "検索...",
+    "loading": "読み込み中...",
+    "error": "エラー",
+    "confirm": "確認",
+    "close": "閉じる",
+    "yearsOld": "{count}歳",
+    "more": "その他のオプション",
+    "discard": "破棄",
+    "finish": "終了",
+    "clearSearch": "検索をクリア",
+    "clear": "クリア"
+  },
+  "tabs": {
+    "today": "今日",
+    "home": "ホーム",
+    "diet": "食事",
+    "workout": "ワークアウト",
+    "profile": "プロフィール",
+    "add": "追加"
+  },
+  "onboarding": {
+    "body": {
+      "title": "身長と体重"
+    },
+    "quickSetup": "クイックセットアップ",
+    "getStarted": "始める",
+    "continue": "次へ進む",
+    "country": {
+      "title": "お住まいの地域はどちらですか？",
+      "description": "お住まいの地域に合わせて、測定単位（kg/lbs、cm/ft）、計量器の単位、健康基準を最適化します。",
+      "searchPlaceholder": "国や地域を検索...",
+      "currentRegion": "現在の地域",
+      "popularCountries": "人気の国",
+      "allCountries": "すべての国と地域",
+      "noCountriesFound": "国が見つかりません",
+      "selected": "選択中"
+    },
+    "sex": {
+      "title": "性別を選択してください",
+      "male": "男性",
+      "female": "女性"
+    },
+    "birthDate": {
+      "title": "生年月日を選択してください"
+    },
+    "height": {
+      "title": "身長を教えてください",
+      "centimeters": "センチメートル",
+      "feetInches": "フィート＆インチ",
+      "cm": "cm",
+      "ft": "ft",
+      "in": "in"
+    },
+    "weight": {
+      "title": "現在の体重を教えてください",
+      "kilograms": "キログラム",
+      "pounds": "ポンド",
+      "kg": "kg",
+      "lbs": "lbs"
+    },
+    "activityLevel": {
+      "title": "日常の活動レベルは？",
+      "sedentary": "運動不足・座り仕事",
+      "sedentaryDesc": "運動をほとんどしない",
+      "lightlyActive": "軽い活動",
+      "lightlyActiveDesc": "週に1〜3日の軽い運動",
+      "moderatelyActive": "適度な活動",
+      "moderatelyActiveDesc": "週に3〜5日の適度な運動",
+      "veryActive": "非常に活発",
+      "veryActiveDesc": "高強度の運動や激しい身体活動"
+    },
+    "goals": {
+      "title": "主な目標は何ですか？",
+      "lose": "脂肪燃焼",
+      "loseDesc": "筋肉を維持しながら体脂肪を減らし引き締める",
+      "maintain": "体重維持",
+      "maintainDesc": "現在の体重を維持し活力と健康を保つ",
+      "gain": "筋肉増量",
+      "gainDesc": "除脂肪筋肉量を増やし筋力を高める"
+    }
+  },
+  "settings": {
+    "title": "設定",
+    "language": "言語",
+    "languageSubtitle": "希望の言語を選択してください",
+    "systemDefault": "端末の言語設定",
+    "systemDefaultWithLang": "端末の言語設定 ({name})",
+    "unitsAndRegion": "単位と地域",
+    "scaleUnit": "スケール単位",
+    "appearance": "外観テーマ",
+    "changeGoal": "目標を変更",
+    "workoutRoutine": "ワークアウトルーティンと経験",
+    "physique": "3D体型と身体測定",
+    "mealPlanDiet": "食事プランとダイエット",
+    "resetData": "データをリセット",
+    "resetDataTitle": "データをリセット",
+    "resetDataDescription": "この端末上のプロフィールとすべての記録された食事が削除されます。この操作は取り消せません。",
+    "metricOption": "メートル法 (kg, cm)",
+    "imperialOption": "ヤード・ポンド法 (lbs, ft)",
+    "measurementSystem": "測定単位系"
+  },
+  "profile": {
+    "title": "プロフィール",
+    "sex": "性別",
+    "age": "年齢",
+    "height": "身長",
+    "weight": "体重",
+    "region": "地域",
+    "activityLevel": "活動レベル",
+    "goal": "目標",
+    "workoutLevel": "ワークアウトレベル",
+    "diet": "食事",
+    "waist": "ウエスト",
+    "male": "男性",
+    "female": "女性",
+    "fatLoss": "脂肪燃焼",
+    "maintenance": "現状維持",
+    "muscleGain": "筋肥大",
+    "goalWeight": "目標体重",
+    "cuisine": "料理",
+    "noIntake": "食事を記録すると摂取量が表示されます",
+    "noProtein": "食事を記録するとタンパク質が表示されます",
+    "exp": {
+      "none": "なし",
+      "beginner": "初心者",
+      "intermediate": "中級者",
+      "advanced": "上級者"
+    },
+    "sections": {
+      "body": "体と目標",
+      "plan": "プラン",
+      "preferences": "設定",
+      "data": "データ"
+    }
+  },
+  "workout": {
+    "title": "ワークアウト",
+    "activity": "アクティビティ",
+    "exercises": "種目",
+    "workoutSettings": "ワークアウト設定",
+    "score": "スコア",
+    "bodyweight": "体重",
+    "startWorkout": "ワークアウト開始",
+    "logExercise": "種目を記録",
+    "history": "履歴",
+    "noWorkouts": "ワークアウトの記録がありません"
+  },
+  "diet": {
+    "title": "食事",
+    "mealPlan": "食事プラン",
+    "generateMealPlan": "食事プランを生成",
+    "loggedMeals": "記録した食事",
+    "noMeals": "今日の食事はまだ記録されていません",
+    "calories": "カロリー",
+    "protein": "タンパク質",
+    "carbs": "炭水化物",
+    "fat": "脂質",
+    "streak": "{count}日連続"
+  },
+  "errors": {
+    "generic": "問題が発生しました。もう一度お試しください。",
+    "network": "ネットワーク接続エラー。オフラインで動作しています。",
+    "notFound": "アイテムが見つかりません。",
+    "saveFailed": "設定の保存に失敗しました。"
+  },
+  "nutrition": {
+    "calories": "カロリー",
+    "protein": "タンパク質",
+    "carbs": "炭水化物",
+    "fat": "脂質",
+    "fiber": "食物繊維",
+    "sugar": "糖質",
+    "sodium": "ナトリウム",
+    "quality": "品質",
+    "left": "残り{name}",
+    "over": "{name}超過"
+  },
+  "home": {
+    "recentlyLogged": "最近の記録",
+    "emptyDay": "+ をタップして今日最初の食事を追加",
+    "analysing": "食事を分析中…",
+    "analyseFailed": "分析できませんでした。タップして再試行",
+    "generatePlan": "毎日の食事プランを作成",
+    "generatePlanSub": "食事・アレルギー・予算に合わせて作成",
+    "waterLogged": "水 {amount} を記録",
+    "waterUndone": "直前の水の記録を削除しました",
+    "undoWater": "直前の記録を取り消す",
+    "untitled": "名前のない食事"
+  },
+  "meal": {
+    "amount": "量",
+    "less": "減らす",
+    "more": "増やす",
+    "ingredients": "材料",
+    "fixResults": "結果を修正",
+    "notQuite": "違いますか？",
+    "canLeave": "画面を離れても、バックグラウンドで続行します。",
+    "stageIdentify": "食品を識別中…",
+    "stagePortions": "量を推定中…",
+    "stageNutrition": "栄養を計算中…",
+    "stageAlmost": "もう少しです…",
+    "analyseError": "この食事を分析できませんでした",
+    "whatsWrong": "どこが違いますか？",
+    "fixHint": "修正内容を普通の言葉で書いてください。Ripe が食事を再分析します。",
+    "update": "更新"
+  },
+  "workoutTab": {
+    "quickStart": "クイックスタート",
+    "startEmpty": "空のワークアウトを開始",
+    "routines": "ルーティン",
+    "aiSplit": "AIスプリット",
+    "newRoutine": "新しいルーティン",
+    "noRoutines": "ルーティンはまだありません",
+    "noRoutinesMsg": "繰り返すワークアウトを保存して、ワンタップで開始。",
+    "createRoutine": "ルーティンを作成",
+    "noHistoryMsg": "空のワークアウトかルーティンを開始して、最初の記録をつけましょう。",
+    "startRoutine": "ルーティンを開始",
+    "repeatWorkout": "もう一度行う",
+    "deleteRoutine": "ルーティンを削除しますか？",
+    "quickWorkout": "クイックワークアウト"
+  },
+  "session": {
+    "duration": "時間",
+    "volume": "ボリューム",
+    "sets": "セット",
+    "reps": "回数",
+    "minimize": "最小化",
+    "rename": "名前を変更",
+    "getStarted": "はじめましょう",
+    "getStartedMsg": "種目を追加してセットを記録しましょう。",
+    "addExercise": "種目を追加",
+    "discardWorkout": "ワークアウトを破棄",
+    "discardTitle": "ワークアウトを破棄しますか？",
+    "discardMsg": "このセッションの記録はすべて失われます。",
+    "noSetsTitle": "完了したセットがありません",
+    "noSetsMsg": "まだセットを完了していません。終了しますか？",
+    "addSet": "セットを追加",
+    "deleteSet": "セットを削除",
+    "completeSet": "セット完了",
+    "uncompleteSet": "未完了に戻す",
+    "exerciseOptions": "種目のオプション",
+    "colSet": "セット",
+    "colPrev": "前回",
+    "colReps": "回数",
+    "previous": "前回",
+    "rest": "休憩",
+    "skipRest": "休憩をスキップ",
+    "subtract15": "15秒減らす",
+    "add30": "30秒追加",
+    "plateCalculator": "プレート計算",
+    "removeExercise": "種目を削除",
+    "selectSetType": "セットの種類",
+    "searchExercises": "種目を検索",
+    "noMatches": "該当なし",
+    "noMatchesMsg": "一致する種目はありません。",
+    "complete": "ワークアウト完了",
+    "niceWork": "お疲れさまでした。",
+    "liftedTotal": "合計挙上重量",
+    "exercisesCount": "種目 · {count}",
+    "prsCount": "自己ベスト更新 · {count}",
+    "previousValue": "前回 {value}",
+    "setCount_one": "{count}セット",
+    "setCount_other": "{count}セット",
+    "keepGoing": "続ける",
+    "startRest": "休憩タイマーを開始（{seconds}秒）"
+  },
+  "routine": {
+    "new": "新しいルーティン",
+    "edit": "ルーティンを編集",
+    "name": "ルーティン名",
+    "notes": "メモ（任意）",
+    "noExercises": "種目はまだありません",
+    "noExercisesMsg": "このルーティンの種目を追加してください。",
+    "fewerSets": "セットを減らす",
+    "moreSets": "セットを増やす",
+    "restSeconds": "休憩（秒）",
+    "needName": "保存するには名前を入力してください。",
+    "needExercise": "種目を1つ以上追加してください。"
+  },
+  "dietPlan": {
+    "personalized": "あなた専用の食事プラン",
+    "personalizedMsg": "目標カロリー、食事、アレルギー、予算に合わせた毎日の食事。",
+    "basedOnProfile": "プロフィールに基づく",
+    "dailyCalories": "1日のカロリー",
+    "allergies": "アレルギー",
+    "budget": "食費の予算",
+    "generate": "食事プランを作成",
+    "scanBarcode": "バーコードをスキャン",
+    "building": "食事プランを作成中",
+    "configuration": "プランの設定",
+    "dailyEnergy": "目標に必要な1日のエネルギー",
+    "todaysMeals": "今日の食事",
+    "budgetTips": "節約のヒント",
+    "regenerate": "プランを再作成",
+    "logToToday": "今日に記録",
+    "loggedToToday": "今日に記録済み",
+    "mealLogged": "{name} を今日に記録しました",
+    "logFailed": "記録できませんでした。もう一度お試しください。",
+    "generateFailed": "プランを作成できませんでした。もう一度お試しください。",
+    "meal": "食事 {count}",
+    "noPreference": "指定なし",
+    "vegetarian": "ベジタリアン",
+    "vegan": "ヴィーガン",
+    "omnivore": "雑食",
+    "none": "なし",
+    "tier": {
+      "budget": "節約",
+      "moderate": "標準",
+      "premium": "プレミアム"
+    },
+    "allergyFree": "除外：{list}",
+    "leftover": "作り置き",
+    "carry": "持参",
+    "cookBy": {
+      "family": "家族が作る",
+      "cook": "料理人が作る",
+      "mess": "食堂で",
+      "tiffin": "弁当サービスから"
+    },
+    "minutes": "{active}分",
+    "minutesTotal": "作業{active}分・{total}分で完成",
+    "cookExtra": "明日の昼食用に{food}を{amount}多めに作る",
+    "prepTonight": "今夜の下ごしらえ",
+    "dayMeals": "{day}の食事"
+  },
+  "trend": {
+    "last30": "過去30日",
+    "dailyAverage": "1日平均 · {period}",
+    "last3m": "過去3か月",
+    "last12m": "過去12か月",
+    "allTime": "全期間",
+    "skippedDays": "食事の記録がない日はゼロではなく除外されます。",
+    "noData": "まだデータがありません"
+  },
+  "units": {
+    "metric": "メートル法",
+    "metricSub": "キログラム、センチメートル、グラム",
+    "imperial": "ヤード・ポンド法",
+    "imperialSub": "ポンド、フィート・インチ、オンス",
+    "automatic": "自動（{value}）",
+    "followsCountry": "国の設定に従う",
+    "day": {
+      "monday": "月曜日",
+      "sunday": "日曜日",
+      "saturday": "土曜日"
+    },
+    "mondaySub": "ISO規格。英国、欧州、オーストラリア",
+    "sundaySub": "米国、カナダ、日本、インド",
+    "saturdaySub": "UAE、サウジアラビア、エジプト",
+    "clock12": "12時間制",
+    "clock24": "24時間制",
+    "saved": "保存しました · {summary}",
+    "description": "国に応じて単位、週の始まり、時計の初期値が決まります。下で個別に変更できます。",
+    "measurementSystem": "単位系",
+    "firstDay": "週の始まり",
+    "timeFormat": "時刻の表示形式",
+    "countryRegion": "国 / 地域",
+    "searchCountries": "国を検索",
+    "noCountries": "「{query}」に一致する国はありません。"
+  },
+  "scaleUnit": {
+    "saved": "スケールの単位を保存しました",
+    "description": "スキャンした重さを正しく読み取るため、キッチンスケールの単位に合わせてください。",
+    "unit": {
+      "g": "グラム",
+      "kg": "キログラム",
+      "oz": "オンス",
+      "lb": "ポンド",
+      "ml": "ミリリットル（1 g/ml と仮定）",
+      "floz": "液量オンス（1 g/ml と仮定）"
+    }
+  },
+  "theme": {
+    "description": "アプリの外観を選択します。「システム」は端末のライト/ダーク設定に従います。",
+    "system": "システム",
+    "systemDesc": "端末の設定に従う",
+    "light": "ライト",
+    "lightDesc": "常にライト",
+    "dark": "ダーク",
+    "darkDesc": "常にダーク"
+  },
+  "health": {
+    "criteriaAsian": "WHOアジア基準（WHO / ICMR）",
+    "criteriaWho": "WHO国際基準",
+    "idfAsian": "IDFアジア地域ガイドライン",
+    "idfIntl": "IDF欧州系 / 国際ガイドライン",
+    "short": {
+      "asian": "アジア健康基準",
+      "who": "WHO基準"
+    },
+    "bmi": {
+      "underweight": "低体重",
+      "normal": "普通体重",
+      "overweightRisk": "過体重（リスク増）",
+      "overweight": "過体重",
+      "obese1": "肥満（1度）",
+      "obese2": "肥満（2度）",
+      "obese3": "肥満（3度）"
+    },
+    "badge": {
+      "underweight": "低体重（{criteria}）",
+      "normal": "普通（{criteria}）",
+      "overweight": "過体重（{criteria}）",
+      "obese": "肥満（{criteria}）"
+    },
+    "desc": {
+      "asianUnder": "アジア人向けの推奨BMIを下回っています。栄養不足や除脂肪量の不足の可能性があります。",
+      "asianNormal": "WHOアジア基準の健康範囲（18.5–22.9）内の理想的なBMIです。代謝・心血管リスクが最も低いとされます。",
+      "asianOver": "アジア人は低めの体重でも内臓脂肪がつきやすく、BMI ≥ 23.0 で心血管疾患や2型糖尿病のリスクが高まります。",
+      "asianObese": "アジアの肥満基準（≥ 25.0）を超えています。インスリン抵抗性や内臓脂肪の増加と強く関連します。",
+      "whoUnder": "国際基準の下限を下回っています。除脂肪組織を増やすには段階的なカロリー増加が必要な場合があります。",
+      "whoNormal": "国際基準の範囲（18.5–24.9）内です。バランスのとれた心血管の健康と関連します。",
+      "whoOver": "国際基準の普通範囲（25.0–29.9）を超えています。体組成の改善に食事や筋トレを検討しましょう。",
+      "whoObese": "国際的な肥満基準（≥ 30.0）を超えています。心血管・代謝への負担増と関連します。"
+    },
+    "waist": {
+      "healthy": "健康的なウエスト周囲径",
+      "healthyDesc": "ウエスト周囲径（{waist} cm）は {criteria} の代謝リスク基準 {threshold} cm を下回っています。",
+      "increased": "リスク増（> {threshold} cm）",
+      "increasedDesc": "ウエスト周囲径（{waist} cm）が基準の {threshold} cm を超えており、内臓脂肪とインスリン抵抗性のリスク増加を示します。",
+      "high": "高リスク（> {threshold} cm）",
+      "highDesc": "ウエスト周囲径（{waist} cm）が {threshold} cm を超えており、心血管リスクの大幅な増加を示します。"
+    },
+    "whtr": {
+      "healthy": "健康的な体型",
+      "maintain": "定期的な運動を続けましょう。",
+      "under": "体幹の量が少ない",
+      "underAdvice": "注意：比率 < 0.40 は体幹の量が不足している可能性があります。",
+      "healthyAdvice": "理想的：ウエストが身長の半分未満です（比率 < 0.50）。",
+      "increased": "内臓脂肪リスク増",
+      "increasedAdvice": "対策を検討：ウエストが身長の半分を超えています。内臓脂肪の減少に取り組みましょう。",
+      "high": "リスクが大幅に高い",
+      "highAdvice": "対策を：比率 ≥ 0.60 は心血管リスクの上昇と強く関連します。"
+    },
+    "bmiShort": {
+      "underweight": "低体重",
+      "normal": "普通",
+      "overweight": "過体重",
+      "obese": "肥満"
+    }
+  },
+  "physique": {
+    "lean": {
+      "label": "リーン",
+      "appearance": "腹筋が見え、引き締まってシャープ",
+      "pros": [
+        "見た目がとても良い"
+      ],
+      "cons": [
+        "計画性、継続、上手な食事管理が必要"
+      ]
+    },
+    "fit": {
+      "label": "フィット",
+      "appearance": "腹筋はうっすら〜見えない、筋肉にボリューム",
+      "pros": [
+        "維持しやすい",
+        "服を着ると大きく見える",
+        "筋肉量が多ければ高い絶対筋力"
+      ],
+      "cons": [
+        "裸ではインパクトが弱い",
+        "見栄えには相当な筋肉量が必要"
+      ]
+    },
+    "average": {
+      "label": "平均",
+      "appearance": "裸だと脂肪が目立ち、お腹がやわらかい",
+      "pros": [
+        "普通の生活、ゆるい食事"
+      ],
+      "cons": [
+        "不健康で生活の質が下がる"
+      ]
+    },
+    "obese": {
+      "label": "肥満",
+      "appearance": "体脂肪過多、丸みのあるシルエット",
+      "pros": [
+        "制限なし"
+      ],
+      "cons": [
+        "生活習慣病",
+        "心理的な問題",
+        "体力の低下",
+        "寿命の短縮"
+      ]
+    },
+    "ultra_lean": {
+      "label": "Ultra Lean",
+      "appearance": "Deep ab & muscle separation, minimal fat",
+      "pros": [
+        "Sharp definition and vascularity",
+        "Maximum visible muscle detail"
+      ],
+      "cons": [
+        "Strict dieting required",
+        "Harder to sustain energy and hormones long-term"
+      ]
+    },
+    "severely_obese": {
+      "label": "Severely Obese",
+      "appearance": "Heavy generalized and abdominal fat",
+      "pros": [
+        "No restrictions"
+      ],
+      "cons": [
+        "High risk of metabolic & cardiovascular disease",
+        "Joint strain and mobility limits",
+        "Reduced life span"
+      ]
+    }
+  },
+  "twinBody": {
+    "neck": "首",
+    "chest": "胸",
+    "waist": "ウエスト",
+    "hips": "ヒップ",
+    "thighs": "太もも",
+    "calves": "ふくらはぎ",
+    "ankles": "足首",
+    "age": "年齢",
+    "height": "身長",
+    "weight": "体重",
+    "bodyFat": "体脂肪",
+    "training": {
+      "beginner": "筋トレ歴0〜1年",
+      "intermediate": "筋トレ歴1〜3年",
+      "advanced": "筋トレ歴3年以上",
+      "never": "Never lifted"
+    }
+  },
+  "look": {
+    "title": "あなたに一番近い体型はどれですか？",
+    "description": "一番近いものをタップしてください。",
+    "again": "今の体に近いのはどれですか？"
+  },
+  "safety": {
+    "title": "当てはまるものはありますか？",
+    "none": "どれもない",
+    "pregnant": "妊娠中",
+    "breastfeeding": "授乳中",
+    "eatingDisorder": "摂食障害（現在または過去）",
+    "note": "カロリーは一定に保ちます。適切な量は医師に相談してください。"
+  },
+  "planReveal": {
+    "creating": "あなた専用のプランを作成しています",
+    "auto": "週に数回体重を記録すれば、アプリがすべて調整します。",
+    "arrival": "達成の目安：{date}",
+    "checkpoint": "チェックポイント {number} · {week}週目",
+    "checkpointGoal": "ゴール",
+    "checkpointSteady": "{weight}、筋肉が増えて脂肪が減る"
+  },
+  "checkIn": {
+    "lookBody": "ワンタップで目標を正確に保てます。",
+    "lookButton": "画像を見る",
+    "titles": {
+      "extended": "あと少しです",
+      "update": "プランを更新しました",
+      "phase": "このステップを達成しました",
+      "goal": "目標を達成しました！",
+      "stopped": "減量を停止しました：体重が少なすぎます"
+    },
+    "next": "次：{plan}",
+    "measured": "体重の変化に合わせて調整しました。",
+    "notNow": "あとで",
+    "logTitle": "今日の体重は？",
+    "logBody": "週に数回の記録でカロリー目標が正確になります。"
+  },
+  "twinGoal": {
+    "recommended": "おすすめ",
+    "minorNote": "成長期のため、減量の目標は設定しません。体重が気になる場合は医師に相談してください。",
+    "weeksRange": "{low}〜{high}週間",
+    "monthsRange": "{low}〜{high}か月",
+    "title": "どの体になりたいですか？",
+    "today": "今日",
+    "goal": "目標",
+    "options": {
+      "stay": {
+        "label": "今のまま",
+        "pros": [
+          "食事を変えなくてよい",
+          "続けやすい"
+        ],
+        "cons": [
+          "体は変わらない"
+        ]
+      },
+      "slim": {
+        "label": "スリム",
+        "pros": [
+          "体が軽くなる",
+          "いちばん早い"
+        ],
+        "cons": [
+          "食事を少し減らす"
+        ]
+      },
+      "toned": {
+        "label": "引き締め",
+        "pros": [
+          "健康的で締まった体",
+          "維持しやすい"
+        ],
+        "cons": [
+          "週2〜3回の運動"
+        ]
+      },
+      "muscular": {
+        "label": "筋肉質",
+        "labelFemale": "たくましい",
+        "pros": [
+          "力強く服が映える",
+          "多く食べられる"
+        ],
+        "cons": [
+          "1年以上の継続的な運動が必要"
+        ]
+      },
+      "ultra_lean": {
+        "label": "Ultra Lean",
+        "pros": [
+          "Sharpest definition",
+          "Visible abs & muscle cuts"
+        ],
+        "cons": [
+          "Needs strict consistency and diet precision"
+        ]
+      }
+    },
+    "muscleChange": "筋肉 {amount}",
+    "fatChange": "脂肪 {amount}",
+    "stayUnderweight": "健康的な体重を下回ったまま",
+    "staySummary": "{weight}を維持",
+    "weeks_one": "約{count}週間",
+    "weeks_other": "約{count}週間",
+    "months_one": "約{count}か月",
+    "months_other": "約{count}か月",
+    "plan": {
+      "lose": "脂肪を落とす",
+      "maintain": "今のまま維持",
+      "gain": "筋肉増量",
+      "recomp": "脂肪を落として筋肉を増やす"
+    }
+  },
+  "bodyGoal": {
+    "title": "目標の体型を選ぶ",
+    "planLose": "減量プラン",
+    "asYouAre": "現在のあなた",
+    "prevGoal": "前の目標",
+    "nextGoal": "次の目標",
+    "bf": "体脂肪 {value}%",
+    "bfShort": "体脂肪",
+    "bodyFat": "体脂肪率 {value}%",
+    "target": "目標：{value}",
+    "inspect3d": "3Dで見る",
+    "pros": "メリット",
+    "cons": "デメリット",
+    "almostThere": "あと少し！",
+    "about4Weeks": "約4週間",
+    "aboutMonths_one": "約{count}か月",
+    "aboutMonths_other": "約{count}か月"
+  },
+  "bodyProfile": {
+    "title": "あなたの体のプロフィール",
+    "bodyFat": "体脂肪率",
+    "category": "カテゴリー",
+    "waistToHip": "ウエスト/ヒップ比",
+    "note": "測定値からの推定です。メジャーで測ると精度が上がります。"
+  },
+  "physiqueModal": {
+    "title": "デジタルツイン・スタジオ",
+    "subtitle": "あなた専用の身体ツイン • 測定値をタップで表示/非表示",
+    "targetTab": "目標の体型（体脂肪 {value}%）",
+    "currentTab": "現在のあなた（体脂肪 {value}%）",
+    "measurementsOn": "測定値を表示中",
+    "showMeasurements": "測定値を表示",
+    "targetWeight": "目標体重",
+    "currentWeight": "現在の体重",
+    "estBodyFat": "推定体脂肪率",
+    "archetype": "体型タイプ",
+    "healthCriteria": "健康基準",
+    "healthyTarget": "健康的な目標：{value}",
+    "waist": "ウエスト {value} cm",
+    "archetypeOf": "{name}タイプ"
+  },
+  "dietPref": {
+    "none": "指定なし",
+    "noneDesc": "鶏肉、魚、卵、乳製品、野菜を含むバランスの良い雑食。",
+    "vegetarian": "ベジタリアン",
+    "vegetarianDesc": "植物性食品、乳製品、パニール、豆類。肉・魚・鶏肉なし。",
+    "vegan": "ヴィーガン",
+    "veganDesc": "100%植物性。肉、乳製品、卵、動物性食品なし。",
+    "eggetarian": "エッグベジタリアン",
+    "eggetarianDesc": "全卵と卵白はOKのベジタリアン食。肉・魚介なし。",
+    "jain": "ジャイナ教ベジタリアン",
+    "jainDesc": "根菜（じゃがいも、玉ねぎ、にんにく）を完全に除いた乳菜食。",
+    "pescatarian": "ペスカタリアン",
+    "pescatarianDesc": "植物性・ベジタリアン食品に加え魚介類。鶏肉・赤身肉なし。",
+    "halal": "ハラール",
+    "halalDesc": "豚肉、ラード、ゼラチン、アルコールを厳格に除くハラール食。",
+    "kosher": "コーシャ",
+    "kosherDesc": "肉と乳製品を厳格に分け、コーシャの魚介を使うコーシャ食。",
+    "title": "食事や宗教上の制限はありますか？",
+    "description": "食材、レシピ、主食をあなたの食生活に合わせて調整します。"
+  },
+  "training": {
+    "beginner": "初心者（0–1年）",
+    "beginnerDesc": "筋トレを始めたばかり、または習慣化中（1年未満）",
+    "intermediate": "中級者（1–3年）",
+    "intermediateDesc": "継続的に鍛えていて、筋力と筋肉の土台がある",
+    "advanced": "上級者（3年以上）",
+    "advancedDesc": "長年の高重量トレーニング、筋肉量が多い",
+    "title": "筋トレ歴はどのくらいですか？"
+  },
+  "onboardingSections": {
+    "title": "さあ、始めましょう！",
+    "subtitle": "あなた専用のプログラムが待っています",
+    "basics": "基本情報",
+    "basicsDesc": "まずはあなたのことと代謝を知り、プログラムの土台を作ります。",
+    "measurements": "身体測定",
+    "measurementsDesc": "体のサイズから体組成を推定し、カロリー目標を調整します。",
+    "goal": "目標",
+    "goalDesc": "現在地を確認し、目指す体型を選びましょう。"
+  },
+  "targetWeight": {
+    "title": "目標体重はどのくらいですか？"
+  },
+  "weightRate": {
+    "title": "どのくらいのペースで目標を目指しますか？",
+    "slow": "ゆっくり",
+    "fast": "速い（注意）",
+    "recommended": "標準（おすすめ）",
+    "standard": "標準",
+    "perWeek": "1週間あたり",
+    "perMonth": "1か月あたり"
+  },
+  "measure": {
+    "inches": "インチ",
+    "hipTitle": "ヒップ周囲径は？",
+    "hipHint": "お尻の一番広い部分を水平に測ります",
+    "neckTitle": "首周りは？",
+    "neckHintFemale": "首の一番細い部分を測ります",
+    "neckHintMale": "のど仏のすぐ下を測ります",
+    "waistTitle": "ウエスト周囲径は？",
+    "waistHintFemale": "一番細い部分を水平に測ります",
+    "waistHintMale": "おへその位置で水平に測ります",
+    "accurate": "プランをより正確にする",
+    "accurateBody": "メジャーはありますか？1分で終わります。",
+    "button": "測る",
+    "tapeTitle": "メジャーはありますか？",
+    "tape": {
+      "yes": "はい、測ります",
+      "skip": "今はスキップ"
+    }
+  },
+  "allergy": {
+    "none": "アレルギーなし",
+    "noneDesc": "既知の食物アレルギーや不耐症はありません。",
+    "lactose": "乳糖 / 乳製品",
+    "lactoseDesc": "牛乳、チーズ、ヨーグルト、ホエイ、バター、パニールなし。",
+    "gluten": "グルテン / 小麦",
+    "glutenDesc": "小麦、大麦、ライ麦、小麦粉製品なし。",
+    "nuts": "ピーナッツ・ナッツ類",
+    "nutsDesc": "ピーナッツ、アーモンド、くるみ、カシューナッツ、ナッツバターなし。",
+    "shellfish": "甲殻類・魚介類",
+    "shellfishDesc": "エビ、カニ、ロブスター、魚、貝類なし。",
+    "eggs": "卵",
+    "eggsDesc": "全卵、卵白、卵を使った食材なし。",
+    "soy": "大豆",
+    "soyDesc": "豆腐、枝豆、豆乳、醤油なし。",
+    "title": "食物アレルギーや不耐症はありますか？"
+  },
+  "budgetTier": {
+    "title": "毎月の食費予算は？",
+    "budget": "節約",
+    "moderate": "バランス / 標準",
+    "premium": "ゆとり / プレミアム",
+    "perDay": "/ 日"
+  },
+  "creatingPlan": {
+    "calories": "カロリー",
+    "carbs": "炭水化物",
+    "protein": "たんぱく質",
+    "fat": "脂質",
+    "micronutrients": "微量栄養素",
+    "calculating": "{name}を計算中...",
+    "created": "パーソナルプランが完成しました",
+    "dailyRecommendations": "1日の推奨量",
+    "ready": "おめでとうございます！あなた専用のプランが完成しました",
+    "changeAnytime": "いつでも変更できます"
+  },
+  "planInfo": {
+    "howItWorks": "このプランの仕組み",
+    "disclaimerTitle": "医療に関する注意事項",
+    "disclaimer": "このアプリは情報提供を目的とした推定値を示すもので、専門的な医療アドバイスに代わるものではありません。食事や運動を変更する前に必ず医師に相談してください。",
+    "methodTitle": "方法と出典",
+    "bmr": "基礎代謝量（BMR）：",
+    "bmrText": "Mifflin-St Jeor式で算出。",
+    "energy": "エネルギー消費量：",
+    "energyText": "身体活動の大要（Compendium of Physical Activities）で推定。",
+    "safety": "安全性：",
+    "safetyText": "最低カロリーの基準は次に基づきます："
+  },
+  "trainFocus": {
+    "hypertrophy": "筋肥大",
+    "hypertrophyDesc": "筋肥大、見た目、漸進的なボリューム",
+    "strength": "筋力・パワー",
+    "strengthDesc": "高重量のコンパウンド種目と最大筋力",
+    "fitness": "総合フィットネス",
+    "fitnessDesc": "コンディショニング、持久力、関節の健康",
+    "title": "トレーニングの主な目的は？"
+  },
+  "trainFreq": {
+    "title": "週に何日トレーニングできますか？",
+    "low": "週1〜2日",
+    "lowDesc": "全身トレーニングや軽めのルーティン",
+    "mid": "週3〜4日",
+    "midDesc": "バランスの良いルーティン（プッシュ/プル/脚 または 上半身/下半身）",
+    "high": "週5日以上",
+    "highDesc": "アスリート向け分割と高ボリューム"
+  },
+  "cuisine": {
+    "east_asian": "東アジア料理",
+    "east_asianDesc": "ご飯、そば、絹/木綿豆腐、枝豆、鮭、サバ、味噌汁、チンゲン菜、海苔。",
+    "east_asianShort": "東アジア",
+    "mediterranean": "地中海料理",
+    "mediterraneanDesc": "エクストラバージンオリーブオイル、レンズ豆、ひよこ豆、ギリシャヨーグルト、フェタ、イワシ、天然マグロ、サワードウ。",
+    "mediterraneanShort": "地中海",
+    "latin_american": "ラテンアメリカ料理",
+    "latin_americanDesc": "黒豆、ピント豆、コーントルティーヤ、プランテン、フランクステーキ、アボカド、ケソフレスコ。",
+    "latin_americanShort": "ラテンアメリカ",
+    "middle_eastern": "中東料理",
+    "middle_easternDesc": "フムス、タヒニ、レンズ豆スープ（ショルバト・アダス）、ムジャッダラ、ラブネ、チキン・シシタウック、ハルミ。",
+    "middle_easternShort": "中東",
+    "indian": "南アジア / インド料理",
+    "indianDesc": "全粒粉ロティ、ダール、チョーレー、ラジマ、パニール、カード、キチュリ、ポハなどの家庭料理。",
+    "indianShort": "南アジア / インド",
+    "global": "グローバル / 西洋料理",
+    "globalDesc": "オートミール、キヌア、グリルチキン、アトランティックサーモン、さつまいも、ギリシャヨーグルト、葉物野菜。",
+    "globalShort": "グローバル / 西洋",
+    "auto": "自動検出（{name}）",
+    "autoDesc": "現在の国・地域に合わせます（{name}）"
+  },
+  "planGen": {
+    "check": {
+      "macros": "目標に合わせたカロリー・PFC計算",
+      "diet": "食事の好みと宗教上の制限",
+      "cuisine": "地域の料理と地元の食材",
+      "allergens": "アレルゲン除外（乳糖、グルテンなど）",
+      "budget": "予算に合わせたグラム単位の分量"
+    },
+    "stage": {
+      "macros": "目標のカロリーとPFCを分析中...",
+      "diet": "{name}の食事ルールを適用中...",
+      "cuisine": "本場の{name}食材を選択中...",
+      "allergens": "アレルゲンを除外中（乳糖、グルテンなど）...",
+      "budget": "月の予算（{currency}）に合わせて分量を最適化中...",
+      "ready": "食事プランが完成しました！"
+    },
+    "generate": "プランを作成",
+    "dietTitle": "食事の好みは？",
+    "dietDesc": "食材を厳密に守るため、宗教的・文化的な食生活を選んでください。",
+    "cuisineTitle": "好きな料理のジャンルは？",
+    "cuisineDesc": "本場の地域食材、レシピ、旬の味をプランに取り入れます。",
+    "allergyDesc": "除外した食材が食事やレシピに入ることはありません。",
+    "otherAllergies": "その他のアレルギー（任意）",
+    "otherAllergiesHint": "例：ごま、マスタード、とうもろこし（カンマ区切り）",
+    "budgetDesc": "高価なスーパーフードと手頃な食材のバランスで目標を達成します。",
+    "customBudget": "月の予算を指定（任意）",
+    "budgetHint": "例：{value}",
+    "dislikeTitle": "食べたくないものはありますか？",
+    "dislikeDesc": "避けたい食べ物をタップしてください。プランから外します。",
+    "dislikeDescRegenerate": "前回のプランで気に入らなかったものや、避けたい食べ物をタップしてください。外します。",
+    "dislikeFromPlan": "前回のプランから",
+    "dislikeCommon": "よくある選択",
+    "cookingTitle": "時間と調理",
+    "cookingDesc": "毎食をあなたの時間内に収め、他の人が作る食事も考慮してプランを作ります。",
+    "weekdayMinutes": "平日：1食を作る時間",
+    "weekendMinutes": "週末：1食を作る時間",
+    "minutesOption": "{count}分",
+    "minutesAny": "制限なし",
+    "whoCooks": "各食事は誰が作りますか？",
+    "leftovers": "一度作って二度食べる",
+    "leftoversHint": "夕食を多めに作って、翌日のお弁当にします。",
+    "summary": {
+      "cooking": "時間と調理",
+      "weekdayMinutes": "平日{count}分"
+    }
+  },
+  "dietGen": {
+    "stage": {
+      "macros": "目標のカロリーとPFCを分析中…",
+      "diet": "食事の好みを適用中…",
+      "allergens": "アレルゲンを除外中…",
+      "budget": "予算（{currency}）に合わせて地元の食材を最適化中…",
+      "portions": "グラム単位の分量を計算中…",
+      "ready": "食事プランが完成しました！"
+    },
+    "check": {
+      "macros": "目標に合わせたカロリーとPFC",
+      "diet": "食事の好み",
+      "allergens": "アレルゲン除外",
+      "budget": "予算に合わせた食材",
+      "portions": "グラム単位の分量"
+    },
+    "emptyTitle": "食事プランはまだありません",
+    "emptyMsg": "カロリー目標、食事、アレルギー、食費予算に合わせた毎日の食事を作成します。"
+  },
+  "scanner": {
+    "permTitle": "カメラへのアクセスが必要です",
+    "permMsg": "食品のバーコードをスキャンするにはカメラへのアクセスを許可してください。",
+    "grant": "許可する",
+    "title": "食品バーコードをスキャン",
+    "align": "バーコードを枠内に合わせてください",
+    "querying": "Open Food Facts を検索中...",
+    "fetching": "栄養データを取得中",
+    "notFound": "バーコードが見つかりません",
+    "scanAgain": "再スキャン",
+    "enterManually": "手動で入力",
+    "recentHint": "オフラインでもすぐ呼び出せます",
+    "portionSize": "分量（メートル法）",
+    "standard100": "100g 基準",
+    "custom": "カスタム",
+    "grams": "グラム",
+    "protein": "たんぱく質",
+    "carbs": "炭水化物",
+    "fat": "脂質",
+    "fiber": "食物繊維",
+    "notFoundMsg": "Open Food Facts に商品が見つかりません（バーコード：{barcode}）。",
+    "fetchFailed": "商品データを取得できませんでした。接続を確認して再試行してください。",
+    "logFailed": "食事を記録できませんでした",
+    "recent": "最近のスキャン",
+    "packaged": "包装食品",
+    "log": "{amount}を記録"
+  },
+  "plate": {
+    "title": "プレート計算",
+    "use": "{weight} {unit} を使う",
+    "bar": {
+      "olympic": "{weight} {unit} オリンピック",
+      "training": "{weight} {unit} トレーニング",
+      "ezCurl": "{weight} {unit} EZカール",
+      "label": "バー"
+    },
+    "eachSide": "片側：{value}",
+    "emptyBar": "バーのみ",
+    "barWeight": "バー：{weight} {unit}",
+    "remainder": "注：{weight} {unit} まで装着（端数 +{remainder} {unit}）",
+    "perSide": "片側"
+  },
+  "camera": {
+    "food": "食事をスキャン",
+    "barcode": "バーコード",
+    "scale": "スケール",
+    "gallery": "ギャラリー",
+    "flashOff": "フラッシュをオフ",
+    "flashOn": "フラッシュをオン",
+    "takePhoto": "写真を撮る",
+    "describeInstead": "テキストで入力",
+    "close": "カメラを閉じる",
+    "barcodeHint": "バーコードに向けると自動でスキャンします",
+    "foodHint": "精度を上げるには生の食材を1つずつスキャンしてください"
+  },
+  "scaleReader": {
+    "preparingPct": "読み取りの準備中… {percent}%",
+    "preparing": "読み取りの準備中…",
+    "locked": "確定：{value}",
+    "lineUp": "表示部を合わせてタップすると読み取ります",
+    "holding": "{value} — 保持中 {streak}/{required}",
+    "looking": "数字を探しています…"
+  },
+  "mealType": {
+    "breakfast": "朝食",
+    "lunch": "昼食",
+    "dinner": "夕食",
+    "snack": "間食",
+    "pre_workout": "トレーニング前",
+    "post_workout": "トレーニング後"
+  },
+  "manualMeal": {
+    "describeFood": "食事を説明",
+    "enterNutrition": "栄養を入力",
+    "mealType": "食事の種類",
+    "calorieOverride": "カロリーを指定（任意）",
+    "nutrition": "栄養",
+    "blankCalories": "カロリーを空欄にするとPFCから計算します。",
+    "identifyFailed": "食品を特定できませんでした。もう少し具体的に入力してください。",
+    "addMeal": "食事を追加",
+    "title": "食事を記録",
+    "description": "食べたものを説明するか、栄養を手動で入力してください。",
+    "whatAte": "何を食べましたか？",
+    "whatAteHint": "例：鶏むね肉200g、ご飯1杯、卵2個",
+    "describeHint": "材料を量とともに入力してください。栄養はデータベースから自動で調べます。",
+    "auto": "自動",
+    "overrideHint": "空欄ならデータベースの値を使います。値を入れると分量を調整します。",
+    "mealOrIngredients": "料理名または材料",
+    "mealHint": "例：グリルチキンとご飯",
+    "saving": "保存中...",
+    "save": "食事を保存"
+  },
+  "aiSplit": {
+    "creating": "あなた専用のトレーニングメニューを作成中",
+    "generateTitle": "トレーニングメニューを作成",
+    "generateMsg": "経験、トレーニング日数、目標に合わせて作成します。",
+    "generate": "メニューを作成",
+    "logWorkout": "ワークアウトを記録",
+    "stage": {
+      "split": "週の分割を組み立て中...",
+      "lifts": "コンパウンド種目と補助種目を選択中...",
+      "reps": "回数とボリュームを設定中...",
+      "rest": "休憩時間を最適化中...",
+      "ready": "メニューが完成しました！"
+    },
+    "check": {
+      "split": "週の分割と頻度",
+      "lifts": "コンパウンド種目の選択",
+      "reps": "目標セット数と回数",
+      "rest": "漸進的過負荷のための休憩時間"
+    },
+    "freq": "週{value}日",
+    "failed": "メニューを作成できませんでした。もう一度お試しください。",
+    "regenerate": "メニューを作り直す",
+    "active": "現在のトレーニングメニュー",
+    "splitTitle": "{days}日間の{focus}分割",
+    "rest": "休憩{seconds}秒"
+  },
+  "wsetup": {
+    "exp": {
+      "none": "経験なし",
+      "noneDesc": "筋トレ・ウエイトトレーニングはまったく初めて",
+      "beginner": "初心者",
+      "beginnerDesc": "ジムまたは自宅で継続して1年未満",
+      "intermediate": "中級者",
+      "intermediateDesc": "計画的なトレーニングと漸進的過負荷を1〜3年",
+      "advanced": "上級者",
+      "advancedDesc": "本格的な高重量トレーニングを3年以上"
+    },
+    "freq": {
+      "low": "週1〜2日",
+      "lowDesc": "軽めのスケジュールまたは全身トレーニング",
+      "mid": "週3〜4日",
+      "midDesc": "バランスの良い分割（上半身/下半身 または プッシュ/プル/脚）",
+      "high": "週5日以上",
+      "highDesc": "高ボリュームまたは本格的な分割"
+    },
+    "focus": {
+      "hypertrophy": "筋肥大",
+      "hypertrophyDesc": "筋肥大、見た目、漸進的なボリューム",
+      "strength": "筋力・パワー",
+      "strengthDesc": "高重量のコンパウンド種目と最大1RM",
+      "fitness": "総合フィットネス",
+      "fitnessDesc": "コンディショニング、持久力、関節の健康"
+    },
+    "title": "トレーニングプロフィールと目標",
+    "subtitle": "ボリューム、種目、おすすめをカスタマイズ",
+    "expHeading": "筋トレ経験",
+    "freqHeading": "週のトレーニング日数",
+    "focusHeading": "トレーニングの主な目的",
+    "save": "プロフィールを保存",
+    "settingsItem": "筋トレ経験とメニュー"
+  },
+  "wequip": {
+    "title": "どの器具でトレーニングできますか？",
+    "subtitle": "この器具でできる種目だけでメニューを作ります。",
+    "heading": "使える器具",
+    "custom": "または持っている器具を選択",
+    "preset": {
+      "gym": "ジム",
+      "home": "ホームジム",
+      "bodyweight": "器具なし"
+    },
+    "item": {
+      "barbell": "バーベル",
+      "dumbbell": "ダンベル",
+      "machine": "マシン",
+      "cable": "ケーブル",
+      "kettlebell": "ケトルベル",
+      "band": "チューブ",
+      "bodyweight": "自重"
+    },
+    "customCount_other": "{count}種類"
+  },
+  "activity": {
+    "editLift": "リフトを編集",
+    "editBodyweight": "体重を編集",
+    "deleteTitle": "記録を削除",
+    "deleteMsg": "この記録を削除してもよろしいですか？",
+    "log": "アクティビティを記録",
+    "addLift": "リフトを追加",
+    "addBodyweight": "体重を追加",
+    "empty": "アクティビティなし",
+    "emptyMsg": "この日に記録したセットがここに表示されます。"
+  },
+  "exerciseDetail": {
+    "notLogged": "まだ記録なし",
+    "sessions_one": "{count}セッション",
+    "sessions_other": "{count}セッション",
+    "noHistory": "まだ履歴はありません",
+    "noHistoryMsg": "この種目で記録したセットがここに表示されます。"
+  },
+  "dataIO": {
+    "invalidType": "無効なファイル形式です",
+    "invalidData": "無効なデータです",
+    "importOk": "インポートしました",
+    "importFailed": "インポートに失敗しました",
+    "exportFailed": "エクスポートに失敗しました",
+    "import": "トレーニングデータをインポート",
+    "export": "トレーニングデータをエクスポート"
+  },
+  "logLift": {
+    "title": "リフトを記録",
+    "exercise": "種目",
+    "weight": "重量（{value}）",
+    "repsWith": "回数（{value}）",
+    "reps": "回数",
+    "log": "記録"
+  },
+  "logBodyweight": {
+    "title": "体重を記録",
+    "field": "体重（{value}）"
+  },
+  "score": {
+    "what": "スコアとは？",
+    "empty": "この種目を記録するとスコアが表示されます",
+    "explain": "スコアは体重に対する強さを示します。最大挙上重量を体重で割り、パーセントで表したものです。",
+    "oneRepMax": "1RM",
+    "overall": "総合スコア",
+    "emptyStats": "ワークアウトを記録すると進捗が表示されます",
+    "footScore": "スコアは推定最大挙上重量を体重で割り、パーセントで表したものです。",
+    "footOrm": "推定1RMを、各日のセットで平均したものです。"
+  },
+  "bodyweightStats": {
+    "empty": "体重を記録すると推移が表示されます",
+    "foot": "週・月のポイントは記録の平均値です。"
+  },
+  "exerciseList": {
+    "deleted": "{name} を削除しました。",
+    "unfavorite": "お気に入りから削除",
+    "favorite": "お気に入りに追加",
+    "deleteName": "{name} を削除",
+    "deleteTitle": "種目を削除",
+    "deleteWithLogs_one": "この種目を削除すると {count} 件の記録も削除されます。よろしいですか？",
+    "deleteWithLogs_other": "この種目を削除すると {count} 件の記録も削除されます。よろしいですか？",
+    "deleteMsg": "この種目を削除してもよろしいですか？",
+    "rename": "種目名を変更",
+    "renameTitle": "種目名を編集",
+    "name": "種目名",
+    "add": "追加",
+    "nothingMatches": "「{query}」に一致するものはありません。",
+    "emptyTitle": "種目はまだありません",
+    "emptyMsg": "種目を追加して記録を始めましょう。",
+    "new": "新しい種目"
+  },
+  "macroTargets": {
+    "title": "目標を変更"
+  },
+  "addMenu": {
+    "scanFood": "食事をスキャン",
+    "describeMeal": "食事を説明",
+    "startWorkout": "ワークアウトを開始",
+    "resumeWorkout": "ワークアウトを再開",
+    "mealPlan": "食事プラン",
+    "close": "閉じる"
+  },
+  "workoutPill": {
+    "resume": "再開",
+    "unfinished": "未完了のワークアウト",
+    "exercises": "{count}種目"
+  },
+  "foodUnits": {
+    "piece": {
+      "other": "{count}個"
+    },
+    "slice": {
+      "other": "{count}枚"
+    }
+  },
+  "dislike": {
+    "paneer": "パニール",
+    "soya": "大豆ミート",
+    "tofu": "豆腐",
+    "eggs": "卵",
+    "chicken": "鶏肉",
+    "fish": "魚",
+    "curd": "ヨーグルト（ダヒ）",
+    "rajma": "ラジマ",
+    "chole": "ひよこ豆（チョーレ）",
+    "sprouts": "スプラウト",
+    "oats": "オーツ麦",
+    "brownRice": "玄米",
+    "lauki": "ユウガオ",
+    "sweetPotato": "さつまいも",
+    "makhana": "マカナ"
+  },
+  "journey": {
+    "title": "チェックポイント {number}/{total}",
+    "finalStretch": "ラストスパート",
+    "kgLeft": "あと{amount}",
+    "weeksLeft": {
+      "one": "あと1週間",
+      "other": "あと{count}週間"
+    },
+    "goalAt": "ゴール: {weight}",
+    "reached": "チェックポイント{number}達成！",
+    "reachedBody": "{total}個中{number}個のチェックポイントを達成。この調子で。"
+  },
+  "mealCook": {
+    "self": "自分",
+    "family": "家族",
+    "cook": "料理人",
+    "mess": "食堂",
+    "tiffin": "弁当サービス"
+  },
+  "prep": {
+    "title": "下ごしらえ",
+    "emptyTitle": "下ごしらえなし",
+    "emptyMsg": "今週の食事は、前もって浸す・発酵させる・固めるものはありません。",
+    "summary": "これからの食事のために毎晩すること。",
+    "tonight": "今夜",
+    "evening": "{day}の夜",
+    "forMeal": "{day}の{meal}用",
+    "kind": {
+      "soak": "{food}を水に浸す",
+      "sprout": "発芽用に{food}を浸す",
+      "ferment": "{food}の生地を発酵させる",
+      "set_curd": "{food}用のヨーグルトを仕込む",
+      "strain_curd": "{food}用にヨーグルトの水切り",
+      "marinate": "{food}を漬け込む"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+    "foods":  [
+                  {
+                      "grams":  170,
+                      "name":  "Palak paneer",
+                      "aliases":  [
+                                      "spinach paneer"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  90,
+                      "name":  "Wheat roti",
+                      "aliases":  [
+                                      "roti",
+                                      "chapati",
+                                      "phulka"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "north-palak-paneer-roti",
+    "cuisine":  "north"
+}

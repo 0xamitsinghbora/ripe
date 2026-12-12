@@ -1,0 +1,159 @@
+import {
+  ApiError as GeminiApiError,
+  FinishReason,
+  GoogleGenAI,
+  MediaResolution as GeminiMediaResolution,
+  ThinkingLevel as GeminiThinkingLevel,
+  type Part,
+} from "@google/genai";
+import { ApiError } from "../http";
+import { DEFAULT_TIMEOUT_MS, type Ai, type MediaResolution, type ThinkingLevel } from "./model";
+import parseModelJson from "./parseModelJson";
+
+const THINKING: Record<ThinkingLevel, GeminiThinkingLevel> = {
+  minimal: GeminiThinkingLevel.MINIMAL,
+  low: GeminiThinkingLevel.LOW,
+  medium: GeminiThinkingLevel.MEDIUM,
+  high: GeminiThinkingLevel.HIGH,
+};
+const RESOLUTION: Record<MediaResolution, GeminiMediaResolution> = {
+  low: GeminiMediaResolution.MEDIA_RESOLUTION_LOW,
+  medium: GeminiMediaResolution.MEDIA_RESOLUTION_MEDIUM,
+  high: GeminiMediaResolution.MEDIA_RESOLUTION_HIGH,
+};
+
+const MAX_OUTPUT_TOKENS = 16_000;
+const DEFAULT_TEMPERATURE = 0;
+
+export type GeminiOptions = {
+  /** From Google AI Studio (aistudio.google.com/apikey). The free tier needs no billing. */
+  apiKey?: string;
+  model: string;
+  /** Defaults for every call; a call's own options win. Unset: the model's default. */
+  thinking?: ThinkingLevel;
+  mediaResolution?: MediaResolution;
+  /** Optional custom fetch transport (for tests). */
+  fetch?: typeof fetch;
+  /** Tokens each reply used, for cost reports (the photo eval, ISS-052). */
+  onUsage?: (usage: TokenUsage) => void;
+};
+
+/** Tokens one model call used. Thinking tokens are billed as output. */
+export type TokenUsage = { inputTokens: number; outputTokens: number; thinkingTokens: number };
+
+/**
+ * Google Gemini through the Gemini API.
+ *
+ * The reply is constrained to JSON (`responseMimeType`) and, when the caller
+ * passes one, to a JSON Schema (`responseJsonSchema`), so the reply's shape is
+ * enforced rather than hoped for; the lenient parser stays as a second line
+ * of defence.
+ */
+export function createGemini(options: GeminiOptions): Ai {
+  // Created on first use, so the server still boots (and serves everything
+  // that needs no model) without a key.
+  let client: GoogleGenAI | null = null;
+  const getClient = () => {
+    if (!options.apiKey) throw new ApiError("ai_unavailable", "The model is not configured");
+    return (client ??= new GoogleGenAI({
+      apiKey: options.apiKey,
+      ...(options.fetch ? { httpOptions: { fetch: options.fetch } } : {}),
+    }));
+  };
+
+  return {
+    async json(
+      prompt,
+      {
+        images,
+        timeoutMs = DEFAULT_TIMEOUT_MS,
+        schema,
+        temperature = DEFAULT_TEMPERATURE,
+        thinking = options.thinking,
+        mediaResolution = options.mediaResolution,
+      } = {}
+    ) {
+      const parts: Part[] = [
+        ...(images ?? []).map(
+          (image): Part => ({
+            inlineData: { mimeType: image.mediaType, data: Buffer.from(image.data).toString("base64") },
+          })
+        ),
+        { text: prompt },
+      ];
+
+      const generate = (withSchema: boolean) =>
+        getClient().models.generateContent({
+          model: options.model,
+          contents: [{ role: "user", parts }],
+          config: {
+            temperature,
+            responseMimeType: "application/json",
+            ...(withSchema && schema ? { responseJsonSchema: schema } : {}),
+            maxOutputTokens: MAX_OUTPUT_TOKENS,
+            ...(thinking ? { thinkingConfig: { thinkingLevel: THINKING[thinking] } } : {}),
+            ...(mediaResolution && images?.length ? { mediaResolution: RESOLUTION[mediaResolution] } : {}),
+            httpOptions: {
+              timeout: timeoutMs,
+              ...(options.fetch ? { fetch: options.fetch } : {}),
+            },
+          },
+        });
+
+      let text: string | undefined;
+      let finishReason: FinishReason | undefined;
+      try {
+        let response;
+        try {
+          response = await generate(true);
+        } catch (error) {
+          // A schema the API won't take must not take the feature down with
+          // it: retry once with JSON mode alone (the prompt still gives the shape).
+          if (!(schema && error instanceof GeminiApiError && error.status === 400)) throw error;
+          console.error("[ai] Gemini rejected the response schema; retrying without it", error.message);
+          response = await generate(false);
+        }
+        text = response.text;
+        finishReason = response.candidates?.at(0)?.finishReason;
+        const usage = response.usageMetadata;
+        options.onUsage?.({
+          inputTokens: usage?.promptTokenCount ?? 0,
+          outputTokens: usage?.candidatesTokenCount ?? 0,
+          thinkingTokens: usage?.thoughtsTokenCount ?? 0,
+        });
+      } catch (error) {
+        throw toApiError(error);
+      }
+
+      if (!text) {
+        const blocked = finishReason === FinishReason.SAFETY || finishReason === FinishReason.PROHIBITED_CONTENT;
+        throw new ApiError("upstream_failed", blocked ? "The model declined this request" : "Model reply had no text");
+      }
+
+      try {
+        return parseModelJson(text);
+      } catch {
+        throw new ApiError("upstream_failed", "Model returned invalid JSON");
+      }
+    },
+  };
+}
+
+function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  if (error instanceof GeminiApiError) {
+    if (error.status === 401 || error.status === 403) {
+      console.error("[ai] Gemini API key rejected; check GEMINI_API_KEY", error.message);
+      return new ApiError("ai_unavailable", "The model is not configured");
+    }
+    if (error.status === 429) {
+      // On the free tier this is the per-minute or per-day quota.
+      return new ApiError("ai_unavailable", "The model is busy. Try again shortly.");
+    }
+    console.error(`[ai] Gemini API error ${String(error.status)}`, error.message);
+    return new ApiError(error.status >= 500 ? "ai_unavailable" : "upstream_failed", "The model request failed");
+  }
+  // Network failures and timeouts.
+  console.error("[ai] model call failed", error);
+  return new ApiError("ai_unavailable", "The model could not be reached");
+}

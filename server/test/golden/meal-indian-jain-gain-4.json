@@ -1,0 +1,543 @@
+{
+  "id": "id-1",
+  "createdAt": 1700000000000,
+  "dietaryPreference": "jain",
+  "culinaryPreference": "indian",
+  "allergies": [],
+  "monthlyBudget": "₹4000",
+  "goal": "gain",
+  "targetMacros": {
+    "protein": 126,
+    "carbs": 399,
+    "fat": 78
+  },
+  "stepFloor": 8000,
+  "days": [
+    {
+      "meals": [
+        {
+          "id": "id-2",
+          "name": "Roti, Dahi and Mango",
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "name": "Fresh Homemade Dahi (Curd)",
+              "grams": 300,
+              "macros": {
+                "protein": 10.5,
+                "fat": 9,
+                "carbs": 14.1
+              },
+              "calories": 179,
+              "aisle": "dairy",
+              "fiber": 0
+            },
+            {
+              "name": "Fresh Mango Cubes (Aam)",
+              "grams": 85,
+              "macros": {
+                "protein": 0.7,
+                "fat": 0.3,
+                "carbs": 12.8
+              },
+              "calories": 57,
+              "aisle": "fruit",
+              "fiber": 1.4
+            },
+            {
+              "name": "Whole Wheat Roti / Phulka",
+              "grams": 160,
+              "macros": {
+                "protein": 15.2,
+                "fat": 2.4,
+                "carbs": 76.8
+              },
+              "calories": 390,
+              "aisle": "grain",
+              "fiber": 9.6
+            },
+            {
+              "name": "Roasted Flax & Pumpkin Seeds",
+              "grams": 30,
+              "macros": {
+                "protein": 7.2,
+                "fat": 12.6,
+                "carbs": 7.5
+              },
+              "calories": 172,
+              "aisle": "fat",
+              "fiber": 5.4
+            }
+          ],
+          "totalCalories": 798,
+          "totalMacros": {
+            "protein": 33.6,
+            "fat": 24.3,
+            "carbs": 111.2
+          },
+          "estimatedCost": "₹44",
+          "fiber": 16.4,
+          "flavors": [
+            "sour",
+            "sweet",
+            "fresh",
+            "nutty"
+          ],
+          "textures": [
+            "soft",
+            "creamy",
+            "juicy",
+            "chewy",
+            "crunchy"
+          ],
+          "minutes": {
+            "active": 20,
+            "total": 20
+          },
+          "flavorFinish": "roasted cumin curd drizzle & black salt + toasted sesame & pumpkin seeds"
+        },
+        {
+          "id": "id-3",
+          "name": "Soya Keema & Thepla Thali",
+          "mealType": "lunch",
+          "foods": [
+            {
+              "name": "Soya Keema (Soya Granules Bhurji)",
+              "grams": 140,
+              "macros": {
+                "protein": 23.8,
+                "fat": 4.9,
+                "carbs": 15.4
+              },
+              "calories": 201,
+              "aisle": "protein",
+              "fiber": 6.3
+            },
+            {
+              "name": "Methi Thepla",
+              "grams": 200,
+              "macros": {
+                "protein": 14.6,
+                "fat": 13,
+                "carbs": 72
+              },
+              "calories": 463,
+              "aisle": "grain",
+              "fiber": 11
+            },
+            {
+              "name": "Sautéed Palak (Spinach Saag)",
+              "grams": 80,
+              "macros": {
+                "protein": 2.3,
+                "fat": 1.2,
+                "carbs": 2.9
+              },
+              "calories": 32,
+              "aisle": "veg",
+              "fiber": 1.9
+            },
+            {
+              "name": "Groundnut Oil (Moongphali Tel)",
+              "grams": 20,
+              "macros": {
+                "protein": 0,
+                "fat": 20,
+                "carbs": 0
+              },
+              "calories": 180,
+              "aisle": "fat",
+              "fiber": 0
+            }
+          ],
+          "totalCalories": 876,
+          "totalMacros": {
+            "protein": 40.7,
+            "fat": 39.1,
+            "carbs": 90.3
+          },
+          "estimatedCost": "₹39",
+          "fiber": 19.2,
+          "flavors": [
+            "spicy",
+            "umami",
+            "bitter",
+            "nutty"
+          ],
+          "textures": [
+            "chewy",
+            "soft",
+            "crumbly"
+          ],
+          "minutes": {
+            "active": 50,
+            "total": 50
+          },
+          "flavorFinish": "roasted cumin curd drizzle & black salt + toasted sesame & pumpkin seeds"
+        },
+        {
+          "id": "id-4",
+          "name": "Sattu Sharbat & Kachumber",
+          "mealType": "snack",
+          "foods": [
+            {
+              "name": "Spiced Sattu Sharbat (Roasted Gram Drink)",
+              "grams": 285,
+              "macros": {
+                "protein": 18.5,
+                "fat": 4.3,
+                "carbs": 41.3
+              },
+              "calories": 278,
+              "aisle": "protein",
+              "fiber": 7.1
+            },
+            {
+              "name": "Kachumber Salad (Cucumber & Tomato with Lemon)",
+              "grams": 60,
+              "macros": {
+                "protein": 0.7,
+                "fat": 0.1,
+                "carbs": 2.3
+              },
+              "calories": 13,
+              "aisle": "veg",
+              "fiber": 0.7
+            }
+          ],
+          "totalCalories": 291,
+          "totalMacros": {
+            "protein": 19.2,
+            "fat": 4.4,
+            "carbs": 43.6
+          },
+          "estimatedCost": "₹23",
+          "fiber": 7.8,
+          "flavors": [
+            "sour",
+            "nutty",
+            "salty",
+            "fresh"
+          ],
+          "textures": [
+            "liquid",
+            "crunchy",
+            "juicy"
+          ],
+          "minutes": {
+            "active": 10,
+            "total": 10
+          },
+          "antiCraving": true
+        },
+        {
+          "id": "id-5",
+          "name": "Kala Chana with Jowar Roti",
+          "mealType": "dinner",
+          "foods": [
+            {
+              "name": "Kala Chana Masala (Black Chickpeas)",
+              "grams": 145,
+              "macros": {
+                "protein": 13.1,
+                "fat": 3.2,
+                "carbs": 34.8
+              },
+              "calories": 220,
+              "aisle": "protein",
+              "fiber": 10.2
+            },
+            {
+              "name": "Gluten-Free Jowar / Bajra Roti",
+              "grams": 240,
+              "macros": {
+                "protein": 20.4,
+                "fat": 4.3,
+                "carbs": 110.4
+              },
+              "calories": 562,
+              "aisle": "grain",
+              "fiber": 15.1
+            },
+            {
+              "name": "Steamed Lauki / Tori Sabzi",
+              "grams": 90,
+              "macros": {
+                "protein": 0.9,
+                "fat": 0.7,
+                "carbs": 3.1
+              },
+              "calories": 22,
+              "aisle": "veg",
+              "fiber": 0.9
+            }
+          ],
+          "totalCalories": 804,
+          "totalMacros": {
+            "protein": 34.4,
+            "fat": 8.2,
+            "carbs": 148.3
+          },
+          "estimatedCost": "₹35",
+          "fiber": 26.2,
+          "flavors": [
+            "spicy",
+            "umami",
+            "nutty",
+            "fresh"
+          ],
+          "textures": [
+            "chewy",
+            "soft"
+          ],
+          "minutes": {
+            "active": 45,
+            "total": 45
+          },
+          "flavorFinish": "coconut-chilli podi & lime + roasted makhana crumble"
+        }
+      ],
+      "totalCalories": 2769,
+      "totalMacros": {
+        "protein": 127.9,
+        "fat": 76,
+        "carbs": 393.4
+      },
+      "nutrition": {
+        "fiber": 69.6,
+        "fiberTarget": 39,
+        "fiberMax": 78,
+        "probiotics": [
+          "Dahi"
+        ],
+        "prebiotics": [
+          "Mango",
+          "Soya Keema",
+          "Sattu Sharbat",
+          "Kala Chana"
+        ],
+        "richIn": [
+          "iron",
+          "potassium",
+          "magnesium",
+          "zinc",
+          "folate",
+          "vitE",
+          "vitK",
+          "omega3"
+        ],
+        "energyDensity": 1.51,
+        "saltGrams": 4,
+        "nutrients": {
+          "sugar": 55.6,
+          "sucrose": 23.2,
+          "glucose": 5.47,
+          "fructose": 8.88,
+          "lactose": 10.6,
+          "maltose": 3.13,
+          "galactose": 2.67,
+          "addedSugar": 0,
+          "starch": 268,
+          "solubleFiber": 14,
+          "insolubleFiber": 55.5,
+          "inulin": 5.78,
+          "gos": 5.55,
+          "resistantStarch": 6.98,
+          "betaGlucan": 0,
+          "sfa": 14.5,
+          "mufa": 29,
+          "pufa": 26.2,
+          "omega6": 20.9,
+          "ala": 5.29,
+          "epa": 0.000569,
+          "dha": 0,
+          "trans": 0.0754,
+          "cholesterol": 35.7,
+          "histidine": 3.24,
+          "isoleucine": 5.35,
+          "leucine": 10.7,
+          "lysine": 6.32,
+          "methionine": 2.22,
+          "cystine": 1.97,
+          "phenylalanine": 6.69,
+          "tyrosine": 3.72,
+          "threonine": 4.54,
+          "tryptophan": 1.54,
+          "valine": 6.19,
+          "vitA": 636,
+          "vitD": 0.163,
+          "vitE": 12.5,
+          "vitK": 510,
+          "vitC": 78,
+          "thiamin": 2.95,
+          "riboflavin": 1.51,
+          "niacin": 24.3,
+          "pantothenic": 6.39,
+          "b6": 2.84,
+          "folate": 1090,
+          "b12": 1.21,
+          "choline": 303,
+          "calcium": 887,
+          "iron": 30.5,
+          "magnesium": 1060,
+          "phosphorus": 2580,
+          "potassium": 4940,
+          "zinc": 18.6,
+          "copper": 5.07,
+          "manganese": 15.8,
+          "selenium": 183,
+          "iodine": 93.5,
+          "sodium": 323,
+          "caffeine": 0,
+          "water": 1190
+        },
+        "nutrientTargets": {
+          "vitA": {
+            "min": 1000
+          },
+          "vitD": {
+            "min": 15,
+            "max": 100
+          },
+          "vitE": {
+            "min": 10
+          },
+          "vitK": {
+            "min": 55
+          },
+          "vitC": {
+            "min": 80
+          },
+          "thiamin": {
+            "min": 1.4
+          },
+          "riboflavin": {
+            "min": 2
+          },
+          "niacin": {
+            "min": 14
+          },
+          "b6": {
+            "min": 1.9
+          },
+          "folate": {
+            "min": 300
+          },
+          "b12": {
+            "min": 2.5
+          },
+          "pantothenic": {
+            "min": 5
+          },
+          "choline": {
+            "min": 550
+          },
+          "calcium": {
+            "min": 1000,
+            "max": 2500
+          },
+          "iron": {
+            "min": 29,
+            "max": 45
+          },
+          "magnesium": {
+            "min": 440
+          },
+          "phosphorus": {
+            "min": 1000,
+            "max": 4000
+          },
+          "potassium": {
+            "min": 3510
+          },
+          "zinc": {
+            "min": 17,
+            "max": 40
+          },
+          "copper": {
+            "min": 2,
+            "max": 10
+          },
+          "manganese": {
+            "min": 4,
+            "max": 11
+          },
+          "selenium": {
+            "min": 40,
+            "max": 400
+          },
+          "iodine": {
+            "min": 150,
+            "max": 1100
+          },
+          "histidine": {
+            "min": 0.65
+          },
+          "isoleucine": {
+            "min": 1.3
+          },
+          "leucine": {
+            "min": 2.54
+          },
+          "lysine": {
+            "min": 1.95
+          },
+          "threonine": {
+            "min": 0.98
+          },
+          "tryptophan": {
+            "min": 0.26
+          },
+          "valine": {
+            "min": 1.69
+          },
+          "sfa": {
+            "max": 31.1
+          },
+          "trans": {
+            "max": 3.1
+          },
+          "omega6": {
+            "min": 7.8,
+            "max": 28
+          },
+          "ala": {
+            "min": 1.6
+          },
+          "cholesterol": {
+            "max": 300
+          },
+          "addedSugar": {
+            "max": 35
+          },
+          "sodium": {
+            "max": 2000
+          },
+          "caffeine": {
+            "max": 300
+          }
+        },
+        "aminoAcidScore": {
+          "score": 1,
+          "limiting": "lysine"
+        }
+      }
+    }
+  ],
+  "notes": "Muscle Hypertrophy & Bulking: Anabolic surplus with high complex carbs (399g) and optimal protein (126g) to fuel hypertrophy. Tailored for Jain lifestyle with authentic Indian staples (~₹141 / day).",
+  "budgetAnalysis": {
+    "estimatedMonthlyTotal": "~₹4,218 / mo",
+    "budgetTier": "₹4000",
+    "costSavingTips": [
+      "Emphasize regional Indian staples for the most nutrition for your money.",
+      "Buy whole grains and dried legumes in bulk for 30-40% savings per serving.",
+      "Prep ingredients in batches twice weekly to eliminate unnecessary food waste.",
+      "Incorporate seasonal vegetables and local market produce to minimize costs."
+    ]
+  },
+  "generator": {
+    "engine": "rules",
+    "version": 23,
+    "variant": 0
+  }
+}

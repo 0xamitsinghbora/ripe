@@ -1,0 +1,43 @@
+{
+    "foods":  [
+                  {
+                      "grams":  220,
+                      "name":  "Steamed rice",
+                      "aliases":  [
+                                      "boiled rice",
+                                      "white rice",
+                                      "rice"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  180,
+                      "name":  "Fish curry",
+                      "aliases":  [
+                                      "maacher jhol",
+                                      "bengali fish curry",
+                                      "rohu curry",
+                                      "rohu fish curry",
+                                      "fish"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  80,
+                      "name":  "Aloo bhaja",
+                      "aliases":  [
+                                      "fried potato",
+                                      "potato fry",
+                                      "aloo",
+                                      "potatoes"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "east-fish-rice",
+    "cuisine":  "bengali"
+}

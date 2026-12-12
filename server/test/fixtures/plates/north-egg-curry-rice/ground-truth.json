@@ -1,0 +1,29 @@
+{
+    "foods":  [
+                  {
+                      "grams":  200,
+                      "name":  "Egg curry",
+                      "aliases":  [
+                                      "boiled egg curry",
+                                      "egg masala"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  180,
+                      "name":  "Steamed rice",
+                      "aliases":  [
+                                      "boiled rice",
+                                      "white rice",
+                                      "rice"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "north-egg-curry-rice",
+    "cuisine":  "north"
+}
