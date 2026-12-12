@@ -1,12 +1,11 @@
-import { Href, useRouter } from "expo-router";
+import { useTabScreenBottomInset } from "@/components/tabs/constants";
+import { useRouter } from "expo-router";
 import {
-  ArrowRightIcon,
-  CalendarDaysIcon,
+  CameraIcon,
   DumbbellIcon,
   HistoryIcon,
   MicIcon,
   PencilLineIcon,
-  ScanLineIcon,
   ZapIcon,
   type LucideIcon,
 } from "lucide-react-native";
@@ -14,9 +13,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
 import PressableScale from "@/components/ui/PressableScale";
-import RTLMirror from "@/components/ui/RTLMirror";
 import SafeArea from "@/components/ui/SafeArea";
-import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import { useTranslation } from "@/lib/i18n";
@@ -25,22 +22,18 @@ import useColors from "@/lib/ui/useColors";
 
 type Action = { key: string; icon: LucideIcon; label: string; run: () => void };
 
+/**
+ * Everything you can log, in the order people need it: a photo of the plate
+ * first, then the other ways to log food, then training.
+ */
 export default function AddScreen() {
+  const bottomInset = useTabScreenBottomInset();
   const router = useRouter();
   const { color } = useColors();
   const { t } = useTranslation();
   const { activeSession, startWorkout, resumeWorkout } = useWorkoutSession();
 
-  const scanAction: Action = {
-    key: "scan",
-    icon: ScanLineIcon,
-    label: t("addMenu.scanFood"),
-    run: () => {
-      router.push("/app/(add)/camera");
-    },
-  };
-
-  const mealShortcuts: Action[] = [
+  const foodActions: Action[] = [
     {
       key: "describe",
       icon: PencilLineIcon,
@@ -57,9 +50,6 @@ export default function AddScreen() {
         router.push({ pathname: "/app/(add)/manual-meal", params: { mode: "saved" } });
       },
     },
-  ];
-
-  const secondaryActions: Action[] = [
     {
       key: "quick",
       icon: ZapIcon,
@@ -68,14 +58,9 @@ export default function AddScreen() {
         router.push({ pathname: "/app/(add)/manual-meal", params: { mode: "quick" } });
       },
     },
-    {
-      key: "voice-workout",
-      icon: MicIcon,
-      label: t("voiceWorkout.brainDumpBtn"),
-      run: () => {
-        router.push("/app/(workout)/voice-log");
-      },
-    },
+  ];
+
+  const workoutActions: Action[] = [
     {
       key: "workout",
       icon: DumbbellIcon,
@@ -86,78 +71,62 @@ export default function AddScreen() {
       },
     },
     {
-      key: "plan",
-      icon: CalendarDaysIcon,
-      label: t("addMenu.mealPlan"),
+      key: "voice-workout",
+      icon: MicIcon,
+      label: t("voiceWorkout.brainDumpBtn"),
       run: () => {
-        router.push("/app/(mealPlan)" as Href);
+        router.push("/app/(workout)/voice-log");
       },
     },
   ];
 
   return (
-    <SafeArea edges={["top", "left", "right"]}>
+    <SafeArea edges={["top"]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}
         showsVerticalScrollIndicator={false}
       >
         <Text variant="title1" style={styles.title}>
           {t("tabs.add")}
         </Text>
 
-        <PressableScale
-          feedback="light"
-          scaleTo={0.98}
-          accessibilityRole="button"
-          accessibilityLabel={scanAction.label}
-          onPress={scanAction.run}
-          style={[styles.hero, { backgroundColor: color("text") }]}
-        >
-          <View style={styles.heroTop}>
-            <ScanLineIcon size={28} strokeWidth={1.75} color={color("bg")} />
-            <RTLMirror>
-              <ArrowRightIcon size={20} strokeWidth={1.75} color={color("bg")} />
-            </RTLMirror>
-          </View>
-          <Text variant="title2" color={color("bg")}>
-            {scanAction.label}
+        <View style={styles.group}>
+          <Text variant="subhead" tone="textSecondary" style={styles.groupTitle}>
+            {t("addMenu.food")}
           </Text>
-        </PressableScale>
-
-        <View style={styles.pair}>
-          {mealShortcuts.map((action) => (
-            <View key={action.key} style={styles.cell}>
-              <PressableScale
-                feedback="light"
-                accessibilityRole="button"
-                accessibilityLabel={action.label}
-                onPress={action.run}
-                style={styles.cellPressable}
-              >
-                <Surface style={styles.tile}>
-                  <action.icon
-                    size={22}
-                    strokeWidth={1.75}
-                    color={action.key === "describe" ? color("accent") : color("text")}
-                  />
-                  <Text variant="headline">
-                    {action.label}
-                  </Text>
-                </Surface>
-              </PressableScale>
+          <PressableScale
+            feedback="light"
+            scaleTo={0.98}
+            accessibilityRole="button"
+            accessibilityLabel={t("addMenu.scanFood")}
+            onPress={() => {
+              router.push("/app/(add)/camera");
+            }}
+            style={[styles.scan, { backgroundColor: color("text") }]}
+          >
+            <View style={[styles.scanIcon, { backgroundColor: color("bg", 0.14) }]}>
+              <CameraIcon size={24} strokeWidth={1.75} color={color("bg")} />
             </View>
-          ))}
+            <View style={styles.scanText}>
+              <Text variant="title2" color={color("bg")}>
+                {t("addMenu.scanFood")}
+              </Text>
+              <Text variant="subhead" color={color("bg", 0.7)}>
+                {t("addMenu.scanFoodSub")}
+              </Text>
+            </View>
+          </PressableScale>
+          <ListSection>
+            {foodActions.map((action) => (
+              <ListRow key={action.key} icon={action.icon} title={action.label} onPress={action.run} />
+            ))}
+          </ListSection>
         </View>
 
-        <ListSection>
-          {secondaryActions.map((action) => (
-            <ListRow
-              key={action.key}
-              icon={action.icon}
-              title={action.label}
-              onPress={action.run}
-            />
+        <ListSection title={t("addMenu.workout")}>
+          {workoutActions.map((action) => (
+            <ListRow key={action.key} icon={action.icon} title={action.label} onPress={action.run} />
           ))}
         </ListSection>
       </ScrollView>
@@ -168,41 +137,38 @@ export default function AddScreen() {
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: gutter,
-    paddingBottom: space["2xl"],
-    gap: space.md,
+    gap: space.xl,
   },
   title: {
     paddingTop: space.sm,
-    paddingBottom: space.xs,
+    marginBottom: -space.sm,
   },
-  hero: {
-    minHeight: 140,
-    borderRadius: radius.lg,
-    padding: space.xl,
-    justifyContent: "space-between",
-    gap: space.xl,
-    ...continuousCurve,
+  group: {
+    gap: space.sm,
   },
-  heroTop: {
+  groupTitle: {
+    paddingHorizontal: space.xs,
+  },
+  scan: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: space.lg,
+    padding: space.lg,
+    minHeight: 96,
+    borderRadius: radius.lg,
+    ...continuousCurve,
   },
-  pair: {
-    flexDirection: "row",
-    gap: space.md,
+  scanIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    ...continuousCurve,
   },
-  cell: {
+  scanText: {
     flex: 1,
     minWidth: 0,
-  },
-  cellPressable: {
-    flex: 1,
-  },
-  tile: {
-    flex: 1,
-    minHeight: 104,
-    justifyContent: "space-between",
-    gap: space.md,
+    gap: 2,
   },
 });

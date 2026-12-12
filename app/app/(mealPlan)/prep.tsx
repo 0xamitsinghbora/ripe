@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
-import { type Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { ChefHatIcon, ClockIcon, ListChecksIcon } from "lucide-react-native";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -17,10 +17,16 @@ import {
   canUseAiBatchPrep,
   extractWeeklyCookedMeals,
 } from "@/lib/mealPlan/batchPrep";
-import { readCachedBatchPrep, writeCachedBatchPrep } from "@/lib/mealPlan/batchPrepStore";
+import {
+  readCachedBatchPrep,
+  writeCachedBatchPrep,
+} from "@/lib/mealPlan/batchPrepStore";
 import { weekPrep } from "@/lib/mealPlan/prep";
 import useFoodName from "@/lib/mealPlan/useFoodName";
-import { isPurchasingAvailable, useSubscription } from "@/lib/subscription/subscription";
+import {
+  isPurchasingAvailable,
+  useSubscription,
+} from "@/lib/subscription/subscription";
 import { useTranslation } from "@/lib/i18n";
 import { gutter, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -41,8 +47,14 @@ export default function PrepListScreen() {
   const { color } = useColors();
   const { t, language } = useTranslation();
   const foodName = useFoodName();
-  const evenings = useMemo(() => (plan ? weekPrep(plan, new Date()) : []), [plan]);
-  const cookedMeals = useMemo(() => (plan ? extractWeeklyCookedMeals(plan) : []), [plan]);
+  const evenings = useMemo(
+    () => (plan ? weekPrep(plan, new Date()) : []),
+    [plan],
+  );
+  const cookedMeals = useMemo(
+    () => (plan ? extractWeeklyCookedMeals(plan) : []),
+    [plan],
+  );
   const batchRequest = useMemo<BatchPrepRequest | null>(
     () =>
       plan && cookedMeals.length > 0
@@ -65,9 +77,13 @@ export default function PrepListScreen() {
     cacheKey ? readCachedBatchPrep(cacheKey) : null,
   );
   const [loadingBatch, setLoadingBatch] = useState(false);
-  const [batchError, setBatchError] = useState<{ message: string; paymentRequired?: boolean } | null>(null);
+  const [batchError, setBatchError] = useState<{
+    message: string;
+    paymentRequired?: boolean;
+  } | null>(null);
   const aiAllowed = canUseAiBatchPrep(subscription) && batchRequest !== null;
-  const activeTimeline = timeline ?? (cacheKey ? readCachedBatchPrep(cacheKey) : null);
+  const activeTimeline =
+    timeline ?? (cacheKey ? readCachedBatchPrep(cacheKey) : null);
   const today = new Date().getDay();
 
   const generateSundayTimeline = async () => {
@@ -79,8 +95,14 @@ export default function PrepListScreen() {
       writeCachedBatchPrep(cacheKey, next);
       setTimeline(next);
     } catch (error: unknown) {
-      if (error instanceof ApiRequestError && error.code === "payment_required") {
-        setBatchError({ message: t("recipe.proRequired"), paymentRequired: true });
+      if (
+        error instanceof ApiRequestError &&
+        error.code === "payment_required"
+      ) {
+        setBatchError({
+          message: t("recipe.proRequired"),
+          paymentRequired: true,
+        });
       } else {
         setBatchError({ message: t("prep.sundayOffline") });
       }
@@ -99,7 +121,7 @@ export default function PrepListScreen() {
             message={t("dietGen.emptyMsg")}
             actionLabel={t("dietPlan.generate")}
             onAction={() => {
-              router.replace("/app/(mealPlan)/generate" as Href);
+              router.replace("/app/(mealPlan)/generate");
             }}
           />
         </View>
@@ -112,7 +134,7 @@ export default function PrepListScreen() {
             actionLabel={t("recipe.backToPlan")}
             onAction={() => {
               if (router.canGoBack()) router.back();
-              else router.replace("/app/(tabs)/diet" as Href);
+              else router.replace("/app/(tabs)/diet");
             }}
           />
         </View>
@@ -129,8 +151,17 @@ export default function PrepListScreen() {
                 <Surface style={styles.batchCard}>
                   <View style={styles.batchHeader}>
                     <View style={styles.batchTitleRow}>
-                      <ChefHatIcon size={16} strokeWidth={2} color={color("accent")} />
-                      <Text variant="headline" style={styles.flex} numberOfLines={2} ellipsizeMode="tail">
+                      <ChefHatIcon
+                        size={16}
+                        strokeWidth={2}
+                        color={color("accent")}
+                      />
+                      <Text
+                        variant="headline"
+                        style={styles.flex}
+                        numberOfLines={2}
+                        ellipsizeMode="tail"
+                      >
                         {t("prep.sundayTitle")}
                       </Text>
                     </View>
@@ -138,7 +169,9 @@ export default function PrepListScreen() {
                       <View style={styles.totalRow}>
                         <ClockIcon size={14} color={color("textSecondary")} />
                         <Text variant="caption" tone="textSecondary" numeric>
-                          {t("prep.sundayTotal", { minutes: activeTimeline.totalMinutes })}
+                          {t("prep.sundayTotal", {
+                            minutes: activeTimeline.totalMinutes,
+                          })}
                         </Text>
                       </View>
                     ) : null}
@@ -155,15 +188,22 @@ export default function PrepListScreen() {
                           key={idx}
                           style={[
                             styles.batchStep,
-                            idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color("border") },
+                            idx > 0 && {
+                              borderTopWidth: StyleSheet.hairlineWidth,
+                              borderColor: color("border"),
+                            },
                           ]}
                         >
                           <View style={styles.batchMeta}>
                             <Skeleton style={{ height: 12, width: 72 }} />
                             <Skeleton style={{ height: 12, width: 64 }} />
                           </View>
-                          <Skeleton style={{ height: 16, width: "68%", marginTop: 4 }} />
-                          <Skeleton style={{ height: 13, width: "92%", marginTop: 4 }} />
+                          <Skeleton
+                            style={{ height: 16, width: "68%", marginTop: 4 }}
+                          />
+                          <Skeleton
+                            style={{ height: 13, width: "92%", marginTop: 4 }}
+                          />
                         </View>
                       ))}
                     </View>
@@ -178,14 +218,20 @@ export default function PrepListScreen() {
                             key={`${step.startMinute}-${i}`}
                             style={[
                               styles.batchStep,
-                              i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color("border") },
+                              i > 0 && {
+                                borderTopWidth: StyleSheet.hairlineWidth,
+                                borderColor: color("border"),
+                              },
                             ]}
                           >
                             <View style={styles.batchMeta}>
                               <Text
                                 variant="caption"
                                 weight="600"
-                                style={[styles.batchMetaLabel, { color: color("accent") }]}
+                                style={[
+                                  styles.batchMetaLabel,
+                                  { color: color("accent") },
+                                ]}
                                 numeric
                                 numberOfLines={1}
                                 ellipsizeMode="tail"
@@ -214,12 +260,21 @@ export default function PrepListScreen() {
                         ))}
                       </View>
                       {activeTimeline.storageTips.length > 0 ? (
-                        <View style={[styles.tipsBox, { backgroundColor: color("fill") }]}>
-                          <Text variant="caption" weight="600" tone="textSecondary">
-                            {t("prep.sundayStorage").toUpperCase()}
+                        <View
+                          style={[
+                            styles.tipsBox,
+                            { backgroundColor: color("fill") },
+                          ]}
+                        >
+                          <Text variant="subhead" weight="600">
+                            {t("prep.sundayStorage")}
                           </Text>
                           {activeTimeline.storageTips.map((tip, i) => (
-                            <Text key={i} variant="caption" tone="textSecondary">
+                            <Text
+                              key={i}
+                              variant="caption"
+                              tone="textSecondary"
+                            >
                               • {tip}
                             </Text>
                           ))}
@@ -240,7 +295,9 @@ export default function PrepListScreen() {
                         void generateSundayTimeline();
                       }}
                     >
-                      {activeTimeline ? t("prep.sundayRebuild") : t("prep.sundayBuild")}
+                      {activeTimeline
+                        ? t("prep.sundayRebuild")
+                        : t("prep.sundayBuild")}
                     </Button>
                   ) : null}
 
@@ -255,7 +312,9 @@ export default function PrepListScreen() {
                       onAction={
                         batchError.paymentRequired && isPurchasingAvailable()
                           ? () => {
-                              router.push("/app/paywall?source=profile" as Href);
+                              router.push(
+                                "/app/paywall?source=profile",
+                              );
                             }
                           : () => {
                               void generateSundayTimeline();
@@ -278,25 +337,38 @@ export default function PrepListScreen() {
           }
           renderItem={({ item: { date, tasks } }) => (
             <View style={styles.section}>
-              <Text variant="caption" tone="textSecondary">
-                {(date.getDay() === today
+              <Text variant="headline">
+                {date.getDay() === today
                   ? t("prep.tonight")
-                  : t("prep.evening", { day: t(`meatDays.long.${WEEKDAY_KEYS[date.getDay()]}`) })
-                ).toUpperCase()}
+                  : t("prep.evening", {
+                      day: t(`meatDays.long.${WEEKDAY_KEYS[date.getDay()]}`),
+                    })}
               </Text>
               <Surface padding="none" style={styles.list}>
                 {tasks.map((task, i) => (
                   <View
                     key={`${task.kind}:${task.food}`}
-                    style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color("border") }]}
+                    style={[
+                      styles.row,
+                      i > 0 && {
+                        borderTopWidth: StyleSheet.hairlineWidth,
+                        borderColor: color("border"),
+                      },
+                    ]}
                   >
                     <Text variant="body" style={styles.taskText}>
-                      {t(`prep.kind.${task.kind}`, { food: foodName(task.food) })}
+                      {t(`prep.kind.${task.kind}`, {
+                        food: foodName(task.food),
+                      })}
                     </Text>
                     <Text variant="caption" tone="textTertiary">
                       {t("prep.forMeal", {
-                        day: t(`meatDays.long.${WEEKDAY_KEYS[task.date.getDay()]}`),
-                        meal: task.mealType ? t(`mealType.${task.mealType}`) : "",
+                        day: t(
+                          `meatDays.long.${WEEKDAY_KEYS[task.date.getDay()]}`,
+                        ),
+                        meal: task.mealType
+                          ? t(`mealType.${task.mealType}`)
+                          : "",
                       })}
                     </Text>
                   </View>

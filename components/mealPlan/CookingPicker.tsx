@@ -129,7 +129,7 @@ function Chips({ options, selected, onSelect }: { options: { key: string; label:
               styles.chip,
               isOn
                 ? { backgroundColor: color("text"), borderColor: color("text") }
-                : { backgroundColor: color("surface"), borderColor: color("border") },
+                : { backgroundColor: color("fill"), borderColor: color("fill") },
             ]}
           >
             <Text variant="subhead" style={[styles.chipText, { color: isOn ? color("bg") : color("text") }]}>

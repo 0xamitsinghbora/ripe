@@ -3,6 +3,7 @@ import {
   ScreenMain,
   ScreenMainScrollView,
 } from "@/components/ui/screen/ScreenMain";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { NutrientMetric, nutrientsData } from "@/config/nutrientsConfig";
 import { NutrientsType } from "@/lib/db/types";
@@ -43,7 +44,7 @@ function Metric({ metric, value, progress }: MetricProps) {
   const targetPercent = metric.target ? [(lo / metric.max) * 100, (hi / metric.max) * 100] : [0, 0];
 
   const status = !metric.target ? "under" : scaledValue > hi ? "over" : scaledValue >= lo ? "in" : "under";
-  const barColor = status === "in" ? color("success") : status === "over" ? color("warning") : color("text");
+  const barColor = status === "in" ? color("success") : status === "over" ? color("warning") : color("textTertiary");
   const pctOfTarget = lo > 0 ? Math.round((scaledValue / lo) * 100) : null;
 
   const barStyle = useAnimatedStyle(() => ({
@@ -112,7 +113,6 @@ type Props = {
 
 export default function Nutrients({ nutrients, title, targetOverrides }: Props) {
   const progress = useProgress();
-  const { color } = useColors();
 
   return (
     <ScreenMain edges={[]}>
@@ -128,10 +128,10 @@ export default function Nutrients({ nutrients, title, targetOverrides }: Props) 
               key={`micro-${section.id}-${section.categoryLabel}`}
               style={styles.section}
             >
-              <Text variant="subhead" tone="textSecondary" style={styles.sectionTitle}>
+              <Text variant="headline">
                 {section.categoryLabel}
               </Text>
-              <View style={[styles.metricsContainer, { backgroundColor: color("surface") }]}>
+              <Surface padding="none" style={styles.metricsContainer}>
                 {section.metrics.map((metric) => {
                   const override =
                     section.id === "carbs" && metric.id === "fiber"
@@ -156,7 +156,7 @@ export default function Nutrients({ nutrients, title, targetOverrides }: Props) 
                     />
                   );
                 })}
-              </View>
+              </Surface>
             </View>
           ))}
         </View>
@@ -173,11 +173,7 @@ const styles = StyleSheet.create({
   section: {
     gap: space.sm,
   },
-  sectionTitle: {
-    paddingHorizontal: space.xs,
-  },
   metricsContainer: {
-    borderRadius: radius.lg,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
   },

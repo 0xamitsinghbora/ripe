@@ -1,4 +1,4 @@
-import { type Href, Stack, useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { ActivityIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import Nutrients from "@/components/nutrients/Nutrients";
@@ -28,7 +28,7 @@ export default function PlanNutrientsScreen() {
             message={t("dietGen.emptyMsg")}
             actionLabel={t("dietPlan.generate")}
             onAction={() => {
-              router.replace("/app/(mealPlan)/generate" as Href);
+              router.replace("/app/(mealPlan)/generate");
             }}
           />
         </View>
@@ -52,7 +52,7 @@ function PlanNutrients({ plan }: { plan: DietPlan }) {
   return (
     <Nutrients
       nutrients={nutrients}
-      title={t("dietPlan.todaysMeals")}
+      title={t("dietPlan.nutritionBreakdown")}
       targetOverrides={{
         protein: [Math.round(targetMacros.protein * 0.9), Math.round(targetMacros.protein * 1.15)],
         ...(fiberOverride ? { fiber: fiberOverride } : {}),

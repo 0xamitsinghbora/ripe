@@ -42,7 +42,7 @@ export default function WorkoutCompletedModal() {
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <Animated.View entering={FadeInDown.duration(300)} style={styles.intro}>
             <Text variant="caption" tone="textSecondary">
-              {t("session.complete").toUpperCase()}
+              {t("session.complete")}
             </Text>
             <Text variant="title1">{t("session.niceWork")}</Text>
           </Animated.View>

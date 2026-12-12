@@ -1,5 +1,5 @@
 import Button from "@/components/ui/Button";
-import WheelPicker, { WHEEL_ROW_HEIGHT } from "@/components/ui/WheelPicker";
+import WheelPicker, { WHEEL_ROW_HEIGHT, useFittedWheelRows } from "@/components/ui/WheelPicker";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { getCurrentTrouser, neutralTrouserSize } from "@/lib/body/assessBody";
 import { useTranslation } from "@/lib/i18n";
@@ -47,22 +47,27 @@ export default function OnboardingWaist() {
     setData((prev) => ({ ...prev, trouser: { size: start, weight: prev.weight } }));
   }, [isInRange, start, setData, picked.waist, markPicked]);
 
+  // Room left for the "not sure" button and its gap.
+  const wheelFit = useFittedWheelRows(72);
+
   return (
     <OnboardingStep title={t("onboarding.waist.title")} description={t("onboarding.waist.description")}>
-      <View style={styles.container}>
-        <View style={styles.wheel}>
-          <WheelPicker
-            data={sizes.map(label)}
-            initialValue={label(shown)}
-            visibleRows={7}
-            accessibilityLabel={t("onboarding.waist.title")}
-            onValueChange={(text) => {
-              const size = sizes.find((s) => label(s) === text);
-              if (size === undefined) return;
-              setData((prev) => ({ ...prev, trouser: { size, weight: prev.weight } }));
-            }}
-          />
-        </View>
+      <View style={styles.container} onLayout={wheelFit.onLayout}>
+        {wheelFit.rows === null ? null : (
+          <View style={{ height: WHEEL_ROW_HEIGHT * wheelFit.rows }}>
+            <WheelPicker
+              data={sizes.map(label)}
+              initialValue={label(shown)}
+              visibleRows={wheelFit.rows}
+              accessibilityLabel={t("onboarding.waist.title")}
+              onValueChange={(text) => {
+                const size = sizes.find((s) => label(s) === text);
+                if (size === undefined) return;
+                setData((prev) => ({ ...prev, trouser: { size, weight: prev.weight } }));
+              }}
+            />
+          </View>
+        )}
         {/* Always shown, so the layout never changes height. */}
         <Button
           variant="secondary"
@@ -85,9 +90,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     gap: space.lg,
-  },
-  wheel: {
-    height: WHEEL_ROW_HEIGHT * 7,
   },
   notSure: {
     alignSelf: "center",

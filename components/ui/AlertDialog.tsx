@@ -13,7 +13,7 @@ import Animated, {
   useReducedMotion,
 } from "react-native-reanimated";
 import { haptic } from "@/lib/ui/haptics";
-import { gutter, space } from "@/lib/ui/tokens";
+import { gutter, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { useTranslation } from "@/lib/i18n";
 
@@ -25,7 +25,7 @@ const AnimatedAlertDialogContent = Animated.createAnimatedComponent(
 const ZoomIn = new Keyframe({
   0: {
     opacity: 0,
-    transform: [{ scale: 0.9 }],
+    transform: [{ scale: 0.96 }],
   },
   100: {
     opacity: 1,
@@ -41,10 +41,10 @@ const ZoomOut = new Keyframe({
   },
   100: {
     opacity: 0,
-    transform: [{ scale: 0.9 }],
+    transform: [{ scale: 0.98 }],
     easing: Easing.in(Easing.cubic),
   },
-}).duration(200);
+}).duration(150);
 
 type Props = {
   /** Element that opens the dialog. Omit when controlling with `open`. */
@@ -95,7 +95,7 @@ export default function AlertDialog({
       <AlertDialogPrimitive.Portal hostName={portalHost}>
         <AlertDialogPrimitive.Overlay style={styles.overlay}>
           <AnimatedPressable
-            style={[styles.overlayPressable, { backgroundColor: color("black", 0.5) }]}
+            style={[styles.overlayPressable, { backgroundColor: color("black", 0.4) }]}
             onPress={() => {
               setOpen(false);
             }}
@@ -107,7 +107,7 @@ export default function AlertDialog({
             entering={reduceMotion ? undefined : ZoomIn}
             exiting={reduceMotion ? undefined : ZoomOut}
           >
-            <Surface style={{ width: dimensions.width - gutter * 2 }}>
+            <Surface style={[styles.card, { width: Math.min(dimensions.width - gutter * 2, 400) }]}>
               <Text variant="title2" style={styles.title}>
                 {title}
               </Text>
@@ -117,7 +117,6 @@ export default function AlertDialog({
               <View style={styles.buttonRow}>
                 <Button
                   variant="secondary"
-                  size="sm"
                   style={styles.button}
                   onPress={() => {
                     setOpen(false);
@@ -127,7 +126,6 @@ export default function AlertDialog({
                 </Button>
                 <Button
                   variant={destructive ? "destructive" : "primary"}
-                  size="sm"
                   style={styles.button}
                   haptics={!destructive}
                   onPress={() => {
@@ -155,6 +153,10 @@ const styles = StyleSheet.create({
   },
   overlayPressable: {
     ...StyleSheet.absoluteFillObject,
+  },
+  card: {
+    borderRadius: radius.xl,
+    padding: space.xl,
   },
   title: {
     paddingBottom: space.sm,

@@ -30,10 +30,11 @@ export default function SettingsGroup({ children }: Props) {
 
 const makeStyles = () =>
   StyleSheet.create({
+  // A grouped card like the main ListSection: surface fill, no outline.
   container: {
-    borderWidth: 1,
-    borderColor: getColor("border"),
+    backgroundColor: getColor("surface"),
     width: "100%",
-    borderRadius: radius.sm,
+    borderRadius: radius.lg,
+    overflow: "hidden",
   },
 });

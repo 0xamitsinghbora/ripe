@@ -63,7 +63,7 @@ export default function Button({
 
   const rippleColor =
     variant === "primary"
-      ? getColor("bg", 0.25)
+      ? getColor("bg", 0.2)
       : variant === "secondary"
       ? getColor("text", 0.1)
       : variant === "destructive"
@@ -112,30 +112,33 @@ export default function Button({
 
 const makeStyles = () =>
   StyleSheet.create({
+  // Same look as components/ui/Button (pill, black primary, fill secondary):
+  // this kit stays only for the Modal-based dialogs that can't use portals.
   wrapperView: {
     overflow: "hidden",
-    borderRadius: radius.sm,
+    borderRadius: radius.full,
   },
   disabled: {
     opacity: 0.5,
   },
   baseButton: {
     minHeight: minTouch,
-    padding: space.md,
-    borderRadius: radius.sm,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.full,
     justifyContent: "center",
     alignItems: "center",
   },
   primaryButton: {
-    backgroundColor: getColor("accent"),
+    backgroundColor: getColor("text"),
   },
   secondaryButton: {
-    backgroundColor: getColor("border"),
+    backgroundColor: getColor("fill"),
   },
   outlineButton: {
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: getColor("border"),
-    backgroundColor: getColor("bg"),
+    backgroundColor: getColor("surface"),
   },
   ghostButton: {
     backgroundColor: "transparent",
@@ -149,7 +152,7 @@ const makeStyles = () =>
     fontWeight: 600,
   },
   primaryText: {
-    color: getColor("onAccent"),
+    color: getColor("bg"),
   },
   secondaryText: {
     color: getColor("text"),

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { Href, Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import useSafetyGate from "@/lib/body/useSafetyGate";
-import { CheckIcon, CircleCheckIcon, CircleIcon, XIcon } from "lucide-react-native";
+import { CameraIcon, CircleCheckIcon, CircleIcon, PencilLineIcon, SparklesIcon, XIcon } from "lucide-react-native";
 
 import Button from "@/components/ui/Button";
 import Surface from "@/components/ui/Surface";
@@ -70,12 +70,12 @@ export default function PaywallScreen() {
     if (available) void load();
   }, [available, hidesUpsells, load, source]);
 
-  if (hidesUpsells) return <Redirect href={"/app/(tabs)" as Href} />;
+  if (hidesUpsells) return <Redirect href={"/app/(tabs)"} />;
 
   const close = () => {
     // Onboarding replaced itself with the paywall, so there's nothing to go back to.
     if (source === "onboarding" || !router.canGoBack()) {
-      router.replace("/app/(tabs)" as Href);
+      router.replace("/app/(tabs)");
     } else {
       router.back();
     }
@@ -142,6 +142,7 @@ export default function PaywallScreen() {
       <ScreenMain edges={[]}>
         {header}
         <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
+          <ProBadge />
           <ScreenMainTitle title={t("paywall.activeTitle")} description={line ?? undefined} />
           <Benefits />
         </ScreenMainScrollView>
@@ -174,6 +175,7 @@ export default function PaywallScreen() {
     <ScreenMain edges={[]}>
       {header}
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
+        <ProBadge />
         <ScreenMainTitle title={t("paywall.title")} description={t("paywall.description")} />
 
         {source === "photo_limit" && (
@@ -215,7 +217,15 @@ export default function PaywallScreen() {
                     setSelectedId(plan.id);
                   }}
                 >
-                  <Surface tone={isSelected ? "raised" : "default"} style={styles.plan}>
+                  <Surface
+                    style={[
+                      styles.plan,
+                      {
+                        borderColor: isSelected ? color("accent") : "transparent",
+                        backgroundColor: isSelected ? color("accentSoft") : color("surface"),
+                      },
+                    ]}
+                  >
                     <Radio size={22} color={isSelected ? color("accent") : color("textTertiary")} />
                     <View style={styles.planText}>
                       <Text variant="headline">
@@ -285,21 +295,37 @@ export default function PaywallScreen() {
   );
 }
 
+/** The brand mark for Pro: a solid green tile, like an app icon. */
+function ProBadge() {
+  const { color } = useColors();
+  return (
+    <View style={[styles.proBadge, { backgroundColor: color("accent") }]}>
+      <SparklesIcon size={30} color={color("onAccent")} strokeWidth={1.75} />
+    </View>
+  );
+}
+
 function Benefits() {
   const { t } = useTranslation();
   const { color } = useColors();
-  const items = [t("paywall.benefit.photos"), t("paywall.benefit.plans"), t("paywall.benefit.free")];
+  const items = [
+    { Icon: CameraIcon, text: t("paywall.benefit.photos") },
+    { Icon: SparklesIcon, text: t("paywall.benefit.plans") },
+    { Icon: PencilLineIcon, text: t("paywall.benefit.free") },
+  ];
   return (
-    <View style={styles.benefits}>
-      {items.map((item) => (
-        <View key={item} style={styles.benefit}>
-          <CheckIcon size={20} color={color("accent")} />
+    <Surface style={styles.benefits}>
+      {items.map(({ Icon, text }) => (
+        <View key={text} style={styles.benefit}>
+          <View style={[styles.benefitIcon, { backgroundColor: color("accentSoft") }]}>
+            <Icon size={18} color={color("accent")} />
+          </View>
           <Text variant="body" style={styles.benefitText}>
-            {item}
+            {text}
           </Text>
         </View>
       ))}
-    </View>
+    </Surface>
   );
 }
 
@@ -323,9 +349,24 @@ const styles = StyleSheet.create({
   notice: {
     marginBottom: space.lg,
   },
+  proBadge: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.lg,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: space.lg,
+  },
   benefits: {
-    gap: space.md,
+    gap: space.lg,
     marginBottom: space.xl,
+  },
+  benefitIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
   benefit: {
     flexDirection: "row",
@@ -339,6 +380,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   plan: {
+    borderWidth: 1.5,
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,

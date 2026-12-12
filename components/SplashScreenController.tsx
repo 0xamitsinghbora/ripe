@@ -1,18 +1,26 @@
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { useFonts } from "expo-font";
 import { SplashScreen } from "expo-router";
 import { useEffect } from "react";
+import { fontAssets } from "@/lib/ui/fonts";
 
 type Props = {
   children: React.ReactNode;
 };
 
 /**
- * Hides the native splash once the app can render. The UI uses the system font
- * (Roboto / SF Pro), so there are no fonts to wait for.
+ * Hides the native splash once the app can render: after the brand fonts
+ * (lib/ui/fonts) and the MaterialIcons font the Android tab bar draws its
+ * icons from — if the tabs mount before it has loaded, every tab icon comes
+ * out blank on first launch.
  */
 export function SplashScreenController({ children }: Props) {
-  useEffect(() => {
-    void SplashScreen.hideAsync();
-  }, []);
+  const [loaded, error] = useFonts({ ...MaterialIcons.font, ...fontAssets });
+  const ready = loaded || error !== null;
 
-  return <>{children}</>;
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+
+  return ready ? <>{children}</> : null;
 }

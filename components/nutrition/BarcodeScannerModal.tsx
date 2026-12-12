@@ -65,7 +65,7 @@ import RTLMirror from "@/components/ui/RTLMirror";
 import { useTranslation } from "@/lib/i18n";
 import { formatAmount } from "@/lib/food/formatAmount";
 import { track, usePauseSessionReplay } from "@/lib/analytics";
-import { radius } from "@/lib/ui/tokens";
+import { radius, shadows } from "@/lib/ui/tokens";
 
 type Props = {
   visible: boolean;
@@ -539,7 +539,7 @@ export default function BarcodeScannerModal({
                       color={getColor("accent")}
                       numberOfLines={1}
                     >
-                      {product.brand.toUpperCase()}
+                      {product.brand}
                     </Text>
                   )}
                   <Title variant="headline" weight="400" numberOfLines={2}>
@@ -555,7 +555,7 @@ export default function BarcodeScannerModal({
               <View style={styles.servingSection}>
                 <View style={styles.servingLabelRow}>
                   <Text variant="caption" color={getColor("textSecondary")}>
-                    {t("scanner.portionSize").toUpperCase()}
+                    {t("scanner.portionSize")}
                   </Text>
                   <Text variant="subhead" weight="700" color={getColor("accent")}>
                     {formatAmount(product.name, currentGrams, t)}
@@ -871,13 +871,7 @@ const makeStyles = () =>
     backgroundColor: getColor("surface"),
     borderRadius: radius.lg,
     padding: 16,
-    borderWidth: 1,
-    borderColor: getColor("border"),
-    shadowColor: getColor("black"),
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 8,
+    boxShadow: shadows.overlay,
   },
   errorCard: {
     flexDirection: "row",

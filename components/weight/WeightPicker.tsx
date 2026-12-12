@@ -280,8 +280,10 @@ const makeStyles = () =>
     position: "absolute",
     zIndex: 2,
   },
+  // The one number this screen asks for: display size, not a heading.
   weightText: {
-    fontSize: typeScale.title2.fontSize,
+    fontSize: typeScale.display.fontSize,
+    letterSpacing: typeScale.display.letterSpacing,
     position: "absolute",
     fontWeight: "700",
     color: getColor("text"),

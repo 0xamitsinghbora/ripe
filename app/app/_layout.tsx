@@ -5,6 +5,7 @@ import { useTheme } from "@/context/ThemeContext";
 import useProfileStatus from "@/lib/hooks/useProfileStatus";
 import { useTranslation } from "@/lib/i18n";
 import useNotificationRoutes from "@/lib/notifications/useNotificationRoutes";
+import { navTitleStyle } from "@/lib/ui/fonts";
 import useColors from "@/lib/ui/useColors";
 
 export default function AppLayout() {
@@ -39,7 +40,7 @@ export default function AppLayout() {
           headerShown: true,
           headerStyle: { backgroundColor: color("bg") },
           headerTintColor: color("text"),
-          headerTitleStyle: { color: color("text") },
+          headerTitleStyle: { ...navTitleStyle, color: color("text") },
           headerShadowVisible: false,
           headerBackButtonDisplayMode: "minimal",
           contentStyle: { backgroundColor: color("bg") },

@@ -48,7 +48,7 @@ export default function PantryPicker({ value, onChange }: Props) {
         scaleTo={0.985}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        style={[styles.headerRow, { backgroundColor: color("surface"), borderColor: color("border") }]}
+        style={[styles.headerRow, { backgroundColor: color("fill"), borderColor: color("fill") }]}
       >
         <View style={styles.headerText}>
           <Text variant="subhead" weight="600">
@@ -89,7 +89,7 @@ export default function PantryPicker({ value, onChange }: Props) {
                         styles.chip,
                         isOn
                           ? { backgroundColor: color("text"), borderColor: color("text") }
-                          : { backgroundColor: color("surface"), borderColor: color("border") },
+                          : { backgroundColor: color("fill"), borderColor: color("fill") },
                       ]}
                     >
                       <Text variant="subhead" style={[styles.chipText, { color: isOn ? color("bg") : color("text") }]}>

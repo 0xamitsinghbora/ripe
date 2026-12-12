@@ -18,7 +18,7 @@ import {
 import { useProfile } from "@/lib/db/hooks";
 import { completeOnboarding as saveOnboarding } from "@/lib/db/repositories/profileRepository";
 import { usePreventRemove } from "@react-navigation/native";
-import { Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { ActivityIcon, HeartPulseIcon, RulerIcon, TargetIcon } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Animated, {
@@ -179,7 +179,7 @@ export default function GenerateMacroTargetsScreen() {
         if (router.canGoBack()) {
           router.back();
         } else {
-          router.replace("/app" as Href);
+          router.replace("/app");
         }
         return;
       }
@@ -259,7 +259,6 @@ export default function GenerateMacroTargetsScreen() {
             exiting={isAndroid ? undefined : exitingAnimation}
           >
             <OnboardingStepLayout
-              sectionName={t("macroTargets.title")}
               numSteps={steps.length}
               currentStep={step}
               showHeader={currentStep?.showHeader ?? true}

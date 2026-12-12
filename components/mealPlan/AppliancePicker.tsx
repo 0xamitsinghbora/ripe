@@ -40,13 +40,13 @@ export default function AppliancePicker({ value, onChange }: Props) {
               }}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: isOn }}
-              // Unselected: full-strength text on an outlined chip, so it reads
-              // as "tap to add", not as disabled grey.
+              // Unselected: full-strength text on a filled chip, so it reads as
+              // "tap to add", not as disabled grey. Selected: solid dark.
               style={[
                 styles.chip,
                 isOn
                   ? { backgroundColor: color("text"), borderColor: color("text") }
-                  : { backgroundColor: color("surface"), borderColor: color("border") },
+                  : { backgroundColor: color("fill"), borderColor: color("fill") },
               ]}
             >
               <Text variant="subhead" style={[styles.chipText, { color: isOn ? color("bg") : color("text") }]}>

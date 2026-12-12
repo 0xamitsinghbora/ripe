@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
-import { radius } from "@/lib/ui/tokens";
+import { radius, shadows } from "@/lib/ui/tokens";
 
 type Props = {
   options: string[];
@@ -102,7 +102,7 @@ export default function SegmentedControl({
       >
         <Animated.View
           pointerEvents="none"
-          style={[styles.indicator, { backgroundColor: color("accent") }, indicatorStyle]}
+          style={[styles.indicator, { backgroundColor: color("surface"), boxShadow: shadows.card }, indicatorStyle]}
         />
         {options.map((option, index) => (
           <Button
@@ -122,7 +122,7 @@ export default function SegmentedControl({
               index={index}
               selectedIndexSV={selectedIndexSV}
               idleColor={color("textSecondary")}
-              activeColor={color("onAccent")}
+              activeColor={color("text")}
             />
           </Button>
         ))}

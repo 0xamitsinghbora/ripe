@@ -42,16 +42,16 @@
       "skip": "Not sure? Skip it with Next.",
       "notSure": "I'm not sure"
     },
-    "quickSetup": "Quick Setup",
-    "getStarted": "Get Started",
+    "quickSetup": "Quick setup",
+    "getStarted": "Get started",
     "continue": "Continue",
     "country": {
       "title": "Where are you located?",
       "description": "We'll tailor your default units (kg vs lbs, cm vs ft/in), scale units, and personalised health standards to your region.",
       "searchPlaceholder": "Search countries, regions...",
-      "currentRegion": "Current Region",
-      "popularCountries": "Popular Countries",
-      "allCountries": "All Countries & Regions",
+      "currentRegion": "Current region",
+      "popularCountries": "Popular countries",
+      "allCountries": "All countries & regions",
       "noCountriesFound": "No countries match your search",
       "selected": "Selected"
     },
@@ -77,7 +77,7 @@
     "height": {
       "title": "How tall are you?",
       "centimeters": "Centimeters",
-      "feetInches": "Feet & Inches",
+      "feetInches": "Feet & inches",
       "cm": "cm",
       "ft": "ft",
       "in": "in"
@@ -107,11 +107,11 @@
     },
     "goals": {
       "title": "What's your primary goal?",
-      "lose": "Lose Fat",
+      "lose": "Lose fat",
       "loseDesc": "Burn body fat, get lean, and preserve muscle",
-      "maintain": "Maintain Weight",
+      "maintain": "Maintain weight",
       "maintainDesc": "Maintain current weight and optimize energy & health",
-      "gain": "Build Muscle",
+      "gain": "Build muscle",
       "gainDesc": "Build lean muscle mass and increase strength"
     },
     "pickHint": "Scroll to yours, or tap it."
@@ -140,21 +140,21 @@
     "title": "Settings",
     "language": "Language",
     "languageSubtitle": "Select your preferred app language",
-    "systemDefault": "System Default",
+    "systemDefault": "System default",
     "systemDefaultWithLang": "System Default ({name})",
-    "unitsAndRegion": "Units & Region",
-    "scaleUnit": "Scale Unit",
+    "unitsAndRegion": "Units & region",
+    "scaleUnit": "Scale unit",
     "appearance": "Appearance",
     "changeGoal": "Change my goal",
-    "workoutRoutine": "Workout Routine & Experience",
-    "physique": "3D Physique & Measurements",
-    "mealPlanDiet": "Meal Plan & Diet",
-    "resetData": "Reset Data",
-    "resetDataTitle": "Reset Data",
+    "workoutRoutine": "Workout routine & experience",
+    "physique": "3D physique & measurements",
+    "mealPlanDiet": "Meal plan & diet",
+    "resetData": "Reset data",
+    "resetDataTitle": "Reset data",
     "resetDataDescription": "This will delete your profile and all logged meals on this device. This action cannot be undone.",
     "metricOption": "Metric (kg, cm)",
     "imperialOption": "Imperial (lbs, ft)",
-    "measurementSystem": "Measurement System"
+    "measurementSystem": "Measurement system"
   },
   "profile": {
     "title": "Profile",
@@ -166,14 +166,14 @@
     "activityLevel": "Exercise",
     "dailyMovement": "Daily movement",
     "goal": "Goal",
-    "workoutLevel": "Workout Level",
+    "workoutLevel": "Workout level",
     "diet": "Diet",
     "waist": "Waist",
     "male": "Male",
     "female": "Female",
-    "fatLoss": "Fat Loss",
+    "fatLoss": "Fat loss",
     "maintenance": "Maintenance",
-    "muscleGain": "Muscle Gain",
+    "muscleGain": "Muscle gain",
     "sections": {
       "body": "Body & goals",
       "plan": "Plan",
@@ -194,7 +194,9 @@
       "advanced": "Advanced"
     },
     "incompleteTitle": "Finish setting up your targets",
-    "incompleteMsg": "Add your details to unlock personalized calorie, macro, and body trend tracking."
+    "incompleteMsg": "Add your details to unlock personalized calorie, macro, and body trend tracking.",
+    "weighInHint": "Weigh in a few times a week to see your trend.",
+    "logWeight": "Log weight"
   },
   "workout": {
     "title": "Workout",
@@ -203,16 +205,16 @@
     "workoutSettings": "Workout settings",
     "score": "Score",
     "bodyweight": "Bodyweight",
-    "startWorkout": "Start Workout",
-    "logExercise": "Log Exercise",
+    "startWorkout": "Start workout",
+    "logExercise": "Log exercise",
     "history": "History",
     "noWorkouts": "No workouts logged yet"
   },
   "diet": {
     "title": "Diet",
-    "mealPlan": "Meal Plan",
-    "generateMealPlan": "Generate Meal Plan",
-    "loggedMeals": "Logged Meals",
+    "mealPlan": "Meal plan",
+    "generateMealPlan": "Generate meal plan",
+    "loggedMeals": "Logged meals",
     "noMeals": "No meals logged yet today",
     "calories": "Calories",
     "protein": "Protein",
@@ -234,11 +236,15 @@
     "mealPlan": "Meal plan",
     "close": "Close",
     "logAgain": "Log again",
-    "quickAdd": "Quick add"
+    "quickAdd": "Quick add",
+    "food": "Food",
+    "workout": "Workout",
+    "scanFoodSub": "Point your camera at the plate"
   },
   "workoutPill": {
     "resume": "Resume",
     "unfinished": "Unfinished workout",
+    "exercises_one": "{count} exercise",
     "exercises": "{count} exercises"
   },
   "nutrition": {
@@ -257,7 +263,7 @@
     "recentlyLogged": "Recently logged",
     "dayIncomplete": "Not everything was logged",
     "dayIncompleteBody": "This day is left out when your daily burn is measured.",
-    "emptyDay": "Tap + to add your first meal of the day",
+    "emptyDay": "Snap your plate, or describe what you ate.",
     "analysing": "Analysing food…",
     "analyseFailed": "Couldn't analyse. Tap to retry",
     "generatePlan": "Create your meal plan",
@@ -269,7 +275,11 @@
     "generatePlanCta": "Create my plan",
     "activeMealPlan": "ACTIVE MEAL PLAN",
     "activePlanSummary": "{diet} Plan ({calories} kcal)",
-    "recommendedMeal": "Next: {name}"
+    "recommendedMeal": "Next: {name}",
+    "emptyTitle": "Nothing logged yet",
+    "describe": "Describe",
+    "meals": "Meals",
+    "eatenOfGoal": "{eaten} eaten · {goal} goal"
   },
   "meal": {
     "oil": {
@@ -318,9 +328,9 @@
     "startRoutine": "Start routine",
     "repeatWorkout": "Repeat workout",
     "deleteRoutine": "Delete routine?",
-    "stepsOnlyTitle": "Diet + Steps Mode Active",
-    "stepsOnlyDesc": "Lifting splits are hidden cleanly while you focus on nutrition and your daily {steps} step floor.",
-    "quickWorkout": "Quick Workout",
+    "stepsOnlyTitle": "Diet and steps mode",
+    "stepsOnlyDesc": "Lifting is hidden while you focus on food and {steps} steps a day.",
+    "quickWorkout": "Quick workout",
     "viewRoutines": "Browse routines"
   },
   "session": {
@@ -352,7 +362,7 @@
     "subtract15": "Subtract 15 seconds",
     "add30": "Add 30 seconds",
     "plateCalculator": "Barbell plate calculator",
-    "swapExercise": "Swap Exercise / Joint Hurts",
+    "swapExercise": "Swap exercise / joint hurts",
     "swapModalTitle": "Safe alternatives for {name}",
     "swapNoOptions": "No injury-safe substitutes match your current equipment.",
     "removeExercise": "Remove exercise",
@@ -402,7 +412,7 @@
     "generate": "Generate meal plan",
     "scanBarcode": "Scan a barcode",
     "building": "Building your meal plan",
-    "configuration": "Plan configuration",
+    "configuration": "What we're using",
     "dailyEnergy": "Daily energy for your goal",
     "todaysMeals": "Today's meals",
     "budgetTips": "Budget tips",
@@ -446,7 +456,7 @@
     "navratriDesc": "Serve vrat-safe meals across 9 continuous days, then restore your regular diet automatically.",
     "pinStaple": "Pin as Autopilot Staple",
     "staplePinned": "Autopilot Staple pinned",
-    "newThisWeekTitle": "New This Week",
+    "newThisWeekTitle": "New this week",
     "cravingImportTitle": "Craving / Import recipe",
     "cravingImportHint": "Type a dish under your ₹ budget or paste a Reel/YouTube link",
     "tryAgain": "Try again",
@@ -565,21 +575,21 @@
   },
   "health": {
     "criteriaAsian": "WHO Asian Criteria (WHO / ICMR)",
-    "criteriaWho": "WHO International Standard",
-    "idfAsian": "IDF Asian Regional Guideline",
-    "idfIntl": "IDF Europid / International Guideline",
+    "criteriaWho": "WHO international standard",
+    "idfAsian": "IDF Asian regional guideline",
+    "idfIntl": "IDF Europid / international guideline",
     "short": {
-      "asian": "Asian Health Criteria",
+      "asian": "Asian health criteria",
       "who": "WHO Standard"
     },
     "bmi": {
       "underweight": "Underweight",
-      "normal": "Normal Weight",
+      "normal": "Normal weight",
       "overweightRisk": "Overweight (Increased Risk)",
       "overweight": "Overweight",
-      "obese1": "Obese Class I",
-      "obese2": "Obese Class II",
-      "obese3": "Obese Class III"
+      "obese1": "Obese class I",
+      "obese2": "Obese class II",
+      "obese3": "Obese class III"
     },
     "badge": {
       "underweight": "Underweight ({criteria})",
@@ -598,7 +608,7 @@
       "whoObese": "Above international obesity threshold (≥ 30.0). Associated with elevated cardiovascular and metabolic strain."
     },
     "waist": {
-      "healthy": "Healthy Waist Circumference",
+      "healthy": "Healthy waist circumference",
       "healthyDesc": "Waist circumference ({waist} cm) is below the {threshold} cm metabolic risk threshold for {criteria}.",
       "increased": "Increased Risk (> {threshold} cm)",
       "increasedDesc": "Waist circumference ({waist} cm) exceeds the {threshold} cm threshold, indicating elevated visceral adiposity and insulin resistance risk.",
@@ -606,14 +616,14 @@
       "highDesc": "Waist circumference ({waist} cm) exceeds {threshold} cm, indicating substantially elevated cardiovascular risk."
     },
     "whtr": {
-      "healthy": "Healthy Shape",
+      "healthy": "Healthy shape",
       "maintain": "Maintain regular physical activity.",
-      "under": "Underweight Central Mass",
+      "under": "Underweight central mass",
       "underAdvice": "Take care: ratio < 0.40 may indicate insufficient core mass.",
       "healthyAdvice": "Ideal: waist circumference is less than half your height (ratio < 0.50).",
-      "increased": "Increased Central Fat Risk",
+      "increased": "Increased central fat risk",
       "increasedAdvice": "Consider action: waist exceeds half your height. Focus on visceral fat reduction.",
-      "high": "Substantially Elevated Risk",
+      "high": "Substantially elevated risk",
       "highAdvice": "Take action: ratio ≥ 0.60 is strongly linked to elevated cardiovascular risks."
     },
     "bmiShort": {
@@ -671,7 +681,7 @@
       ]
     },
     "ultra_lean": {
-      "label": "Ultra Lean",
+      "label": "Ultra lean",
       "appearance": "Deep ab & muscle separation, minimal fat",
       "pros": [
         "Sharp definition and vascularity",
@@ -683,7 +693,7 @@
       ]
     },
     "severely_obese": {
-      "label": "Severely Obese",
+      "label": "Severely obese",
       "appearance": "Heavy generalized and abdominal fat",
       "pros": [
         "No restrictions"
@@ -966,7 +976,7 @@
         ]
       },
       "ultra_lean": {
-        "label": "Ultra Lean",
+        "label": "Ultra lean",
         "summary": "Lowest fat, visible abs",
         "pros": [
           "Sharpest definition",
@@ -993,8 +1003,8 @@
     }
   },
   "bodyGoal": {
-    "title": "Select Your Physique Goal",
-    "planLose": "Fat Loss Plan",
+    "title": "Select your physique goal",
+    "planLose": "Fat loss plan",
     "asYouAre": "As you are now",
     "prevGoal": "Previous goal",
     "nextGoal": "Next goal",
@@ -1011,23 +1021,23 @@
     "aboutMonths_other": "~{count} months"
   },
   "bodyProfile": {
-    "title": "Your Body Profile",
-    "bodyFat": "Body Fat",
+    "title": "Your body profile",
+    "bodyFat": "Body fat",
     "category": "Category",
     "waistToHip": "Waist-to-Hip",
     "note": "Estimated from your measurements. Accuracy improves with body tape measurements."
   },
   "physiqueModal": {
-    "title": "Stylized Digital Twin Studio",
+    "title": "Stylized digital twin studio",
     "subtitle": "Personalised Physiological Twin • Tap measurements to toggle",
     "targetTab": "Target Physique ({value}% Fat)",
     "currentTab": "As You Are Now ({value}% Fat)",
-    "measurementsOn": "Measurements Active",
-    "showMeasurements": "Show Measurements",
-    "targetWeight": "Target Weight",
-    "currentWeight": "Current Weight",
+    "measurementsOn": "Measurements active",
+    "showMeasurements": "Show measurements",
+    "targetWeight": "Target weight",
+    "currentWeight": "Current weight",
     "estBodyFat": "Est. Body Fat",
-    "archetype": "Physique Archetype",
+    "archetype": "Physique archetype",
     "healthCriteria": "Health criteria & standards",
     "healthyTarget": "Healthy Target: {value}",
     "waist": "Waist {value} cm",
@@ -1042,7 +1052,7 @@
     "veganDesc": "100% plant-powered. No meat, dairy, eggs, or animal products.",
     "eggetarian": "Eggetarian",
     "eggetarianDesc": "Vegetarian diet with whole eggs & egg whites permitted. No meat or seafood.",
-    "jain": "Jain Vegetarian",
+    "jain": "Jain vegetarian",
     "jainDesc": "Lacto-vegetarian with complete exclusion of root vegetables (potatoes, onions, garlic).",
     "pescatarian": "Pescatarian",
     "pescatarianDesc": "Plant-based and vegetarian foods plus fish and seafood. No poultry or red meat.",
@@ -1085,8 +1095,8 @@
     "fast": "Fast (Use Caution)",
     "recommended": "Standard (Recommended)",
     "standard": "Standard",
-    "perWeek": "Per Week",
-    "perMonth": "Per Month"
+    "perWeek": "Per week",
+    "perMonth": "Per month"
   },
   "measure": {
     "inches": "Inches",
@@ -1108,19 +1118,19 @@
     }
   },
   "allergy": {
-    "none": "No Allergies",
+    "none": "No allergies",
     "noneDesc": "No known food allergies or intolerances.",
-    "lactose": "Lactose / Dairy",
+    "lactose": "Lactose / dairy",
     "lactoseDesc": "No milk, cheese, yogurt, whey, butter, or paneer.",
-    "gluten": "Gluten / Wheat",
+    "gluten": "Gluten / wheat",
     "glutenDesc": "No wheat, barley, rye, or traditional flour products.",
-    "nuts": "Peanuts & Tree Nuts",
+    "nuts": "Peanuts & tree nuts",
     "nutsDesc": "No peanuts, almonds, walnuts, cashews, or nut butters.",
-    "shellfish": "Shellfish & Seafood",
+    "shellfish": "Shellfish & seafood",
     "shellfishDesc": "No shrimp, crab, lobster, fish, or mollusks.",
     "eggs": "Eggs",
     "eggsDesc": "No whole eggs, egg whites, or egg-based ingredients.",
-    "soy": "Soy & Soybeans",
+    "soy": "Soy & soybeans",
     "soyDesc": "No tofu, edamame, soy milk, or soy sauce.",
     "lactoseDescIN": "No milk, curd, paneer, ghee, butter, chaas or khoya.",
     "glutenDescIN": "No atta, maida, suji, roti, paratha or barley.",
@@ -1132,9 +1142,9 @@
   },
   "budgetTier": {
     "title": "What's your monthly food budget, per person?",
-    "budget": "Budget-Friendly",
-    "moderate": "Balanced / Moderate",
-    "premium": "Flexible / Premium",
+    "budget": "Budget-friendly",
+    "moderate": "Balanced / moderate",
+    "premium": "Flexible / premium",
     "perDay": "/ day"
   },
   "creatingPlan": {
@@ -1145,16 +1155,16 @@
     "fat": "Fat",
     "micronutrients": "Micronutrients",
     "calculating": "Calculating {name}...",
-    "created": "Personalised Plan Created",
-    "dailyRecommendations": "Daily Recommendations",
-    "ready": "Congratulations! Your personalised plan is ready",
+    "created": "Your plan is ready",
+    "dailyRecommendations": "Your daily target",
+    "ready": "Your plan is ready",
     "changeAnytime": "You can change them whenever you want"
   },
   "planInfo": {
     "howItWorks": "How this plan works",
-    "disclaimerTitle": "Medical Disclaimer",
+    "disclaimerTitle": "Medical disclaimer",
     "disclaimer": "This app provides estimates for informational purposes and is not a substitute for professional medical advice. Always consult a doctor before making changes to your diet or physical activity.",
-    "methodTitle": "Methodology and Sources",
+    "methodTitle": "Methodology and sources",
     "bmr": "Basal Metabolic Rate (BMR):",
     "bmrText": "Calculated using the Mifflin-St Jeor equation.",
     "energy": "Energy Expenditure:",
@@ -1163,42 +1173,42 @@
     "safetyText": "Minimum calorie limits are based on the"
   },
   "trainFocus": {
-    "hypertrophy": "Muscle Building",
+    "hypertrophy": "Muscle building",
     "hypertrophyDesc": "Hypertrophy, aesthetics, and progressive volume",
-    "strength": "Strength & Power",
+    "strength": "Strength & power",
     "strengthDesc": "Heavy compound lifts and maximum strength",
-    "fitness": "General Fitness",
+    "fitness": "General fitness",
     "fitnessDesc": "Conditioning, endurance, and overall joint health",
     "title": "What's your primary training focus?"
   },
   "trainFreq": {
     "title": "How many days per week can you train?",
-    "low": "1 - 2 Days / Week",
+    "low": "1 - 2 days / week",
     "lowDesc": "Full body workouts or light routine",
-    "mid": "3 - 4 Days / Week",
+    "mid": "3 - 4 days / week",
     "midDesc": "Balanced routine (Push/Pull/Legs or Upper/Lower)",
-    "high": "5+ Days / Week",
+    "high": "5+ days / week",
     "highDesc": "Dedicated athlete split & high volume"
   },
   "cuisine": {
-    "east_asian": "East Asian Cuisine",
+    "east_asian": "East Asian cuisine",
     "east_asianDesc": "Rice, soba noodles, silken/firm tofu, edamame, salmon, mackerel, miso soup, bok choy & nori.",
     "east_asianShort": "East Asian",
-    "mediterranean": "Mediterranean Cuisine",
+    "mediterranean": "Mediterranean cuisine",
     "mediterraneanDesc": "Extra virgin olive oil, lentils, chickpeas, Greek yogurt, feta, sardines, wild tuna & sourdough.",
     "mediterraneanShort": "Mediterranean",
-    "latin_american": "Latin American Cuisine",
+    "latin_american": "Latin American cuisine",
     "latin_americanDesc": "Black beans, pinto beans, corn tortillas, plantains, flank steak, avocado & queso fresco.",
     "latin_americanShort": "Latin American",
-    "middle_eastern": "Middle Eastern Cuisine",
+    "middle_eastern": "Middle Eastern cuisine",
     "middle_easternDesc": "Hummus, tahini, lentil soup (shorbat adas), mujaddara, labneh, chicken shish tawook & halloumi.",
     "middle_easternShort": "Middle Eastern",
-    "indian": "South Asian / Indian Cuisine",
+    "indian": "South Asian / Indian cuisine",
     "indianDesc": "Whole wheat roti, dals, chole, rajma, paneer, curd, khichdi, poha & wholesome desi staples.",
     "indianShort": "South Asian / Indian",
-    "global": "Global / Western Cuisine",
+    "global": "Global / western cuisine",
     "globalDesc": "Rolled oats, quinoa, grilled chicken, Atlantic salmon, sweet potato, Greek yogurt & greens.",
-    "globalShort": "Global / Western",
+    "globalShort": "Global / western",
     "auto": "Auto-Detect ({name})",
     "autoDesc": "Tailored to your current country region ({name})",
     "byDiet": {
@@ -1250,7 +1260,7 @@
       "budget": "Fitting it to your budget ({currency})...",
       "ready": "Your meal plan is ready"
     },
-    "generate": "Generate Plan",
+    "generate": "Generate plan",
     "dietTitle": "What's your dietary preference?",
     "dietDesc": "What do you eat? Your plan will only have foods that fit.",
     "cuisineTitle": "Which cuisine do you like?",
@@ -1272,7 +1282,7 @@
     "staplePrice_paneer": "Paneer (₹/kg)",
     "staplePrice_chicken": "Chicken (₹/kg)",
     "staplePrice_whey": "Whey (₹/kg)",
-    "weekendBankingTitle": "Weekend Banking",
+    "weekendBankingTitle": "Weekend banking",
     "weekendBankingDesc": "Trim 150 kcal Mon–Fri to bank +750 kcal for Saturday social dinner.",
     "ramzanTitle": "Ramzan fasting schedule",
     "ramzanDesc": "Use Sehri, Iftar (+ optional Post-Taraweeh Snack), evening-only water reminders & lighter training volume.",
@@ -1383,16 +1393,16 @@
     "emptyMsg": "Get daily meals built around your calorie target, diet, allergies and grocery budget."
   },
   "scanner": {
-    "permTitle": "Camera Access Required",
+    "permTitle": "Camera access required",
     "permMsg": "Please allow camera access to scan food barcodes.",
-    "grant": "Grant Permission",
-    "title": "Scan Food Barcode",
+    "grant": "Grant permission",
+    "title": "Scan food barcode",
     "align": "Align barcode within frame",
     "querying": "Querying Open Food Facts...",
     "fetching": "Fetching global nutritional data",
-    "notFound": "Barcode Not Found",
-    "scanAgain": "Scan Again",
-    "enterManually": "Enter Manually",
+    "notFound": "Barcode not found",
+    "scanAgain": "Scan again",
+    "enterManually": "Enter manually",
     "recentHint": "Instant offline re-access",
     "portionSize": "Portion size (metric)",
     "standard100": "100g Standard",
@@ -1405,12 +1415,12 @@
     "notFoundMsg": "Product not found in Open Food Facts catalog (barcode: {barcode}).",
     "fetchFailed": "Failed to fetch product data. Check connection and retry.",
     "logFailed": "Could not log meal",
-    "recent": "Recent Scans",
-    "packaged": "Packaged Item",
+    "recent": "Recent scans",
+    "packaged": "Packaged item",
     "log": "Log {amount}"
   },
   "plate": {
-    "title": "Plate Calculator",
+    "title": "Plate calculator",
     "use": "Use {weight} {unit}",
     "bar": {
       "olympic": "{weight} {unit} Olympic",
@@ -1419,13 +1429,13 @@
       "label": "Bar"
     },
     "eachSide": "Each Side: {value}",
-    "emptyBar": "Empty Bar",
+    "emptyBar": "Empty bar",
     "barWeight": "Bar: {weight} {unit}",
     "remainder": "Note: Loaded to {weight} {unit} (+{remainder} {unit} remainder)",
     "perSide": "Per side"
   },
   "camera": {
-    "food": "Scan food",
+    "food": "Food",
     "barcode": "Barcode",
     "label": "Label",
     "scale": "Scale",
@@ -1436,7 +1446,7 @@
     "describeInstead": "Describe instead",
     "close": "Close camera",
     "barcodeHint": "Point at a barcode — it scans automatically",
-    "foodHint": "Scan one raw ingredient for best accuracy",
+    "foodHint": "Fit the whole plate in the frame",
     "permissionTitle": "Camera is off for Ripe",
     "permissionMessage": "Ripe needs the camera to scan food and barcodes. You can also pick a photo or describe your meal.",
     "allowCamera": "Allow camera",
@@ -1474,7 +1484,7 @@
       "breakfast": "Meal 1 / Wake-up",
       "lunch": "Mid-Shift Meal",
       "dinner": "Pre-Sleep Meal",
-      "snack": "Shift Snack"
+      "snack": "Shift snack"
     }
   },
   "manualMeal": {
@@ -1486,7 +1496,7 @@
     "blankCalories": "Leave calories blank to calculate them from the macros.",
     "identifyFailed": "Could not identify foods. Try being more specific.",
     "describeOffline": "You're offline. Describing food needs a connection: enter the calories instead, or log from Quick log.",
-    "addMeal": "Add Meal",
+    "addMeal": "Add meal",
     "title": "Log a meal",
     "description": "Describe what you ate or enter nutrition manually.",
     "whatAte": "What did you eat?",
@@ -1497,7 +1507,7 @@
     "mealOrIngredients": "Meal or ingredients",
     "mealHint": "e.g. Office canteen thali",
     "saving": "Saving...",
-    "save": "Save Meal",
+    "save": "Save meal",
     "nameOptional": "Name (optional)",
     "moreOptional": "More (optional)",
     "voiceSpeak": "Speak meal",
@@ -1507,18 +1517,21 @@
     "voiceOffline": "Voice recognition needs a connection unless offline speech is installed.",
     "voiceLanguage": "Voice input isn't supported for this language on your phone.",
     "voiceUnavailable": "Voice input isn't available on this build yet.",
-    "voiceFailed": "Couldn't read voice input. Try typing instead."
+    "voiceFailed": "Couldn't read voice input. Try typing instead.",
+    "modeSaved": "Saved",
+    "modeDescribe": "Describe",
+    "modeMacros": "Macros"
   },
   "aiSplit": {
     "creating": "Creating your personalised workout routine",
-    "generateTitle": "Generate Your Workout Routine",
+    "generateTitle": "Get a workout plan",
     "generateMsg": "Customized for your lifting experience, training days & fitness goal.",
-    "generate": "Generate Routine",
-    "logWorkout": "Log Workout",
+    "generate": "Generate plan",
+    "logWorkout": "Log workout",
     "deloadBanner": "Recovery Deload Week: {reason}",
     "swapExercise": "Swap",
     "constraintsHint": "e.g. Right shoulder pinches on overhead press, 35 mins today",
-    "constraintsApply": "Apply Note",
+    "constraintsApply": "Apply note",
     "stage": {
       "split": "Structuring Weekly Split...",
       "lifts": "Selecting Compound & Accessory Movements...",
@@ -1527,10 +1540,10 @@
       "ready": "Workout Routine Ready!"
     },
     "check": {
-      "split": "Weekly Split & Frequency Alignment",
-      "lifts": "Compound Lift Selection",
-      "reps": "Target Sets & Rep Schemes",
-      "rest": "Progressive Overload Rest Times"
+      "split": "Weekly split & frequency alignment",
+      "lifts": "Compound lift selection",
+      "reps": "Target sets & rep schemes",
+      "rest": "Progressive overload rest times"
     },
     "freq": "{value} days/wk",
     "failed": "Could not generate workout routine. Please try again.",
@@ -1541,7 +1554,7 @@
   },
   "wsetup": {
     "exp": {
-      "none": "No Experience",
+      "none": "No experience",
       "noneDesc": "Brand new to resistance training and weightlifting",
       "beginner": "Beginner",
       "beginnerDesc": "Under 1 year of consistent gym or home training",
@@ -1553,28 +1566,28 @@
     "freq": {
       "none": "0 Days (Diet + Steps Only)",
       "noneDesc": "Hide gym splits and focus on food targets & daily steps",
-      "low": "1 - 2 Days / Week",
+      "low": "1 - 2 days / week",
       "lowDesc": "Light schedule or full-body workouts",
-      "mid": "3 - 4 Days / Week",
+      "mid": "3 - 4 days / week",
       "midDesc": "Balanced split (Upper/Lower or Push/Pull/Legs)",
-      "high": "5+ Days / Week",
+      "high": "5+ days / week",
       "highDesc": "High volume or dedicated split routine"
     },
     "focus": {
-      "hypertrophy": "Muscle Building",
+      "hypertrophy": "Muscle building",
       "hypertrophyDesc": "Hypertrophy, aesthetics, and progressive volume",
-      "strength": "Strength & Power",
+      "strength": "Strength & power",
       "strengthDesc": "Heavy compound lifts and maximum 1RM power",
-      "fitness": "General Fitness",
+      "fitness": "General fitness",
       "fitnessDesc": "Conditioning, endurance, and overall joint health"
     },
-    "title": "Workout Profile & Goals",
+    "title": "Workout profile & goals",
     "subtitle": "Personalise your training volume, lifts & recommendations",
     "expHeading": "Lifting experience",
     "freqHeading": "Weekly workout days",
     "focusHeading": "Primary training focus",
-    "save": "Save Workout Profile",
-    "settingsItem": "Lifting Experience & Routine"
+    "save": "Save workout profile",
+    "settingsItem": "Lifting experience & routine"
   },
   "wequip": {
     "title": "What can you train with?",
@@ -1614,13 +1627,13 @@
     "wrist_elbow_painDesc": "Avoids floor wrist extension and heavy elbow-extension lifts"
   },
   "activity": {
-    "editLift": "Edit Lift",
-    "editBodyweight": "Edit Bodyweight",
+    "editLift": "Edit lift",
+    "editBodyweight": "Edit bodyweight",
     "deleteTitle": "Delete log",
     "deleteMsg": "Are you sure you want to delete this log?",
     "log": "Log activity",
-    "addLift": "Add Lift",
-    "addBodyweight": "Add Bodyweight",
+    "addLift": "Add lift",
+    "addBodyweight": "Add bodyweight",
     "empty": "No activity",
     "emptyMsg": "Sets you log on this day show up here."
   },
@@ -1637,11 +1650,11 @@
     "importOk": "Import successful",
     "importFailed": "Import failed",
     "exportFailed": "Export failed",
-    "import": "Import Workout Data",
-    "export": "Export Workout Data"
+    "import": "Import workout data",
+    "export": "Export workout data"
   },
   "logLift": {
-    "title": "Log Lift",
+    "title": "Log lift",
     "exercise": "Exercise",
     "weight": "Weight ({value})",
     "repsWith": "Repetitions ({value})",
@@ -1649,14 +1662,14 @@
     "log": "Log"
   },
   "logBodyweight": {
-    "title": "Log Bodyweight",
+    "title": "Log bodyweight",
     "field": "Bodyweight ({value})"
   },
   "score": {
     "what": "What is score?",
     "empty": "Log this exercise to see your score",
     "explain": "Your score shows how strong you are for your body weight. It’s your max lift divided by your body weight, shown as a percent.",
-    "oneRepMax": "1 Rep Max",
+    "oneRepMax": "1 rep max",
     "overall": "Overall score",
     "emptyStats": "Log a workout to see your progress",
     "footScore": "Score is your estimated max lift divided by your bodyweight, as a percent.",
@@ -1671,13 +1684,13 @@
     "unfavorite": "Remove from favorites",
     "favorite": "Add to favorites",
     "deleteName": "Delete {name}",
-    "deleteTitle": "Delete Exercise",
+    "deleteTitle": "Delete exercise",
     "deleteWithLogs_one": "Deleting this exercise will remove {count} log. Are you sure?",
     "deleteWithLogs_other": "Deleting this exercise will remove {count} logs. Are you sure?",
     "deleteMsg": "Are you sure you want to delete this exercise?",
     "rename": "Rename exercise",
-    "renameTitle": "Edit Exercise Name",
-    "name": "Exercise Name",
+    "renameTitle": "Edit exercise name",
+    "name": "Exercise name",
     "add": "Add",
     "nothingMatches": "Nothing matches “{query}”.",
     "emptyTitle": "No exercises yet",
@@ -2429,8 +2442,8 @@
     }
   },
   "craving": {
-    "title": "Craving & Import",
-    "tabCraving": "I'm Craving",
+    "title": "Craving & import",
+    "tabCraving": "I'm craving",
     "tabImport": "Import URL",
     "promptLabel": "What are you craving?",
     "promptPlaceholder": "e.g. crispy spicy tofu under ₹100",
@@ -2446,7 +2459,7 @@
     "importRequired": "Paste a recipe link or caption first.",
     "failed": "Could not build that recipe right now.",
     "confirmedSaved": "{name} saved to your recipes",
-    "confirmIngredients": "Confirm Ingredients & Save",
+    "confirmIngredients": "Confirm ingredients & save",
     "savedDone": "Saved! Back to plan",
     "communityVerified": "Community verified",
     "sourceTag": "Source: {source}",
@@ -2798,14 +2811,14 @@
     "shoppingSummary": "Next {days} days · {count} items (for you & {name})"
   },
   "voiceWorkout": {
-    "screenTitle": "Voice Brain Dump",
-    "brainDumpBtn": "Voice Brain Dump",
-    "brainDumpSub": "Speak your workout in 30s — zero typing",
+    "screenTitle": "Log by voice",
+    "brainDumpBtn": "Log by voice",
+    "brainDumpSub": "Say what you did. We fill in the sets.",
     "queuedBadge": "{count} queued offline · tap to review",
     "recentPainNotes": "Recent pain & form notes",
     "lastSessionNote": "Last session note: {note}",
     "captureTitle": "Tap to record your workout",
-    "captureSubtitle": "Ramble naturally — exercises, sets, plates, RPE, or aches ({unit}).",
+    "captureSubtitle": "Say it like you would to a friend: exercises, weights in {unit}, reps, anything that hurt.",
     "listeningTitle": "Listening… speak naturally",
     "listeningHint": "Include self-corrections or notes, then tap stop when done.",
     "tapToRecord": "Tap to record workout",
@@ -2814,16 +2827,16 @@
     "transcriptPlaceholder": "e.g. Did 3 sets of incline DB at 25 for 10, actually 12 reps, left shoulder felt clicky...",
     "clear": "Clear",
     "tryExample": "Or tap an example:",
-    "parseWorkout": "Parse Workout",
+    "parseWorkout": "Parse workout",
     "parsing": "Parsing workout…",
     "offlineNotice": "You're offline. Parse locally right now or save to your offline queue.",
-    "parseOfflineNow": "Parse Offline Now",
-    "queueForLater": "Save to Offline Queue",
+    "parseOfflineNow": "Parse offline now",
+    "queueForLater": "Save to offline queue",
     "queuedToast": "Saved to offline queue",
     "offlineQueueTitle": "{count} brain dump waiting offline",
     "aiParsed": "AI Parsed",
-    "offlineParsed": "Offline Parsed",
-    "defaultTitle": "Voice Workout",
+    "offlineParsed": "Offline parsed",
+    "defaultTitle": "Voice workout",
     "overallNotesPlaceholder": "Session notes (energy, duration, etc.)",
     "checkAssumptions": "Check assumptions",
     "tapToRemap": "Tap to remap exercise",
@@ -2832,13 +2845,13 @@
     "setNotePlaceholder": "Add set note (e.g. shoulder tight)",
     "saveWorkout": "Save Workout ({count} sets)",
     "editTranscript": "Edit transcript",
-    "liveShorthandBtn": "Voice Set",
+    "liveShorthandBtn": "Voice set",
     "listeningShort": "Listening…",
     "shorthandPlaceholder": "Say or type: incline, 25 {unit}, 10, RPE 8",
     "shorthandUnclear": "Couldn't catch weight & reps. Try e.g. \"25 10 8\".",
     "whisperBack": "Logged {exercise}: {weight} {unit} × {reps} · {rest}s rest started · {next}",
     "noSpeechHint": "Didn't catch that—try holding or tapping the mic button.",
     "permissionBanner": "Microphone access is needed to log workouts and meals by voice.",
-    "openSettings": "Open Settings"
+    "openSettings": "Open settings"
   }
 }

@@ -102,7 +102,7 @@ export default function MealItems({
                       {hideCalories ? null : (
                         <Text variant="subhead" tone="textSecondary">
                           {"  ·  "}
-                          {Math.round(item?.calories ?? 0)} cal
+                          {Math.round(item?.calories ?? 0)} kcal
                         </Text>
                       )}
                     </Text>

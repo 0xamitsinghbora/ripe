@@ -42,7 +42,7 @@ export type ChartDatum = {
 type Props = {
   data: ChartDatum[];
   height?: number;
-  /** Series color. Monochrome `text` by default; macros use their own hue. */
+  /** Series color. The brand accent by default; macros use their own hue. */
   tone?: ColorName;
   /** Color the chart sits on — used for the ring around dots. */
   background?: ColorName;
@@ -141,7 +141,7 @@ function defaultFormat(value: number) {
 export default function LineChart({
   data,
   height = 220,
-  tone = "text",
+  tone = "accent",
   background = "surface",
   formatValue = defaultFormat,
   unit,

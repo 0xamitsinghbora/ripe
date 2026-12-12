@@ -1,5 +1,4 @@
 import { CheckIcon, StarIcon } from "lucide-react-native";
-import SafeArea from "@/components/ui/SafeArea";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { isProtected } from "@/lib/body/safety";
@@ -39,7 +38,7 @@ export default function HomeJourneyCard() {
     : formatWeight(next.weight, system);
 
   return (
-    <SafeArea edges={["left", "right"]} style={styles.safeArea}>
+    <View>
       <Surface style={styles.card}>
         <View style={styles.header}>
           <Text variant="headline" numeric style={styles.headerText}>
@@ -119,15 +118,11 @@ export default function HomeJourneyCard() {
           </Text>
         </View>
       </Surface>
-    </SafeArea>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    paddingHorizontal: space.lg,
-    paddingBottom: space.md,
-  },
   card: {
     gap: space.md,
   },

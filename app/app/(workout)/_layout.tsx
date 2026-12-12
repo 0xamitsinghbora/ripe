@@ -1,5 +1,6 @@
 import { Stack } from "expo-router/stack";
 import { useTranslation } from "@/lib/i18n";
+import { navTitleStyle } from "@/lib/ui/fonts";
 import useColors from "@/lib/ui/useColors";
 
 export default function WorkoutLayout() {
@@ -12,7 +13,7 @@ export default function WorkoutLayout() {
         headerShown: true,
         headerStyle: { backgroundColor: color("bg") },
         headerTintColor: color("text"),
-        headerTitleStyle: { color: color("text") },
+        headerTitleStyle: { ...navTitleStyle, color: color("text") },
         headerShadowVisible: false,
         headerBackButtonDisplayMode: "minimal",
         contentStyle: { backgroundColor: color("bg") },

@@ -28,7 +28,7 @@ type DayData = {
 };
 
 /**
- * Cal AI ring rule: dotted = nothing logged, green = within 100 kcal of goal,
+ * Ring rule: no ring = nothing logged, green = within 100 kcal of goal,
  * amber = 100–199 over, red = 200+ over. Under goal draws a neutral partial ring.
  */
 function dayStatus(calories: number, target: number): DayStatus {
@@ -44,10 +44,11 @@ type DaySelectorItemProps = {
   day: DayData;
   isSelected: boolean;
   isToday: boolean;
+  isFuture: boolean;
   onPress: () => void;
 };
 
-function DaySelectorItem({ day, isSelected, isToday, onPress }: DaySelectorItemProps) {
+function DaySelectorItem({ day, isSelected, isToday, isFuture, onPress }: DaySelectorItemProps) {
   const { color } = useColors();
   const { t } = useTranslation();
   const progress = useProgress();
@@ -60,7 +61,7 @@ function DaySelectorItem({ day, isSelected, isToday, onPress }: DaySelectorItemP
         ? color("warning")
         : day.status === "over"
           ? color("danger")
-          : color("text");
+          : color("accent");
 
   const a11yLabel = [
     `${day.label} ${day.number}`,
@@ -77,7 +78,7 @@ function DaySelectorItem({ day, isSelected, isToday, onPress }: DaySelectorItemP
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
       accessibilityState={{ selected: isSelected }}
-      style={[styles.day, isSelected && { backgroundColor: color("fill", 0.7) }]}
+      style={styles.day}
     >
       <Text
         variant="caption"
@@ -87,20 +88,20 @@ function DaySelectorItem({ day, isSelected, isToday, onPress }: DaySelectorItemP
         {day.label}
       </Text>
       <View style={styles.circle}>
-        {day.status === "plain" ? null : day.status === "empty" ? (
-          <View style={[styles.dashed, { borderColor: color("border") }]} />
-        ) : (
+        {isSelected ? <View style={[styles.disc, { backgroundColor: color("text") }]} /> : null}
+        {day.status === "plain" || day.status === "empty" ? null : (
           <CircularProgress
             progress={ringProgress}
             color={ringColor}
-            trackColor={color("fill")}
-            strokeWidth={2}
-            size={36}
+            trackColor={color(day.status === "under" ? "accent" : "fill", day.status === "under" ? 0.15 : 1)}
+            strokeWidth={2.5}
+            size={38}
           />
         )}
         <Text
-          variant="caption"
-          tone={isToday && !isSelected ? "accent" : "text"}
+          variant="subhead"
+          color={isSelected ? color("bg") : undefined}
+          tone={isFuture ? "textTertiary" : "text"}
           numeric
           style={[styles.number, (isSelected || isToday) && styles.bold]}
         >
@@ -150,6 +151,7 @@ export default function HomeDaySelector({ selectedDay, setSelectedDay, weekTotal
           day={day}
           isSelected={selectedDay === day.weekDay}
           isToday={day.weekDay === todayIndex}
+          isFuture={day.weekDay > todayIndex}
           onPress={() => {
             if (selectedDay !== day.weekDay) haptic.selection();
             setSelectedDay(day.weekDay);
@@ -166,7 +168,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingBottom: space.lg,
+    paddingBottom: space.sm,
   },
   day: {
     flex: 1,
@@ -174,20 +176,20 @@ const styles = StyleSheet.create({
     minHeight: minTouch,
     alignItems: "center",
     gap: space.xs,
-    paddingVertical: space.sm,
-    borderRadius: radius.md,
+    paddingVertical: space.xs,
   },
   circle: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     alignItems: "center",
     justifyContent: "center",
   },
-  dashed: {
-    ...StyleSheet.absoluteFillObject,
+  /** The selected day: a solid disc, inset so a ring can still circle it. */
+  disc: {
+    position: "absolute",
+    width: 32,
+    height: 32,
     borderRadius: radius.full,
-    borderWidth: 1,
-    borderStyle: "dashed",
   },
   number: {
     position: "absolute",

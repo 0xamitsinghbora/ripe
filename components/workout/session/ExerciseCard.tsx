@@ -1,10 +1,8 @@
 import React, { useMemo, useState } from "react";
 import {
-  Pressable,
   StyleSheet,
   View,
   TextInput as RNTextInput,
-  Modal,
 } from "react-native";
 import {
   ArrowLeftRightIcon,
@@ -20,6 +18,7 @@ import Animated from "react-native-reanimated";
 import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
+import ModalSheet from "@/components/ui/ModalSheet";
 import Title from "@/components/ui/Title";
 import Surface from "@/components/ui/Surface";
 import useColors from "@/lib/ui/useColors";
@@ -69,26 +68,39 @@ export default function ExerciseCard({ exercise, index }: Props) {
   const styles = useMemo(() => makeStyles(color), [color]);
   const profile = useProfile();
   const isImperial =
-    (profile.data?.measurementSystem ?? getUserLocaleInfo().measurementSystem) ===
-    "imperial";
+    (profile.data?.measurementSystem ??
+      getUserLocaleInfo().measurementSystem) === "imperial";
   const weightUnit = isImperial ? "lbs" : "kg";
 
   // Menu states
   const [menuVisible, setMenuVisible] = useState(false);
   const [swapModalVisible, setSwapModalVisible] = useState(false);
   const [plateCalcVisible, setPlateCalcVisible] = useState(false);
-  const [setTypeTargetSetId, setSetTypeTargetSetId] = useState<string | null>(null);
+  const [setTypeTargetSetId, setSetTypeTargetSetId] = useState<string | null>(
+    null,
+  );
 
-  const currentWorkingKg = exercise.sets.find((s) => s.weight > 0)?.weight ?? exercise.sets[0]?.previous?.weight ?? 0;
+  const currentWorkingKg =
+    exercise.sets.find((s) => s.weight > 0)?.weight ??
+    exercise.sets[0]?.previous?.weight ??
+    0;
   const swapOptions = useMemo(
     () =>
       getExerciseSubstitutes(
         exercise.exerciseId || exercise.exerciseName,
-        profile.data?.workoutEquipment ? normalizeEquipment(profile.data.workoutEquipment) : undefined,
+        profile.data?.workoutEquipment
+          ? normalizeEquipment(profile.data.workoutEquipment)
+          : undefined,
         profile.data?.injuries ?? [],
         currentWorkingKg,
       ),
-    [exercise.exerciseId, exercise.exerciseName, profile.data?.workoutEquipment, profile.data?.injuries, currentWorkingKg],
+    [
+      exercise.exerciseId,
+      exercise.exerciseName,
+      profile.data?.workoutEquipment,
+      profile.data?.injuries,
+      currentWorkingKg,
+    ],
   );
 
   // Helper conversion: Internal KG <-> Display unit
@@ -137,7 +149,12 @@ export default function ExerciseCard({ exercise, index }: Props) {
                 hitSlop={10}
                 accessibilityRole="button"
                 style={styles.restBadge}
-                onPress={() => { startRestTimer(exercise.restTimerSeconds || 90, exercise.exerciseName); }}
+                onPress={() => {
+                  startRestTimer(
+                    exercise.restTimerSeconds || 90,
+                    exercise.exerciseName,
+                  );
+                }}
               >
                 <TimerIcon size={12} color={color("textSecondary")} />
                 <Text variant="caption" tone="textSecondary" numeric>
@@ -153,7 +170,9 @@ export default function ExerciseCard({ exercise, index }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t("session.exerciseOptions")}
           style={styles.moreBtn}
-          onPress={() => { setMenuVisible(true); }}
+          onPress={() => {
+            setMenuVisible(true);
+          }}
         >
           <MoreVerticalIcon size={18} color={color("textSecondary")} />
         </PressableScale>
@@ -161,7 +180,12 @@ export default function ExerciseCard({ exercise, index }: Props) {
 
       {/* Past Injury / Pain Note Reminder */}
       {latestNote ? (
-        <View style={[styles.pastNoteBanner, { backgroundColor: color("warning", 0.12) }]}>
+        <View
+          style={[
+            styles.pastNoteBanner,
+            { backgroundColor: color("warning", 0.12) },
+          ]}
+        >
           <TriangleAlertIcon size={13} color={color("warning")} />
           <Text variant="caption" color={color("warning")} style={{ flex: 1 }}>
             {t("voiceWorkout.lastSessionNote", { note: latestNote.note })}
@@ -171,20 +195,49 @@ export default function ExerciseCard({ exercise, index }: Props) {
 
       {/* Hevy Sets Table Header — fixed-width columns, so labels don't scale with font size. */}
       <View style={styles.tableHeader}>
-        <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.colSet}>
+        <Text
+          variant="caption"
+          tone="textSecondary"
+          numberOfLines={1}
+          maxFontSizeMultiplier={1}
+          style={styles.colSet}
+        >
           {t("session.colSet")}
         </Text>
-        <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.colPrevious} accessibilityLabel={t("session.previous")}>
+        <Text
+          variant="caption"
+          tone="textSecondary"
+          numberOfLines={1}
+          maxFontSizeMultiplier={1}
+          style={styles.colPrevious}
+          accessibilityLabel={t("session.previous")}
+        >
           {t("session.colPrev")}
         </Text>
-        <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.colInput, styles.headerCenter]}>
+        <Text
+          variant="caption"
+          tone="textSecondary"
+          numberOfLines={1}
+          maxFontSizeMultiplier={1}
+          style={[styles.colInput, styles.headerCenter]}
+        >
           {weightUnit.toUpperCase()}
         </Text>
-        <Text variant="caption" tone="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.colInput, styles.headerCenter]}>
+        <Text
+          variant="caption"
+          tone="textSecondary"
+          numberOfLines={1}
+          maxFontSizeMultiplier={1}
+          style={[styles.colInput, styles.headerCenter]}
+        >
           {t("session.colReps")}
         </Text>
         <View style={styles.colCheck}>
-          <CheckIcon size={14} strokeWidth={2.5} color={color("textSecondary")} />
+          <CheckIcon
+            size={14}
+            strokeWidth={2.5}
+            color={color("textSecondary")}
+          />
         </View>
         <View style={styles.deleteSpacer} />
       </View>
@@ -195,11 +248,21 @@ export default function ExerciseCard({ exercise, index }: Props) {
         const isDrop = set.type === "dropset";
         const isFail = set.type === "failure";
 
-        const setBadgeText =
-          isWarmup ? "W" : isDrop ? "D" : isFail ? "F" : String(set.setNumber);
+        const setBadgeText = isWarmup
+          ? "W"
+          : isDrop
+            ? "D"
+            : isFail
+              ? "F"
+              : String(set.setNumber);
 
-        const badgeColor =
-          isWarmup ? color("warning") : isDrop ? color("info") : isFail ? color("danger") : color("textSecondary");
+        const badgeColor = isWarmup
+          ? color("warning")
+          : isDrop
+            ? color("info")
+            : isFail
+              ? color("danger")
+              : color("textSecondary");
 
         const previousText = set.previous
           ? `${kgToDisplay(set.previous.weight)}${weightUnit} x ${set.previous.reps}`
@@ -220,11 +283,18 @@ export default function ExerciseCard({ exercise, index }: Props) {
             {/* Set Type / Number Button */}
             <PressableScale
               feedback="selection"
-              style={[styles.badgeBtn, (isWarmup || isDrop || isFail) && { backgroundColor: `${badgeColor}25` }]}
+              style={[
+                styles.badgeBtn,
+                (isWarmup || isDrop || isFail) && {
+                  backgroundColor: `${badgeColor}25`,
+                },
+              ]}
               hitSlop={{ top: 10, bottom: 10, left: 8, right: 4 }}
               accessibilityRole="button"
               accessibilityLabel={`Set ${setBadgeText}, change set type`}
-              onPress={() => { setSetTypeTargetSetId(set.id); }}
+              onPress={() => {
+                setSetTypeTargetSetId(set.id);
+              }}
             >
               <Text variant="caption" weight="700" color={badgeColor}>
                 {setBadgeText}
@@ -233,7 +303,11 @@ export default function ExerciseCard({ exercise, index }: Props) {
 
             {/* Previous */}
             <View style={styles.colPrevious}>
-              <Text variant="caption" color={color("textSecondary")} numberOfLines={1}>
+              <Text
+                variant="caption"
+                color={color("textSecondary")}
+                numberOfLines={1}
+              >
                 {previousText}
               </Text>
             </View>
@@ -243,10 +317,18 @@ export default function ExerciseCard({ exercise, index }: Props) {
               <RNTextInput
                 style={[styles.input, set.completed && styles.inputCompleted]}
                 keyboardType="decimal-pad"
-                placeholder={set.previous ? kgToDisplay(set.previous.weight) : "0"}
+                // Typing replaces the number: tapping into "40" and typing 42 gave 4420.
+                selectTextOnFocus
+                placeholder={
+                  set.previous ? kgToDisplay(set.previous.weight) : "0"
+                }
                 placeholderTextColor={color("textSecondary")}
                 defaultValue={set.weight > 0 ? kgToDisplay(set.weight) : ""}
-                onChangeText={(val) => { updateSet(exercise.instanceId, set.id, { weight: displayToKg(val) }); }}
+                onChangeText={(val) => {
+                  updateSet(exercise.instanceId, set.id, {
+                    weight: displayToKg(val),
+                  });
+                }}
               />
             </View>
 
@@ -255,12 +337,16 @@ export default function ExerciseCard({ exercise, index }: Props) {
               <RNTextInput
                 style={[styles.input, set.completed && styles.inputCompleted]}
                 keyboardType="number-pad"
+                // Typing replaces the number: tapping into "40" and typing 42 gave 4420.
+                selectTextOnFocus
                 placeholder={set.previous ? String(set.previous.reps) : "10"}
                 placeholderTextColor={color("textSecondary")}
                 defaultValue={set.reps > 0 ? String(set.reps) : ""}
-                onChangeText={(val) =>
-                  { updateSet(exercise.instanceId, set.id, { reps: parseInt(val, 10) || 0 }); }
-                }
+                onChangeText={(val) => {
+                  updateSet(exercise.instanceId, set.id, {
+                    reps: parseInt(val, 10) || 0,
+                  });
+                }}
               />
             </View>
 
@@ -268,8 +354,15 @@ export default function ExerciseCard({ exercise, index }: Props) {
             <PressableScale
               accessibilityRole="checkbox"
               accessibilityState={{ checked: set.completed }}
-              accessibilityLabel={set.completed ? t("session.uncompleteSet") : t("session.completeSet")}
-              style={[styles.checkBtn, set.completed && styles.checkBtnCompleted]}
+              accessibilityLabel={
+                set.completed
+                  ? t("session.uncompleteSet")
+                  : t("session.completeSet")
+              }
+              style={[
+                styles.checkBtn,
+                set.completed && styles.checkBtnCompleted,
+              ]}
               hitSlop={{ top: 7, bottom: 7, left: 4, right: 2 }}
               onPress={() => {
                 if (!set.completed) haptic.success();
@@ -277,7 +370,12 @@ export default function ExerciseCard({ exercise, index }: Props) {
                 toggleSetCompleted(exercise.instanceId, set.id);
               }}
             >
-              <CheckIcon size={16} color={set.completed ? color("onColor") : color("textSecondary")} />
+              <CheckIcon
+                size={16}
+                color={
+                  set.completed ? color("onColor") : color("textSecondary")
+                }
+              />
             </PressableScale>
 
             {/* Delete Set */}
@@ -287,7 +385,9 @@ export default function ExerciseCard({ exercise, index }: Props) {
               accessibilityLabel={t("session.deleteSet")}
               style={styles.deleteSetBtn}
               hitSlop={{ top: 11, bottom: 11, left: 0, right: 16 }}
-              onPress={() => { removeSet(exercise.instanceId, set.id); }}
+              onPress={() => {
+                removeSet(exercise.instanceId, set.id);
+              }}
             >
               <Trash2Icon size={14} color={color("textSecondary")} />
             </PressableScale>
@@ -301,7 +401,9 @@ export default function ExerciseCard({ exercise, index }: Props) {
         scaleTo={0.985}
         accessibilityRole="button"
         style={styles.addSetBtn}
-        onPress={() => { addSet(exercise.instanceId); }}
+        onPress={() => {
+          addSet(exercise.instanceId);
+        }}
       >
         <PlusIcon size={16} color={color("text")} />
         <Text variant="subhead" style={{ fontWeight: "600" }}>
@@ -310,183 +412,196 @@ export default function ExerciseCard({ exercise, index }: Props) {
       </PressableScale>
 
       {/* Exercise Options Modal */}
-      <Modal visible={menuVisible} transparent animationType="fade" onRequestClose={() => { setMenuVisible(false); }}>
-        <Pressable style={styles.modalOverlay} onPress={() => { setMenuVisible(false); }}>
-          <View style={styles.menuSheet}>
-            <Title variant="body" style={styles.menuTitle}>
-              {exercise.exerciseName}
-            </Title>
+      <ModalSheet
+        visible={menuVisible}
+        onClose={() => {
+          setMenuVisible(false);
+        }}
+        style={styles.menuSheet}
+      >
+        <Title variant="body" style={styles.menuTitle}>
+          {exercise.exerciseName}
+        </Title>
 
-            {isBarbell && (
+        {isBarbell && (
+          <PressableScale
+            feedback="selection"
+            scaleTo={0.985}
+            style={styles.menuOption}
+            onPress={() => {
+              setMenuVisible(false);
+              setPlateCalcVisible(true);
+            }}
+          >
+            <DiscIcon size={18} color={color("text")} />
+            <Text variant="body" weight="600">
+              {t("session.plateCalculator")}
+            </Text>
+          </PressableScale>
+        )}
+
+        <PressableScale
+          feedback="selection"
+          scaleTo={0.985}
+          style={styles.menuOption}
+          onPress={() => {
+            setMenuVisible(false);
+            startRestTimer(
+              exercise.restTimerSeconds || 90,
+              exercise.exerciseName,
+            );
+          }}
+        >
+          <TimerIcon size={18} color={color("text")} />
+          <Text variant="body" weight="600">
+            {t("session.startRest", {
+              seconds: exercise.restTimerSeconds || 90,
+            })}
+          </Text>
+        </PressableScale>
+
+        <PressableScale
+          feedback="selection"
+          scaleTo={0.985}
+          style={styles.menuOption}
+          onPress={() => {
+            setMenuVisible(false);
+            setSwapModalVisible(true);
+          }}
+        >
+          <ArrowLeftRightIcon size={18} color={color("text")} />
+          <Text variant="body" weight="600">
+            {t("session.swapExercise")}
+          </Text>
+        </PressableScale>
+
+        <PressableScale
+          feedback="light"
+          scaleTo={0.985}
+          style={[
+            styles.menuOption,
+            { borderTopWidth: 1, borderColor: color("border") },
+          ]}
+          onPress={() => {
+            setMenuVisible(false);
+            removeExercise(exercise.instanceId);
+          }}
+        >
+          <Trash2Icon size={18} color={color("danger")} />
+          <Text variant="body" weight="600" color={color("danger")}>
+            {t("session.removeExercise")}
+          </Text>
+        </PressableScale>
+      </ModalSheet>
+
+      {/* Mid-Workout Safe Swap Modal (ISS-088) */}
+      <ModalSheet
+        visible={swapModalVisible}
+        onClose={() => {
+          setSwapModalVisible(false);
+        }}
+        style={styles.menuSheet}
+      >
+        <Title variant="body" style={styles.menuTitle}>
+          {t("session.swapModalTitle", { name: exercise.exerciseName })}
+        </Title>
+        {swapOptions.length === 0 ? (
+          <Text variant="subhead" tone="textSecondary">
+            {t("session.swapNoOptions")}
+          </Text>
+        ) : (
+          swapOptions.map((opt) => (
+            <PressableScale
+              key={opt.id}
+              feedback="selection"
+              scaleTo={0.985}
+              style={styles.menuOption}
+              onPress={() => {
+                swapExercise(exercise.instanceId, {
+                  exerciseId: opt.id,
+                  exerciseName: opt.name,
+                  muscleGroup: opt.primary[0] ?? exercise.muscleGroup,
+                  equipment: opt.equipment[0] ?? "bodyweight",
+                  startingWeightKg: opt.suggestedWeightKg,
+                });
+                setSwapModalVisible(false);
+              }}
+            >
+              <ArrowLeftRightIcon size={16} color={color("accent")} />
+              <View style={{ flex: 1 }}>
+                <Text variant="body" weight="600">
+                  {opt.name}
+                </Text>
+                <Text variant="caption" color={color("textSecondary")}>
+                  {opt.equipment.join(", ")}
+                  {opt.suggestedWeightKg > 0
+                    ? ` · ${opt.suggestedWeightKg} kg est.`
+                    : ""}
+                </Text>
+              </View>
+            </PressableScale>
+          ))
+        )}
+      </ModalSheet>
+
+      {/* Set Type Selector Modal */}
+      <ModalSheet
+        visible={setTypeTargetSetId !== null}
+        onClose={() => {
+          setSetTypeTargetSetId(null);
+        }}
+        style={styles.menuSheet}
+      >
+        <Title variant="body" style={styles.menuTitle}>
+          {t("session.selectSetType")}
+        </Title>
+        {(["normal", "warmup", "dropset", "failure"] as WorkoutSetType[]).map(
+          (st) => {
+            const meta = SET_TYPE_LABELS[st];
+            return (
               <PressableScale
+                key={`st-${st}`}
                 feedback="selection"
                 scaleTo={0.985}
                 style={styles.menuOption}
                 onPress={() => {
-                  setMenuVisible(false);
-                  setPlateCalcVisible(true);
+                  if (setTypeTargetSetId) {
+                    updateSetType(exercise.instanceId, setTypeTargetSetId, st);
+                  }
+                  setSetTypeTargetSetId(null);
                 }}
               >
-                <DiscIcon size={18} color={color("text")} />
+                <View
+                  style={[
+                    styles.badgeBtn,
+                    { backgroundColor: `${meta.color}25` },
+                  ]}
+                >
+                  <Text variant="caption" weight="700" color={meta.color}>
+                    {meta.badge || "1"}
+                  </Text>
+                </View>
                 <Text variant="body" weight="600">
-                  {t("session.plateCalculator")}
+                  {meta.label}
                 </Text>
               </PressableScale>
-            )}
-
-            <PressableScale
-              feedback="selection"
-              scaleTo={0.985}
-              style={styles.menuOption}
-              onPress={() => {
-                setMenuVisible(false);
-                startRestTimer(exercise.restTimerSeconds || 90, exercise.exerciseName);
-              }}
-            >
-              <TimerIcon size={18} color={color("text")} />
-              <Text variant="body" weight="600">
-                {t("session.startRest", { seconds: exercise.restTimerSeconds || 90 })}
-              </Text>
-            </PressableScale>
-
-            <PressableScale
-              feedback="selection"
-              scaleTo={0.985}
-              style={styles.menuOption}
-              onPress={() => {
-                setMenuVisible(false);
-                setSwapModalVisible(true);
-              }}
-            >
-              <ArrowLeftRightIcon size={18} color={color("text")} />
-              <Text variant="body" weight="600">
-                {t("session.swapExercise")}
-              </Text>
-            </PressableScale>
-
-            <PressableScale
-              feedback="light"
-              scaleTo={0.985}
-              style={[styles.menuOption, { borderTopWidth: 1, borderColor: color("border") }]}
-              onPress={() => {
-                setMenuVisible(false);
-                removeExercise(exercise.instanceId);
-              }}
-            >
-              <Trash2Icon size={18} color={color("danger")} />
-              <Text variant="body" weight="600" color={color("danger")}>
-                {t("session.removeExercise")}
-              </Text>
-            </PressableScale>
-          </View>
-        </Pressable>
-      </Modal>
-
-      {/* Mid-Workout Safe Swap Modal (ISS-088) */}
-      <Modal
-        visible={swapModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => { setSwapModalVisible(false); }}
-      >
-        <Pressable
-          style={styles.modalOverlay}
-          onPress={() => { setSwapModalVisible(false); }}
-        >
-          <View style={styles.menuSheet}>
-            <Title variant="body" style={styles.menuTitle}>
-              {t("session.swapModalTitle", { name: exercise.exerciseName })}
-            </Title>
-            {swapOptions.length === 0 ? (
-              <Text variant="subhead" tone="textSecondary">
-                {t("session.swapNoOptions")}
-              </Text>
-            ) : (
-              swapOptions.map((opt) => (
-                <PressableScale
-                  key={opt.id}
-                  feedback="selection"
-                  scaleTo={0.985}
-                  style={styles.menuOption}
-                  onPress={() => {
-                    swapExercise(exercise.instanceId, {
-                      exerciseId: opt.id,
-                      exerciseName: opt.name,
-                      muscleGroup: opt.primary[0] ?? exercise.muscleGroup,
-                      equipment: opt.equipment[0] ?? "bodyweight",
-                      startingWeightKg: opt.suggestedWeightKg,
-                    });
-                    setSwapModalVisible(false);
-                  }}
-                >
-                  <ArrowLeftRightIcon size={16} color={color("accent")} />
-                  <View style={{ flex: 1 }}>
-                    <Text variant="body" weight="600">
-                      {opt.name}
-                    </Text>
-                    <Text variant="caption" color={color("textSecondary")}>
-                      {opt.equipment.join(", ")}
-                      {opt.suggestedWeightKg > 0 ? ` · ${opt.suggestedWeightKg} kg est.` : ""}
-                    </Text>
-                  </View>
-                </PressableScale>
-              ))
-            )}
-          </View>
-        </Pressable>
-      </Modal>
-
-      {/* Set Type Selector Modal */}
-      <Modal
-        visible={setTypeTargetSetId !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => { setSetTypeTargetSetId(null); }}
-      >
-        <Pressable
-          style={styles.modalOverlay}
-          onPress={() => { setSetTypeTargetSetId(null); }}
-        >
-          <View style={styles.menuSheet}>
-            <Title variant="body" style={styles.menuTitle}>
-              {t("session.selectSetType")}
-            </Title>
-            {(["normal", "warmup", "dropset", "failure"] as WorkoutSetType[]).map((st) => {
-              const meta = SET_TYPE_LABELS[st];
-              return (
-                <PressableScale
-                  key={`st-${st}`}
-                  feedback="selection"
-                  scaleTo={0.985}
-                  style={styles.menuOption}
-                  onPress={() => {
-                    if (setTypeTargetSetId) {
-                      updateSetType(exercise.instanceId, setTypeTargetSetId, st);
-                    }
-                    setSetTypeTargetSetId(null);
-                  }}
-                >
-                  <View style={[styles.badgeBtn, { backgroundColor: `${meta.color}25` }]}>
-                    <Text variant="caption" weight="700" color={meta.color}>
-                      {meta.badge || "1"}
-                    </Text>
-                  </View>
-                  <Text variant="body" weight="600">
-                    {meta.label}
-                  </Text>
-                </PressableScale>
-              );
-            })}
-          </View>
-        </Pressable>
-      </Modal>
+            );
+          },
+        )}
+      </ModalSheet>
 
       {/* Plate Calculator Modal Integration */}
       {isBarbell && (
         <PlateCalculatorModal
           visible={plateCalcVisible}
-          onClose={() => { setPlateCalcVisible(false); }}
-          initialWeight={exercise.sets[0]?.weight ? Number(kgToDisplay(exercise.sets[0].weight)) : 60}
+          onClose={() => {
+            setPlateCalcVisible(false);
+          }}
+          initialWeight={
+            exercise.sets[0]?.weight
+              ? Number(kgToDisplay(exercise.sets[0].weight))
+              : 60
+          }
           unit={isImperial ? "lbs" : "kg"}
           onApplyWeight={(w) => {
             if (exercise.sets.length > 0) {
@@ -503,175 +618,167 @@ export default function ExerciseCard({ exercise, index }: Props) {
 
 const makeStyles = (color: ColorFn) =>
   StyleSheet.create({
-  card: {
-    paddingVertical: space.sm,
-    marginBottom: space.lg,
-    backgroundColor: "transparent",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  titleInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    flex: 1,
-  },
-  indexBadge: {
-    width: 26,
-    height: 26,
-    borderRadius: radius.sm,
-    backgroundColor: color("fill"),
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 2,
-  },
-  restBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: color("fill"),
-    paddingHorizontal: space.sm,
-    paddingVertical: 3,
-    borderRadius: radius.full,
-  },
-  moreBtn: {
-    minWidth: minTouch,
-    minHeight: minTouch,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tableHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 6,
-    marginBottom: 2,
-  },
-  // Header columns match the row controls: set badge 32, check button 34.
-  colSet: {
-    width: 32,
-    textAlign: "center",
-  },
-  colPrevious: {
-    flex: 1,
-    paddingHorizontal: 6,
-  },
-  colInput: {
-    width: 60,
-    alignItems: "center",
-    marginHorizontal: 2,
-  },
-  colCheck: {
-    width: 34,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerCenter: {
-    textAlign: "center",
-  },
-  // Same width as the per-row delete button (icon 14 + padding 18 + margin 2).
-  deleteSpacer: {
-    width: 34,
-  },
-  setRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 6,
-    borderRadius: radius.sm,
-  },
-  setRowAlt: {},
-  setRowCompleted: {
-    backgroundColor: color("success", 0.14),
-  },
-  badgeBtn: {
-    width: 32,
-    height: 28,
-    borderRadius: radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: color("fill"),
-  },
-  input: {
-    width: "100%",
-    height: 36,
-    borderRadius: radius.sm,
-    backgroundColor: color("fill"),
-    color: color("text"),
-    textAlign: "center",
-    fontSize: typeScale.body.fontSize,
-    fontWeight: "600",
-    fontVariant: ["tabular-nums"],
-    paddingVertical: 0,
-    includeFontPadding: false,
-    textAlignVertical: "center",
-  },
-  inputCompleted: {
-    backgroundColor: "transparent",
-    color: color("text"),
-  },
-  checkBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.sm,
-    backgroundColor: color("fill"),
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkBtnCompleted: {
-    backgroundColor: color("success"),
-  },
-  deleteSetBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 9,
-    marginLeft: 2,
-  },
-  addSetBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    height: 44,
-    marginTop: space.sm,
-    borderRadius: radius.md,
-    backgroundColor: color("fill"),
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: color("black", 0.6),
-    justifyContent: "flex-end",
-  },
-  menuSheet: {
-    backgroundColor: color("surface"),
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    padding: 20,
-    paddingBottom: 36,
-  },
-  menuTitle: {
-    marginBottom: 16,
-    textAlign: "center",
-  },
-  menuOption: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 14,
-  },
-  pastNoteBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-    paddingHorizontal: space.sm,
-    paddingVertical: 6,
-    borderRadius: radius.sm,
-    marginBottom: space.sm,
-  },
+    card: {
+      paddingVertical: space.sm,
+      marginBottom: space.lg,
+      backgroundColor: "transparent",
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      justifyContent: "space-between",
+      marginBottom: 12,
+    },
+    titleInfo: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      flex: 1,
+    },
+    indexBadge: {
+      width: 26,
+      height: 26,
+      borderRadius: radius.sm,
+      backgroundColor: color("fill"),
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    metaRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 2,
+    },
+    restBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      backgroundColor: color("fill"),
+      paddingHorizontal: space.sm,
+      paddingVertical: 3,
+      borderRadius: radius.full,
+    },
+    moreBtn: {
+      minWidth: minTouch,
+      minHeight: minTouch,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    tableHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 6,
+      marginBottom: 2,
+    },
+    // Header columns match the row controls: set badge 32, check button 34.
+    colSet: {
+      width: 32,
+      textAlign: "center",
+    },
+    colPrevious: {
+      flex: 1,
+      paddingHorizontal: 6,
+    },
+    colInput: {
+      width: 60,
+      alignItems: "center",
+      marginHorizontal: 2,
+    },
+    colCheck: {
+      width: 34,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    headerCenter: {
+      textAlign: "center",
+    },
+    // Same width as the per-row delete button (icon 14 + padding 18 + margin 2).
+    deleteSpacer: {
+      width: 34,
+    },
+    setRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 6,
+      borderRadius: radius.sm,
+    },
+    setRowAlt: {},
+    setRowCompleted: {
+      backgroundColor: color("success", 0.14),
+    },
+    badgeBtn: {
+      width: 32,
+      height: 28,
+      borderRadius: radius.sm,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: color("fill"),
+    },
+    input: {
+      width: "100%",
+      height: 36,
+      borderRadius: radius.sm,
+      backgroundColor: color("fill"),
+      color: color("text"),
+      textAlign: "center",
+      fontSize: typeScale.body.fontSize,
+      fontWeight: "600",
+      fontVariant: ["tabular-nums"],
+      paddingVertical: 0,
+      includeFontPadding: false,
+      textAlignVertical: "center",
+    },
+    inputCompleted: {
+      backgroundColor: "transparent",
+      color: color("text"),
+    },
+    checkBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: radius.sm,
+      backgroundColor: color("fill"),
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    checkBtnCompleted: {
+      backgroundColor: color("success"),
+    },
+    deleteSetBtn: {
+      paddingVertical: 6,
+      paddingHorizontal: 9,
+      marginLeft: 2,
+    },
+    addSetBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      height: 44,
+      marginTop: space.sm,
+      borderRadius: radius.md,
+      backgroundColor: color("fill"),
+    },
+    menuSheet: {
+      paddingHorizontal: 20,
+      gap: 0,
+    },
+    menuTitle: {
+      marginBottom: 16,
+      textAlign: "center",
+    },
+    menuOption: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 14,
+    },
+    pastNoteBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.xs,
+      paddingHorizontal: space.sm,
+      paddingVertical: 6,
+      borderRadius: radius.sm,
+      marginBottom: space.sm,
+    },
   });

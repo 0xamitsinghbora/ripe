@@ -32,7 +32,7 @@ export default function AmountStepper({ label, onStep, canLess, canMore }: Props
         {t("meal.amount")}
       </Text>
       <View
-        style={[styles.pill, { borderColor: color("border") }]}
+        style={[styles.pill, { backgroundColor: color("fill") }]}
         accessibilityRole="adjustable"
         accessibilityLabel={t("meal.amount")}
         accessibilityValue={{ text: label }}
@@ -49,7 +49,7 @@ export default function AmountStepper({ label, onStep, canLess, canMore }: Props
           }}
           accessibilityRole="button"
           accessibilityLabel={t("meal.less")}
-          style={[styles.btn, !canLess && styles.dim]}
+          style={[styles.btn, { backgroundColor: color("surface") }, !canLess && styles.dim]}
         >
           <MinusIcon size={16} color={color("text")} />
         </PressableScale>
@@ -64,7 +64,7 @@ export default function AmountStepper({ label, onStep, canLess, canMore }: Props
           }}
           accessibilityRole="button"
           accessibilityLabel={t("meal.more")}
-          style={[styles.btn, !canMore && styles.dim]}
+          style={[styles.btn, { backgroundColor: color("surface") }, !canMore && styles.dim]}
         >
           <PlusIcon size={16} color={color("text")} />
         </PressableScale>
@@ -83,13 +83,14 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: "row",
     alignItems: "center",
-    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.full,
-    paddingHorizontal: space.xs,
+    padding: space.xs,
   },
+  // Filled pill, white round keys: reads as a control, not a wireframe.
   btn: {
     width: 36,
     height: 36,
+    borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
   },

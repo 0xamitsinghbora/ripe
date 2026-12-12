@@ -31,6 +31,9 @@ type Size = "sm" | "md" | "lg" | "xl" | "base";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
+/** Faint enough to read as "not yet": at 0.5 a black pill turned a muddy grey that looked broken. */
+const DISABLED_OPACITY = 0.3;
+
 type Props = {
   variant?: Variant;
   /** Light haptic on press. Defaults on for primary/secondary/outline/destructive. */
@@ -65,7 +68,7 @@ export default function Button({
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
-  const disabledOpacity = useSharedValue(disabled ? 0.5 : 1);
+  const disabledOpacity = useSharedValue(disabled ? DISABLED_OPACITY : 1);
   const animatedStyle = useAnimatedStyle(
     () => ({
       transform: [{ scale: scale.get() }],
@@ -96,10 +99,12 @@ export default function Button({
       },
       ghost: {},
       outline: {
+        // A quiet raised button: surface on the screen ground with a hairline,
+        // not a hard black wireframe border.
         container: {
-          borderWidth: 1,
-          borderColor: color("text"),
-          backgroundColor: color("bg"),
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: color("border"),
+          backgroundColor: color("surface"),
         },
         text: {
           color: color("text"),
@@ -111,10 +116,10 @@ export default function Button({
           minHeight: minTouch,
           paddingHorizontal: 0,
         },
+        // A link: brand color carries the affordance, so no underline.
         text: {
-          color: color("text"),
-          fontWeight: "700",
-          textDecorationLine: "underline",
+          color: color("accent"),
+          fontWeight: "600",
         },
       },
       base: {
@@ -262,7 +267,7 @@ export default function Button({
   };
 
   useEffect(() => {
-    disabledOpacity.set(withTiming(disabled ? 0.5 : 1));
+    disabledOpacity.set(withTiming(disabled ? DISABLED_OPACITY : 1));
   }, [disabled, disabledOpacity]);
 
   useEffect(() => {

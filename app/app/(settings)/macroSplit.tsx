@@ -1,4 +1,4 @@
-import { type Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { MinusIcon, PlusIcon } from "lucide-react-native";
@@ -53,7 +53,7 @@ export default function MacroSplitScreen() {
 
   const close = () => {
     if (router.canGoBack()) router.back();
-    else router.replace("/app" as Href);
+    else router.replace("/app");
   };
 
   const save = () => {
@@ -83,13 +83,13 @@ export default function MacroSplitScreen() {
 
         <View style={styles.sections}>
           <Surface style={styles.calories}>
-            <Text variant="caption" tone="textSecondary">
-              {t("macroSplit.dailyCalories").toUpperCase()}
+            <Text variant="subhead" tone="textSecondary">
+              {t("macroSplit.dailyCalories")}
             </Text>
             <Text variant="title1" numeric>
-              {targets.calories} kcal
+              {targets.calories.toLocaleString()} kcal
             </Text>
-            <Text variant="caption" tone="textTertiary">
+            <Text variant="subhead" tone="textSecondary">
               {t("macroSplit.caloriesNote")}
             </Text>
           </Surface>

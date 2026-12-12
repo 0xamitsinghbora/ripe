@@ -26,7 +26,7 @@ import { getSubscriptionStatus } from "@/lib/subscription/subscription";
 import { space } from "@/lib/ui/tokens";
 import { formatWeight } from "@/lib/units/localization";
 import { formatLocalDate } from "@/lib/units/temporal";
-import { type Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   enableNotifications,
@@ -152,7 +152,7 @@ export default function HomeCheckIn() {
       lines: [t("checkIn.lookBody")],
       action: t("checkIn.lookButton"),
       onAction: () => {
-        router.navigate("/app/(settings)/look" as Href);
+        router.navigate("/app/(settings)/look");
       },
       onSkip: skipLook,
     };
@@ -196,7 +196,7 @@ export default function HomeCheckIn() {
       lines: [t("measure.accurateBody")],
       action: t("measure.button"),
       onAction: () => {
-        router.navigate("/app/(settings)/tape" as Href);
+        router.navigate("/app/(settings)/tape");
       },
       onSkip: declineTape,
     };
@@ -258,8 +258,10 @@ export default function HomeCheckIn() {
 
 const styles = StyleSheet.create({
   safeArea: {
+    flex: 0,
+    backgroundColor: "transparent",
     paddingHorizontal: space.lg,
-    paddingBottom: space.md,
+    paddingTop: space.xl,
   },
   card: {
     gap: space.md,

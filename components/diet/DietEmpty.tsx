@@ -44,6 +44,5 @@ const styles = StyleSheet.create({
   },
   hero: {
     gap: space.sm,
-    paddingHorizontal: space.xs,
   },
 });

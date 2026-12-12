@@ -69,12 +69,13 @@ export default function BottomSheet({ Trigger, children, ref }: Props) {
         handleComponent={() => (
           <View style={styles.handleContainer}>
             <View
-              style={[styles.handle, { backgroundColor: color("border") }]}
+              style={[styles.handle, { backgroundColor: color("textTertiary", 0.4) }]}
             />
           </View>
         )}
         backgroundStyle={{
-          borderRadius: radius.lg,
+          borderTopLeftRadius: SHEET_RADIUS,
+          borderTopRightRadius: SHEET_RADIUS,
           backgroundColor: color("surface"),
         }}
         style={styles.bottomSheet}
@@ -92,6 +93,9 @@ export default function BottomSheet({ Trigger, children, ref }: Props) {
   );
 }
 
+/** Sheets read as cards rising from the bottom edge: generous top corners only. */
+const SHEET_RADIUS = radius.xl;
+
 const styles = StyleSheet.create({
   handleContainer: {
     height: 30,
@@ -104,7 +108,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   bottomSheet: {
-    borderRadius: radius.lg,
+    borderTopLeftRadius: SHEET_RADIUS,
+    borderTopRightRadius: SHEET_RADIUS,
     ...getShadow("overlay", { inverted: true, opacity: 0.06 }),
   },
 });

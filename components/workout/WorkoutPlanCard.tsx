@@ -69,7 +69,7 @@ import { evaluateDeloadTrigger, evaluateDoubleProgression } from "@/shared/plann
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import { useTranslation } from "@/lib/i18n";
-import { duration, radius, typeScale } from "@/lib/ui/tokens";
+import { duration, radius, space, typeScale } from "@/lib/ui/tokens";
 
 const accordionEntering = FadeIn.duration(duration.fast).reduceMotion(ReduceMotion.System);
 const accordionExiting = FadeOut.duration(duration.fast).reduceMotion(ReduceMotion.System);
@@ -437,7 +437,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
                 <SparklesIcon size={22} color={getColor("accent")} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text variant="body" weight="700">
+                <Text variant="headline">
                   {t("aiSplit.generateTitle")}
                 </Text>
                 <Text variant="caption"
@@ -486,14 +486,15 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
             </View>
 
             <View style={styles.buttonRow}>
+              {/* Secondary: Start workout above is the screen's one primary action. */}
               <Button
-                variant="primary"
+                variant="secondary"
                 size="md"
                 style={{ flex: 1 }}
                 onPress={askEquipment}
               >
-                <SparklesIcon size={16} color={getColor("bg")} />
-                <Text variant="subhead" weight="600" color={getColor("bg")}>
+                <SparklesIcon size={16} color={getColor("accent")} />
+                <Text variant="subhead" weight="600" color={getColor("text")}>
                   {t("aiSplit.generate")}
                 </Text>
               </Button>
@@ -567,7 +568,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
             <View style={{ flex: 1, minWidth: 0 }}>
               <View style={styles.activePill}>
                 <Text variant="caption" weight="700" color={getColor("accent")}>
-                  {(kit.isTravel ? t("travel.workoutBadge") : t("aiSplit.active")).toUpperCase()}
+                  {kit.isTravel ? t("travel.workoutBadge") : t("aiSplit.active")}
                 </Text>
               </View>
               <Text variant="body" weight="700">
@@ -827,7 +828,7 @@ export default function WorkoutPlanCard({ onStartExerciseLog }: Props) {
             setSwapTarget(null);
           }}
         >
-          <View style={[styles.swapSheet, { backgroundColor: getColor("bg"), borderColor: getColor("border") }]}>
+          <View style={[styles.swapSheet, { backgroundColor: getColor("surface") }]}>
             <Title variant="body" style={{ marginBottom: 4 }}>
               {t("session.swapModalTitle", { name: swapTarget?.name ?? "" })}
             </Title>
@@ -874,9 +875,6 @@ const makeStyles = () =>
     padding: 16,
     borderRadius: radius.lg,
     gap: 12,
-    borderWidth: 1,
-    borderColor: getColor("accent", 0.3),
-    backgroundColor: getColor("fill"),
   },
   bannerContent: {
     flexDirection: "row",
@@ -887,7 +885,7 @@ const makeStyles = () =>
     width: 44,
     height: 44,
     borderRadius: radius.full,
-    backgroundColor: getColor("fill", 0.35),
+    backgroundColor: getColor("accent", 0.1),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -900,12 +898,10 @@ const makeStyles = () =>
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: getColor("bg"),
+    backgroundColor: getColor("fill"),
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: getColor("border"),
   },
   buttonRow: {
     flexDirection: "row",
@@ -917,9 +913,6 @@ const makeStyles = () =>
     padding: 16,
     borderRadius: radius.lg,
     gap: 14,
-    backgroundColor: getColor("fill"),
-    borderWidth: 1,
-    borderColor: getColor("border"),
   },
   planHeader: {
     flexDirection: "row",
@@ -944,22 +937,18 @@ const makeStyles = () =>
     width: 32,
     height: 32,
     borderRadius: radius.full,
-    backgroundColor: getColor("bg"),
+    backgroundColor: getColor("fill"),
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: getColor("border"),
     flexShrink: 0,
   },
   daysList: {
     gap: 8,
   },
   dayItem: {
-    backgroundColor: getColor("bg"),
+    backgroundColor: getColor("fill", 0.5),
     borderRadius: radius.md,
     overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: getColor("border"),
   },
   dayHeader: {
     flexDirection: "row",
@@ -1035,15 +1024,14 @@ const makeStyles = () =>
   },
   swapOverlay: {
     flex: 1,
-    backgroundColor: getColor("black", 0.55),
+    backgroundColor: getColor("black", 0.4),
     justifyContent: "center",
     padding: 20,
   },
   swapSheet: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: 16,
-    gap: 8,
+    borderRadius: radius.xl,
+    padding: space.xl,
+    gap: space.sm,
   },
   swapOption: {
     flexDirection: "row",
@@ -1055,10 +1043,8 @@ const makeStyles = () =>
     padding: 20,
     borderRadius: radius.lg,
     gap: 16,
-    backgroundColor: getColor("fill"),
+    backgroundColor: getColor("surface"),
     marginBottom: 16,
-    borderWidth: 1,
-    borderColor: getColor("border"),
   },
   topContainer: {
     alignItems: "center",

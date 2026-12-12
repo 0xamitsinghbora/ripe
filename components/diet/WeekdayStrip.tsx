@@ -18,8 +18,16 @@ type Props = {
 const ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 const KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
-/** The plan's seven days as a row of day buttons: today is outlined, the shown day filled. */
-export default function WeekdayStrip({ selected, today, vegDays, onSelect }: Props) {
+/**
+ * The plan's seven days, in the same language as Today's week strip: the
+ * shown day is a solid disc, today is accent-colored, veg days get a dot.
+ */
+export default function WeekdayStrip({
+  selected,
+  today,
+  vegDays,
+  onSelect,
+}: Props) {
   const { t } = useTranslation();
   const { color } = useColors();
   return (
@@ -37,19 +45,33 @@ export default function WeekdayStrip({ selected, today, vegDays, onSelect }: Pro
             accessibilityRole="tab"
             accessibilityState={{ selected: isOn }}
             accessibilityLabel={t(`meatDays.long.${KEYS[weekday]}`)}
-            style={[
-              styles.day,
-              isOn
-                ? { backgroundColor: color("text"), borderColor: color("text") }
-                : { backgroundColor: color("surface"), borderColor: isToday ? color("text") : color("border") },
-            ]}
+            style={styles.day}
           >
-            <Text variant="subhead" weight="600" style={{ color: isOn ? color("bg") : color("text") }}>
-              {t(`meatDays.short.${KEYS[weekday]}`)}
-            </Text>
-            {vegDays.includes(weekday) ? (
-              <View style={[styles.dot, { backgroundColor: isOn ? color("bg") : color("success") }]} />
-            ) : null}
+            <View
+              style={[styles.disc, isOn && { backgroundColor: color("text") }]}
+            >
+              <Text
+                variant="subhead"
+                weight={isOn || isToday ? "700" : "500"}
+                style={{
+                  color: isOn
+                    ? color("bg")
+                    : isToday
+                      ? color("accent")
+                      : color("textSecondary"),
+                }}
+              >
+                {t(`meatDays.short.${KEYS[weekday]}`)}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.dot,
+                vegDays.includes(weekday) && {
+                  backgroundColor: color("success"),
+                },
+              ]}
+            />
           </PressableScale>
         );
       })}
@@ -66,11 +88,16 @@ const styles = StyleSheet.create({
   day: {
     flex: 1,
     minHeight: minTouch,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth * 2,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
+    gap: space.xs,
+  },
+  disc: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
   dot: {
     width: 5,

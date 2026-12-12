@@ -108,7 +108,7 @@ export function ScreenHeaderTitle({
 }
 
 export function ScreenHeaderBackButton({
-  fallbackHref = "/app" as Href,
+  fallbackHref = "/app",
   onPress,
 }: {
   fallbackHref?: Href;

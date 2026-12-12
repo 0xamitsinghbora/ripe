@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import type { LegendListRenderItemProps } from "@legendapp/list/react-native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import Animated from "react-native-reanimated";
-import { type Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useMMKVString } from "react-native-mmkv";
 import { CheckIcon, ShoppingBasketIcon } from "lucide-react-native";
 import EmptyState from "@/components/ui/EmptyState";
@@ -13,7 +13,13 @@ import Text from "@/components/ui/Text";
 import Button from "@/components/ui/Button";
 import { useMealPlan, useProfile } from "@/lib/db/hooks";
 import { buildShoppingList, SHOPPING_DAYS } from "@/lib/mealPlan/shoppingList";
-import { clearChecked, readChecked, setChecked, setCheckedKeys, SHOPPING_CHECKED_KEY } from "@/lib/mealPlan/shoppingChecked";
+import {
+  clearChecked,
+  readChecked,
+  setChecked,
+  setCheckedKeys,
+  SHOPPING_CHECKED_KEY,
+} from "@/lib/mealPlan/shoppingChecked";
 import { disableTravelMode } from "@/lib/travel/travelMode";
 import { storage } from "@/lib/storage/mmkv";
 import { useTranslation } from "@/lib/i18n";
@@ -52,11 +58,10 @@ const ShoppingAisleRow = memo(function ShoppingAisleRow({
   return (
     <Animated.View exiting={listExiting}>
       <Text
-        variant="caption"
-        tone="textSecondary"
+        variant="headline"
         style={[styles.aisleHeader, !firstSection && styles.sectionTop]}
       >
-        {t(`shopping.aisle.${aisle}`).toUpperCase()}
+        {t(`shopping.aisle.${aisle}`)}
       </Text>
     </Animated.View>
   );
@@ -99,18 +104,26 @@ const ShoppingItemRow = memo(function ShoppingItemRow({
           { backgroundColor: color("surface"), overflow: "hidden" },
           firstInSection && styles.cardTop,
           lastInSection && styles.cardBottom,
-          !firstInSection && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color("border") },
+          !firstInSection && {
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderColor: color("border"),
+          },
         ]}
       >
         <View
           style={[
             styles.box,
             isChecked
-              ? { backgroundColor: color("accent"), borderColor: color("accent") }
+              ? {
+                  backgroundColor: color("accent"),
+                  borderColor: color("accent"),
+                }
               : { borderColor: color("textTertiary") },
           ]}
         >
-          {isChecked ? <CheckIcon size={14} strokeWidth={3} color={color("onAccent")} /> : null}
+          {isChecked ? (
+            <CheckIcon size={14} strokeWidth={3} color={color("onAccent")} />
+          ) : null}
         </View>
         <View style={styles.nameWrap}>
           <Text
@@ -123,7 +136,9 @@ const ShoppingItemRow = memo(function ShoppingItemRow({
             {foodName(name)}
           </Text>
           {atHome ? (
-            <View style={[styles.pantryTag, { backgroundColor: color("fill") }]}>
+            <View
+              style={[styles.pantryTag, { backgroundColor: color("fill") }]}
+            >
               <Text variant="caption" tone="textSecondary">
                 {t("shopping.atHome")}
               </Text>
@@ -155,23 +170,46 @@ export default function ShoppingListScreen() {
   const [hideChecked, setHideChecked] = useState(false);
 
   const travelPaused =
-    profile.data?.travel?.active === true && profile.data.travel.foodSetup !== "kitchen";
-  const household = !profile.data?.travel?.active ? profile.data?.household : undefined;
+    profile.data?.travel?.active === true &&
+    profile.data.travel.foodSetup !== "kitchen";
+  const household = !profile.data?.travel?.active
+    ? profile.data?.household
+    : undefined;
 
   const sections = useMemo(
     () =>
       plan && !travelPaused
-        ? buildShoppingList(plan, undefined, undefined, profile.data?.pantryStaples, {
-            settings: household,
-            userDiet: profile.data?.dietaryPreference,
-            userAllergies: profile.data?.allergies,
-            userCalories: profile.targets.calories,
-          })
+        ? buildShoppingList(
+            plan,
+            undefined,
+            undefined,
+            profile.data?.pantryStaples,
+            {
+              settings: household,
+              userDiet: profile.data?.dietaryPreference,
+              userAllergies: profile.data?.allergies,
+              userCalories: profile.targets.calories,
+            },
+          )
         : [],
-    [plan, travelPaused, profile.data?.pantryStaples, household, profile.data?.dietaryPreference, profile.data?.allergies, profile.targets.calories]
+    [
+      plan,
+      travelPaused,
+      profile.data?.pantryStaples,
+      household,
+      profile.data?.dietaryPreference,
+      profile.data?.allergies,
+      profile.targets.calories,
+    ],
   );
-  const checked = useMemo(() => (plan ? readChecked(checkedRaw, plan) : new Set<string>()), [plan, checkedRaw]);
-  const total = useMemo(() => sections.reduce((n, s) => n + s.items.length, 0), [sections]);
+  const checked = useMemo(
+    () => (plan ? readChecked(checkedRaw, plan) : new Set<string>()),
+    [plan, checkedRaw],
+  );
+  const total = useMemo(
+    () => sections.reduce((n, s) => n + s.items.length, 0),
+    [sections],
+  );
   const { done, unmarkedPantryKeys } = useMemo(() => {
     let checkedCount = 0;
     const pantryKeys: string[] = [];
@@ -224,7 +262,7 @@ export default function ShoppingListScreen() {
       haptic.light();
       setChecked(plan, key, nextChecked);
     },
-    [plan]
+    [plan],
   );
 
   const listHeader = useMemo(() => {
@@ -264,7 +302,9 @@ export default function ShoppingListScreen() {
                 setHideChecked((prev) => !prev);
               }}
             >
-              {hideChecked ? t("shopping.showChecked") : t("shopping.hideChecked")}
+              {hideChecked
+                ? t("shopping.showChecked")
+                : t("shopping.hideChecked")}
             </Button>
           ) : null}
           {done > 0 ? (
@@ -300,7 +340,7 @@ export default function ShoppingListScreen() {
           }}
         />
       ) : null,
-    [hideChecked, t, total]
+    [hideChecked, t, total],
   );
 
   const budgetTips = plan?.budgetAnalysis?.costSavingTips;
@@ -313,7 +353,12 @@ export default function ShoppingListScreen() {
             <View style={styles.tips}>
               {budgetTips.map((tip, idx) => (
                 <View key={`tip-${idx}`} style={styles.tip}>
-                  <Text variant="body" tone="textTertiary" numeric style={styles.tipNumber}>
+                  <Text
+                    variant="body"
+                    tone="textTertiary"
+                    numeric
+                    style={styles.tipNumber}
+                  >
                     {idx + 1}
                   </Text>
                   <Text variant="body" tone="textSecondary" style={styles.flex}>
@@ -330,13 +375,15 @@ export default function ShoppingListScreen() {
         </Text>
       </View>
     ),
-    [budgetTips, t]
+    [budgetTips, t],
   );
 
   const renderItem = useCallback(
     ({ item: row }: LegendListRenderItemProps<ShoppingRow>) => {
       if (row.kind === "aisle") {
-        return <ShoppingAisleRow aisle={row.aisle} firstSection={row.firstSection} />;
+        return (
+          <ShoppingAisleRow aisle={row.aisle} firstSection={row.firstSection} />
+        );
       }
       return (
         <ShoppingItemRow
@@ -351,7 +398,7 @@ export default function ShoppingListScreen() {
         />
       );
     },
-    [handleToggleItem]
+    [handleToggleItem],
   );
 
   return (
@@ -376,7 +423,7 @@ export default function ShoppingListScreen() {
             message={t("shopping.emptyMsg")}
             actionLabel={t("dietPlan.generate")}
             onAction={() => {
-              router.replace("/app/(mealPlan)/generate" as Href);
+              router.replace("/app/(mealPlan)/generate");
             }}
           />
         </View>

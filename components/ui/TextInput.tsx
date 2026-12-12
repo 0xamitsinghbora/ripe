@@ -23,7 +23,8 @@ import Animated, {
 import Text from "./Text";
 import Button from "./Button";
 import useColors from "@/lib/ui/useColors";
-import { minTouch, space, typeScale } from "@/lib/ui/tokens";
+import { minTouch, radius, space, typeScale } from "@/lib/ui/tokens";
+import { fontFamilyFor } from "@/lib/ui/fonts";
 
 const AnimatedCard = Animated.createAnimatedComponent(Surface);
 const AnimatedText = Animated.createAnimatedComponent(Text);
@@ -91,8 +92,9 @@ export default function TextInput({
   const idleLabel = color("textSecondary", 0.6);
   const activeLabel = color("textSecondary");
   const dangerColor = color("danger");
-  const idleBorder = color("border");
-  const activeBorder = color("text");
+  // Filled field: the border matches the fill at rest and turns accent on focus.
+  const idleBorder = color("fill");
+  const activeBorder = color("accent");
 
   const animatedStyles = {
     label: useAnimatedStyle(() => {
@@ -142,7 +144,7 @@ export default function TextInput({
       onPress={() => textInputRef.current?.focus()}
       style={[styles.container, containerStyle]}
     >
-      <AnimatedCard style={[styles.card, animatedStyles.card, cardStyle]}>
+      <AnimatedCard tone="fill" style={[styles.card, animatedStyles.card, cardStyle]}>
         {label && (
           <AnimatedText variant="caption" style={animatedStyles.label}>
             {label}
@@ -166,7 +168,7 @@ export default function TextInput({
             style={[styles.textInput, { color: color("text") }, style, { flex: 1 }]}
             {...props}
           />
-          {suffix && <Text style={[styles.textInput, { color: color("text") }, style]}>{suffix}</Text>}
+          {suffix && <Text style={[styles.textInput, style, { color: color("textSecondary") }]}>{suffix}</Text>}
         </View>
       </AnimatedCard>
     </Button>
@@ -180,6 +182,8 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "100%",
+    borderWidth: 1.5,
+    borderRadius: radius.md,
     minHeight: minTouch,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
@@ -190,5 +194,6 @@ const styles = StyleSheet.create({
     padding: 0,
     includeFontPadding: false,
     fontSize: typeScale.body.fontSize,
+    fontFamily: fontFamilyFor("text", 400),
   },
 });

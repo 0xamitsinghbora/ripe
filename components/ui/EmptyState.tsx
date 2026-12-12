@@ -11,11 +11,21 @@ type Props = {
   message?: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** `secondary` when the screen already has a primary action above. */
+  actionVariant?: "primary" | "secondary";
   style?: ViewStyle;
 };
 
-/** Icon tile, headline, one sentence, optional black pill CTA (Cal AI style). */
-export default function EmptyState({ icon: Glyph, title, message, actionLabel, onAction, style }: Props) {
+/** Icon tile, headline, one sentence, optional pill action. */
+export default function EmptyState({
+  icon: Glyph,
+  title,
+  message,
+  actionLabel,
+  onAction,
+  actionVariant = "primary",
+  style,
+}: Props) {
   const { color } = useColors();
   return (
     <View style={[styles.wrap, style]}>
@@ -33,7 +43,7 @@ export default function EmptyState({ icon: Glyph, title, message, actionLabel, o
         ) : null}
       </View>
       {actionLabel && onAction ? (
-        <Button size="sm" onPress={onAction} style={styles.button} textProps={{ style: styles.buttonText }}>
+        <Button size="sm" variant={actionVariant} onPress={onAction} style={styles.button} textProps={{ style: styles.buttonText }}>
           {actionLabel}
         </Button>
       ) : null}

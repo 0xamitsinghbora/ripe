@@ -7,7 +7,7 @@ import { Dimensions, Modal, Pressable, StyleSheet, View } from "react-native";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
 import { useTranslation } from "@/lib/i18n";
-import { minTouch, radius, typeScale } from "@/lib/ui/tokens";
+import { gutter, minTouch, radius, space, typeScale } from "@/lib/ui/tokens";
 
 type Props = {
   visible: boolean;
@@ -56,26 +56,22 @@ const makeStyles = () =>
   StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: getColor("black", 0.5),
+    backgroundColor: getColor("black", 0.4),
     justifyContent: "center",
     alignItems: "center",
   },
   dialog: {
-    width: Dimensions.get("window").width - 32,
-    backgroundColor: getColor("bg"),
-    borderRadius: radius.sm,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 20,
-    borderWidth: 1,
-    borderColor: getColor("border"),
-    elevation: 5,
+    width: Dimensions.get("window").width - gutter * 2,
+    backgroundColor: getColor("surface"),
+    borderRadius: radius.xl,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.lg,
     position: "relative",
   },
   title: {
-    fontSize: typeScale.title2.fontSize,
-    fontWeight: 700,
-    marginBottom: 8,
+    ...typeScale.title2,
+    marginBottom: space.sm,
   },
   closeButtonContainer: {
     position: "absolute",

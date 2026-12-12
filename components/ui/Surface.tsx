@@ -1,5 +1,5 @@
 import useColors from "@/lib/ui/useColors";
-import { continuousCurve, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, radius, shadows, space } from "@/lib/ui/tokens";
 import { View, type ViewProps } from "react-native";
 
 type Props = ViewProps & {
@@ -11,8 +11,9 @@ type Props = ViewProps & {
 };
 
 /**
- * A rounded block on the screen background. Separated by color, never by
- * border or shadow (todo/UI-PLAN.md §3.3).
+ * A rounded block on the screen background. Never a border: a white card
+ * lifts off the oat background with a soft two-layer shadow (light mode only;
+ * in dark mode the surface tone does the separating). `fill` sits flat.
  */
 export default function Surface({
   children,
@@ -21,7 +22,7 @@ export default function Surface({
   style,
   ...props
 }: Props) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
   const bg =
     tone === "raised" ? color("surfaceRaised") : tone === "fill" ? color("fill") : color("surface");
 
@@ -33,6 +34,7 @@ export default function Surface({
           borderRadius: radius.lg,
           padding: padding === "none" ? 0 : padding === "md" ? space.md : space.lg,
           overflow: padding === "none" ? "hidden" : undefined,
+          boxShadow: tone !== "fill" && scheme !== "dark" ? shadows.card : undefined,
         },
         continuousCurve,
         style,

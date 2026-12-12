@@ -40,12 +40,10 @@ import type { DietPlan, DietPlanMeal } from "@/shared/plans";
 import { haptic } from "@/lib/ui/haptics";
 import { gutter, radius, space } from "@/lib/ui/tokens";
 import DietMealRow from "./DietMealRow";
-import Carousel from "@/components/ui/Carousel";
-import HomeMacroSummary from "@/components/home/HomeMacroSummary";
-import HomeMicroSummary from "@/components/home/HomeMicroSummary";
+import useColors from "@/lib/ui/useColors";
 import MealSwapModal, { type SwapTarget } from "./MealSwapModal";
 import { getBudgetLabel } from "@/lib/mealPlan/labels";
-import { currentAdaptationWeek, getProfileAdaptation } from "@/lib/nutrition/adaptation";
+import { currentAdaptationWeek } from "@/lib/nutrition/adaptation";
 import { formatCurrency, getUserLocaleInfo } from "@/lib/units/localization";
 import logError from "@/lib/utils/logError";
 import { useTranslation } from "@/lib/i18n";
@@ -58,14 +56,15 @@ const NUTRITION = "/app/(mealPlan)/nutrition" as Href;
 const PREP = "/app/(mealPlan)/prep" as Href;
 
 /**
- * An active meal plan: today's planned calories, macros, quality, fibre, sugar
- * and sodium as the Home cards (quality opens the full breakdown), then
- * today's meals as one list (tick off or swap each). Regenerate and the shopping list
+ * An active meal plan: today's meals first as one list (tick off or swap
+ * each) under a one-line total, then what matters tonight (prep, travel,
+ * fasting), then the nutrition breakdown and extras. Regenerate and the shopping list
  * (with budget tips) live in the screen header. Shared by the Diet tab and the
  * meal-plan screen.
  */
 export default function DietPlanView({ plan }: Props) {
   const { t } = useTranslation();
+  const { color } = useColors();
   const router = useRouter();
   const profile = useProfile();
   const [swapTarget, setSwapTarget] = useState<SwapTarget | null>(null);
@@ -94,7 +93,7 @@ export default function DietPlanView({ plan }: Props) {
   const [shownWeekday, setShownWeekday] = useState<number>();
   const ref: PlanDayRef = fasting ? "vrat" : (shownWeekday ?? today.getDay());
   const isToday = ref === todayRef;
-  const { day, targetMacros, micros } = usePlanDayNutrition(plan, today, ref);
+  const { day, targetMacros } = usePlanDayNutrition(plan, today, ref);
   const kind = day.kind;
   const kindLabels: Record<PlanDayKind, string> = {
     main: t("dietPlan.meatDayToday"),
@@ -153,7 +152,6 @@ export default function DietPlanView({ plan }: Props) {
     }
   };
   const currentWeek = currentAdaptationWeek(profile);
-  const adaptation = getProfileAdaptation(profile, meals);
   const rampNote =
     plan.adaptationWeek !== undefined && plan.adaptationWeek < currentWeek
       ? t("dietPlan.rampReady", { planWeek: plan.adaptationWeek, currentWeek })
@@ -264,65 +262,194 @@ export default function DietPlanView({ plan }: Props) {
 
   return (
     <>
-      {/* Same cards as Home, for the planned day: calories and macros, then quality, fibre, sugar, sodium. */}
-      <View style={styles.bleed}>
-        <Carousel showIndicators>
-          <HomeMacroSummary
-            totalMacros={{ calories: day.totalCalories, ...day.totalMacros }}
-            targets={planTargets}
-            mode="total"
-          />
-          <HomeMicroSummary
-            totalMicros={micros}
-            href={NUTRITION}
-            fiberTarget={day.nutrition?.fiberTarget ?? (adaptation ? Math.round(adaptation.fiberBand.min) : undefined)}
-          />
-        </Carousel>
+      {isWeek && !fasting ? (
+        <WeekdayStrip
+          selected={ref === "vrat" ? today.getDay() : ref}
+          today={today.getDay()}
+          vegDays={plan.days.flatMap((d, weekday) => (d.veg ? [weekday] : []))}
+          onSelect={(weekday) => {
+            setShownWeekday(weekday === today.getDay() ? undefined : weekday);
+          }}
+        />
+      ) : null}
+
+      {/* The day's meals come first: what to eat next is what this tab is for. */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <View style={styles.flex}>
+            <View style={styles.titleRow}>
+              <Text variant="title2" style={styles.flex}>
+                {isToday ? t("dietPlan.todaysMeals") : t("dietPlan.dayMeals", { day: t(`meatDays.long.${WEEKDAY_KEYS[ref === "vrat" ? 0 : ref]}`) })}
+              </Text>
+              {isToday ? (
+                <Text variant="subhead" tone="textSecondary" numeric>
+                  {t("dietPlan.mealsEaten", {
+                    eaten: eatenCount,
+                    total: day.meals.length,
+                  })}
+                </Text>
+              ) : null}
+            </View>
+            {/* The planned day's totals, one line: the rings said the same in a whole screen. */}
+            <Text variant="subhead" tone="textSecondary" numeric numberOfLines={1}>
+              <Text variant="subhead" weight="600" numeric>
+                {`${Math.round(day.totalCalories).toLocaleString()} kcal`}
+              </Text>
+              {"  "}
+              <Text variant="subhead" color={color("protein")} numeric>
+                {`P ${Math.round(day.totalMacros.protein)}`}
+              </Text>
+              {"  "}
+              <Text variant="subhead" color={color("carbs")} numeric>
+                {`C ${Math.round(day.totalMacros.carbs)}`}
+              </Text>
+              {"  "}
+              <Text variant="subhead" color={color("fat")} numeric>
+                {`F ${Math.round(day.totalMacros.fat)}`}
+              </Text>
+            </Text>
+            {subtitle ? (
+              <Text variant="subhead" tone="textSecondary">
+                {subtitle}
+              </Text>
+            ) : null}
+            {overBudgetNote ? (
+              <Text variant="subhead" tone="warning">
+                {overBudgetNote}
+              </Text>
+            ) : null}
+            {proteinNote ? (
+              <Text variant="subhead" tone="warning">
+                {proteinNote}
+              </Text>
+            ) : null}
+            {b12Note ? (
+              <Text variant="subhead" tone="textSecondary">
+                {b12Note}
+              </Text>
+            ) : null}
+            {ironNote ? (
+              <Text variant="subhead" tone="warning">
+                {ironNote}
+              </Text>
+            ) : null}
+            {rebalanceNote ? (
+              <Text variant="subhead" tone="textSecondary">
+                {rebalanceNote}
+              </Text>
+            ) : null}
+            {rampNote ? (
+              <Text variant="subhead" tone="textSecondary">
+                {rampNote}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+        <ListSection>
+          {shownMeals.map((meal, index) => {
+            const key = keys[index];
+            return (
+              <DietMealRow
+                key={key}
+                meal={meal}
+                index={index}
+                status={isToday ? statusOf(key) : undefined}
+                isStaple={staples.includes(meal.name.toLowerCase().trim())}
+                onToggleStaple={() => {
+                  const next = toggleAutopilotStaple(meal.name);
+                  setStaples(next);
+                  haptic.selection();
+                }}
+                onEat={
+                  isToday
+                    ? () => {
+                        eat(meal, key);
+                      }
+                    : undefined
+                }
+                onUndo={() => {
+                  clearPlanMeal(key);
+                  haptic.selection();
+                }}
+                onRecipe={() => {
+                  router.push({
+                    pathname: "/app/(mealPlan)/recipe",
+                    params: { day: String(day.ref), index: String(index) },
+                  } as unknown as Href);
+                }}
+                onSwap={() => {
+                  // Swaps are for the meal as planned, not today's resized portions.
+                  setSwapTarget({
+                    meal: day.meals[index],
+                    index,
+                    ref: day.ref,
+                    kind: day.kind,
+                    mealsPerDay: day.meals.length,
+                  });
+                }}
+              />
+            );
+          })}
+        </ListSection>
       </View>
 
-      {/* The full vitamins and minerals readout, also behind the quality card: easy to miss there (ISS-027). */}
-      <ListSection>
-        <ListRow
-          icon={ActivityIcon}
-          title={t("dietPlan.nutritionBreakdown")}
-          subtitle={[
-            t("dietPlan.nutritionBreakdownHint"),
-            ...(plan.stepFloor ? [t("dietPlan.stepFloor", { steps: plan.stepFloor.toLocaleString() })] : []),
-            ...(plan.weekendBankingApplied ? [t("dietPlan.weekendBankingActive")] : []),
-          ].join(" · ")}
-          onPress={() => {
-            router.push(NUTRITION);
-          }}
-        />
-        <ListRow
-          icon={SparklesIcon}
-          title={t("dietPlan.cravingImportTitle")}
-          subtitle={t("dietPlan.cravingImportHint")}
-          onPress={() => {
-            router.push("/app/(mealPlan)/craving" as Href);
-          }}
-        />
-      </ListSection>
-
-      {seasonalDrops.length > 0 ? (
-        <View style={styles.dropsSection}>
-          <Text variant="headline" style={styles.dropsHeading}>
-            {t("dietPlan.newThisWeekTitle")}
-          </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dropsRow}>
-            {seasonalDrops.map((drop) => (
-              <Surface key={drop.id} padding="md" style={styles.dropCard}>
-                <Text variant="subhead" numberOfLines={2} ellipsizeMode="tail">
-                  {drop.name}
-                </Text>
-                <Text variant="caption" tone="textSecondary" numeric numberOfLines={1} ellipsizeMode="tail">
-                  {drop.caloriesPerServing} kcal · {drop.proteinPerServing}g P · ₹{drop.estimatedCostInr}
-                </Text>
-              </Surface>
-            ))}
-          </ScrollView>
-        </View>
+      {prepSummary ? (
+        <ListSection>
+          <ListRow
+            icon={ListChecksIcon}
+            title={t("dietPlan.prepTonight")}
+            subtitle={prepSummary}
+            onPress={() => {
+              router.push(PREP);
+            }}
+          />
+        </ListSection>
       ) : null}
+
+      {profile.data?.travel?.active ? (
+        <ListSection>
+          <ListRow
+            icon={PlaneIcon}
+            title={t("travel.bannerTitle")}
+            subtitle={t(`travel.food.${profile.data.travel.foodSetup}`)}
+            onPress={() => {
+              setTravelOpen(true);
+            }}
+          />
+        </ListSection>
+      ) : profile.data?.household?.enabled && profile.data.household.partner ? (() => {
+        const brief = buildHouseholdCookBrief(
+          shownMeals,
+          plan.dietaryPreference,
+          plan.allergies,
+          planTargets.calories,
+          profile.data.household.partner
+        );
+        return (
+          <ListSection>
+            <ListRow
+              icon={UsersIcon}
+              title={t("household.bannerTitle", { name: brief.partnerName, scale: brief.totalScale })}
+              subtitle={t("household.bannerHint")}
+              chevron={false}
+              onPress={() => {
+                router.push("/app/(settings)/household");
+              }}
+              trailing={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => {
+                    void Share.share({ message: formatHouseholdCookText(brief) });
+                  }}
+                >
+                  {t("household.shareBrief")}
+                </Button>
+              }
+            />
+          </ListSection>
+        );
+      })() : null}
 
       {offersVrat ? (
         <View style={styles.vratGroup}>
@@ -377,201 +504,53 @@ export default function DietPlanView({ plan }: Props) {
         </View>
       ) : null}
 
-      {prepSummary ? (
-        <ListSection>
-          <ListRow
-            icon={ListChecksIcon}
-            title={t("dietPlan.prepTonight")}
-            subtitle={prepSummary}
-            onPress={() => {
-              router.push(PREP);
-            }}
-          />
-        </ListSection>
-      ) : null}
-
-      {profile.data?.travel?.active ? (
-        <ListSection>
-          <ListRow
-            icon={PlaneIcon}
-            title={t("travel.bannerTitle")}
-            subtitle={t(`travel.food.${profile.data.travel.foodSetup}`)}
-            onPress={() => {
-              setTravelOpen(true);
-            }}
-          />
-        </ListSection>
-      ) : profile.data?.household?.enabled && profile.data.household.partner ? (() => {
-        const brief = buildHouseholdCookBrief(
-          shownMeals,
-          plan.dietaryPreference,
-          plan.allergies,
-          planTargets.calories,
-          profile.data.household.partner
-        );
-        return (
-          <ListSection>
-            <ListRow
-              icon={UsersIcon}
-              title={t("household.bannerTitle", { name: brief.partnerName, scale: brief.totalScale })}
-              subtitle={t("household.bannerHint")}
-              chevron={false}
-              onPress={() => {
-                router.push("/app/(settings)/household" as Href);
-              }}
-              trailing={
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onPress={() => {
-                    void Share.share({ message: formatHouseholdCookText(brief) });
-                  }}
-                >
-                  {t("household.shareBrief")}
-                </Button>
-              }
-            />
-          </ListSection>
-        );
-      })() : null}
-
-      {isWeek && !fasting ? (
-        <WeekdayStrip
-          selected={ref === "vrat" ? today.getDay() : ref}
-          today={today.getDay()}
-          vegDays={plan.days.flatMap((d, weekday) => (d.veg ? [weekday] : []))}
-          onSelect={(weekday) => {
-            setShownWeekday(weekday === today.getDay() ? undefined : weekday);
+      <ListSection title={t("meal.more")}>
+        <ListRow
+          icon={ActivityIcon}
+          title={t("dietPlan.nutritionBreakdown")}
+          subtitle={[
+            t("dietPlan.nutritionBreakdownHint"),
+            ...(plan.stepFloor ? [t("dietPlan.stepFloor", { steps: plan.stepFloor.toLocaleString() })] : []),
+            ...(plan.weekendBankingApplied ? [t("dietPlan.weekendBankingActive")] : []),
+          ].join(" · ")}
+          onPress={() => {
+            router.push(NUTRITION);
           }}
         />
-      ) : null}
+        <ListRow
+          icon={SparklesIcon}
+          title={t("dietPlan.cravingImportTitle")}
+          subtitle={t("dietPlan.cravingImportHint")}
+          onPress={() => {
+            router.push("/app/(mealPlan)/craving");
+          }}
+        />
+      </ListSection>
 
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <View style={styles.flex}>
-            <Text variant="title2">
-              {isToday ? t("dietPlan.todaysMeals") : t("dietPlan.dayMeals", { day: t(`meatDays.long.${WEEKDAY_KEYS[ref === "vrat" ? 0 : ref]}`) })}
-            </Text>
-            {subtitle ? (
-              <Text variant="subhead" tone="textSecondary">
-                {subtitle}
-              </Text>
-            ) : null}
-            {overBudgetNote ? (
-              <Text variant="subhead" tone="warning">
-                {overBudgetNote}
-              </Text>
-            ) : null}
-            {proteinNote ? (
-              <Text variant="subhead" tone="warning">
-                {proteinNote}
-              </Text>
-            ) : null}
-            {b12Note ? (
-              <Text variant="subhead" tone="textSecondary">
-                {b12Note}
-              </Text>
-            ) : null}
-            {ironNote ? (
-              <Text variant="subhead" tone="warning">
-                {ironNote}
-              </Text>
-            ) : null}
-            {rebalanceNote ? (
-              <Text variant="subhead" tone="textSecondary">
-                {rebalanceNote}
-              </Text>
-            ) : null}
-            {rampNote ? (
-              <Text variant="subhead" tone="textSecondary">
-                {rampNote}
-              </Text>
-            ) : null}
-          </View>
-          {isToday ? (
-            <Text variant="subhead" tone="textSecondary" numeric>
-              {t("dietPlan.mealsEaten", {
-                eaten: eatenCount,
-                total: day.meals.length,
-              })}
-            </Text>
-          ) : null}
+      {seasonalDrops.length > 0 ? (
+        <View style={styles.dropsSection}>
+          <Text variant="subhead" tone="textSecondary">
+            {t("dietPlan.newThisWeekTitle")}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.dropsScroll}
+            contentContainerStyle={styles.dropsRow}
+          >
+            {seasonalDrops.map((drop) => (
+              <Surface key={drop.id} padding="md" style={styles.dropCard}>
+                <Text variant="subhead" numberOfLines={2} ellipsizeMode="tail">
+                  {drop.name}
+                </Text>
+                <Text variant="caption" tone="textSecondary" numeric numberOfLines={1} ellipsizeMode="tail">
+                  {drop.caloriesPerServing} kcal · {drop.proteinPerServing}g P · ₹{drop.estimatedCostInr}
+                </Text>
+              </Surface>
+            ))}
+          </ScrollView>
         </View>
-        <ListSection>
-          {shownMeals.map((meal, index) => {
-            const key = keys[index];
-            return (
-              <DietMealRow
-                key={key}
-                meal={meal}
-                index={index}
-                status={isToday ? statusOf(key) : undefined}
-                isStaple={staples.includes(meal.name.toLowerCase().trim())}
-                onToggleStaple={() => {
-                  const next = toggleAutopilotStaple(meal.name);
-                  setStaples(next);
-                  haptic.selection();
-                }}
-                onEat={
-                  isToday
-                    ? () => {
-                        eat(meal, key);
-                      }
-                    : undefined
-                }
-                onUndo={() => {
-                  clearPlanMeal(key);
-                  haptic.selection();
-                }}
-                onRecipe={() => {
-                  router.push({
-                    pathname: "/app/(mealPlan)/recipe",
-                    params: { day: String(day.ref), index: String(index) },
-                  } as unknown as Href);
-                }}
-                onSwap={() => {
-                  // Swaps are for the meal as planned, not today's resized portions.
-                  setSwapTarget({
-                    meal: day.meals[index],
-                    index,
-                    ref: day.ref,
-                    kind: day.kind,
-                    mealsPerDay: day.meals.length,
-                  });
-                }}
-              />
-            );
-          })}
-          <ListRow
-            icon={SparklesIcon}
-            title={t("dietPlan.cravingImportTitle")}
-            subtitle={t("dietPlan.cravingImportHint")}
-            onPress={() => {
-              router.push("/app/(mealPlan)/craving" as Href);
-            }}
-          />
-        </ListSection>
-
-        {seasonalDrops.length > 0 ? (
-          <View style={styles.dropsSection}>
-            <Text variant="headline" style={styles.dropsHeading}>
-              {t("dietPlan.newThisWeekTitle")}
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dropsRow}>
-              {seasonalDrops.map((drop) => (
-                <Surface key={drop.id} padding="md" style={styles.dropCard}>
-                  <Text variant="subhead" numberOfLines={2} ellipsizeMode="tail">
-                    {drop.name}
-                  </Text>
-                  <Text variant="caption" tone="textSecondary" numeric numberOfLines={1} ellipsizeMode="tail">
-                    {drop.caloriesPerServing} kcal · {drop.proteinPerServing}g P · ₹{drop.estimatedCostInr}
-                  </Text>
-                </Surface>
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
-      </View>
+      ) : null}
 
       <MealSwapModal
         plan={plan}
@@ -599,19 +578,18 @@ const styles = StyleSheet.create({
   section: {
     gap: space.md,
   },
-  bleed: {
-    marginHorizontal: -gutter,
-  },
   sectionHeader: {
+    gap: 2,
+  },
+  titleRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "flex-end",
+    alignItems: "baseline",
     gap: space.md,
-    paddingHorizontal: space.xs,
   },
   flex: {
     flex: 1,
     minWidth: 0,
+    gap: 2,
   },
   vratGroup: {
     gap: space.sm,
@@ -622,17 +600,18 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   dropsSection: {
-    gap: space.xs,
+    gap: space.sm,
   },
-  dropsHeading: {
-    paddingHorizontal: space.xs,
+  // Scrolls to the screen edges, starting in line with the content.
+  dropsScroll: {
+    marginHorizontal: -gutter,
   },
   dropsRow: {
     gap: space.sm,
-    paddingHorizontal: space.xs,
+    paddingHorizontal: gutter,
   },
   dropCard: {
-    width: 190,
+    width: 168,
     gap: 2,
   },
 });

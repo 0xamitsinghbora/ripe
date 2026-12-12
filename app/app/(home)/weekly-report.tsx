@@ -68,6 +68,9 @@ export default function WeeklyReportScreen() {
           true,
         )}`;
 
+  const isEmptyWeek =
+    report.daysLogged === 0 && report.workoutDays === 0 && report.weightChangeKg === undefined;
+
   return (
     <ScreenMain edges={[]}>
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right", "bottom"] }}>
@@ -104,6 +107,8 @@ export default function WeeklyReportScreen() {
           {headline}
         </Text>
 
+        {/* An empty week is said once, in the headline: seven tiles of dashes and 0/0 said nothing. */}
+        {isEmptyWeek ? null : (
         <View style={styles.grid}>
           <Tile
             label={t("weeklyReport.daysLogged")}
@@ -132,6 +137,7 @@ export default function WeeklyReportScreen() {
           <Tile label={t("weeklyReport.weight")} value={weight} />
           <Tile label={t("weeklyReport.workouts")} value={String(report.workoutDays)} />
         </View>
+        )}
       </ScreenMainScrollView>
     </ScreenMain>
   );

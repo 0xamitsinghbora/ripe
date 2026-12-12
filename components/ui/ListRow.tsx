@@ -2,7 +2,7 @@ import { minTouch, space } from "@/lib/ui/tokens";
 import { ChevronRightIcon, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import Icon from "./Icon";
-import PressableScale from "./PressableScale";
+import PressableRow from "./PressableRow";
 import Text from "./Text";
 
 type Props = {
@@ -91,15 +91,14 @@ export default function ListRow({
   if (!onPress) return content;
 
   return (
-    <PressableScale
+    <PressableRow
       onPress={onPress}
       disabled={disabled}
-      scaleTo={0.985}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
     >
       {content}
-    </PressableScale>
+    </PressableRow>
   );
 }
 

@@ -227,7 +227,7 @@ export default function Meal({
           <View style={styles.titleBlock}>
             {mealType ? (
               <Text variant="caption" tone="textSecondary">
-                {mealTypeLabel(mealType, rollover).toUpperCase()}
+                {mealTypeLabel(mealType, rollover)}
               </Text>
             ) : null}
             <Text variant="title1">{name}</Text>
@@ -267,7 +267,7 @@ export default function Meal({
 
   const footer = (
     <ScreenFooter>
-      <ScreenFooterButton variant="outline" onPress={handleFixMeal} disabled={loading} style={styles.relative}>
+      <ScreenFooterButton variant="secondary" onPress={handleFixMeal} disabled={loading} style={styles.relative}>
         <ScreenFooterButtonIcon Icon={SparklesIcon} fill={color("text")} />
         <ScreenFooterButtonText text={t("meal.fixResults")} />
       </ScreenFooterButton>

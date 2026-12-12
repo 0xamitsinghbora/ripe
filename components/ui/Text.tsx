@@ -2,6 +2,7 @@ import useColors from "@/lib/ui/useColors";
 import type { ColorName } from "@/lib/ui/getColor";
 import { typeScale, type TypeVariant } from "@/lib/ui/tokens";
 import resolveFontFamily from "@/lib/ui/resolveFontFamily";
+import type { FontRole } from "@/lib/ui/fonts";
 import React from "react";
 import {
   I18nManager,
@@ -11,17 +12,20 @@ import {
   TextStyle,
 } from "react-native";
 
-function TextWrapper(props: RNTextProps) {
+function TextWrapper({ fontRole, ...props }: RNTextProps & { fontRole: FontRole }) {
   const isRTL = I18nManager.isRTL;
   const flat = StyleSheet.flatten<TextStyle>(props.style);
-  const fontFamily = resolveFontFamily({
-    weight: flat.fontWeight,
-    style: flat.fontStyle,
-    isRTL,
-  });
+  const fontFamily = flat.fontFamily
+    ? undefined
+    : resolveFontFamily({
+        weight: flat.fontWeight,
+        style: flat.fontStyle,
+        isRTL,
+        role: fontRole,
+      });
 
-  // An explicit RTL family encodes its own weight; the system font takes
-  // `fontWeight` natively, so only strip it when a family was chosen.
+  // A resolved family encodes its own weight (Android would otherwise fake a
+  // bold on top of it), so strip `fontWeight` when a family was chosen.
   const { fontWeight, ...withoutWeight } = flat;
   const rest = fontFamily ? withoutWeight : { ...withoutWeight, fontWeight };
 
@@ -115,9 +119,14 @@ export default function Text({
   const fontSize = v.fontSize;
   const fontWeight = weight ?? (variant || !size ? v.fontWeight : "400");
   const lineHeight = v.lineHeight;
+  const role: FontRole =
+    v === typeScale.display || v === typeScale.title1 || v === typeScale.title2
+      ? "display"
+      : "text";
   return (
     <TextWrapper
       {...rest}
+      fontRole={role}
       style={[
         {
           fontSize,

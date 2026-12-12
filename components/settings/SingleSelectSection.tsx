@@ -30,7 +30,7 @@ export default function SingleSelectSection<T extends string>({ title, footer, o
           subtitle={option.subtitle}
           chevron={false}
           trailing={
-            option.id === selected ? <CheckIcon size={20} strokeWidth={2.25} color={color("text")} /> : undefined
+            option.id === selected ? <CheckIcon size={20} strokeWidth={2.25} color={color("accent")} /> : undefined
           }
           onPress={() => {
             if (option.id !== selected) haptic.selection();

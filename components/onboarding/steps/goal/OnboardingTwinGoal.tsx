@@ -7,7 +7,6 @@ import assessBody, { getCurrentLook, getLookForFat } from "@/lib/body/assessBody
 import { getAvatar } from "@/lib/body/avatars";
 import { ADULT_AGE, getGoalOptions, getRecommendedGoal, type GoalOption } from "@/lib/body/goals";
 import { useTranslation } from "@/lib/i18n";
-import type { BodyGoal } from "@/lib/nutrition/bodyGoal";
 import { getMinBodyFat, PACES, UNDERWEIGHT_BMI, type Pace } from "@/lib/nutrition/bodyProjection";
 import { planFields, projectFor } from "@/lib/body/goalPlan";
 import SegmentedControl from "@/components/ui/SegmentedControl";
@@ -99,7 +98,7 @@ export default function OnboardingTwinGoal() {
       goalBodyFat: option.bodyFat,
       goalExtraMuscle: option.extraMuscle,
       targetMuscle: option.muscle,
-      bodyGoal: getLookForFat(sex, plan.targetBodyFat) as BodyGoal,
+      bodyGoal: getLookForFat(sex, plan.targetBodyFat),
     }));
   };
 
@@ -156,7 +155,7 @@ export default function OnboardingTwinGoal() {
                 setPace(PACES.find((p) => paceLabel(p) === label) ?? "standard");
               }}
             />
-            <Text variant="caption" tone="textSecondary" style={styles.centered}>
+            <Text variant="subhead" tone="textSecondary" style={styles.centered}>
               {t(isGainOnly ? `twinGoal.effort.${pace}DescGain` : `twinGoal.effort.${pace}Desc`)}
             </Text>
           </View>
@@ -241,7 +240,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   effort: {
-    gap: 2,
+    gap: space.sm,
   },
   // An odd last card sits in the middle, as on the look step.
   grid: {

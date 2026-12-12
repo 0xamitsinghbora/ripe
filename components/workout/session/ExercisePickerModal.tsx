@@ -5,21 +5,23 @@ import {
   ScrollView,
   FlatList,
   Modal,
+  Platform,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   SearchIcon,
   SearchXIcon,
   XIcon,
-  DumbbellIcon,
   PlusIcon,
 } from "lucide-react-native";
 import EmptyState from "@/components/ui/EmptyState";
+import PressableRow from "@/components/ui/PressableRow";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
 import useColors from "@/lib/ui/useColors";
 import type { ColorName } from "@/lib/ui/getColor";
-import { radius, space } from "@/lib/ui/tokens";
+import { gutter, radius, space } from "@/lib/ui/tokens";
 
 import {
   EXERCISE_CATALOG,
@@ -43,6 +45,9 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
   const { t } = useTranslation();
   const { color } = useColors();
   const styles = useMemo(() => makeStyles(color), [color]);
+  // Android shows this full screen, under the status bar; an iOS page sheet starts below it.
+  const insets = useSafeAreaInsets();
+  const topPad = Platform.OS === "android" ? insets.top + space.sm : space.lg;
   const [search, setSearch] = useState("");
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup>("All");
   const [selectedEquipment, setSelectedEquipment] = useState<EquipmentType>("All");
@@ -73,7 +78,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: topPad }]}>
         {/* Header */}
         <View style={styles.header}>
           <Text variant="title2">{t("session.addExercise")}</Text>
@@ -105,7 +110,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
                   style={[styles.filterChip, active && styles.filterChipActive]}
                   onPress={() => { setSelectedMuscle(mg); }}
                 >
-                  <Text variant="caption" weight={active ? "600" : "500"} color={active ? color("onAccent") : color("text")}>
+                  <Text variant="subhead" weight={active ? "600" : "400"} color={active ? color("bg") : color("text")}>
                     {mg}
                   </Text>
                 </PressableScale>
@@ -126,7 +131,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
                   style={[styles.filterChip, active && styles.filterChipActiveSecondary]}
                   onPress={() => { setSelectedEquipment(eq); }}
                 >
-                  <Text variant="caption" weight={active ? "600" : "500"} color={active ? color("onAccent") : color("textSecondary")}>
+                  <Text variant="subhead" weight={active ? "600" : "400"} color={active ? color("bg") : color("textSecondary")}>
                     {eq}
                   </Text>
                 </PressableScale>
@@ -141,12 +146,24 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.listContainer}
-          renderItem={({ item }) => (
-            <PressableScale feedback="selection" scaleTo={0.985} style={styles.exerciseItem} onPress={() => { handleSelect(item); }}>
-              <View style={styles.exerciseIconContainer}>
-                <DumbbellIcon size={20} strokeWidth={1.75} color={color("textSecondary")} />
-              </View>
-
+          // One grouped list, rows tint on press: a card per exercise was a wall of boxes.
+          ItemSeparatorComponent={() => (
+            <View style={styles.separatorWrap}>
+              <View style={[styles.separator, { backgroundColor: color("border") }]} />
+            </View>
+          )}
+          renderItem={({ item, index }) => (
+            <PressableRow
+              feedback="selection"
+              accessibilityRole="button"
+              accessibilityLabel={`${t("session.addExercise")}: ${item.name}`}
+              style={[
+                styles.exerciseItem,
+                index === 0 && styles.firstItem,
+                index === filteredExercises.length - 1 && styles.lastItem,
+              ]}
+              onPress={() => { handleSelect(item); }}
+            >
               <View style={styles.exerciseInfo}>
                 <Text variant="body" numberOfLines={1}>
                   {item.name}
@@ -156,10 +173,8 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
                 </Text>
               </View>
 
-              <View style={styles.addBtn}>
-                <PlusIcon size={18} color={color("onAccent")} />
-              </View>
-            </PressableScale>
+              <PlusIcon size={22} strokeWidth={2} color={color("accent")} />
+            </PressableRow>
           )}
           ListEmptyComponent={
             <EmptyState
@@ -179,14 +194,13 @@ const makeStyles = (color: ColorFn) =>
   container: {
     flex: 1,
     backgroundColor: color("bg"),
-    paddingTop: space.lg,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingBottom: 12,
+    paddingHorizontal: gutter,
+    paddingBottom: space.md,
   },
   closeBtn: {
     width: 36,
@@ -197,92 +211,70 @@ const makeStyles = (color: ColorFn) =>
     backgroundColor: color("fill"),
   },
   searchWrapper: {
-    paddingHorizontal: 16,
-    marginBottom: 10,
+    paddingHorizontal: gutter,
+    marginBottom: space.md,
     position: "relative",
   },
   searchIcon: {
     position: "absolute",
-    left: 28,
-    top: 14,
+    left: gutter + space.lg,
+    top: 15,
     zIndex: 1,
   },
   searchInput: {
     paddingLeft: 38,
   },
   filterSection: {
-    marginBottom: 8,
+    marginBottom: space.sm,
   },
   filterScroll: {
-    paddingHorizontal: 16,
-    gap: 6,
+    paddingHorizontal: gutter,
+    gap: space.sm,
   },
   filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    height: 36,
+    justifyContent: "center",
+    paddingHorizontal: space.md,
     borderRadius: radius.full,
     backgroundColor: color("fill"),
   },
   filterChipActive: {
-    backgroundColor: color("accent"),
+    backgroundColor: color("text"),
   },
   filterChipActiveSecondary: {
-    backgroundColor: color("accent"),
+    backgroundColor: color("text"),
   },
   listContainer: {
-    paddingHorizontal: 16,
+    paddingHorizontal: gutter,
     paddingBottom: 40,
-    paddingTop: 8,
+    paddingTop: space.sm,
   },
   exerciseItem: {
     flexDirection: "row",
     alignItems: "center",
+    gap: space.md,
+    minHeight: 64,
     paddingVertical: space.md,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.lg,
     backgroundColor: color("surface"),
-    borderRadius: radius.md,
-    marginBottom: space.sm,
   },
-  exerciseIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.sm,
-    backgroundColor: color("fill"),
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 12,
+  firstItem: {
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+  },
+  lastItem: {
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
+  },
+  separatorWrap: {
+    backgroundColor: color("surface"),
+  },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: space.lg,
   },
   exerciseInfo: {
     flex: 1,
-  },
-  tagsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginTop: 4,
-  },
-  muscleBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-    backgroundColor: color("accent", 0.15),
-  },
-  equipmentBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-    backgroundColor: color("border"),
-  },
-  addBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.full,
-    backgroundColor: color("accent"),
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  empty: {
-    paddingVertical: 40,
-    alignItems: "center",
+    gap: 2,
   },
   });

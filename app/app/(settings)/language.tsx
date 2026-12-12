@@ -51,7 +51,7 @@ export default function LanguageScreen() {
             icon={GlobeIcon}
             title={t("settings.systemDefault")}
             subtitle={`${detectedMeta.nativeName} (${detectedMeta.name})`}
-            trailing={preference === "system" ? <CheckIcon size={20} strokeWidth={2.25} color={color("text")} /> : undefined}
+            trailing={preference === "system" ? <CheckIcon size={20} strokeWidth={2.25} color={color("accent")} /> : undefined}
             chevron={false}
             onPress={() => {
               handleSelect("system", t("settings.systemDefault"));
@@ -62,7 +62,7 @@ export default function LanguageScreen() {
               key={`lang-${lang.code}`}
               title={lang.nativeName}
               subtitle={lang.name}
-              trailing={preference === lang.code ? <CheckIcon size={20} strokeWidth={2.25} color={color("text")} /> : undefined}
+              trailing={preference === lang.code ? <CheckIcon size={20} strokeWidth={2.25} color={color("accent")} /> : undefined}
               chevron={false}
               onPress={() => {
                 handleSelect(lang.code, lang.nativeName);

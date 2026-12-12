@@ -129,6 +129,8 @@ export default function ActiveWorkoutModal() {
   }
   const liveVolume = Math.round(isImperial ? liveVolumeKg * 2.20462 : liveVolumeKg);
 
+  const hasExercises = activeSession.exercises.length > 0;
+
   const finish = () => {
     haptic.success();
     finishWorkout();
@@ -149,7 +151,7 @@ export default function ActiveWorkoutModal() {
       presentationStyle="fullScreen"
       onRequestClose={minimizeWorkout}
     >
-      <View style={[styles.container, { backgroundColor: color("surface"), paddingTop: insets.top }]}>
+      <View style={[styles.container, { backgroundColor: color("bg"), paddingTop: insets.top }]}>
         <View style={styles.header}>
           <PressableScale hitSlop={4}
             onPress={minimizeWorkout}
@@ -190,7 +192,14 @@ export default function ActiveWorkoutModal() {
             )}
           </View>
 
-          <Button size="sm" onPress={handleFinishPress} style={styles.finishBtn} haptics={false}>
+          {/* Primary only once there is something to save: before that, Add exercise is the one action. */}
+          <Button
+            size="sm"
+            variant={liveCompletedSets > 0 ? "primary" : "secondary"}
+            onPress={handleFinishPress}
+            style={styles.finishBtn}
+            haptics={false}
+          >
             {t("common.finish")}
           </Button>
         </View>
@@ -218,8 +227,9 @@ export default function ActiveWorkoutModal() {
           </View>
         </View>
 
-        {/* Phase 2: Live AirPods-First Shorthand Bar */}
-        <View style={[styles.shorthandBar, { borderColor: color("border"), backgroundColor: color("bg") }]}>
+        {/* Say or type a set ("incline, 25 kg, 10"): only useful once there is an exercise to log into. */}
+        {hasExercises ? (
+        <View style={[styles.shorthandBar, { borderColor: color("border") }]}>
           <PressableScale
             feedback="selection"
             onPress={() => {
@@ -227,17 +237,17 @@ export default function ActiveWorkoutModal() {
             }}
             style={[
               styles.shorthandMicBtn,
-              { backgroundColor: shorthandVoice.isListening ? color("danger") : color("accent") },
+              { backgroundColor: shorthandVoice.isListening ? color("danger") : color("fill") },
             ]}
             accessibilityRole="button"
             accessibilityLabel={t("voiceWorkout.liveShorthandBtn")}
           >
             {shorthandVoice.isListening ? (
-              <SquareIcon size={14} color={color("onAccent")} fill={color("onAccent")} />
+              <SquareIcon size={14} color={color("onColor")} fill={color("onColor")} />
             ) : (
-              <MicIcon size={15} color={color("onAccent")} />
+              <MicIcon size={15} color={color("text")} />
             )}
-            <Text variant="caption" weight="600" tone="onAccent">
+            <Text variant="caption" weight="600" color={shorthandVoice.isListening ? color("onColor") : color("text")}>
               {shorthandVoice.isListening ? t("voiceWorkout.listeningShort") : t("voiceWorkout.liveShorthandBtn")}
             </Text>
           </PressableScale>
@@ -254,6 +264,7 @@ export default function ActiveWorkoutModal() {
             style={[styles.shorthandInput, { color: color("text"), backgroundColor: color("fill") }]}
           />
         </View>
+        ) : null}
 
         {whisperFeedback ? (
           <View style={[styles.whisperBanner, { backgroundColor: color("success", 0.14) }]}>
@@ -278,21 +289,23 @@ export default function ActiveWorkoutModal() {
             />
           ) : null}
 
+          {/* The one big action until there's an exercise; after that, logging sets is. */}
           <Button
+            variant={hasExercises ? "secondary" : "primary"}
             onPress={() => {
               setPickerVisible(true);
             }}
           >
             <View style={styles.inline}>
-              <PlusIcon size={20} color={color("onAccent")} />
-              <Text variant="headline" tone="onAccent">
+              <PlusIcon size={20} color={hasExercises ? color("text") : color("bg")} />
+              <Text variant="headline" color={hasExercises ? color("text") : color("bg")}>
                 {t("session.addExercise")}
               </Text>
             </View>
           </Button>
 
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
             onPress={() => {
               setConfirmDiscard(true);

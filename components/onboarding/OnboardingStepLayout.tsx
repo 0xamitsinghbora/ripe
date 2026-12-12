@@ -1,6 +1,5 @@
 import { I18nManager, Pressable, type ScrollViewProps, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
-import Text from "../ui/Text";
 import useColors from "@/lib/ui/useColors";
 import { minTouch, radius, space, spring } from "@/lib/ui/tokens";
 import { Edge } from "react-native-safe-area-context";
@@ -32,7 +31,6 @@ function ProgressBar({ value }: { value: number }) {
 
 type Props = {
   children: React.ReactNode;
-  sectionName: string;
   numSteps: number;
   currentStep: number;
   showHeader: boolean;
@@ -61,7 +59,6 @@ function BackButton({ onPress }: { onPress: () => void }) {
 
 export default function OnboardingStepLayout({
   children,
-  sectionName,
   numSteps,
   currentStep,
   showHeader,
@@ -78,10 +75,8 @@ export default function OnboardingStepLayout({
     <View style={styles.container}>
       {showHeader && (
         <ScreenHeader scrollY={scrollY} safeAreaStyle={styles.headerSafeArea}>
+          {/* Back and progress only: the question below says where you are. */}
           <View style={styles.headerContainer}>
-            <Text variant="caption" tone="textSecondary">
-              {sectionName.toUpperCase()}
-            </Text>
             <View style={styles.progressRow}>
               {onBack ? <BackButton onPress={onBack} /> : null}
               <View style={styles.progress}>

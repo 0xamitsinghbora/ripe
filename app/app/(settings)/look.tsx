@@ -18,7 +18,7 @@ export default function LookScreen() {
       <ScreenMainScrollView
         safeAreaProps={{ edges: ["left", "right", "bottom"] }}
       >
-        <ScreenMainTitle description={t("look.description")} />
+        <ScreenMainTitle title={t("look.again")} description={t("look.description")} />
         {data && (
           <LookGrid
             data={data}

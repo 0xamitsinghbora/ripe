@@ -39,7 +39,7 @@ export default function PlanInfoSheet({ country }: Props) {
           style={{ position: "absolute", right: 0 }}
           hitSlop={100}
         >
-          <CircleQuestionMarkIcon size={22} color={getColor("text")} />
+          <CircleQuestionMarkIcon size={20} color={getColor("textSecondary")} />
         </Button>
       }
     >

@@ -95,7 +95,7 @@ export default function CountryPicker({ selectedCode, onSelect }: Props) {
             subtitle={`${c.code} · ${systemLabel(c)} · ${c.currencySymbol} (${c.currencyCode})`}
             chevron={false}
             trailing={
-              c.code === selectedCode ? <CheckIcon size={20} strokeWidth={2.25} color={color("text")} /> : undefined
+              c.code === selectedCode ? <CheckIcon size={20} strokeWidth={2.25} color={color("accent")} /> : undefined
             }
             onPress={() => {
               choose(c);

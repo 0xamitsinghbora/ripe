@@ -5,7 +5,7 @@ import PressableScale from "./PressableScale";
 import Surface from "./Surface";
 import Text from "./Text";
 import { useTranslation } from "@/lib/i18n";
-import { minTouch, space } from "@/lib/ui/tokens";
+import { minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 type Props = {
@@ -19,7 +19,8 @@ type Props = {
 };
 
 /**
- * Inline error banner with an optional working Retry/action CTA and dismiss button.
+ * Inline error: a plain card with a tinted icon badge — the tone lives in the
+ * badge, not a pink box with a border — plus an optional Retry and dismiss.
  */
 export default function ErrorBanner({
   title,
@@ -37,17 +38,10 @@ export default function ErrorBanner({
     <Surface
       padding="md"
       accessibilityRole="alert"
-      style={[
-        styles.banner,
-        {
-          backgroundColor: color(tone, 0.08),
-          borderColor: color(tone, 0.25),
-        },
-        style,
-      ]}
+      style={[styles.banner, style]}
     >
       <View style={styles.row}>
-        <View style={styles.iconWrap}>
+        <View style={[styles.iconWrap, { backgroundColor: color(tone, 0.12) }]}>
           <AlertCircleIcon size={18} strokeWidth={2} color={color(tone)} />
         </View>
         <View style={styles.body}>
@@ -56,7 +50,7 @@ export default function ErrorBanner({
               {title}
             </Text>
           ) : null}
-          <Text variant="subhead" tone="textSecondary">
+          <Text variant="subhead" tone={title ? "textSecondary" : "text"}>
             {message}
           </Text>
         </View>
@@ -87,16 +81,19 @@ export default function ErrorBanner({
 
 const styles = StyleSheet.create({
   banner: {
-    borderWidth: 1,
-    gap: space.sm,
+    gap: space.md,
   },
   row: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: space.sm,
+    alignItems: "center",
+    gap: space.md,
   },
   iconWrap: {
-    paddingTop: 2,
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
     flexShrink: 0,
   },
   body: {
@@ -114,6 +111,6 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: "row",
     flexWrap: "wrap",
-    paddingStart: 26,
+    paddingStart: 36 + space.md,
   },
 });

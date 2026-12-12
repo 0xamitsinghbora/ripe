@@ -46,7 +46,7 @@ export default function ActiveWorkoutMiniBar() {
         accessibilityLabel={`${t("workoutPill.resume")} ${activeSession.title}`}
         style={[styles.pill, { backgroundColor: color("accent") }, getShadow("floating")]}
       >
-        <LiveDot color={stale ? color("warning") : color("success")} animate={!stale} />
+        <LiveDot color={stale ? color("warning") : color("onAccent")} animate={!stale} />
         <View style={styles.text}>
           <Text variant="subhead" tone="onAccent" style={styles.title} numberOfLines={1}>
             {activeSession.title}

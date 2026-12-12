@@ -36,7 +36,7 @@ export default function ThemeScreen() {
               key={`theme-${option}`}
               title={t(`theme.${option}`)}
               subtitle={t(`theme.${option}Desc`)}
-              trailing={option === preference ? <CheckIcon size={20} strokeWidth={2.25} color={color("text")} /> : undefined}
+              trailing={option === preference ? <CheckIcon size={20} strokeWidth={2.25} color={color("accent")} /> : undefined}
               onPress={() => {
                 if (option !== preference) haptic.selection();
                 setPreference(option);

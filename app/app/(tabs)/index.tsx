@@ -1,20 +1,16 @@
 import HomeCheckIn from "@/components/home/HomeCheckIn";
-import HomeJourneyCard from "@/components/home/HomeJourneyCard";
+import { useTabScreenBottomInset } from "@/components/tabs/constants";
 import HomeDaySelector from "@/components/home/HomeDaySelector";
 import HomeHeader from "@/components/home/HomeHeader";
-import HomeMacroSummary from "@/components/home/HomeMacroSummary";
-import HomeMicroSummary from "@/components/home/HomeMicroSummary";
+import HomeDailySummary from "@/components/home/HomeDailySummary";
 import HomeRecentlyLogged from "@/components/home/HomeRecentlyLogged";
 import HomeMealPlanCard from "@/components/home/HomeMealPlanCard";
-import HomeActivityCard from "@/components/home/HomeActivityCard";
 import HydrationCard from "@/components/nutrition/HydrationCard";
-import Carousel from "@/components/ui/Carousel";
 import SafetyNotice from "@/components/ui/SafetyNotice";
 import useSafetyGate from "@/lib/body/useSafetyGate";
 import SafeArea from "@/components/ui/SafeArea";
 import { useMealPlan, useProfile, useWeekMeals } from "@/lib/db/hooks";
 import { calculateDayTotals } from "@/lib/nutrition/calculateDayTotals";
-import { getProfileAdaptation } from "@/lib/nutrition/adaptation";
 import { space } from "@/lib/ui/tokens";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
 import HomeDayComplete from "@/components/home/HomeDayComplete";
@@ -24,11 +20,10 @@ import { useState } from "react";
 import { I18nManager, ScrollView, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { haptic } from "@/lib/ui/haptics";
-import { useTranslation } from "@/lib/i18n";
 import { useStoreReviewMoments } from "@/lib/review/storeReview";
 
 export default function HomeScreen() {
-  const { t } = useTranslation();
+  const bottomInset = useTabScreenBottomInset();
   const weekStartsOn = getFirstDayOfWeek();
   const profile = useProfile();
   const rollover = profile.data?.dayRolloverMinutes ?? 0;
@@ -58,7 +53,6 @@ export default function HomeScreen() {
   );
 
   const dayTotals = calculateDayTotals(dayMeals);
-  const adaptation = getProfileAdaptation(profile, dayMeals);
 
   /** Step the selected day; swipe left = next day (mirrored in RTL). */
   const stepDay = (dir: 1 | -1) => {
@@ -88,18 +82,19 @@ export default function HomeScreen() {
 
   return (
     <SafeArea edges={["top"]}>
-      <HomeHeader
-        isToday={isToday}
-        onJumpToday={() => {
-          haptic.selection();
-          setSelectedDay(todayIndex);
-        }}
-      />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.scrollView}
+        contentContainerStyle={[styles.scrollView, { paddingBottom: bottomInset }]}
         showsVerticalScrollIndicator={false}
       >
+        <HomeHeader
+          date={selectedDate}
+          isToday={isToday}
+          onJumpToday={() => {
+            haptic.selection();
+            setSelectedDay(todayIndex);
+          }}
+        />
         <GestureDetector gesture={stripSwipe}>
           <View collapsable={false}>
             <HomeDaySelector
@@ -110,40 +105,32 @@ export default function HomeScreen() {
             />
           </View>
         </GestureDetector>
-        {isToday ? <HomeCheckIn /> : null}
-        {isToday ? <HomeJourneyCard /> : null}
         {/* Safety gates (ISS-021/022): no targets, no plans; who guides them instead. */}
         {safety.gate !== undefined ? (
           <SafeArea edges={["left", "right"]} style={styles.notice}>
             <SafetyNotice gate={safety.gate} missedPeriods={safety.missedPeriods} />
           </SafeArea>
         ) : (
-          <>
-            {/* New users: making a meal plan comes first. */}
-            {hasMealPlan ? null : <HomeMealPlanCard date={selectedDate} />}
-            <Carousel showIndicators labels={[t("nutrition.calories"), t("nutrition.quality")]}>
-              <HomeMacroSummary totalMacros={dayTotals.macros} />
-              <HomeMicroSummary
-                totalMicros={dayTotals.micros}
-                dayIndex={selectedDay}
-                fiberTarget={adaptation ? Math.round(adaptation.fiberBand.min) : undefined}
-              />
-            </Carousel>
-          </>
+          <HomeDailySummary totalMacros={dayTotals.macros} dayIndex={selectedDay} />
         )}
         <GestureDetector gesture={listSwipe}>
           <View collapsable={false}>
-            <HomeRecentlyLogged meals={dayMeals} hideNumbers={safety.hidesBodyNumbers} />
+            <HomeRecentlyLogged
+              meals={dayMeals}
+              hideNumbers={safety.hidesBodyNumbers}
+              canLog={selectedDay >= todayIndex}
+            />
           </View>
         </GestureDetector>
+        {/* At most one prompt, after the meals: the plan update or the one thing the plan needs. */}
+        {isToday ? <HomeCheckIn /> : null}
         {/* Past days only: today isn't over, and a gated profile has no burn to measure. */}
         {selectedDay < todayIndex && safety.gate === undefined && (
           <HomeDayComplete day={startOfDay(selectedDate).getTime()} />
         )}
         <View style={styles.extras}>
-          {hasMealPlan && !safety.hidesTargets ? <HomeMealPlanCard date={selectedDate} /> : null}
+          {!safety.hidesTargets && (hasMealPlan || isToday) ? <HomeMealPlanCard date={selectedDate} /> : null}
           <HydrationCard date={selectedDate} />
-          {isToday ? <HomeActivityCard /> : null}
         </View>
       </ScrollView>
     </SafeArea>

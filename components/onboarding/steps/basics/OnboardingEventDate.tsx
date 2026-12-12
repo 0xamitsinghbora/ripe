@@ -1,5 +1,5 @@
 import Button from "@/components/ui/Button";
-import WheelPicker, { WHEEL_ROW_HEIGHT } from "@/components/ui/WheelPicker";
+import WheelPicker, { WHEEL_ROW_HEIGHT, useFittedWheelRows } from "@/components/ui/WheelPicker";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { useTranslation } from "@/lib/i18n";
 import { space } from "@/lib/ui/tokens";
@@ -41,22 +41,27 @@ export default function OnboardingEventDate() {
     setData((prev) => ({ ...prev, eventDate: shown }));
   }, [saved, shown, setData, picked.eventDate, markPicked]);
 
+  // Room left for the "no date" button and its gap.
+  const wheelFit = useFittedWheelRows(72);
+
   return (
     <OnboardingStep title={t("eventDate.title")} description={t("eventDate.description")}>
-      <View style={styles.container}>
-        <View style={styles.wheel}>
-          <WheelPicker
-            data={labels}
-            initialValue={label(shown)}
-            visibleRows={7}
-            accessibilityLabel={t("eventDate.title")}
-            onValueChange={(text) => {
-              const month = months.at(labels.indexOf(text));
-              if (month === undefined) return;
-              setData((prev) => ({ ...prev, eventDate: month }));
-            }}
-          />
-        </View>
+      <View style={styles.container} onLayout={wheelFit.onLayout}>
+        {wheelFit.rows === null ? null : (
+          <View style={{ height: WHEEL_ROW_HEIGHT * wheelFit.rows }}>
+            <WheelPicker
+              data={labels}
+              initialValue={label(shown)}
+              visibleRows={wheelFit.rows}
+              accessibilityLabel={t("eventDate.title")}
+              onValueChange={(text) => {
+                const month = months.at(labels.indexOf(text));
+                if (month === undefined) return;
+                setData((prev) => ({ ...prev, eventDate: month }));
+              }}
+            />
+          </View>
+        )}
         <Button
           variant="secondary"
           size="md"
@@ -78,9 +83,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     gap: space.lg,
-  },
-  wheel: {
-    height: WHEEL_ROW_HEIGHT * 7,
   },
   skip: {
     alignSelf: "center",

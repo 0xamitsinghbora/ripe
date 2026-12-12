@@ -30,6 +30,8 @@ type Props = {
 
 /** The circle drawn; the whole 48dp square around it takes the tap. */
 const CHECK = 36;
+const CHIP = 36;
+const CHIP_SLOP = { top: (minTouch - CHIP) / 2, bottom: (minTouch - CHIP) / 2 };
 
 /**
  * One planned meal as a row in the day's list: a check circle to mark it
@@ -135,22 +137,14 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
           </View>
 
           {foods ? (
-            <Text variant="subhead" tone="textSecondary" numberOfLines={4} ellipsizeMode="tail">
+            <Text variant="subhead" tone="textSecondary" numberOfLines={2} ellipsizeMode="tail">
               {foods}
             </Text>
           ) : null}
           {meal.flavorFinish ? (
-            <Text variant="caption" tone="textTertiary">
+            <Text variant="caption" tone="textTertiary" numberOfLines={1} ellipsizeMode="tail">
               {meal.flavorFinish}
             </Text>
-          ) : null}
-          {timing ? (
-            <View style={styles.timing}>
-              <ClockIcon size={13} strokeWidth={2.25} color={color("textTertiary")} />
-              <Text variant="caption" tone="textTertiary">
-                {timing}
-              </Text>
-            </View>
           ) : null}
           {cookExtra ? (
             <Text variant="caption" tone="accent">
@@ -161,6 +155,14 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
 
         <View style={styles.footer}>
           <View style={styles.macros}>
+            {timing ? (
+              <View style={styles.timing}>
+                <ClockIcon size={13} strokeWidth={2.25} color={color("textTertiary")} />
+                <Text variant="caption" tone="textSecondary">
+                  {timing}
+                </Text>
+              </View>
+            ) : null}
             {(
               [
                 ["P", macros?.protein, color("protein")],
@@ -183,6 +185,7 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
               accessibilityLabel={`${t("recipe.open")}: ${meal.name}`}
               onPress={onRecipe}
               feedback="selection"
+              hitSlop={CHIP_SLOP}
               style={[styles.swap, { backgroundColor: color("fill") }]}
             >
               <ChefHatIcon size={14} strokeWidth={2.25} color={color("text")} />
@@ -196,6 +199,7 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
                 accessibilityLabel={isStaple ? t("dietPlan.staplePinned") : t("dietPlan.pinStaple")}
                 onPress={onToggleStaple}
                 feedback="selection"
+                hitSlop={CHIP_SLOP}
                 style={[
                   styles.swap,
                   {
@@ -224,8 +228,9 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
               <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel={`${t("dietPlan.swap")}: ${meal.name}`}
-                  onPress={onSwap}
+                onPress={onSwap}
                 feedback="selection"
+                hitSlop={CHIP_SLOP}
                 style={[styles.swap, { backgroundColor: color("fill") }]}
               >
                 <ArrowLeftRightIcon size={14} strokeWidth={2.25} color={color("text")} />
@@ -296,14 +301,7 @@ const styles = StyleSheet.create({
     marginTop: space.lg,
   },
   footer: {
-    flexDirection: "row",
-    // On narrow phones the macros and both buttons don't fit on one line:
-    // without wrapping, Swap ran off the card's edge.
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
     gap: space.md,
-    rowGap: space.sm,
   },
   opener: {
     gap: space.sm,
@@ -316,8 +314,10 @@ const styles = StyleSheet.create({
   },
   macros: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: space.md,
+    columnGap: space.md,
+    rowGap: space.xs,
   },
   macro: {
     flexDirection: "row",
@@ -329,8 +329,10 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: radius.full,
   },
+  // 36dp to the eye, 48dp to the finger (hitSlop): three full-height pills
+  // per meal outweighed the meal itself.
   swap: {
-    height: minTouch,
+    height: CHIP,
     flexDirection: "row",
     alignItems: "center",
     gap: space.xs,
@@ -338,6 +340,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   swapLabel: {
-    fontWeight: "600",
+    fontWeight: "500",
   },
 });

@@ -43,7 +43,8 @@ const CHIPS: Chip[] = [
 ];
 
 /**
- * Cal AI camera controls: a row of mode tiles (selected one is solid white),
+ * Camera controls: a row of mode tiles (the selected one is solid white,
+ * the rest dark glass over the feed),
  * then flash · shutter. Colors are fixed white/black — they sit on the camera
  * feed, not on a themed surface.
  */
@@ -90,10 +91,10 @@ export default function CameraControls({
               }}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              style={[styles.chip, { backgroundColor: selected ? white : color("white", 0.82) }]}
+              style={[styles.chip, { backgroundColor: selected ? white : color("black", 0.45) }]}
             >
-              <chip.icon size={20} strokeWidth={1.75} color={black} />
-              <Text variant="caption" color={black} numberOfLines={1} style={selected ? styles.bold : null}>
+              <chip.icon size={20} strokeWidth={1.75} color={selected ? black : white} />
+              <Text variant="caption" color={selected ? black : white} numberOfLines={1} style={selected ? styles.bold : null}>
                 {t(`camera.${chip.key}`)}
               </Text>
             </PressableScale>

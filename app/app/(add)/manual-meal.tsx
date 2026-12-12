@@ -1,9 +1,11 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 import Button from "@/components/ui/Button";
+import PressableScale from "@/components/ui/PressableScale";
+import SegmentedControl from "@/components/ui/SegmentedControl";
 import { useSafeArea } from "@/components/ui/SafeArea";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
@@ -15,7 +17,6 @@ import {
 import {
   ScreenMain,
   ScreenMainScrollView,
-  ScreenMainTitle,
 } from "@/components/ui/screen/ScreenMain";
 import RecipeList from "@/components/meal/RecipeList";
 import QuickLogList from "@/components/meal/QuickLogList";
@@ -32,6 +33,7 @@ import { MEAL_TYPE_OPTIONS, mealTypeForTime, mealTypeLabel } from "@/lib/meal/me
 import type { MealItemInput, MealType } from "@/lib/db/types";
 import logError from "@/lib/utils/logError";
 import { ApiRequestError } from "@/lib/api/errors";
+import { radius } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { useTranslation } from "@/lib/i18n";
 
@@ -42,9 +44,9 @@ import { useTranslation } from "@/lib/i18n";
 type EntryMode = "saved" | "describe" | "nutrition";
 
 const ENTRY_MODES: { mode: EntryMode; label: string }[] = [
-  { mode: "saved", label: "quickLog.tab" },
-  { mode: "describe", label: "manualMeal.describeFood" },
-  { mode: "nutrition", label: "manualMeal.enterNutrition" },
+  { mode: "saved", label: "manualMeal.modeSaved" },
+  { mode: "describe", label: "manualMeal.modeDescribe" },
+  { mode: "nutrition", label: "manualMeal.modeMacros" },
 ];
 
 /** A deep link's mode; the old "quick" (widget, + menu) opens the numbers. */
@@ -210,61 +212,45 @@ export default function ManualMealScreen() {
         keyboardVerticalOffset={-insets.bottom + 16}
       >
         <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
-          <ScreenMainTitle
-            title={t("manualMeal.title")}
-            description={t("manualMeal.description")}
+          {/* How to log: one line, the task right under it. */}
+          <SegmentedControl
+            options={ENTRY_MODES.map(({ label }) => t(label))}
+            selectedOption={t(ENTRY_MODES.find((m) => m.mode === entryMode)?.label ?? "manualMeal.modeDescribe")}
+            onChange={(label) => {
+              const mode = ENTRY_MODES.find((m) => t(m.label) === label)?.mode;
+              if (!mode) return;
+              if (mode !== "describe") voice.stop();
+              setEntryMode(mode);
+            }}
           />
 
-          {/* Entry mode toggle */}
-          <View style={styles.pillRow}>
-            {ENTRY_MODES.map(({ mode, label }) => (
-              <Button
-                key={mode}
-                size="sm"
-                variant={entryMode === mode ? "primary" : "secondary"}
-                style={styles.pill}
-                onPress={() => {
-                  if (mode !== "describe") voice.stop();
-                  setEntryMode(mode);
-                }}
-              >
-                <Text variant="subhead" weight="600"
-                  color={entryMode === mode ? color("bg") : color("text")}
-                >
-                  {t(label)}
-                </Text>
-              </Button>
-            ))}
-          </View>
-
-          {/* Meal type selector */}
-          <Text variant="subhead" weight="600" style={styles.sectionLabel}>
-            {t("manualMeal.mealType")}
-          </Text>
-          <View style={styles.pillRow}>
+          {/* Meal type: preset from the time of day, so usually untouched. */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipRow}
+            style={styles.chipScroll}
+          >
             {MEAL_TYPE_OPTIONS.map((option) => {
               const selected = mealType === option.value;
               return (
-                <Button
+                <PressableScale
                   key={option.value}
-                  size="sm"
-                  variant={selected ? "primary" : "secondary"}
-                  style={styles.pill}
+                  feedback="selection"
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
                   onPress={() => {
                     setMealType(option.value);
                   }}
+                  style={[styles.chip, { backgroundColor: selected ? color("text") : color("fill") }]}
                 >
-                  <Text variant="subhead" weight="600"
-                    color={
-                      selected ? color("bg") : color("text")
-                    }
-                  >
+                  <Text variant="subhead" weight="600" color={selected ? color("bg") : color("text")}>
                     {mealTypeLabel(option.value, rollover)}
                   </Text>
-                </Button>
+                </PressableScale>
               );
             })}
-          </View>
+          </ScrollView>
 
           {entryMode === "saved" ? (
             <>
@@ -279,6 +265,17 @@ export default function ManualMealScreen() {
             </>
           ) : entryMode === "describe" ? (
             <>
+              <View style={styles.field}>
+                <TextInput
+                  label={t("manualMeal.whatAte")}
+                  placeholder={t("manualMeal.whatAteHint")}
+                  value={description}
+                  onChangeText={setDescription}
+                  multiline
+                  autoFocus
+                  style={styles.multilineInput}
+                />
+              </View>
               <View style={styles.voiceRow}>
                 <VoiceInputButton
                   isListening={voice.isListening}
@@ -292,16 +289,6 @@ export default function ManualMealScreen() {
                 actionLabel={t("voiceWorkout.openSettings")}
                 onOpenSettings={voice.openAppSettings}
               />
-              <View style={styles.field}>
-                <TextInput
-                  label={t("manualMeal.whatAte")}
-                  placeholder={t("manualMeal.whatAteHint")}
-                  value={description}
-                  onChangeText={setDescription}
-                  multiline
-                  style={styles.multilineInput}
-                />
-              </View>
 
               <Text variant="caption"
                 color={color("textSecondary")}
@@ -371,8 +358,6 @@ export default function ManualMealScreen() {
                   value={carbs}
                   onChangeText={setCarbs}
                 />
-              </View>
-              <View style={styles.row}>
                 <TextInput
                   containerStyle={styles.rowItem}
                   label={t("nutrition.fat")}
@@ -382,7 +367,6 @@ export default function ManualMealScreen() {
                   value={fat}
                   onChangeText={setFat}
                 />
-                <View style={styles.rowItem} />
               </View>
 
               <View style={styles.field}>
@@ -472,25 +456,32 @@ const styles = StyleSheet.create({
   recipesLabel: {
     marginTop: 20,
   },
-  pillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 8,
+  chipScroll: {
+    marginTop: 12,
+    marginBottom: 4,
+    marginHorizontal: -16,
+    flexGrow: 0,
   },
-  pill: {
+  chipRow: {
+    gap: 8,
     paddingHorizontal: 16,
+  },
+  chip: {
+    minHeight: 36,
+    paddingHorizontal: 14,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
   field: {
     marginTop: 8,
   },
   voiceRow: {
-    marginTop: 4,
-    marginBottom: 4,
+    marginTop: 12,
   },
   row: {
     flexDirection: "row",
-    gap: 12,
+    gap: 8,
     marginTop: 8,
   },
   rowItem: {

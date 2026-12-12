@@ -1,4 +1,6 @@
 import PhysiqueInspectionModal from "@/components/body/PhysiqueInspectionModal";
+import HomeJourneyCard from "@/components/home/HomeJourneyCard";
+import { useTabScreenBottomInset } from "@/components/tabs/constants";
 import ProfileBodySummary from "@/components/profile/ProfileBodySummary";
 import ProfileDataSection from "@/components/profile/ProfileDataSection";
 import ProfileHeader from "@/components/profile/ProfileHeader";
@@ -21,19 +23,20 @@ import useSafetyGate from "@/lib/body/useSafetyGate";
 import { useProfile } from "@/lib/db/hooks";
 import { useContainers } from "@/lib/food/personal";
 import { useTranslation } from "@/lib/i18n";
-import { BodyGoal, getTargetBfRange } from "@/lib/nutrition/bodyGoal";
+import { getTargetBfRange } from "@/lib/nutrition/bodyGoal";
 import useCheckIn from "@/lib/nutrition/useCheckIn";
 import { scheduleAppDataReset } from "@/lib/profile/resetAppData";
 import { gutter, space } from "@/lib/ui/theme";
 import { calculateBmi } from "@/lib/units/healthStandards";
 import getAge from "@/lib/utils/getAge";
 import logError from "@/lib/utils/logError";
-import { type Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { UserRoundIcon } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 
 export default function ProfileScreen() {
+  const bottomInset = useTabScreenBottomInset();
   const { t } = useTranslation();
   const router = useRouter();
   const profile = useProfile();
@@ -76,7 +79,7 @@ export default function ProfileScreen() {
   const sex = data?.sex ?? "male";
   const body = data ? assessBody(data) : undefined;
   const currentBf = body?.bodyFat ?? 18;
-  const bodyGoalKey = (data?.bodyGoal ?? "fit") as BodyGoal;
+  const bodyGoalKey = (data?.bodyGoal ?? "fit");
   const targetBfRange = getTargetBfRange(bodyGoalKey, sex);
   const targetBf = (targetBfRange.min + targetBfRange.max) / 2;
   const bmi = data ? calculateBmi(trendWeight ?? data.weight, data.height) : 0;
@@ -85,7 +88,7 @@ export default function ProfileScreen() {
     <SafeArea edges={["top"]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.scrollView}
+        contentContainerStyle={[styles.scrollView, { paddingBottom: bottomInset }]}
         showsVerticalScrollIndicator={false}
       >
         <ProfileHeader
@@ -108,6 +111,8 @@ export default function ProfileScreen() {
               hidesTargets={safety.hidesTargets}
             />
 
+            <HomeJourneyCard />
+
             {!safety.hidesBodyNumbers ? (
               <ProfileTrends
                 onLogWeight={() => {
@@ -122,7 +127,7 @@ export default function ProfileScreen() {
               message={t("profile.incompleteMsg")}
               actionLabel={t("settings.changeGoal")}
               onAction={() => {
-                router.push("/app/(settings)/generateMacroTargets" as Href);
+                router.push("/app/(settings)/generateMacroTargets");
               }}
             />
           </Surface>
@@ -136,7 +141,7 @@ export default function ProfileScreen() {
               message={t("profile.incompleteMsg")}
               actionLabel={t("settings.changeGoal")}
               onAction={() => {
-                router.push("/app/(settings)/generateMacroTargets" as Href);
+                router.push("/app/(settings)/generateMacroTargets");
               }}
             />
           </Surface>

@@ -2,8 +2,12 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { Share, StyleSheet, View } from "react-native";
 import type { LegendListRenderItemProps } from "@legendapp/list/react-native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
-import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
-import { type Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  ReduceMotion,
+} from "react-native-reanimated";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import {
   BookmarkCheckIcon,
   BookmarkPlusIcon,
@@ -23,14 +27,32 @@ import Skeleton from "@/components/ui/Skeleton";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
-import { useMealPlan, usePlanDay, useProfile, useRecipes } from "@/lib/db/hooks";
+import {
+  useMealPlan,
+  usePlanDay,
+  useProfile,
+  useRecipes,
+} from "@/lib/db/hooks";
 import { markPlanMealEaten } from "@/lib/db/repositories/planLogRepository";
-import { planMealSignature, savePlanMealAsRecipe } from "@/lib/db/repositories/recipeRepository";
+import {
+  planMealSignature,
+  savePlanMealAsRecipe,
+} from "@/lib/db/repositories/recipeRepository";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
 import { useTranslation } from "@/lib/i18n";
-import { formatCookHouseholdUnit, formatCookModeCard } from "@/lib/mealPlan/cookModeCard";
+import {
+  formatCookHouseholdUnit,
+  formatCookModeCard,
+} from "@/lib/mealPlan/cookModeCard";
 import { useMealRecipe } from "@/lib/mealPlan/mealRecipes";
-import { dayKey, dietOfDay, parsePlanDayRef, planDayAt, planMealKey, type PlanDayKind } from "@/lib/mealPlan/planDay";
+import {
+  dayKey,
+  dietOfDay,
+  parsePlanDayRef,
+  planDayAt,
+  planMealKey,
+  type PlanDayKind,
+} from "@/lib/mealPlan/planDay";
 import planMealLabel from "@/lib/mealPlan/planMealLabel";
 import { haptic } from "@/lib/ui/haptics";
 import { listLayout } from "@/lib/ui/motion";
@@ -42,8 +64,12 @@ import type { KitchenAppliance } from "@/shared/domain";
 import type { DietPlan, DietPlanMeal } from "@/shared/plans";
 import useFoodName from "@/lib/mealPlan/useFoodName";
 
-const stepEntering = FadeIn.duration(duration.fast).reduceMotion(ReduceMotion.System);
-const stepExiting = FadeOut.duration(duration.fast).reduceMotion(ReduceMotion.System);
+const stepEntering = FadeIn.duration(duration.fast).reduceMotion(
+  ReduceMotion.System,
+);
+const stepExiting = FadeOut.duration(duration.fast).reduceMotion(
+  ReduceMotion.System,
+);
 const SKELETON_ROWS = [0, 1, 2, 3] as const;
 const SKELETON_STEPS = [0, 1, 2] as const;
 
@@ -61,9 +87,21 @@ type RecipeRow =
       cookMinutes: number;
     }
   | { key: string; kind: "section-header"; title: string }
-  | { key: string; kind: "food-row"; name: string; amount: string; first: boolean; last: boolean }
+  | {
+      key: string;
+      kind: "food-row";
+      name: string;
+      amount: string;
+      first: boolean;
+      last: boolean;
+    }
   | { key: string; kind: "kitchen" }
-  | { key: string; kind: "status"; statusState: "loading" | "error"; errorCode?: string }
+  | {
+      key: string;
+      kind: "status";
+      statusState: "loading" | "error";
+      errorCode?: string;
+    }
   | { key: string; kind: "steps-section"; steps: string[] }
   | { key: string; kind: "tips"; tips: string[] }
   | { key: string; kind: "disclaimer" };
@@ -93,31 +131,88 @@ const RecipeHeroRow = memo(function RecipeHeroRow({
   const { color } = useColors();
   const { t } = useTranslation();
 
+  const stats = [
+    {
+      key: "kcal",
+      value: Math.round(totalCalories).toLocaleString(),
+      label: "kcal",
+      tint: undefined,
+    },
+    {
+      key: "p",
+      value: `${Math.round(protein)}g`,
+      label: t("nutrition.protein"),
+      tint: color("protein"),
+    },
+    {
+      key: "c",
+      value: `${Math.round(carbs)}g`,
+      label: t("nutrition.carbs"),
+      tint: color("carbs"),
+    },
+    {
+      key: "f",
+      value: `${Math.round(fat)}g`,
+      label: t("nutrition.fat"),
+      tint: color("fat"),
+    },
+  ];
+
   return (
     <View style={styles.hero}>
-      <Text variant="caption" tone="textSecondary">
-        {slot}
-      </Text>
-      <Text variant="title1">{mealName}</Text>
-      <Text variant="subhead" tone="textSecondary" numeric>
-        {totalCalories} kcal · {Math.round(protein)}g P · {Math.round(carbs)}g C · {Math.round(fat)}g F
-      </Text>
-      {prepMinutes + cookMinutes > 0 ? (
-        <View style={styles.times}>
-          <ClockIcon size={14} strokeWidth={2} color={color("textSecondary")} />
-          <Text variant="subhead" tone="textSecondary" numeric style={styles.flex}>
-            {t("recipe.times", { prep: prepMinutes, cook: cookMinutes })}
-          </Text>
-        </View>
-      ) : null}
+      <View style={styles.heroTitle}>
+        <Text variant="subhead" weight="500" tone="accent">
+          {slot}
+        </Text>
+        <Text variant="title1">{mealName}</Text>
+        {prepMinutes + cookMinutes > 0 ? (
+          <View style={styles.times}>
+            <ClockIcon
+              size={14}
+              strokeWidth={2}
+              color={color("textSecondary")}
+            />
+            <Text
+              variant="subhead"
+              tone="textSecondary"
+              numeric
+              style={styles.flex}
+            >
+              {t("recipe.times", { prep: prepMinutes, cook: cookMinutes })}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      {/* What this plate gives you, at a glance: one card, four numbers. */}
+      <Surface style={styles.stats}>
+        {stats.map((s) => (
+          <View key={s.key} style={styles.stat}>
+            <Text variant="title2" numeric numberOfLines={1}>
+              {s.value}
+            </Text>
+            <View style={styles.statLabel}>
+              {s.tint ? (
+                <View style={[styles.statDot, { backgroundColor: s.tint }]} />
+              ) : null}
+              <Text variant="caption" tone="textSecondary" numberOfLines={1}>
+                {s.label}
+              </Text>
+            </View>
+          </View>
+        ))}
+      </Surface>
     </View>
   );
 });
 
-const RecipeSectionHeaderRow = memo(function RecipeSectionHeaderRow({ title }: { title: string }) {
+const RecipeSectionHeaderRow = memo(function RecipeSectionHeaderRow({
+  title,
+}: {
+  title: string;
+}) {
   return (
-    <Text variant="caption" tone="textSecondary" style={styles.sectionHeader}>
-      {title.toUpperCase()}
+    <Text variant="headline" style={styles.sectionHeader}>
+      {title}
     </Text>
   );
 });
@@ -164,18 +259,31 @@ const RecipeKitchenRow = memo(function RecipeKitchenRow({
       appliances?.length
         ? appliances.map((a) => t(`kitchen.appliance.${a}`)).join(", ")
         : t("recipe.kitchenDefault"),
-    [appliances, t]
+    [appliances, t],
   );
 
   return (
     <Animated.View layout={listLayout} style={styles.sectionTop}>
       <Section title={t("recipe.kitchen")}>
         {editingKitchen ? (
-          <Animated.View entering={stepEntering} exiting={stepExiting} layout={listLayout}>
+          <Animated.View
+            entering={stepEntering}
+            exiting={stepExiting}
+            layout={listLayout}
+          >
             <Surface style={styles.kitchenEdit}>
-              <AppliancePicker value={draftKitchen} onChange={setDraftKitchen} />
+              <AppliancePicker
+                value={draftKitchen}
+                onChange={setDraftKitchen}
+              />
               <View style={styles.kitchenButtons}>
-                <Button variant="ghost" size="sm" onPress={() => { setEditingKitchen(false); }}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => {
+                    setEditingKitchen(false);
+                  }}
+                >
                   {t("common.cancel")}
                 </Button>
                 <Button
@@ -193,7 +301,11 @@ const RecipeKitchenRow = memo(function RecipeKitchenRow({
             </Surface>
           </Animated.View>
         ) : (
-          <Animated.View entering={stepEntering} exiting={stepExiting} layout={listLayout}>
+          <Animated.View
+            entering={stepEntering}
+            exiting={stepExiting}
+            layout={listLayout}
+          >
             <Surface style={styles.kitchenRow}>
               <Text variant="subhead" tone="textSecondary" style={styles.flex}>
                 {applianceSummary}
@@ -244,10 +356,15 @@ const RecipeStatusRow = memo(function RecipeStatusRow({
               key={idx}
               style={[
                 styles.row,
-                idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color("border") },
+                idx > 0 && {
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderColor: color("border"),
+                },
               ]}
             >
-              <Skeleton style={{ height: 16, width: idx % 2 === 0 ? "58%" : "46%" }} />
+              <Skeleton
+                style={{ height: 16, width: idx % 2 === 0 ? "58%" : "46%" }}
+              />
               <View style={styles.flex} />
               <Skeleton style={{ height: 14, width: 52 }} />
             </View>
@@ -271,7 +388,9 @@ const RecipeStatusRow = memo(function RecipeStatusRow({
   const message =
     errorCode === "payment_required"
       ? t("recipe.proRequired")
-      : errorCode === "ai_unavailable" || errorCode === "rate_limited" || errorCode === "upstream_failed"
+      : errorCode === "ai_unavailable" ||
+          errorCode === "rate_limited" ||
+          errorCode === "upstream_failed"
         ? t("recipe.aiUnavailable")
         : t("recipe.failed");
 
@@ -285,7 +404,11 @@ const RecipeStatusRow = memo(function RecipeStatusRow({
   );
 });
 
-const RecipeStepsRow = memo(function RecipeStepsRow({ steps }: { steps: string[] }) {
+const RecipeStepsRow = memo(function RecipeStepsRow({
+  steps,
+}: {
+  steps: string[];
+}) {
   const { color } = useColors();
   const { t } = useTranslation();
   const [stepsExpanded, setStepsExpanded] = useState(true);
@@ -298,14 +421,27 @@ const RecipeStepsRow = memo(function RecipeStepsRow({ steps }: { steps: string[]
         hitSlop={8}
         accessibilityRole="button"
         accessibilityState={{ expanded: stepsExpanded }}
-        accessibilityLabel={stepsExpanded ? t("recipe.hideSteps") : t("recipe.showSteps")}
+        accessibilityLabel={
+          stepsExpanded ? t("recipe.hideSteps") : t("recipe.showSteps")
+        }
         onPress={() => {
           setStepsExpanded((v) => !v);
         }}
         style={styles.stepsToggle}
       >
-        <Text variant="caption" tone="textSecondary" numeric style={styles.flex} numberOfLines={1} ellipsizeMode="tail">
-          {t("recipe.steps").toUpperCase()} · {steps.length}
+        <Text
+          variant="headline"
+          numeric
+          style={styles.flex}
+          numberOfLines={1}
+          ellipsizeMode="tail"
+        >
+          {t("recipe.steps")}
+          <Text
+            variant="headline"
+            tone="textTertiary"
+            numeric
+          >{`  ${steps.length}`}</Text>
         </Text>
         {stepsExpanded ? (
           <ChevronUpIcon size={16} color={color("textSecondary")} />
@@ -323,7 +459,9 @@ const RecipeStepsRow = memo(function RecipeStepsRow({ steps }: { steps: string[]
         >
           {steps.map((step, idx) => (
             <View key={`step-${idx}`} style={styles.step}>
-              <View style={[styles.stepNumber, { backgroundColor: color("fill") }]}>
+              <View
+                style={[styles.stepNumber, { backgroundColor: color("fill") }]}
+              >
                 <Text variant="subhead" style={styles.bold} numeric>
                   {idx + 1}
                 </Text>
@@ -339,7 +477,11 @@ const RecipeStepsRow = memo(function RecipeStepsRow({ steps }: { steps: string[]
   );
 });
 
-const RecipeTipsRow = memo(function RecipeTipsRow({ tips }: { tips: string[] }) {
+const RecipeTipsRow = memo(function RecipeTipsRow({
+  tips,
+}: {
+  tips: string[];
+}) {
   const { t } = useTranslation();
   return (
     <View style={styles.sectionTop}>
@@ -382,10 +524,12 @@ export default function PlanMealRecipeScreen() {
   const meal = meals.at(index);
 
   return (
-    <SafeArea edges={["left", "right", "bottom"]} style={styles.screen}>
+    <SafeArea edges={["bottom"]} style={styles.screen}>
       <Stack.Screen
         options={{
-          headerRight: meal ? () => <SaveRecipeButton meal={meal} /> : undefined,
+          headerRight: meal
+            ? () => <SaveRecipeButton meal={meal} />
+            : undefined,
         }}
       />
       {plan && meal ? (
@@ -400,9 +544,9 @@ export default function PlanMealRecipeScreen() {
             onAction={() => {
               if (plan) {
                 if (router.canGoBack()) router.back();
-                else router.replace("/app/(tabs)/diet" as Href);
+                else router.replace("/app/(tabs)/diet");
               } else {
-                router.replace("/app/(mealPlan)/generate" as Href);
+                router.replace("/app/(mealPlan)/generate");
               }
             }}
           />
@@ -418,7 +562,10 @@ function SaveRecipeButton({ meal }: { meal: DietPlanMeal }) {
   const { color } = useColors();
   const signature = useMemo(() => planMealSignature(meal), [meal]);
   const recipes = useRecipes();
-  const isSaved = useMemo(() => recipes.some((r) => r.sourcePlanMeal === signature), [recipes, signature]);
+  const isSaved = useMemo(
+    () => recipes.some((r) => r.sourcePlanMeal === signature),
+    [recipes, signature],
+  );
 
   const save = useCallback(() => {
     if (isSaved) {
@@ -431,14 +578,19 @@ function SaveRecipeButton({ meal }: { meal: DietPlanMeal }) {
       return;
     }
     haptic.success();
-    Toast.show({ text: t("recipes.saved", { name: recipe.name }), variant: "success" });
+    Toast.show({
+      text: t("recipes.saved", { name: recipe.name }),
+      variant: "success",
+    });
   }, [isSaved, meal, t]);
 
   return (
     <PressableScale
       feedback="light"
       accessibilityRole="button"
-      accessibilityLabel={isSaved ? t("recipes.alreadySaved") : t("recipes.saveAsRecipe")}
+      accessibilityLabel={
+        isSaved ? t("recipes.alreadySaved") : t("recipes.saveAsRecipe")
+      }
       onPress={save}
       style={[styles.headerBtn, { backgroundColor: color("surface") }]}
     >
@@ -451,7 +603,17 @@ function SaveRecipeButton({ meal }: { meal: DietPlanMeal }) {
   );
 }
 
-function Recipe({ plan, meal, kind, index }: { plan: DietPlan; meal: DietPlanMeal; kind: PlanDayKind; index: number }) {
+function Recipe({
+  plan,
+  meal,
+  kind,
+  index,
+}: {
+  plan: DietPlan;
+  meal: DietPlanMeal;
+  kind: PlanDayKind;
+  index: number;
+}) {
   const { color } = useColors();
   const { t, language } = useTranslation();
   const router = useRouter();
@@ -462,13 +624,17 @@ function Recipe({ plan, meal, kind, index }: { plan: DietPlan; meal: DietPlanMea
   const diet = dietOfDay(plan, kind);
   const request = useMemo<MealRecipeRequest>(
     () => ({
-      meal: { name: meal.name, mealType: meal.mealType, foods: meal.foods.map((f) => ({ name: f.name, grams: f.grams })) },
+      meal: {
+        name: meal.name,
+        mealType: meal.mealType,
+        foods: meal.foods.map((f) => ({ name: f.name, grams: f.grams })),
+      },
       dietaryPreference: diet,
       allergies: (plan.allergies ?? []).filter((a) => a !== "none"),
       ...(appliances?.length ? { appliances } : {}),
       language,
     }),
-    [meal, diet, plan.allergies, appliances, language]
+    [meal, diet, plan.allergies, appliances, language],
   );
   const { load, retry } = useMealRecipe(request);
 
@@ -476,7 +642,10 @@ function Recipe({ plan, meal, kind, index }: { plan: DietPlan; meal: DietPlanMea
   const rollover = profile.data?.dayRolloverMinutes ?? 0;
   const today = useMemo(() => dayKey(new Date()), []);
   const status = usePlanDay(today)[key]?.status;
-  const slot = useMemo(() => planMealLabel(t, meal, index, rollover), [t, meal, index, rollover]);
+  const slot = useMemo(
+    () => planMealLabel(t, meal, index, rollover),
+    [t, meal, index, rollover],
+  );
   const macros = meal.totalMacros;
 
   const shareCookCard = useCallback(() => {
@@ -494,20 +663,24 @@ function Recipe({ plan, meal, kind, index }: { plan: DietPlan; meal: DietPlanMea
 
   const saveKitchen = useCallback(
     (next: KitchenAppliance[]) => {
-      if (profile.data) updateProfileData({ ...profile.data, kitchenAppliances: next });
+      if (profile.data)
+        updateProfileData({ ...profile.data, kitchenAppliances: next });
     },
-    [profile.data]
+    [profile.data],
   );
 
   const openPaywall = useCallback(() => {
-    router.push("/app/paywall?source=profile" as Href);
+    router.push("/app/paywall?source=profile");
   }, [router]);
 
   const eat = useCallback(() => {
     try {
       markPlanMealEaten(key, meal);
       haptic.success();
-      Toast.show({ text: t("dietPlan.mealLogged", { name: meal.name }), variant: "success" });
+      Toast.show({
+        text: t("dietPlan.mealLogged", { name: meal.name }),
+        variant: "success",
+      });
     } catch {
       Toast.show({ text: t("dietPlan.logFailed"), variant: "error" });
     }
@@ -527,7 +700,11 @@ function Recipe({ plan, meal, kind, index }: { plan: DietPlan; meal: DietPlanMea
         prepMinutes: load.state === "done" ? load.recipe.prepMinutes : 0,
         cookMinutes: load.state === "done" ? load.recipe.cookMinutes : 0,
       },
-      { key: "portion-header", kind: "section-header", title: t("recipe.yourPortion") },
+      {
+        key: "portion-header",
+        kind: "section-header",
+        title: t("recipe.yourPortion"),
+      },
     ];
     meal.foods.forEach((food, i) => {
       rows.push({
@@ -550,7 +727,11 @@ function Recipe({ plan, meal, kind, index }: { plan: DietPlan; meal: DietPlanMea
       });
     } else {
       if (load.recipe.ingredients.length > 0) {
-        rows.push({ key: "ingredients-header", kind: "section-header", title: t("recipe.ingredients") });
+        rows.push({
+          key: "ingredients-header",
+          kind: "section-header",
+          title: t("recipe.ingredients"),
+        });
         load.recipe.ingredients.forEach((item, i) => {
           rows.push({
             key: `ing-${item.name}-${i}`,
@@ -563,7 +744,11 @@ function Recipe({ plan, meal, kind, index }: { plan: DietPlan; meal: DietPlanMea
         });
       }
       if (load.recipe.steps.length > 0) {
-        rows.push({ key: "steps-section", kind: "steps-section", steps: load.recipe.steps });
+        rows.push({
+          key: "steps-section",
+          kind: "steps-section",
+          steps: load.recipe.steps,
+        });
       }
       if (load.recipe.tips.length > 0) {
         rows.push({ key: "tips", kind: "tips", tips: load.recipe.tips });
@@ -571,7 +756,18 @@ function Recipe({ plan, meal, kind, index }: { plan: DietPlan; meal: DietPlanMea
       rows.push({ key: "disclaimer", kind: "disclaimer" });
     }
     return rows;
-  }, [foodName, load, macros?.carbs, macros?.fat, macros?.protein, meal.foods, meal.name, meal.totalCalories, slot, t]);
+  }, [
+    foodName,
+    load,
+    macros?.carbs,
+    macros?.fat,
+    macros?.protein,
+    meal.foods,
+    meal.name,
+    meal.totalCalories,
+    slot,
+    t,
+  ]);
 
   const renderItem = useCallback(
     ({ item }: LegendListRenderItemProps<RecipeRow>) => {
@@ -603,7 +799,9 @@ function Recipe({ plan, meal, kind, index }: { plan: DietPlan; meal: DietPlanMea
         );
       }
       if (item.kind === "kitchen") {
-        return <RecipeKitchenRow appliances={appliances} onSave={saveKitchen} />;
+        return (
+          <RecipeKitchenRow appliances={appliances} onSave={saveKitchen} />
+        );
       }
       if (item.kind === "status") {
         return (
@@ -623,7 +821,7 @@ function Recipe({ plan, meal, kind, index }: { plan: DietPlan; meal: DietPlanMea
       }
       return <RecipeDisclaimerRow />;
     },
-    [appliances, openPaywall, retry, saveKitchen]
+    [appliances, openPaywall, retry, saveKitchen],
   );
 
   return (
@@ -639,43 +837,74 @@ function Recipe({ plan, meal, kind, index }: { plan: DietPlan; meal: DietPlanMea
         renderItem={renderItem}
       />
 
-      <View style={[styles.footer, { borderColor: color("border") }]}>
-        <Button
-          variant="secondary"
+      {/* One primary action. Sharing the cook card is a round secondary beside it. */}
+      <View style={styles.footer}>
+        <PressableScale
+          feedback="light"
+          accessibilityRole="button"
+          accessibilityLabel={t("recipe.shareCookCard")}
           onPress={shareCookCard}
-          style={{ marginBottom: space.sm }}
+          style={[styles.shareBtn, { backgroundColor: color("fill") }]}
         >
-          <View style={styles.shareInner}>
-            <Share2Icon size={16} color={color("text")} />
-            <Text variant="body" weight="600" numberOfLines={1} ellipsizeMode="tail" style={styles.noWrapText}>
-              {t("recipe.shareCookCard")}
-            </Text>
-          </View>
-        </Button>
-        <Button onPress={eat} disabled={status !== undefined}>
-          {status === "eaten" ? t("dietPlan.eaten") : status === "skipped" ? t("dietPlan.skipped") : t("dietPlan.ateIt")}
+          <Share2Icon size={20} color={color("text")} />
+        </PressableScale>
+        <Button
+          onPress={eat}
+          disabled={status !== undefined}
+          style={styles.flex}
+        >
+          {status === "eaten"
+            ? t("dietPlan.eaten")
+            : status === "skipped"
+              ? t("dietPlan.skipped")
+              : t("dietPlan.ateIt")}
         </Button>
       </View>
     </>
   );
 }
 
-const Section = memo(function Section({ title, children }: { title: string; children: React.ReactNode }) {
+const Section = memo(function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <View style={styles.section}>
-      <Text variant="caption" tone="textSecondary">
-        {title.toUpperCase()}
-      </Text>
+      <Text variant="headline">{title}</Text>
       {children}
     </View>
   );
 });
 
-const Row = memo(function Row({ name, amount, first }: { name: string; amount: string; first: boolean }) {
+const Row = memo(function Row({
+  name,
+  amount,
+  first,
+}: {
+  name: string;
+  amount: string;
+  first: boolean;
+}) {
   const { color } = useColors();
   return (
-    <View style={[styles.row, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color("border") }]}>
-      <Text variant="body" style={styles.flex} numberOfLines={2} ellipsizeMode="tail">
+    <View
+      style={[
+        styles.row,
+        !first && {
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderColor: color("border"),
+        },
+      ]}
+    >
+      <Text
+        variant="body"
+        style={styles.flex}
+        numberOfLines={2}
+        ellipsizeMode="tail"
+      >
         {name}
       </Text>
       {amount ? (
@@ -742,7 +971,31 @@ const styles = StyleSheet.create({
     marginBottom: space.lg,
   },
   hero: {
+    gap: space.lg,
+    paddingTop: space.sm,
+  },
+  heroTitle: {
     gap: space.xs,
+  },
+  stats: {
+    flexDirection: "row",
+    paddingHorizontal: space.md,
+  },
+  stat: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: "center",
+    gap: 2,
+  },
+  statLabel: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.xs,
+  },
+  statDot: {
+    width: 6,
+    height: 6,
+    borderRadius: radius.full,
   },
   times: {
     flexDirection: "row",
@@ -762,8 +1015,8 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
   },
   amountText: {
-    flexShrink: 1,
-    maxWidth: "45%",
+    flexShrink: 0,
+    maxWidth: "40%",
     textAlign: "right",
   },
   kitchenRow: {
@@ -815,19 +1068,19 @@ const styles = StyleSheet.create({
   noShrink: {
     flexShrink: 0,
   },
-  noWrapText: {
-    flexShrink: 1,
-  },
   footer: {
-    paddingHorizontal: gutter,
-    paddingTop: space.md,
-    paddingBottom: space.xl,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  shareInner: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
     gap: space.sm,
+    paddingHorizontal: gutter,
+    paddingTop: space.sm,
+    paddingBottom: space.lg,
+  },
+  shareBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

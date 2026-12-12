@@ -19,6 +19,8 @@ export default function TabLayout() {
         tintColor={color("text")}
         backgroundColor={color("bg")}
         indicatorColor={color("fill")}
+        // Material shows only the selected tab's label with 4+ tabs; name every tab.
+        labelVisibilityMode="labeled"
         iconColor={{
           default: color("textTertiary"),
           selected: color("text"),

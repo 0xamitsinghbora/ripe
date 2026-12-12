@@ -3,7 +3,7 @@ import { track } from "@/lib/analytics";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { planSteps, revealStep, type OnboardingStepType } from "./planSteps";
 import OnboardingWelcome from "./steps/basics/OnboardingWelcome";
-import { Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import Button from "@/components/ui/Button";
 import { minTouch } from "@/lib/ui/tokens";
 import OnboardingSectionLayout from "./OnboardingSectionLayout";
@@ -66,7 +66,6 @@ export default function Onboarding() {
   const [isCompletingOnboarding, setIsCompletingOnboarding] = useState(false);
 
   const currentSection = sections.at(section);
-  const sectionName = currentSection ? t("onboarding.quickSetup") : "";
   const sectionSteps = currentSection?.steps ?? [];
   const currentStep = sectionSteps.at(step);
   const isCurrentStepComplete = currentStep?.completed(context) ?? true;
@@ -167,7 +166,7 @@ export default function Onboarding() {
     const showPaywall =
       isPurchasingAvailable() && !status?.isPro && !status?.freeForAll && !hidesUpsells(finalData);
     router.replace(
-      (showPaywall ? "/app/paywall?source=onboarding" : "/app/(tabs)") as Href,
+      (showPaywall ? "/app/paywall?source=onboarding" : "/app/(tabs)"),
     );
   }, [isCompletingOnboarding, data, router]);
 
@@ -332,7 +331,6 @@ export default function Onboarding() {
           exiting={isAndroid ? undefined : exitingAnimation}
         >
           <OnboardingStepLayout
-            sectionName={sectionName}
             numSteps={sectionSteps.length}
             currentStep={step}
             showHeader={currentStep?.showHeader ?? true}
@@ -350,7 +348,7 @@ export default function Onboarding() {
               style={{ minHeight: minTouch, alignSelf: "center", paddingHorizontal: 16 }}
               hitSlop={0}
               onPress={() => {
-                router.push("/sign-in" as Href);
+                router.push("/sign-in");
               }}
             >
               {t("account.haveAccount")}

@@ -20,8 +20,15 @@ export default function SafeArea({ style, ...props }: SafeAreaViewProps) {
         { flex: 1, backgroundColor: color("bg") },
         hasEdge(edges, "top") && { paddingTop: paddingVertical },
         hasEdge(edges, "bottom") && { paddingBottom: paddingVertical },
-        hasEdge(edges, "left") && { paddingLeft: paddingHorizontal },
-        hasEdge(edges, "right") && { paddingRight: paddingHorizontal },
+        // Both sides as one `paddingHorizontal`, so a screen's own
+        // `paddingHorizontal` (e.g. 0, for lists that pad themselves) wins —
+        // RN lets `paddingLeft` beat `paddingHorizontal` whatever the order.
+        hasEdge(edges, "left") && hasEdge(edges, "right")
+          ? { paddingHorizontal }
+          : [
+              hasEdge(edges, "left") && { paddingLeft: paddingHorizontal },
+              hasEdge(edges, "right") && { paddingRight: paddingHorizontal },
+            ],
         style,
       ]}
       {...props}

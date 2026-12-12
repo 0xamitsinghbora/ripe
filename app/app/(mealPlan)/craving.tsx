@@ -20,10 +20,10 @@ import { saveCatalogRecipe } from "@/lib/db/repositories/recipeRepository";
 import { useTranslation } from "@/lib/i18n";
 import { isPurchasingAvailable } from "@/lib/subscription/subscription";
 import { haptic } from "@/lib/ui/haptics";
-import { gutter, radius, space, typeScale } from "@/lib/ui/tokens";
+import { gutter, radius, space, typeScale, minTouch } from "@/lib/ui/tokens";
+import { fontFamilyFor } from "@/lib/ui/fonts";
 import useColors from "@/lib/ui/useColors";
 import type { RecipeCatalogResponse } from "@/shared/api";
-import type { DietaryPreference } from "@/shared/plans";
 
 const PLAN = "/app/(mealPlan)" as Href;
 const RATING_STARS = [1, 2, 3, 4, 5] as const;
@@ -261,7 +261,7 @@ export default function CravingRecipeScreen() {
   const promptInputRef = useRef<TextInput>(null);
   const urlInputRef = useRef<TextInput>(null);
 
-  const diet = (profile?.dietaryPreference ?? "none") as DietaryPreference;
+  const diet = (profile?.dietaryPreference ?? "none");
   const allergies = useMemo(
     () => (profile?.allergies ?? []).filter((a) => a !== "none"),
     [profile?.allergies]
@@ -445,7 +445,7 @@ export default function CravingRecipeScreen() {
                 }}
                 placeholder={t("craving.promptPlaceholder")}
                 placeholderTextColor={color("textTertiary")}
-                style={[styles.input, { color: color("text"), borderColor: color("border"), backgroundColor: color("surface") }]}
+                style={[styles.input, { color: color("text"), backgroundColor: color("fill") }]}
               />
               <View style={styles.row}>
                 <View style={styles.half}>
@@ -456,7 +456,7 @@ export default function CravingRecipeScreen() {
                       targetKcalRef.current = txt;
                     }}
                     keyboardType="numeric"
-                    style={[styles.input, { color: color("text"), borderColor: color("border"), backgroundColor: color("surface") }]}
+                    style={[styles.input, { color: color("text"), backgroundColor: color("fill") }]}
                   />
                 </View>
                 <View style={styles.half}>
@@ -467,7 +467,7 @@ export default function CravingRecipeScreen() {
                       budgetInrRef.current = txt;
                     }}
                     keyboardType="numeric"
-                    style={[styles.input, { color: color("text"), borderColor: color("border"), backgroundColor: color("surface") }]}
+                    style={[styles.input, { color: color("text"), backgroundColor: color("fill") }]}
                   />
                 </View>
               </View>
@@ -485,7 +485,7 @@ export default function CravingRecipeScreen() {
                 autoCapitalize="none"
                 placeholder={t("craving.urlPlaceholder")}
                 placeholderTextColor={color("textTertiary")}
-                style={[styles.input, { color: color("text"), borderColor: color("border"), backgroundColor: color("surface") }]}
+                style={[styles.input, { color: color("text"), backgroundColor: color("fill") }]}
               />
               <Text variant="caption" tone="textSecondary">{t("craving.pasteLabel")}</Text>
               <TextInput
@@ -497,7 +497,7 @@ export default function CravingRecipeScreen() {
                 multiline
                 placeholder={t("craving.pastePlaceholder")}
                 placeholderTextColor={color("textTertiary")}
-                style={[styles.input, styles.multiline, { color: color("text"), borderColor: color("border"), backgroundColor: color("surface") }]}
+                style={[styles.input, styles.multiline, { color: color("text"), backgroundColor: color("fill") }]}
               />
             </>
           )}
@@ -528,7 +528,7 @@ export default function CravingRecipeScreen() {
             onAction={
               errorState.paymentRequired && isPurchasingAvailable()
                 ? () => {
-                    router.push("/app/paywall?source=profile" as Href);
+                    router.push("/app/paywall?source=profile");
                   }
                 : () => {
                     void runAction();
@@ -687,12 +687,14 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: "row", gap: space.md },
   half: { flex: 1, minWidth: 0, gap: space.xs },
+  // Filled, borderless fields: they read as places to type, not wireframe boxes.
   input: {
-    borderWidth: 1,
     borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
+    minHeight: minTouch,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
     ...typeScale.body,
+    fontFamily: fontFamilyFor("text", 400),
   },
   multiline: { minHeight: 84, textAlignVertical: "top" },
   headerRow: { flexDirection: "row", alignItems: "flex-start", gap: space.md },

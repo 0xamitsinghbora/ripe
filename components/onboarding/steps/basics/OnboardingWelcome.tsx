@@ -41,8 +41,8 @@ export default function OnboardingWelcome() {
       <View style={styles.points}>
         {POINTS.map(({ key, Icon }) => (
           <View key={key} style={styles.point}>
-            <View style={[styles.pointIcon, { backgroundColor: color("fill") }]}>
-              <Icon size={22} color={color("text")} />
+            <View style={[styles.pointIcon, { backgroundColor: color("accentSoft") }]}>
+              <Icon size={22} color={color("accent")} />
             </View>
             <View style={styles.pointText}>
               <Text variant="headline">{t(`welcome.points.${key}.title`)}</Text>

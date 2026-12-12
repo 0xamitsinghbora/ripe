@@ -137,7 +137,8 @@ export const minTouch = 48;
 export const radius = {
   sm: 8, // chips, inputs, icon tiles
   md: 12, // rows, compact controls
-  lg: 16, // grouped sections, sheets, cards
+  lg: 20, // grouped sections, cards
+  xl: 28, // dialogs and bottom sheets
   full: 9999, // pills, avatars, FAB
 } as const;
 
@@ -182,7 +183,8 @@ export const shadowLevels = {
 
 export const shadows = {
   none: "none",
-  card: `0 ${shadowLevels.card.offsetY}px ${shadowLevels.card.blurRadius}px rgba(0, 0, 0, ${shadowLevels.card.opacity})`,
+  /** Two layers: a crisp contact edge plus a wide, soft ambient lift. */
+  card: "0 1px 2px rgba(20, 23, 21, 0.05), 0 6px 20px rgba(20, 23, 21, 0.06)",
   floating: `0 ${shadowLevels.floating.offsetY}px ${shadowLevels.floating.blurRadius}px rgba(0, 0, 0, ${shadowLevels.floating.opacity})`,
   overlay: `0 ${shadowLevels.overlay.offsetY}px ${shadowLevels.overlay.blurRadius}px rgba(0, 0, 0, ${shadowLevels.overlay.opacity})`,
 } as const;

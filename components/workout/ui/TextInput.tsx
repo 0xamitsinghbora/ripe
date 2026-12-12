@@ -18,7 +18,8 @@ import Animated, {
 } from "react-native-reanimated";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
-import { radius } from "@/lib/ui/tokens";
+import { minTouch, radius, space, typeScale } from "@/lib/ui/tokens";
+import { fontFamilyFor } from "@/lib/ui/fonts";
 
 const AnimatedTextInput = Animated.createAnimatedComponent(RNTextInput);
 
@@ -93,7 +94,9 @@ export default function TextInput({
   };
 
   const primaryColor = getColor("accent");
-  const defaultColor = getColor("border");
+  // At rest the field is a filled surface with no outline; the border only
+  // shows focus and errors.
+  const defaultColor = getColor("surface");
   const errorColor = getColor("danger");
 
   const animatedStyle = useAnimatedStyle(() => {
@@ -124,11 +127,15 @@ export default function TextInput({
 const makeStyles = () =>
   StyleSheet.create({
   textInput: {
-    borderWidth: 1,
-    borderColor: getColor("border"),
+    borderWidth: 1.5,
+    borderColor: getColor("surface"),
     color: getColor("text"),
-    borderRadius: radius.sm,
-    padding: 12,
-    backgroundColor: getColor("bg"),
+    borderRadius: radius.md,
+    minHeight: minTouch,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
+    fontSize: typeScale.body.fontSize,
+    fontFamily: fontFamilyFor("text", 400),
+    backgroundColor: getColor("surface"),
   },
 });

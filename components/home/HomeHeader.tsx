@@ -1,34 +1,40 @@
 import { StyleSheet, View } from "react-native";
-import { type Href, useRouter } from "expo-router";
-import RipeLogo from "@/assets/svg/ripe-logo.svg";
+import { useRouter } from "expo-router";
 import useColors from "@/lib/ui/useColors";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
-import RTLMirror from "../ui/RTLMirror";
+import { gutter, minTouch, radius, space } from "@/lib/ui/tokens";
 import Text from "../ui/Text";
 import PressableScale from "../ui/PressableScale";
-import { ChevronRightIcon, FlameIcon } from "lucide-react-native";
-import SafeArea from "../ui/SafeArea";
+import { FlameIcon } from "lucide-react-native";
 import { useStreak } from "@/lib/progress/useProgress";
 import { useTranslation } from "@/lib/i18n";
+import { formatLocalDate } from "@/lib/units/temporal";
 
 type Props = {
+  date: Date;
   isToday?: boolean;
   onJumpToday?: () => void;
 };
 
-export default function HomeHeader({ isToday = true, onJumpToday }: Props) {
+/** Which day you're looking at, and the streak. The tab bar already says "Ripe". */
+export default function HomeHeader({ date, isToday = true, onJumpToday }: Props) {
   const { color } = useColors();
   const { t } = useTranslation();
   const router = useRouter();
   const streak = useStreak();
   // An at-risk streak is still alive; the hollow flame says "log today to keep it".
   const flame = streak.current > 0 ? color("warning") : color("textTertiary");
+  const title = isToday ? t("tabs.today") : formatLocalDate(date, { weekday: "long" });
+  const subtitle = formatLocalDate(date, isToday ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "long" });
 
   return (
-    <SafeArea edges={["left", "right"]} style={styles.safeArea}>
-      <View style={styles.logoContainer}>
-        <RipeLogo width={22} height={22} color={color("text")} />
-        <Text variant="title2">Ripe</Text>
+    <View style={styles.root}>
+      <View style={styles.titles}>
+        <Text variant="caption" tone="textSecondary" numberOfLines={1}>
+          {subtitle}
+        </Text>
+        <Text variant="title1" numberOfLines={1}>
+          {title}
+        </Text>
       </View>
       <View style={styles.actions}>
         {!isToday && onJumpToday ? (
@@ -37,7 +43,7 @@ export default function HomeHeader({ isToday = true, onJumpToday }: Props) {
             onPress={onJumpToday}
             accessibilityRole="button"
             accessibilityLabel={t("tabs.today")}
-            style={[styles.todayPill, { backgroundColor: color("accentSoft") }]}
+            style={[styles.pill, { backgroundColor: color("accentSoft") }]}
           >
             <Text variant="subhead" weight="600" color={color("accent")}>
               {t("tabs.today")}
@@ -47,47 +53,44 @@ export default function HomeHeader({ isToday = true, onJumpToday }: Props) {
         <PressableScale
           feedback="light"
           onPress={() => {
-            router.navigate("/app/(home)/weekly-report" as Href);
+            router.navigate("/app/(home)/weekly-report");
           }}
           accessibilityRole="button"
           accessibilityLabel={t("streak.a11y", { count: streak.current })}
-          style={[styles.streak, { backgroundColor: color("fill", 0.7) }]}
+          style={[styles.pill, styles.streak, { backgroundColor: color("fill", 0.7) }]}
         >
-          <FlameIcon size={16} color={flame} fill={streak.isAtRisk ? "transparent" : flame} />
+          <FlameIcon size={16} color={flame} fill={streak.isAtRisk || streak.current === 0 ? "transparent" : flame} />
           <Text variant="subhead" weight="600" numeric>
             {streak.current}
           </Text>
-          <RTLMirror>
-            <ChevronRightIcon size={14} color={color("textTertiary")} />
-          </RTLMirror>
         </PressableScale>
       </View>
-    </SafeArea>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 0,
+  root: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    paddingTop: space.sm,
-    paddingBottom: space.md,
-    backgroundColor: "transparent",
+    alignItems: "flex-end",
+    gap: space.md,
+    paddingHorizontal: gutter,
+    paddingTop: space.md,
+    paddingBottom: space.sm,
   },
-  logoContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
+  titles: {
+    flex: 1,
+    minWidth: 0,
   },
   actions: {
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
   },
-  todayPill: {
-    minHeight: minTouch,
+  pill: {
+    minHeight: 40,
+    minWidth: minTouch,
     paddingHorizontal: space.md,
     borderRadius: radius.full,
     alignItems: "center",
@@ -95,12 +98,6 @@ const styles = StyleSheet.create({
   },
   streak: {
     flexDirection: "row",
-    alignItems: "center",
     gap: space.xs,
-    minHeight: minTouch,
-    paddingHorizontal: space.md,
-    borderRadius: radius.full,
-    minWidth: 56,
-    justifyContent: "center",
   },
 });

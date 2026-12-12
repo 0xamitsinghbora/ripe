@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { I18nManager, StyleSheet, View } from "react-native";
 import { format } from "date-fns";
-import { DropletIcon, RotateCcwIcon, PlusIcon } from "lucide-react-native";
+import { DropletIcon, RotateCcwIcon } from "lucide-react-native";
 import PressableScale from "../ui/PressableScale";
 import Surface from "../ui/Surface";
 import Text from "../ui/Text";
@@ -142,8 +142,7 @@ export default function HydrationCard({ date }: { date?: Date }) {
               onPress={() => { handleAddPreset(p.amountMl, p.shortLabel); }}
               style={[styles.presetButton, { backgroundColor: color("fill", 0.65) }]}
             >
-              <PlusIcon size={12} color={color("textSecondary")} />
-              <Text variant="caption" tone="text">
+              <Text variant="subhead" weight="500" tone="text" numeric>
                 {p.shortLabel}
               </Text>
             </PressableScale>
@@ -211,7 +210,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: space.sm,
     paddingHorizontal: space.xs,
-    borderRadius: radius.sm,
+    borderRadius: radius.full,
     gap: space.xs,
   },
 });

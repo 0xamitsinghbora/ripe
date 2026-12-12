@@ -1,6 +1,6 @@
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
-import WheelPicker, { WHEEL_ROW_HEIGHT } from "@/components/ui/WheelPicker";
+import WheelPicker, { WHEEL_ROW_HEIGHT, useFittedWheelRows } from "@/components/ui/WheelPicker";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { useTranslation } from "@/lib/i18n";
 import { space } from "@/lib/ui/tokens";
@@ -70,9 +70,12 @@ export default function OnboardingHeight() {
   const cmLabel = t("onboarding.height.centimeters");
   const ftLabel = t("onboarding.height.feetInches");
 
+  // Room left for the unit toggle, the hint and their gaps.
+  const wheelFit = useFittedWheelRows(112);
+
   return (
     <OnboardingStep title={t("onboarding.height.title")}>
-      <View style={styles.container}>
+      <View style={styles.container} onLayout={wheelFit.onLayout}>
         <View style={styles.units}>
           <SegmentedControl
             options={[ftLabel, cmLabel]}
@@ -82,22 +85,24 @@ export default function OnboardingHeight() {
             }}
           />
         </View>
-        <View style={styles.wheel}>
-          <WheelPicker
-            key={unit}
-            data={values.map(label)}
-            initialValue={label(shown)}
-            visibleRows={7}
-            accessibilityLabel={t("onboarding.height.title")}
-            onValueChange={(text) => {
-              const value = values.find((v) => label(v) === text);
-              if (value === undefined) return;
-              const height = isCm ? value / 100 : Math.round(inToM(value) * 100) / 100;
-              setData((prev) => ({ ...prev, height }));
-              markPicked("height");
-            }}
-          />
-        </View>
+        {wheelFit.rows === null ? null : (
+          <View style={{ height: WHEEL_ROW_HEIGHT * wheelFit.rows }}>
+            <WheelPicker
+              key={unit}
+              data={values.map(label)}
+              initialValue={label(shown)}
+              visibleRows={wheelFit.rows}
+              accessibilityLabel={t("onboarding.height.title")}
+              onValueChange={(text) => {
+                const value = values.find((v) => label(v) === text);
+                if (value === undefined) return;
+                const height = isCm ? value / 100 : Math.round(inToM(value) * 100) / 100;
+                setData((prev) => ({ ...prev, height }));
+                markPicked("height");
+              }}
+            />
+          </View>
+        )}
         {/* Always shown: the column is centered, so dropping the line would
             shift the toggle and wheel mid-drag. */}
         <Text variant="subhead" tone="textSecondary" style={styles.note}>
@@ -116,9 +121,6 @@ const styles = StyleSheet.create({
   },
   units: {
     alignItems: "center",
-  },
-  wheel: {
-    height: WHEEL_ROW_HEIGHT * 7,
   },
   note: {
     textAlign: "center",

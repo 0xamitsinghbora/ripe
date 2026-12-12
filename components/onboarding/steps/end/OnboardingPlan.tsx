@@ -1,7 +1,6 @@
-import CircularProgress from "@/components/ui/CircularProgress";
+import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import Title from "@/components/ui/Title";
 import getColor from "@/lib/ui/getColor";
 import { activeConditions, isProtected, safetyGate } from "@/lib/body/safety";
 import SafetyNotice from "@/components/ui/SafetyNotice";
@@ -13,21 +12,16 @@ import { computeNutritionTargetsDetail } from "@/lib/nutrition/computeNutritionT
 import assessBody from "@/lib/body/assessBody";
 import { addPlanTime, formatPlanTime, getPlanTimeRange, weightOnDate } from "@/lib/nutrition/planTime";
 import { getCheckpoints, getDisplayCheckpoints } from "@/lib/nutrition/checkpoints";
-import { space, radius, typeScale } from "@/lib/ui/tokens";
+import { space, radius } from "@/lib/ui/tokens";
 import kgToLbs from "@/lib/units/kgToLbs";
 import { formatLocalDate } from "@/lib/units/temporal";
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { StarIcon } from "lucide-react-native";
-import AnimateableText from "react-native-animateable-text";
-import { useAnimatedProps, useDerivedValue } from "react-native-reanimated";
 import OnboardingStep from "../../OnboardingStep";
-import macrosToKcal from "@/shared/nutrition/macrosToKcal";
-import calcRatio from "@/lib/utils/calcRatio";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import PlanInfoSheet from "./PlanInfoSheet";
 import { detectUserCountry } from "@/lib/units/countries";
-import useProgress from "@/lib/hooks/reanimated/useProgress";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import { useTranslation } from "@/lib/i18n";
 import useLegacyColor from "@/lib/ui/useLegacyColor";
@@ -39,48 +33,6 @@ import MedicalDisclaimer from "@/components/ui/MedicalDisclaimer";
  * reads wrong.
  */
 export const PlanRevealKind = createContext<"new" | "updated">("new");
-
-type MacroCardProps = {
-  name: string;
-  amount: number;
-  ratio: number;
-  formatAmount: (amount: number) => string;
-  color: string;
-};
-
-function MacroCard({
-  name,
-  amount,
-  ratio,
-  formatAmount,
-  color,
-}: MacroCardProps) {
-  const styles = useThemedStyles(makeStyles);
-  // Quick and eased out: a slow count-up read as targets lower than they are.
-  const progress = useProgress({ duration: 600, settle: true });
-  const progressRatio = useDerivedValue(() => ratio * progress.value);
-
-  const animatedProps = {
-    weightText: useAnimatedProps(() => ({
-      text: formatAmount(Math.round(amount * progress.value)),
-    })),
-  };
-
-  return (
-    <View style={styles.macroCard}>
-      <Text variant="caption" weight="600" numberOfLines={1} adjustsFontSizeToFit style={styles.macroName}>
-        {name}
-      </Text>
-      <View style={styles.macroAmountContainer}>
-        <AnimateableText
-          animatedProps={animatedProps.weightText}
-          style={styles.macroAmountText}
-        />
-        <CircularProgress progress={progressRatio} color={color} />
-      </View>
-    </View>
-  );
-}
 
 export default function OnboardingPlan() {
   const getColor = useLegacyColor();
@@ -160,51 +112,11 @@ export default function OnboardingPlan() {
       : t("planReveal.bigDay", { date, weight: formatKg(weight) });
   })();
 
-  const macros = useMemo(
-    () => [
-      {
-        name: t("nutrition.calories"),
-        amount: calories,
-        ratio: 1,
-        color: getColor("text"),
-        formatAmount: (amount: number) => {
-          "worklet";
-          return `${Math.round(amount)}`;
-        },
-      },
-      {
-        name: t("nutrition.carbs"),
-        amount: carbs,
-        ratio: calcRatio(macrosToKcal({ carbs }), calories),
-        color: getColor("carbs"),
-        formatAmount: (amount: number) => {
-          "worklet";
-          return `${Math.round(amount)}g`;
-        },
-      },
-      {
-        name: t("nutrition.protein"),
-        amount: protein,
-        ratio: calcRatio(macrosToKcal({ protein }), calories),
-        color: getColor("protein"),
-        formatAmount: (amount: number) => {
-          "worklet";
-          return `${Math.round(amount)}g`;
-        },
-      },
-      {
-        name: t("nutrition.fat"),
-        amount: fat,
-        ratio: calcRatio(macrosToKcal({ fat }), calories),
-        color: getColor("fat"),
-        formatAmount: (amount: number) => {
-          "worklet";
-          return `${Math.round(amount)}g`;
-        },
-      },
-    ],
-    [calories, carbs, protein, fat, getColor, t]
-  );
+  const macros = [
+    { name: t("nutrition.protein"), grams: protein, color: getColor("protein") },
+    { name: t("nutrition.carbs"), grams: carbs, color: getColor("carbs") },
+    { name: t("nutrition.fat"), grams: fat, color: getColor("fat") },
+  ];
 
   // Safety gates (ISS-021/022): no calorie or macro prescriptions and no
   // weight timeline; who guides them instead.
@@ -223,22 +135,38 @@ export default function OnboardingPlan() {
   return (
     <OnboardingStep title={t(revealKind === "updated" ? "creatingPlan.updated" : "creatingPlan.ready")}>
       <View style={styles.container}>
-        <View style={styles.recommendationsContainer}>
+        {/* The day's target as one figure and three macros: four rings in
+            bordered tiles said the same thing louder. */}
+        <Surface style={styles.card}>
           <View style={styles.header}>
-            <PlanInfoSheet country={data.country ?? detectUserCountry().code} />
-            <Title variant="headline" weight="400" style={{ marginRight: 22 }}>
+            <Text variant="subhead" tone="textSecondary">
               {t("creatingPlan.dailyRecommendations")}
-            </Title>
+            </Text>
+            <PlanInfoSheet country={data.country ?? detectUserCountry().code} />
           </View>
-          {/* One row of four small rings: two rows of big squares pushed the
-              arrival date and the disclaimer below the button on a
-              1080x2400 phone. */}
+          <View style={styles.calories}>
+            <AnimatedNumber variant="display" value={calories} />
+            <Text variant="headline" tone="textSecondary">
+              kcal
+            </Text>
+          </View>
+          <View style={[styles.divider, { backgroundColor: getColor("border") }]} />
           <View style={styles.macroRow}>
-            {macros.map((item) => (
-              <MacroCard key={`macros-${item.name}-${item.amount}`} {...item} />
+            {macros.map((m) => (
+              <View key={m.name} style={styles.macro}>
+                <View style={styles.macroLabel}>
+                  <View style={[styles.macroDot, { backgroundColor: m.color }]} />
+                  <Text variant="caption" tone="textSecondary">
+                    {m.name}
+                  </Text>
+                </View>
+                <Text variant="title2" numeric>
+                  {`${Math.round(m.grams)} g`}
+                </Text>
+              </View>
             ))}
           </View>
-        </View>
+        </Surface>
         {targetDetail.adaptation.isRamping &&
         (targetDetail.proteinRamping ||
           Math.round(targetDetail.fiberBand.min) < Math.round(targetDetail.fullFiberBand.min)) ? (
@@ -351,7 +279,7 @@ export default function OnboardingPlan() {
                         <View style={styles.checkpointRow}>
                           <View style={styles.rail}>{i > 0 && <View style={styles.line} />}</View>
                           <Text variant="caption" weight="600" tone="textSecondary" style={styles.phaseTitle}>
-                            {phaseTitle.toUpperCase()}
+                            {phaseTitle}
                           </Text>
                         </View>
                       )}
@@ -444,7 +372,6 @@ const makeStyles = () =>
   phaseTitle: {
     flex: 1,
     paddingBottom: space.xs,
-    letterSpacing: 0.5,
   },
   checkpointRow: {
     flexDirection: "row",
@@ -472,44 +399,33 @@ const makeStyles = () =>
     flex: 1,
     paddingBottom: space.md,
   },
-  recommendationsContainer: {
-    backgroundColor: getColor("fill"),
-    width: "100%",
-    padding: space.md,
-    borderRadius: radius.md,
-  },
   header: {
-    gap: 2,
-    paddingBottom: space.md,
+    minHeight: 24,
+    justifyContent: "center",
+  },
+  calories: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: space.sm,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
   },
   macroRow: {
     flexDirection: "row",
-    gap: space.sm,
   },
-  macroCard: {
-    backgroundColor: getColor("bg"),
+  macro: {
     flex: 1,
-    paddingVertical: space.sm,
-    paddingHorizontal: 4,
-    borderRadius: radius.md,
-    gap: 4,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: getColor("border"),
+    gap: 2,
   },
-  macroName: {
-    textAlign: "center",
-  },
-  macroAmountContainer: {
-    width: "100%",
-    height: 64,
+  macroLabel: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: space.xs,
   },
-  macroAmountText: {
-    fontSize: typeScale.subhead.fontSize,
-    position: "absolute",
-    fontWeight: "700",
-    color: getColor("text"),
-    includeFontPadding: false,
+  macroDot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.full,
   },
 });

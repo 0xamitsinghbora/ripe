@@ -1,9 +1,10 @@
 import { Platform, TextStyle } from "react-native";
+import { fontFamilyFor, type FontRole } from "./fonts";
 
 /**
- * The UI uses the platform system font (Roboto on Android, SF Pro on iOS), so
- * Latin text needs no explicit family — `fontWeight` is applied natively.
- * Only RTL scripts get an explicit family below.
+ * Latin text uses the brand families from lib/ui/fonts (each weight is its
+ * own family). Scripts those fonts don't cover fall back per glyph to the
+ * system font; RTL scripts get an explicit system family below.
  */
 
 function normalizeWeight(
@@ -29,12 +30,14 @@ type Params = {
   style?: TextStyle["fontStyle"];
   language?: string;
   isRTL?: boolean;
+  role?: FontRole;
 };
 
 export default function resolveFontFamily({
   weight,
   language,
   isRTL,
+  role = "text",
 }: Params) {
   const normalizedWeight = normalizeWeight(weight);
 
@@ -51,5 +54,5 @@ export default function resolveFontFamily({
     return "sans-serif";
   }
 
-  return undefined;
+  return fontFamilyFor(role, normalizedWeight);
 }

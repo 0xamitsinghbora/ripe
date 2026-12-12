@@ -12,6 +12,8 @@ type Props = {
   strokeWidth?: number;
   /** Ring color. Defaults to the text color (monochrome calories ring). */
   color?: string;
+  /** Track color. Defaults to `fill`. */
+  trackColor?: string;
   /** Content drawn in the middle (icon, Stat). */
   children?: React.ReactNode;
 };
@@ -25,6 +27,7 @@ export default function ProgressRing({
   size = 96,
   strokeWidth = 8,
   color: ringColor,
+  trackColor,
   children,
 }: Props) {
   const { color } = useColors();
@@ -47,7 +50,7 @@ export default function ProgressRing({
         size={size}
         strokeWidth={strokeWidth}
         color={ringColor ?? color("text")}
-        trackColor={color("fill")}
+        trackColor={trackColor ?? color("fill")}
       />
       {children ? <View style={styles.center}>{children}</View> : null}
     </View>

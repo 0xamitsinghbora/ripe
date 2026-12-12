@@ -1,4 +1,5 @@
 import React from "react";
+import { useTabScreenBottomInset } from "@/components/tabs/constants";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Href, useRouter } from "expo-router";
 import { RefreshCwIcon, ShoppingBasketIcon } from "lucide-react-native";
@@ -11,7 +12,7 @@ import Text from "@/components/ui/Text";
 import SafetyNotice from "@/components/ui/SafetyNotice";
 import useSafetyGate from "@/lib/body/useSafetyGate";
 import { useMealPlan, useProfile } from "@/lib/db/hooks";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { gutter, minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { getBudgetLabel } from "@/lib/mealPlan/labels";
 import { useTranslation } from "@/lib/i18n";
@@ -20,6 +21,7 @@ const GENERATE = "/app/(mealPlan)/generate" as Href;
 const SHOPPING = "/app/(mealPlan)/shopping" as Href;
 
 export default function DietTabScreen() {
+  const bottomInset = useTabScreenBottomInset();
   const { t } = useTranslation();
   const router = useRouter();
   const plan = useMealPlan();
@@ -100,10 +102,12 @@ export default function DietTabScreen() {
   }
 
   return (
-    <SafeArea edges={["top", "left", "right"]}>
+    // The gutter is on the scroll content, not the screen, so rows like the
+    // seasonal drops can scroll out to the screen's edges.
+    <SafeArea edges={["top"]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomInset }]}
         showsVerticalScrollIndicator={false}
       >
         {header}
@@ -115,6 +119,7 @@ export default function DietTabScreen() {
 
 const styles = StyleSheet.create({
   scroll: {
+    paddingHorizontal: gutter,
     gap: space.xl,
     paddingBottom: space["2xl"],
   },

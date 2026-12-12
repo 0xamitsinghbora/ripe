@@ -689,7 +689,6 @@ export default function GenerateMealPlanScreen() {
         exiting={exitingAnimation}
       >
         <OnboardingStepLayout
-          sectionName={t("addMenu.mealPlan")}
           numSteps={STEP_COUNT}
           currentStep={step === SUMMARY ? LAST_STEP : step}
           showHeader={true}

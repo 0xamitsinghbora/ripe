@@ -6,7 +6,7 @@ import { Dimensions, Modal, Pressable, StyleSheet, View } from "react-native";
 import { haptic } from "@/lib/ui/haptics";
 import useThemedStyles from "@/lib/ui/useThemedStyles";
 import { useTranslation } from "@/lib/i18n";
-import { radius, typeScale } from "@/lib/ui/tokens";
+import { gutter, radius, space, typeScale } from "@/lib/ui/tokens";
 
 type Props = {
   visible: boolean;
@@ -45,6 +45,7 @@ export default function AlertDialog({
           <View style={styles.buttons}>
             <Button
               variant="secondary"
+              containerStyle={styles.button}
               pressableStyle={styles.pressable}
               onPress={onCancel}
             >
@@ -52,6 +53,7 @@ export default function AlertDialog({
             </Button>
             <Button
               variant={buttonVariant}
+              containerStyle={styles.button}
               pressableStyle={styles.pressable}
               onPress={() => {
                 if (buttonVariant === "destructive") haptic.warning();
@@ -71,33 +73,36 @@ const makeStyles = () =>
   StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: getColor("black", 0.5),
+    backgroundColor: getColor("black", 0.4),
     justifyContent: "center",
     alignItems: "center",
   },
+  // Matches components/ui/AlertDialog; this one is a native Modal so it
+  // shows above other Modals (no portal host there).
   dialog: {
-    width: Dimensions.get("window").width - 32,
-    backgroundColor: getColor("bg"),
-    borderRadius: radius.sm,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: getColor("border"),
-    elevation: 5,
+    width: Dimensions.get("window").width - gutter * 2,
+    backgroundColor: getColor("surface"),
+    borderRadius: radius.xl,
+    padding: space.xl,
   },
   title: {
-    fontSize: typeScale.title2.fontSize,
-    fontWeight: 700,
-    marginBottom: 8,
+    ...typeScale.title2,
+    marginBottom: space.sm,
   },
   message: {
-    marginBottom: 20,
+    ...typeScale.body,
+    color: getColor("textSecondary"),
+    marginBottom: space.xl,
   },
   buttons: {
     flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 10,
+    gap: space.sm,
+  },
+  button: {
+    flex: 1,
   },
   pressable: {
-    paddingVertical: 10,
+    minHeight: 40,
+    paddingVertical: space.sm,
   },
 });

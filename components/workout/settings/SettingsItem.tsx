@@ -39,7 +39,7 @@ const makeStyles = () =>
   StyleSheet.create({
   container: {
     borderRadius: 0,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: getColor("border"),
   },
   pressable: {

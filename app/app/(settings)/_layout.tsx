@@ -1,5 +1,6 @@
 import { Stack } from "expo-router/stack";
 import { useTranslation } from "@/lib/i18n";
+import { navTitleStyle } from "@/lib/ui/fonts";
 import useColors from "@/lib/ui/useColors";
 
 export default function SettingsLayout() {
@@ -12,7 +13,7 @@ export default function SettingsLayout() {
         headerShown: true,
         headerStyle: { backgroundColor: color("bg") },
         headerTintColor: color("text"),
-        headerTitleStyle: { color: color("text") },
+        headerTitleStyle: { ...navTitleStyle, color: color("text") },
         headerShadowVisible: false,
         headerBackButtonDisplayMode: "minimal",
         contentStyle: { backgroundColor: color("bg") },
@@ -27,7 +28,8 @@ export default function SettingsLayout() {
       <Stack.Screen name="health" options={{ title: t("healthConnect.title") }} />
       <Stack.Screen name="household" options={{ title: t("household.title") }} />
       <Stack.Screen name="language" options={{ title: t("settings.language") }} />
-      <Stack.Screen name="look" options={{ title: t("look.again") }} />
+      {/* The screen's own big question is its title; the bar just holds Back. */}
+      <Stack.Screen name="look" options={{ title: "" }} />
       <Stack.Screen name="macroSplit" options={{ title: t("macroSplit.title") }} />
       <Stack.Screen name="notifications" options={{ title: t("notificationSettings.title") }} />
       <Stack.Screen name="scaleUnit" options={{ title: t("settings.scaleUnit") }} />

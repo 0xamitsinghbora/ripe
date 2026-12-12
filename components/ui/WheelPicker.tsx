@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import {
   Animated,
   FlatList,
@@ -8,6 +8,7 @@ import {
   StyleSheet,
   View,
   ViewStyle,
+  type LayoutChangeEvent,
 } from "react-native";
 import Text from "./Text";
 import { radius } from "@/lib/ui/tokens";
@@ -32,6 +33,23 @@ type Props = {
 
 /** Height of one row, dp (meets 44pt+ touch target). */
 export const WHEEL_ROW_HEIGHT = 44;
+
+/**
+ * The most rows (odd, 3 to `max`) a wheel can show in a flex: 1 column after
+ * `reserved` dp of other content. A fixed 7-row wheel (308dp) spills over the
+ * question text on small phones. `rows` is null until the column is measured;
+ * render the wheel only then, so it mounts once at its final size.
+ */
+export function useFittedWheelRows(reserved: number, max = 7) {
+  const [rows, setRows] = useState<number | null>(null);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const fit = Math.floor((e.nativeEvent.layout.height - reserved) / WHEEL_ROW_HEIGHT);
+    const odd = fit % 2 === 0 ? fit - 1 : fit;
+    const next = Math.max(3, Math.min(max, odd));
+    setRows((prev) => prev ?? next);
+  };
+  return { rows, onLayout };
+}
 
 /** Each row's opacity by its distance from the middle one. */
 const ROW_OPACITY = [1, 0.45, 0.25, 0.15];
@@ -134,7 +152,6 @@ export default function WheelPicker({
               {
                 height: itemHeight - 4,
                 backgroundColor: color("fill"),
-                borderColor: color("textSecondary"),
               },
             ]}
           />
@@ -196,11 +213,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  // A filled band like the platform pickers; the hairlines above and below it
+  // drew a wireframe box.
   indicator: {
     width: "100%",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
   },
   item: {
     justifyContent: "center",

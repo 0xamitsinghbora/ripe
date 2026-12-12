@@ -1,8 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import {
-  ArrowRightIcon,
   ChevronRightIcon,
   SparklesIcon,
   UtensilsIcon,
@@ -19,7 +18,7 @@ import { dayKey, donePlanMeals, planDayFor, planMealKey } from "@/lib/mealPlan/p
 import { dayOf, wakingDayStart } from "@/lib/progress/streaks";
 import RTLMirror from "@/components/ui/RTLMirror";
 import { useTranslation } from "@/lib/i18n";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import useFoodName from "@/lib/mealPlan/useFoodName";
 
@@ -63,7 +62,7 @@ export default function HomeMealPlanCard({ date }: { date?: Date }) {
           accessibilityRole="button"
           accessibilityLabel={`${dietaryLabel} Plan (${day.totalCalories} kcal)`}
           onPress={() => {
-            router.push("/app/(tabs)/diet" as Href);
+            router.push("/app/(tabs)/diet");
           }}
         >
           <Surface style={styles.activeCard}>
@@ -110,7 +109,7 @@ export default function HomeMealPlanCard({ date }: { date?: Date }) {
   // No plan yet: the next thing a new user should do, so it goes straight to
   // making one (Home shows this card near the top until then).
   const openGenerate = () => {
-    router.push("/app/(mealPlan)/generate" as Href);
+    router.push("/app/(mealPlan)/generate");
   };
   return (
     <SafeArea edges={["left", "right"]} style={styles.safeArea}>
@@ -123,21 +122,14 @@ export default function HomeMealPlanCard({ date }: { date?: Date }) {
         <Surface style={styles.bannerCard}>
           <View style={styles.bannerContent}>
             <SparklesIcon size={20} strokeWidth={1.75} color={color("accent")} />
-            <View style={{ flex: 1 }}>
-              <Text variant="headline">
-                {t("home.generatePlan")}
-              </Text>
-              <Text variant="caption" tone="textSecondary" style={{ marginTop: 2 }}>
+            <View style={styles.titleTextWrap}>
+              <Text variant="headline">{t("home.generatePlan")}</Text>
+              <Text variant="subhead" tone="textSecondary" style={styles.bannerSub}>
                 {t("home.generatePlanSub")}
               </Text>
             </View>
-          </View>
-          <View style={[styles.bannerButton, { backgroundColor: color("accentSoft") }]}>
-            <Text variant="subhead" weight="600" color={color("accent")}>
-              {t("home.generatePlanCta")}
-            </Text>
             <RTLMirror>
-              <ArrowRightIcon size={16} color={color("accent")} />
+              <ChevronRightIcon size={18} color={color("textTertiary")} />
             </RTLMirror>
           </View>
         </Surface>
@@ -150,7 +142,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 0,
     backgroundColor: "transparent",
-    paddingTop: space.lg,
   },
   activeCard: {
     padding: space.lg,
@@ -193,16 +184,6 @@ const styles = StyleSheet.create({
   nextMealKcal: {
     flexShrink: 0,
   },
-  bannerButton: {
-    marginTop: space.md,
-    minHeight: minTouch,
-    borderRadius: radius.md,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: space.lg,
-    gap: space.sm,
-  },
   bannerCard: {
     padding: space.lg,
     borderRadius: radius.lg,
@@ -211,5 +192,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
+  },
+  bannerSub: {
+    marginTop: 2,
   },
 });
