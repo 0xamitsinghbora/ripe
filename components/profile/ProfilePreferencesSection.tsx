@@ -8,20 +8,16 @@ import {
   GlobeIcon,
   HeartPulseIcon,
   PaletteIcon,
-  ScaleIcon,
   SlidersHorizontalIcon,
-  SoupIcon,
 } from "lucide-react-native";
 
 type Props = {
   measurementSystem?: ProfileData["measurementSystem"];
-  containersCount: number;
 };
 
-/** App preferences group (language, units, containers, notifications, health, appearance). */
+/** App preferences group (language, units, notifications, health, appearance). */
 export default function ProfilePreferencesSection({
   measurementSystem,
-  containersCount,
 }: Props) {
   const { t, language, preference, systemLanguage } = useTranslation();
 
@@ -48,16 +44,6 @@ export default function ProfilePreferencesSection({
               : t("settings.metricOption")
           }
         />
-      </Link>
-      <Link href={"/app/(settings)/containers" as Href} asChild>
-        <SettingsItem
-          text={t("containers.title")}
-          Icon={SoupIcon}
-          rightText={containersCount > 0 ? String(containersCount) : undefined}
-        />
-      </Link>
-      <Link href={"/app/(settings)/scaleUnit" as Href} asChild>
-        <SettingsItem text={t("settings.scaleUnit")} Icon={ScaleIcon} />
       </Link>
       <Link href={"/app/(settings)/notifications" as Href} asChild>
         <SettingsItem text={t("notificationSettings.title")} Icon={BellIcon} />
