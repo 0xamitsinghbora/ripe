@@ -76,7 +76,7 @@ export default function OnboardingWaist() {
             advance();
           }}
         >
-          I’m not sure
+          {"I'm not sure"}
         </Button>
       </View>
     </OnboardingStep>
