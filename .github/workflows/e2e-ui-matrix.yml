@@ -188,17 +188,8 @@ jobs:
             adb shell settings put system font_scale ${{ matrix.font-scale }}
             adb shell cmd uimode night ${{ matrix.night }}
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
-            APK_PATH=$(find build-artifacts/android -name "*.apk" | head -n 1)
-            adb install -r "$APK_PATH"
-            FLOWS_FLAG=""
-            if [ -n "${{ needs.plan.outputs.flows }}" ]; then
-              FLOWS_FLAG="--flows ${{ needs.plan.outputs.flows }}"
-            fi
-            npx tsx scripts/e2e/runAudit.ts \
-              --platform android \
-              --device-name "${{ matrix.name }}" \
-              --out "e2e-artifacts/${{ matrix.name }}" \
-              $FLOWS_FLAG
+            adb install -r "$(find build-artifacts/android -name '*.apk' | head -n 1)"
+            npx tsx scripts/e2e/runAudit.ts --platform android --device-name "${{ matrix.name }}" --out "e2e-artifacts/${{ matrix.name }}" --flows "${{ needs.plan.outputs.flows }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -222,7 +213,7 @@ jobs:
       - run: npx expo prebuild --platform ios --non-interactive
       - name: Build Simulator Release .app
         run: |
-          WORKSPACE=$(find ios -maxdepth 2 -name "*.xcworkspace" | head -n 1)
+          WORKSPACE=$(find ios -maxdepth 1 -name "*.xcworkspace" | head -n 1)
           test -n "$WORKSPACE"
           SCHEME=$(basename "$WORKSPACE" .xcworkspace)
           xcodebuild \
