@@ -13,5 +13,6 @@ appId: com.ripe.app
     text: "Start routine"
     index: 0
 - extendedWaitUntil:
-    visible: "Discard workout"
+    visible: "Finish"
     timeout: 10000
+- assertVisible: "Duration"

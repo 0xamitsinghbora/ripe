@@ -1,6 +1,10 @@
 # Onboarding checkpoint 4: Plan Reveal screen (audited before entering main app).
 appId: com.ripe.app
 ---
+- scrollUntilVisible:
+    element: "Recommended"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Recommended"
 - extendedWaitUntil:
     visible: "Your plan is ready"

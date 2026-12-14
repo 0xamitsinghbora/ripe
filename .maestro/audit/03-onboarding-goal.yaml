@@ -1,6 +1,10 @@
 # Onboarding checkpoint 3: Twin Goal screen across pace modes.
 appId: com.ripe.app
 ---
+- scrollUntilVisible:
+    element: "Small belly"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Small belly"
 - extendedWaitUntil:
     visible: "Which body do you want?"
@@ -9,4 +13,8 @@ appId: com.ripe.app
 - tapOn: "All in"
 - tapOn: "Relaxed"
 - tapOn: "Steady"
+- scrollUntilVisible:
+    element: "Recommended"
+    direction: DOWN
+    timeout: 10000
 - assertVisible: "Recommended"

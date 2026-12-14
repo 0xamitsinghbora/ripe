@@ -11,11 +11,27 @@ appId: com.ripe.app
     timeout: 10000
 - assertVisible: "Describe meal"
 - assertVisible: "Quick add"
+- scrollUntilVisible:
+    element: "Log weight"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Log weight"
 - extendedWaitUntil:
-    visible: "Save"
+    visible: "Log bodyweight"
     timeout: 5000
-- back
+- assertVisible: "Log"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: "50%, 20%"
+          end: "50%, 85%"
 - extendedWaitUntil:
-    visible: "Scan food"
+    visible: "Log weight"
     timeout: 5000
