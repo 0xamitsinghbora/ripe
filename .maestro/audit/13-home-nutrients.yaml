@@ -7,5 +7,5 @@ appId: com.ripe.app
     timeout: 15000
 - tapOn: "Quality"
 - extendedWaitUntil:
-    visible: "Macros"
+    visible: "Carbs & Sugars"
     timeout: 10000

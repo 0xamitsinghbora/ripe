@@ -4,5 +4,5 @@ appId: com.ripe.app
 - launchApp
 - openLink: "ripe:///app/(mealPlan)/nutrition"
 - extendedWaitUntil:
-    visible: "Macros"
+    visible: "Nutrition breakdown"
     timeout: 10000

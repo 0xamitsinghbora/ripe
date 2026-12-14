@@ -4,5 +4,5 @@ appId: com.ripe.app
 - launchApp
 - openLink: "ripe:///app/(mealPlan)/shopping"
 - extendedWaitUntil:
-    visible: "Shopping"
+    visible: "Shopping list"
     timeout: 10000

@@ -4,5 +4,5 @@ appId: com.ripe.app
 - launchApp
 - openLink: "ripe:///app/(mealPlan)/prep"
 - extendedWaitUntil:
-    visible: "Nothing to prep|Prep|Soak|Sunday"
+    visible: ".*(Nothing to prep|Prep|Soak|Sunday).*"
     timeout: 10000
