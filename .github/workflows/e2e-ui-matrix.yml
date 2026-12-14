@@ -55,9 +55,10 @@ jobs:
       - run: npx expo prebuild --platform android --non-interactive
       - name: Build APK (embedded Hermes JS bundle)
         run: |
+          sed -i 's/org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m/' android/gradle.properties
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
@@ -149,7 +150,7 @@ jobs:
   build-ios:
     name: Build iOS Simulator App
     needs: [checks]
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -182,7 +183,7 @@ jobs:
   ios-e2e-matrix:
     name: iOS (${{ matrix.name }})
     needs: [build-ios]
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 35
     strategy:
       fail-fast: false
