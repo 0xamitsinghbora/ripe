@@ -1,0 +1,133 @@
+import { format } from "date-fns";
+import { useMealPlan, useMealsOfDay, usePlanDay, useProfile } from "@/lib/db/hooks";
+import { formatPrepTask, prepTasksForEvening } from "@/lib/mealPlan/prep";
+import { dayKey, donePlanMeals, isVratDate, planDayFor, planMealKey } from "@/lib/mealPlan/planDay";
+import planMealLabel from "@/lib/mealPlan/planMealLabel";
+import useFoodName from "@/lib/mealPlan/useFoodName";
+import { useNotificationSettings } from "@/lib/notifications/notifications";
+import { calculateDayTotals } from "@/lib/nutrition/calculateDayTotals";
+import useDayWater from "@/lib/nutrition/useDayWater";
+import { dayOf } from "@/lib/progress/streaks";
+import getAge from "@/lib/utils/getAge";
+import { DAY_MS } from "@/shared/math";
+import type { CoachContext } from "@/shared/api";
+import { dayRollover, isStepsOnly } from "@/shared/domain";
+
+/**
+ * Everything the coach may know, from what's on the phone: profile, targets,
+ * today's logs and water, today's plan, kitchen/training constraints, tone, and
+ * tonight's prep.
+ */
+export default function useCoachContext(): CoachContext {
+  const profile = useProfile();
+  const settings = useNotificationSettings();
+  const data = profile.data;
+  const rollover = dayRollover(data);
+  const now = new Date();
+  const today = dayOf(now.getTime(), rollover);
+  const todayDate = new Date(today);
+  const meals = useMealsOfDay(today);
+  const water = useDayWater(todayDate);
+  const plan = useMealPlan();
+  const planLog = usePlanDay(dayKey(todayDate));
+  const foodName = useFoodName();
+
+  const totals = calculateDayTotals(meals).macros;
+  const round = (n: number) => Math.round(n);
+
+  let planMeals: CoachContext["plan"];
+  let prepTonight: string[] | undefined;
+  let fasting = false;
+  if (plan) {
+    const day = planDayFor(plan, todayDate);
+    fasting = isVratDate(plan, todayDate);
+    const done = donePlanMeals(day.meals, planLog, meals);
+    planMeals = day.meals.map((meal, index) => {
+      const key = planMealKey(meal, index);
+      const status = planLog[key]?.status === "skipped" ? "skipped" : done.has(key) ? "eaten" : "ahead";
+      return {
+        slot: planMealLabel(meal, index, rollover),
+        name: meal.name,
+        kcal: round(meal.totalCalories),
+        proteinG: round(meal.totalMacros?.protein ?? 0),
+        status,
+      };
+    });
+    const tasks = prepTasksForEvening(plan, todayDate).map((task) =>
+      formatPrepTask(task.kind, foodName(task.food))
+    );
+    if (tasks.length) prepTonight = tasks;
+  }
+
+  const weekday = now.getDay();
+  const isWeekend = weekday === 0 || weekday === 6;
+  const cookingMinutes = isWeekend ? data?.cookingMinutes?.weekend : data?.cookingMinutes?.weekday;
+  const motivations = data?.motivations ?? [];
+  const eventDaysLeft =
+    data?.eventDate && data.eventDate > now.getTime()
+      ? Math.ceil((data.eventDate - now.getTime()) / DAY_MS)
+      : undefined;
+  const mealCooks =
+    data?.mealCooks && Object.keys(data.mealCooks).length > 0
+      ? Object.fromEntries(Object.entries(data.mealCooks))
+      : undefined;
+
+  return {
+    now: { time: format(now, "HH:mm"), weekday: format(now, "EEEE") },
+    profile: data
+      ? {
+          sex: data.sex,
+          age: data.birthDate ? getAge(new Date(data.birthDate), now) : undefined,
+          heightCm: Math.round(data.height * 100),
+          weightKg: round(data.weight),
+          targetWeightKg: data.targetWeight ? round(data.targetWeight) : undefined,
+          goal: data.goal,
+          goalBody: data.goalOption,
+          pace: data.pace,
+          eventDaysLeft,
+          diet: data.dietaryPreference,
+          cuisine: data.culinaryPreference,
+          allergies: data.allergies?.filter((a) => a !== "none"),
+          dislikes: data.dislikedFoods?.slice(0, 30),
+          country: data.country,
+          region: data.indianRegion,
+          activity: data.activityLevel,
+          dailyMovement: data.dailyMovement,
+          weeklyWorkouts: data.weeklyWorkouts,
+          trainingExperience: data.resistanceTrainingExperience,
+          trainingFocus: data.trainingFocus,
+          dietStepsOnly: isStepsOnly(data) ? true : undefined,
+          workoutEquipment: data.workoutEquipment?.slice(0, 12),
+          workoutSessionMinutes: data.workoutSessionMinutes,
+          injuries: data.injuries?.slice(0, 10),
+          menopauseStage: data.menopauseStage,
+          conditions: data.lifestyleConditions?.slice(0, 10),
+          motivations: motivations.length > 0 ? motivations : undefined,
+          cookingMinutes,
+          mealCooks,
+          travel: data.travel?.active ? { active: true, foodSetup: data.travel.foodSetup } : undefined,
+          nudgeTone: settings.nudgeTone,
+          fasting: fasting || data.ramzanMode === true ? true : undefined,
+        }
+      : { sex: "male", nudgeTone: "balanced" },
+    targets: {
+      kcal: round(profile.targets.calories),
+      proteinG: round(profile.targets.protein),
+      carbsG: round(profile.targets.carbs),
+      fatG: round(profile.targets.fat),
+      waterMl: round(water.targetMl),
+    },
+    today: {
+      eaten: {
+        kcal: round(totals.calories),
+        proteinG: round(totals.protein),
+        carbsG: round(totals.carbs),
+        fatG: round(totals.fat),
+      },
+      waterMl: round(water.totalMl),
+      logged: meals.flatMap((m) => (m.name ? [m.name.slice(0, 120)] : [])).slice(-30),
+    },
+    ...(planMeals ? { plan: planMeals } : {}),
+    ...(prepTonight ? { prepTonight } : {}),
+  };
+}

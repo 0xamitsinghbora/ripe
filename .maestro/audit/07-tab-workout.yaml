@@ -1,0 +1,8 @@
+# Audit checkpoint 7: Workout tab.
+appId: com.ripe.app
+---
+- tapOn: "Workout"
+- extendedWaitUntil:
+    visible: "Get a workout plan"
+    timeout: 10000
+- assertVisible: "Generate plan"

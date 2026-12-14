@@ -1,0 +1,491 @@
+{
+  "id": "id-1",
+  "createdAt": 1700000000000,
+  "dietaryPreference": "vegetarian",
+  "culinaryPreference": "indian",
+  "allergies": [
+    "peanuts"
+  ],
+  "monthlyBudget": "moderate",
+  "goal": "maintain",
+  "targetMacros": {
+    "protein": 110,
+    "carbs": 308,
+    "fat": 59
+  },
+  "stepFloor": 8000,
+  "days": [
+    {
+      "meals": [
+        {
+          "id": "id-2",
+          "name": "Shakarkandi, Paneer Bhurji & Guava",
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "name": "Low-Fat Paneer Bhurji",
+              "grams": 160,
+              "macros": {
+                "protein": 30.4,
+                "fat": 17.6,
+                "carbs": 5.6
+              },
+              "calories": 302,
+              "aisle": "dairy",
+              "fiber": 0.8
+            },
+            {
+              "name": "Fresh Guava / Apple",
+              "grams": 85,
+              "macros": {
+                "protein": 1.3,
+                "fat": 0.3,
+                "carbs": 11.9
+              },
+              "calories": 56,
+              "aisle": "fruit",
+              "fiber": 3.4
+            },
+            {
+              "name": "Boiled Sweet Potato (Shakarkandi)",
+              "grams": 340,
+              "macros": {
+                "protein": 5.4,
+                "fat": 0.7,
+                "carbs": 68
+              },
+              "calories": 300,
+              "aisle": "grain",
+              "fiber": 10.2
+            }
+          ],
+          "totalCalories": 658,
+          "totalMacros": {
+            "protein": 37.1,
+            "fat": 18.6,
+            "carbs": 85.5
+          },
+          "estimatedCost": "₹90",
+          "fiber": 14.4,
+          "flavors": [
+            "sweet",
+            "spicy",
+            "salty",
+            "sour"
+          ],
+          "textures": [
+            "soft",
+            "crumbly",
+            "crunchy"
+          ],
+          "minutes": {
+            "active": 15,
+            "total": 15
+          },
+          "flavorFinish": "achari pickle spice & kasuri methi + kachumber cucumber-onion crunch"
+        },
+        {
+          "id": "id-3",
+          "name": "Tofu Bhurji & Roti Thali",
+          "mealType": "lunch",
+          "foods": [
+            {
+              "name": "Tofu Bhurji (Scrambled Spiced Tofu)",
+              "grams": 95,
+              "macros": {
+                "protein": 16.6,
+                "fat": 6.2,
+                "carbs": 3.3
+              },
+              "calories": 135,
+              "aisle": "protein",
+              "fiber": 1.9
+            },
+            {
+              "name": "Whole Wheat Roti / Phulka",
+              "grams": 200,
+              "macros": {
+                "protein": 19,
+                "fat": 3,
+                "carbs": 96
+              },
+              "calories": 487,
+              "aisle": "grain",
+              "fiber": 12
+            },
+            {
+              "name": "Sautéed Palak (Spinach Saag)",
+              "grams": 80,
+              "macros": {
+                "protein": 2.3,
+                "fat": 1.2,
+                "carbs": 2.9
+              },
+              "calories": 32,
+              "aisle": "veg",
+              "fiber": 1.9
+            },
+            {
+              "name": "Cold-Pressed Mustard Oil",
+              "grams": 10,
+              "macros": {
+                "protein": 0,
+                "fat": 10,
+                "carbs": 0
+              },
+              "calories": 90,
+              "aisle": "fat",
+              "fiber": 0
+            },
+            {
+              "name": "Spiced Chaas (Mint-Jeera Buttermilk)",
+              "grams": 200,
+              "macros": {
+                "protein": 4,
+                "fat": 2,
+                "carbs": 7
+              },
+              "calories": 62,
+              "aisle": "dairy",
+              "fiber": 0
+            }
+          ],
+          "totalCalories": 806,
+          "totalMacros": {
+            "protein": 41.9,
+            "fat": 22.4,
+            "carbs": 109.2
+          },
+          "estimatedCost": "₹47",
+          "fiber": 15.8,
+          "flavors": [
+            "spicy",
+            "umami",
+            "bitter",
+            "sour",
+            "salty",
+            "fresh"
+          ],
+          "textures": [
+            "soft",
+            "crumbly",
+            "chewy",
+            "liquid"
+          ],
+          "minutes": {
+            "active": 40,
+            "total": 40
+          },
+          "flavorFinish": "achari pickle spice & kasuri methi + dry-roasted chana dal"
+        },
+        {
+          "id": "id-4",
+          "name": "Rajma, Gajar Matar & Thepla",
+          "mealType": "dinner",
+          "foods": [
+            {
+              "name": "Rajma Masala (Red Kidney Beans)",
+              "grams": 300,
+              "macros": {
+                "protein": 25.5,
+                "fat": 7.5,
+                "carbs": 66
+              },
+              "calories": 434,
+              "aisle": "protein",
+              "fiber": 19.2
+            },
+            {
+              "name": "Gajar Matar Sabzi (Carrots & Peas)",
+              "grams": 140,
+              "macros": {
+                "protein": 3.5,
+                "fat": 2.1,
+                "carbs": 12.6
+              },
+              "calories": 83,
+              "aisle": "veg",
+              "fiber": 4.9
+            },
+            {
+              "name": "Methi Thepla",
+              "grams": 80,
+              "macros": {
+                "protein": 5.8,
+                "fat": 5.2,
+                "carbs": 28.8
+              },
+              "calories": 185,
+              "aisle": "grain",
+              "fiber": 4.4
+            }
+          ],
+          "totalCalories": 702,
+          "totalMacros": {
+            "protein": 34.8,
+            "fat": 14.8,
+            "carbs": 107.4
+          },
+          "estimatedCost": "₹50",
+          "fiber": 28.5,
+          "flavors": [
+            "spicy",
+            "umami",
+            "sweet",
+            "bitter"
+          ],
+          "textures": [
+            "soft",
+            "creamy",
+            "tender",
+            "chewy"
+          ],
+          "minutes": {
+            "active": 50,
+            "total": 50
+          },
+          "flavorFinish": "roasted cumin curd drizzle & black salt + dry-roasted chana dal"
+        }
+      ],
+      "totalCalories": 2166,
+      "totalMacros": {
+        "protein": 113.8,
+        "fat": 55.8,
+        "carbs": 302.1
+      },
+      "nutrition": {
+        "fiber": 58.7,
+        "fiberTarget": 31,
+        "fiberMax": 62,
+        "probiotics": [
+          "Chaas"
+        ],
+        "prebiotics": [
+          "Rajma"
+        ],
+        "richIn": [
+          "calcium",
+          "potassium",
+          "magnesium",
+          "folate",
+          "vitA",
+          "vitC",
+          "vitE",
+          "vitK",
+          "omega3"
+        ],
+        "energyDensity": 1.28,
+        "saltGrams": 4,
+        "nutrients": {
+          "sugar": 50.9,
+          "sucrose": 11.5,
+          "glucose": 6.79,
+          "fructose": 7.81,
+          "lactose": 7.93,
+          "maltose": 13.4,
+          "galactose": 1.63,
+          "addedSugar": 0,
+          "starch": 192,
+          "solubleFiber": 14.3,
+          "insolubleFiber": 44.5,
+          "inulin": 5.98,
+          "gos": 3.22,
+          "resistantStarch": 8.06,
+          "betaGlucan": 0,
+          "sfa": 15.3,
+          "mufa": 21.9,
+          "pufa": 13,
+          "omega6": 9.96,
+          "ala": 2.96,
+          "epa": 0.00654,
+          "dha": 0.0014,
+          "trans": 0.736,
+          "cholesterol": 59.4,
+          "histidine": 3.24,
+          "isoleucine": 4.96,
+          "leucine": 9.19,
+          "lysine": 7.28,
+          "methionine": 2.15,
+          "cystine": 1.23,
+          "phenylalanine": 5.81,
+          "tyrosine": 4.14,
+          "threonine": 4.53,
+          "tryptophan": 1.48,
+          "valine": 6.08,
+          "vitA": 4350,
+          "vitD": 0.678,
+          "vitE": 13.5,
+          "vitK": 510,
+          "vitC": 195,
+          "thiamin": 2.11,
+          "riboflavin": 1.54,
+          "niacin": 15.3,
+          "pantothenic": 5.79,
+          "b6": 2.47,
+          "folate": 720,
+          "b12": 2.35,
+          "choline": 264,
+          "calcium": 1840,
+          "iron": 24.4,
+          "magnesium": 641,
+          "phosphorus": 2070,
+          "potassium": 4290,
+          "zinc": 14.9,
+          "copper": 2.5,
+          "manganese": 11.6,
+          "selenium": 147,
+          "iodine": 126,
+          "sodium": 385,
+          "caffeine": 0,
+          "water": 1220
+        },
+        "nutrientTargets": {
+          "vitA": {
+            "min": 1000
+          },
+          "vitD": {
+            "min": 15,
+            "max": 100
+          },
+          "vitE": {
+            "min": 10
+          },
+          "vitK": {
+            "min": 55
+          },
+          "vitC": {
+            "min": 80
+          },
+          "thiamin": {
+            "min": 1.4
+          },
+          "riboflavin": {
+            "min": 2
+          },
+          "niacin": {
+            "min": 14
+          },
+          "b6": {
+            "min": 1.9
+          },
+          "folate": {
+            "min": 300
+          },
+          "b12": {
+            "min": 2.5
+          },
+          "pantothenic": {
+            "min": 5
+          },
+          "choline": {
+            "min": 550
+          },
+          "calcium": {
+            "min": 1000,
+            "max": 2500
+          },
+          "iron": {
+            "min": 29,
+            "max": 45
+          },
+          "magnesium": {
+            "min": 440
+          },
+          "phosphorus": {
+            "min": 1000,
+            "max": 4000
+          },
+          "potassium": {
+            "min": 3510
+          },
+          "zinc": {
+            "min": 17,
+            "max": 40
+          },
+          "copper": {
+            "min": 2,
+            "max": 10
+          },
+          "manganese": {
+            "min": 4,
+            "max": 11
+          },
+          "selenium": {
+            "min": 40,
+            "max": 400
+          },
+          "iodine": {
+            "min": 150,
+            "max": 1100
+          },
+          "histidine": {
+            "min": 0.65
+          },
+          "isoleucine": {
+            "min": 1.3
+          },
+          "leucine": {
+            "min": 2.54
+          },
+          "lysine": {
+            "min": 1.95
+          },
+          "threonine": {
+            "min": 0.98
+          },
+          "tryptophan": {
+            "min": 0.26
+          },
+          "valine": {
+            "min": 1.69
+          },
+          "sfa": {
+            "max": 24.5
+          },
+          "trans": {
+            "max": 2.4
+          },
+          "omega6": {
+            "min": 6.1,
+            "max": 22
+          },
+          "ala": {
+            "min": 1.2
+          },
+          "cholesterol": {
+            "max": 300
+          },
+          "addedSugar": {
+            "max": 27.5
+          },
+          "sodium": {
+            "max": 2000
+          },
+          "caffeine": {
+            "max": 300
+          }
+        },
+        "aminoAcidScore": {
+          "score": 1,
+          "limiting": "sulfur"
+        }
+      }
+    }
+  ],
+  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (110g P / 308g C / 59g F) for body recomposition. Tailored for Vegetarian lifestyle with authentic Indian staples (~₹186 / day).",
+  "budgetAnalysis": {
+    "estimatedMonthlyTotal": "~₹5,589 / mo",
+    "budgetTier": "Balanced / Moderate",
+    "costSavingTips": [
+      "Emphasize regional Indian staples for the most nutrition for your money.",
+      "Buy whole grains and dried legumes in bulk for 30-40% savings per serving.",
+      "Prep ingredients in batches twice weekly to eliminate unnecessary food waste.",
+      "Freeze extra portions immediately to preserve optimal freshness and vitamins."
+    ]
+  },
+  "generator": {
+    "engine": "rules",
+    "version": 23,
+    "variant": 0
+  }
+}

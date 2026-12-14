@@ -1,0 +1,37 @@
+{
+    "foods":  [
+                  {
+                      "grams":  150,
+                      "name":  "Idli",
+                      "aliases":  [
+                                      "steamed idli",
+                                      "rice idli",
+                                      "idlis"
+                                  ]
+                  },
+                  {
+                      "grams":  150,
+                      "name":  "Sambar",
+                      "aliases":  [
+                                      "sambhar",
+                                      "vegetable sambar"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  40,
+                      "name":  "Coconut chutney",
+                      "aliases":  [
+                                      "chutney",
+                                      "white chutney"
+                                  ],
+                      "container":  "katori"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "south-idli-sambar",
+    "cuisine":  "south"
+}

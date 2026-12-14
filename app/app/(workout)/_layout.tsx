@@ -1,0 +1,14 @@
+import { Stack } from "expo-router/stack";
+import useStackScreenOptions from "@/lib/ui/useStackScreenOptions";
+
+export default function WorkoutLayout() {
+  const screenOptions = useStackScreenOptions();
+
+  return (
+    <Stack screenOptions={screenOptions}>
+      <Stack.Screen name="voice-log" options={{ title: "Log by voice" }} />
+      <Stack.Screen name="statistics/bodyweight" options={{ title: "Bodyweight" }} />
+      <Stack.Screen name="generate" options={{ headerShown: false }} />
+    </Stack>
+  );
+}

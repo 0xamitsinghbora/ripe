@@ -1,0 +1,38 @@
+{
+    "foods":  [
+                  {
+                      "grams":  180,
+                      "name":  "Sabudana khichdi",
+                      "aliases":  [
+                                      "sabudana khichadi"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  25,
+                      "name":  "Sabudana papad",
+                      "aliases":  [
+                                      "papad",
+                                      "potato chips",
+                                      "wafers"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  60,
+                      "name":  "Peanut chikki",
+                      "aliases":  [
+                                      "chikki",
+                                      "rajgira chikki",
+                                      "peanut bar"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "west-sabudana-khichdi",
+    "cuisine":  "west"
+}

@@ -1,0 +1,37 @@
+{
+    "foods":  [
+                  {
+                      "grams":  210,
+                      "name":  "Lemon rice",
+                      "aliases":  [
+                                      "chitranna",
+                                      "yellow rice"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  100,
+                      "name":  "Boiled egg",
+                      "aliases":  [
+                                      "eggs",
+                                      "boiled eggs"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  80,
+                      "name":  "Plain curd",
+                      "aliases":  [
+                                      "curd",
+                                      "dahi"
+                                  ],
+                      "container":  "katori"
+                  }
+              ],
+    "light":  "canteen",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "south-lemon-rice-egg",
+    "cuisine":  "south"
+}

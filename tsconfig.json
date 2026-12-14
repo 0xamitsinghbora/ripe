@@ -1,0 +1,20 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": { "@/*": ["./*"] },
+    "allowJs": true,
+    "checkJs": true,
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "eslint.config.mjs",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+  ],
+  // The API server targets Node, not React Native; checked separately (`cd server && npm run tsc`).
+  "exclude": ["node_modules", "server"]
+}

@@ -1,0 +1,36 @@
+{
+    "foods":  [
+                  {
+                      "grams":  180,
+                      "name":  "Onion uttapam",
+                      "aliases":  [
+                                      "uttapam",
+                                      "uthappam"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  50,
+                      "name":  "Coconut chutney",
+                      "aliases":  [
+                                      "chutney"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  120,
+                      "name":  "Sambar",
+                      "aliases":  [
+                                      "sambar",
+                                      "sambhar"
+                                  ],
+                      "container":  "katori"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "south-uttapam-chutney",
+    "cuisine":  "south"
+}

@@ -1,0 +1,43 @@
+{
+    "foods":  [
+                  {
+                      "grams":  80,
+                      "name":  "Medu vada",
+                      "aliases":  [
+                                      "vada",
+                                      "sambar vada"
+                                  ],
+                      "container":  "bowl"
+                  },
+                  {
+                      "grams":  140,
+                      "name":  "Sambar",
+                      "aliases":  [
+                                      "sambhar"
+                                  ],
+                      "container":  "bowl"
+                  },
+                  {
+                      "grams":  60,
+                      "name":  "Coconut chutney",
+                      "aliases":  [
+                                      "chutney"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  45,
+                      "name":  "Gulab jamun",
+                      "aliases":  [
+                                      "jamun"
+                                  ],
+                      "container":  "bowl"
+                  }
+              ],
+    "light":  "canteen",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "south-medu-vada-sambar",
+    "cuisine":  "south"
+}

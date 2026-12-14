@@ -1,0 +1,8 @@
+#!/bin/sh
+# Fast gate before pushing. Full suite: npm run check.
+if [ "$SKIP_CHECKS" = "1" ]; then
+  echo "pre-push: SKIP_CHECKS=1, skipping checks" >&2
+  exit 0
+fi
+echo "pre-push: running npm run check:quick (SKIP_CHECKS=1 to skip)" >&2
+npm run check:quick

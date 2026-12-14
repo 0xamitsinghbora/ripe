@@ -1,0 +1,27 @@
+{
+    "foods":  [
+                  {
+                      "grams":  120,
+                      "name":  "Appam",
+                      "aliases":  [
+                                      "palappam"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  170,
+                      "name":  "Vegetable stew",
+                      "aliases":  [
+                                      "veg stew",
+                                      "ishtu"
+                                  ],
+                      "container":  "katori"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "south-appam-stew",
+    "cuisine":  "south"
+}

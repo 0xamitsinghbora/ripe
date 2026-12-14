@@ -1,0 +1,40 @@
+{
+    "foods":  [
+                  {
+                      "grams":  220,
+                      "name":  "Sarson ka saag",
+                      "aliases":  [
+                                      "sarson saag",
+                                      "mustard greens curry",
+                                      "saag"
+                                  ],
+                      "container":  "bowl"
+                  },
+                  {
+                      "grams":  110,
+                      "name":  "Makki ki roti",
+                      "aliases":  [
+                                      "makki roti",
+                                      "cornbread roti",
+                                      "roti"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  50,
+                      "name":  "Curd",
+                      "aliases":  [
+                                      "dahi",
+                                      "raita",
+                                      "yogurt"
+                                  ],
+                      "container":  "katori"
+                  }
+              ],
+    "light":  "canteen",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "north-sarson-saag-roti",
+    "cuisine":  "north"
+}

@@ -1,0 +1,150 @@
+import type { ExpoConfig } from "expo/config";
+
+// The EAS project (expo.dev) this app builds and publishes OTA updates under.
+// Used for both extra.eas.projectId and the updates URL below.
+const easProjectId = "b6b14f63-060b-4646-bede-852677999973"; // @0xamitsinghbora/ripe
+
+export default (): ExpoConfig => ({
+  name: "Ripe",
+  slug: "ripe",
+  version: "1.2.1",
+  orientation: "portrait",
+  icon: "./assets/images/icon.png",
+  scheme: "ripe",
+  userInterfaceStyle: "automatic",
+  newArchEnabled: true,
+  // OTA updates (expo-updates). An update only reaches builds whose native
+  // code matches it: the fingerprint changes whenever a native dependency,
+  // config plugin or native setting changes, so JS that needs new native
+  // code can't be pushed to an old binary.
+  runtimeVersion: process.env.EXPO_DEV_RUNTIME ?? { policy: "fingerprint" },
+  updates: {
+    url: `https://u.expo.dev/${easProjectId}`,
+    // Check at each cold start, but don't hold the splash screen for it: a
+    // downloaded update is applied on the following launch.
+    checkAutomatically: "ON_LOAD",
+    fallbackToCacheTimeout: 0,
+  },
+  ios: {
+    bundleIdentifier: "com.ripe.app",
+    supportsTablet: false,
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+    },
+  },
+  android: {
+    package: "com.ripe.app",
+    adaptiveIcon: {
+      foregroundImage: "./assets/images/adaptive-icon.png",
+      monochromeImage: "./assets/images/adaptive-icon-monochrome.png",
+      backgroundColor: "#0E0E10",
+    },
+    // Health Connect data types read and written (lib/health/healthConnect.ts).
+    // Each must also be declared in the Play Console's health apps form.
+    permissions: [
+      "android.permission.health.READ_STEPS",
+      "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+      "android.permission.health.READ_EXERCISE",
+      "android.permission.health.READ_WEIGHT",
+      "android.permission.health.WRITE_NUTRITION",
+    ],
+  },
+  plugins: [
+    "expo-router",
+    "expo-localization",
+    "expo-asset",
+    "expo-updates",
+    [
+      "expo-notifications",
+      {
+        icon: "./assets/images/adaptive-icon-monochrome.png",
+        color: "#0E0E10",
+      },
+    ],
+    // Health Connect needs Android 8+ (API 26) and compiles against SDK 36.
+    "react-native-health-connect",
+    [
+      "expo-build-properties",
+      {
+        android: {
+          minSdkVersion: 26,
+          compileSdkVersion: 36,
+          targetSdkVersion: 36,
+          usesCleartextTraffic: true,
+        },
+      },
+    ],
+    [
+      // Home-screen widget (lib/widgets). Rendered by the JS task registered in index.ts.
+      "react-native-android-widget",
+      {
+        widgets: [
+          {
+            name: "CaloriesLeft",
+            label: "Calories left",
+            description: "Calories left today, with quick log buttons",
+            minWidth: "180dp",
+            minHeight: "110dp",
+            targetCellWidth: 3,
+            targetCellHeight: 2,
+            resizeMode: "horizontal|vertical",
+            // The app also redraws it whenever a meal is logged.
+            updatePeriodMillis: 30 * 60 * 1000,
+          },
+        ],
+      },
+    ],
+    [
+      "expo-splash-screen",
+      {
+        image: "./assets/images/splash-icon.png",
+        imageWidth: 96,
+        backgroundColor: "#F4F4F2",
+        dark: {
+          image: "./assets/images/splash-icon-dark.png",
+          backgroundColor: "#000000",
+        },
+      },
+    ],
+    [
+      "expo-camera",
+      {
+        cameraPermission:
+          "Ripe uses the camera to let you take photos of your meals so the AI can calculate calories and macros.",
+        recordAudioAndroid: false,
+      },
+    ],
+    [
+      "expo-speech-recognition",
+      {
+        microphonePermission:
+          "Ripe uses the microphone so you can speak what you ate instead of typing it.",
+        speechRecognitionPermission:
+          "Ripe uses speech recognition to turn your spoken meal description into text.",
+        androidSpeechServicePackages: [
+          "com.google.android.googlequicksearchbox",
+          "com.google.android.as",
+          "com.google.android.tts",
+        ],
+      },
+    ],
+    [
+      "expo-image-picker",
+      {
+        photosPermission:
+          "Ripe needs access to your photos to let you import food images for calorie analysis.",
+      },
+    ],
+  ],
+
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true,
+  },
+  extra: {
+    // The Ripe API (server/), from RIPE_API_URL (see .env.example);
+    // unset, lib/api/config.ts uses a local server.
+    apiUrl: process.env.RIPE_API_URL,
+    eas: { projectId: easProjectId },
+  },
+});

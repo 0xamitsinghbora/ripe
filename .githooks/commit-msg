@@ -1,0 +1,15 @@
+#!/bin/sh
+# Enforce Conventional Commits: type(scope)!: summary
+msg_file="$1"
+first_line=$(head -n1 "$msg_file")
+
+case "$first_line" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;
+esac
+
+if ! printf '%s' "$first_line" | grep -Eq '^(feat|fix|refactor|perf|test|docs|chore|build|ci|style|revert)(\([a-zA-Z0-9._/-]+\))?!?: .{1,72}$'; then
+  echo "commit-msg: expected '<type>(<scope>): <summary>' (≤72 chars), got:" >&2
+  echo "  $first_line" >&2
+  echo "types: feat fix refactor perf test docs chore build ci style revert — see docs/WORKFLOW.md" >&2
+  exit 1
+fi

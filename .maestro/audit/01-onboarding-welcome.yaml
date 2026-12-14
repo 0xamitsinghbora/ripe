@@ -1,0 +1,8 @@
+# Audit checkpoint 1: fresh launch -> Welcome screen.
+appId: com.ripe.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Let's start"
+    timeout: 30000

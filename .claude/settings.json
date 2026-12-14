@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run typecheck)",
+      "Bash(npm run lint)",
+      "Bash(npm test)",
+      "Bash(npm run check)",
+      "Bash(npm run check:quick)",
+      "Bash(npm --prefix server test)",
+      "Bash(npm --prefix server run tsc)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(git show:*)"
+    ],
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./server/node_modules/**)",
+      "Read(./android/**)",
+      "Read(./ios/**)",
+      "Read(./package-lock.json)",
+      "Read(./server/package-lock.json)",
+      "Read(./server/fdc-data/**)",
+      "Read(./server/data/**)",
+      "Read(./server/scripts/india-foods/sources/**)",
+      "Read(./.env)",
+      "Read(./server/.env)"
+    ]
+  }
+}

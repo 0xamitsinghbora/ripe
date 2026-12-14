@@ -1,0 +1,55 @@
+{
+    "foods":  [
+                  {
+                      "grams":  200,
+                      "name":  "Steamed rice",
+                      "aliases":  [
+                                      "boiled rice",
+                                      "white rice",
+                                      "rice"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  130,
+                      "name":  "Rasam",
+                      "aliases":  [
+                                      "tomato rasam"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  120,
+                      "name":  "Sambar",
+                      "aliases":  [
+                                      "sambhar"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  70,
+                      "name":  "Beans poriyal",
+                      "aliases":  [
+                                      "poriyal",
+                                      "green beans fry",
+                                      "beans stir fry"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  15,
+                      "name":  "Papad",
+                      "aliases":  [
+                                      "appalam",
+                                      "papadam"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "south-rasam-rice",
+    "cuisine":  "south"
+}

@@ -1,0 +1,40 @@
+{
+    "foods":  [
+                  {
+                      "grams":  160,
+                      "name":  "Aloo paratha",
+                      "aliases":  [
+                                      "paratha",
+                                      "stuffed paratha",
+                                      "potato paratha"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  120,
+                      "name":  "Plain curd",
+                      "aliases":  [
+                                      "curd",
+                                      "dahi",
+                                      "yogurt"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  15,
+                      "name":  "Mango pickle",
+                      "aliases":  [
+                                      "pickle",
+                                      "achaar",
+                                      "mango achaar"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "north-aloo-paratha-curd",
+    "cuisine":  "north"
+}

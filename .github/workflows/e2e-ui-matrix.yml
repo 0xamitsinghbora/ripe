@@ -1,0 +1,318 @@
+name: Mobile E2E & UI Matrix
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "components/**"
+      - "context/**"
+      - "lib/**"
+      - "shared/**"
+      - ".maestro/**"
+      - "scripts/e2e/**"
+      - "app.config.ts"
+      - "package.json"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, Lint & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm --prefix server ci
+      - run: npm run check
+
+  build-android:
+    name: Build Android Release APK
+    needs: [checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npx expo prebuild --platform android --non-interactive
+      - name: Build APK (embedded Hermes JS bundle)
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          retention-days: 3
+
+  android-e2e-matrix:
+    name: Android (${{ matrix.name }})
+    needs: [build-android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: android-compact-360x640
+            profile: Nexus 5
+            api-level: 34
+            font-scale: "1.0"
+            night: "no"
+          - name: android-standard-pixel7
+            profile: pixel_7
+            api-level: 34
+            font-scale: "1.0"
+            night: "no"
+          - name: android-large-pixel8pro
+            profile: pixel_8_pro
+            api-level: 34
+            font-scale: "1.0"
+            night: "no"
+          - name: android-large-font-dark
+            profile: pixel_6
+            api-level: 34
+            font-scale: "1.3"
+            night: "yes"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: build-artifacts/android
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Run Maestro + Layout + RedBox Audit
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: 3072M
+          force-avd-creation: false
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
+          script: |
+            adb wait-for-device
+            adb shell settings put system font_scale ${{ matrix.font-scale }}
+            adb shell cmd uimode night ${{ matrix.night }}
+            APK_PATH=$(find build-artifacts/android -name "*.apk" | head -n 1)
+            adb install -r "$APK_PATH"
+            npx tsx scripts/e2e/runAudit.ts \
+              --platform android \
+              --device-name "${{ matrix.name }}" \
+              --out "e2e-artifacts/${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-artifacts-${{ matrix.name }}
+          path: e2e-artifacts/${{ matrix.name }}
+          retention-days: 7
+
+  build-ios:
+    name: Build iOS Simulator App
+    needs: [checks]
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --non-interactive
+      - name: Build Simulator Release .app
+        run: |
+          WORKSPACE=$(find ios -maxdepth 2 -name "*.xcworkspace" | head -n 1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO
+          APP_PATH=$(find ios/build/Build/Products/Release-iphonesimulator -maxdepth 2 -name "*.app" | head -n 1)
+          mkdir -p build-artifacts/ios
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" build-artifacts/ios/Ripe.app.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-sim-app
+          path: build-artifacts/ios/Ripe.app.zip
+          retention-days: 3
+
+  ios-e2e-matrix:
+    name: iOS (${{ matrix.name }})
+    needs: [build-ios]
+    runs-on: macos-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ios-compact-se
+            pattern: iPhone SE
+          - name: ios-standard
+            pattern: iPhone 1[567]$
+          - name: ios-large-promax
+            pattern: iPhone 1[567] Pro Max
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-sim-app
+          path: build-artifacts/ios
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Boot Simulator & Run Maestro + Layout + RedBox Audit
+        run: |
+          ditto -x -k build-artifacts/ios/Ripe.app.zip build-artifacts/ios
+          APP_PATH=$(find build-artifacts/ios -maxdepth 2 -name "*.app" | head -n 1)
+          UDID=$(xcrun simctl list devices available -j | node -e '
+            const fs = require("fs");
+            const data = JSON.parse(fs.readFileSync(0, "utf8"));
+            const re = new RegExp(process.argv[1]);
+            const candidates = [];
+            for (const [runtime, list] of Object.entries(data.devices || {})) {
+              if (!runtime.includes("iOS")) continue;
+              for (const d of list) {
+                if (d.isAvailable && re.test(d.name)) candidates.push({ runtime, name: d.name, udid: d.udid });
+              }
+            }
+            candidates.sort((a, b) => b.runtime.localeCompare(a.runtime));
+            if (!candidates[0]) process.exit(1);
+            console.log(candidates[0].udid);
+          ' "${{ matrix.pattern }}")
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP_PATH"
+          npx tsx scripts/e2e/runAudit.ts \
+            --platform ios \
+            --device-name "${{ matrix.name }}" \
+            --device-id "$UDID" \
+            --out "e2e-artifacts/${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-artifacts-${{ matrix.name }}
+          path: e2e-artifacts/${{ matrix.name }}
+          retention-days: 7
+
+  report:
+    name: Gemini Vision & Matrix Summary
+    needs: [android-e2e-matrix, ios-e2e-matrix]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e2e-artifacts-*
+          path: e2e-artifacts
+      - name: Run Gemini Flash Vision QA & Generate Combined Report
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set +e
+          npx tsx scripts/e2e/analyzeScreenshots.ts \
+            --artifacts-dir e2e-artifacts \
+            --out-md e2e-summary.md \
+            --out-json e2e-combined-report.json
+          EXIT_CODE=$?
+          set -e
+          if [ -f e2e-summary.md ]; then
+            cat e2e-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $EXIT_CODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-combined-report
+          path: |
+            e2e-summary.md
+            e2e-combined-report.json
+          retention-days: 14
+      - name: Comment PR Summary
+        if: always() && github.event_name == 'pull_request' && hashFiles('e2e-summary.md') != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const marker = "<!-- ripe-e2e-matrix-report -->";
+            const body = `${marker}\n${fs.readFileSync("e2e-summary.md", "utf8")}`;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }

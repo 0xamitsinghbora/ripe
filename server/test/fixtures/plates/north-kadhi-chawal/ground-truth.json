@@ -1,0 +1,30 @@
+{
+    "foods":  [
+                  {
+                      "grams":  180,
+                      "name":  "Kadhi pakora",
+                      "aliases":  [
+                                      "punjabi kadhi",
+                                      "kadhi"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  200,
+                      "name":  "Steamed white rice",
+                      "aliases":  [
+                                      "boiled rice",
+                                      "white rice",
+                                      "rice",
+                                      "chawal"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "north-kadhi-chawal",
+    "cuisine":  "north"
+}

@@ -1,0 +1,8 @@
+# Audit checkpoint 4: enter main app -> Today tab.
+appId: com.ripe.app
+---
+- tapOn: "Get started"
+- extendedWaitUntil:
+    visible: "Protein"
+    timeout: 15000
+- assertVisible: "Water"

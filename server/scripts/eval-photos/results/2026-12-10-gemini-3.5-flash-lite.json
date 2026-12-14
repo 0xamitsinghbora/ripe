@@ -1,0 +1,1432 @@
+{
+  "date": "2026-12-10T05:52:20.602Z",
+  "model": "gemini-3.5-flash-lite",
+  "settings": {
+    "thinking": null,
+    "mediaResolution": null,
+    "scalePortions": false
+  },
+  "summary": {
+    "photos": 32,
+    "plateGrams": {
+      "mean": 0.5029299830091352,
+      "median": 0.41428571428571426
+    },
+    "plateKcal": {
+      "mean": 1.0724458988526944,
+      "median": 0.435695866099194
+    },
+    "foodGrams": {
+      "mean": 0.7390851453557337,
+      "median": 0.35
+    },
+    "foodKcal": {
+      "mean": 0.7390851453557338,
+      "median": 0.3499999999999999
+    },
+    "missedShare": 0.15730337078651685,
+    "extrasPerPhoto": 0.53125
+  },
+  "usage": {
+    "inputTokens": 951644,
+    "outputTokens": 33060,
+    "thinkingTokens": 0
+  },
+  "costUsd": 0.3681432,
+  "photos": [
+    {
+      "foods": [
+        {
+          "truth": "Steamed rice",
+          "found": "Boiled rice (Uble chawal)",
+          "trueGrams": 220,
+          "foundGrams": 200,
+          "trueKcal": 263.87174,
+          "foundKcal": 239.8834,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Fish curry",
+          "found": "Fish curry (Machli curry)",
+          "trueGrams": 180,
+          "foundGrams": 250,
+          "trueKcal": 212.23259999999996,
+          "foundKcal": 294.7675,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Aloo bhaja",
+          "found": "Potato curry (Aloo ki sabzi)",
+          "trueGrams": 80,
+          "foundGrams": 60,
+          "trueKcal": 78.12240000000001,
+          "foundKcal": 58.591800000000006,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.0625,
+      "kcalError": 0.07039710859133225,
+      "plate": "east-fish-rice",
+      "photo": "top.jpg",
+      "cuisine": "bengali",
+      "ms": 3227,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 446,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Bengali khichuri",
+          "found": "Plain khitchdi (Plain khichri/khichdi)",
+          "trueGrams": 260,
+          "foundGrams": 594,
+          "trueKcal": 154.66359999999997,
+          "foundKcal": 353.34684,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Begun bhaja and vegetable fry",
+          "found": "Yam fried (Zimikand/Suran fried)",
+          "trueGrams": 100,
+          "foundGrams": 71,
+          "trueKcal": 215.36599999999999,
+          "foundKcal": 152.90986,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [
+        {
+          "name": "Okra/Lady's fingers fry (Bhindi sabzi/sabji/subji)",
+          "grams": 50,
+          "kcal": 61.537
+        },
+        {
+          "name": "Potato curry (Aloo ki sabzi)",
+          "grams": 51,
+          "kcal": 49.80303
+        },
+        {
+          "name": "Stuffed bittergourd (wet) (Bharwa karele)",
+          "grams": 39,
+          "kcal": 67.38108
+        },
+        {
+          "name": "Stuffed brinjal (Bharwa baingan)",
+          "grams": 50,
+          "kcal": 53.942
+        },
+        {
+          "name": "Lemonade",
+          "grams": 87,
+          "kcal": 19.3255971
+        }
+      ],
+      "gramsError": 1.6166666666666667,
+      "kcalError": 1.049147979242742,
+      "plate": "east-khichuri-begun",
+      "photo": "top.jpg",
+      "cuisine": "east",
+      "ms": 6100,
+      "tokens": {
+        "inputTokens": 48976,
+        "outputTokens": 1467,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Luchi",
+          "found": "Poori",
+          "trueGrams": 110,
+          "foundGrams": 238,
+          "trueKcal": 355.685,
+          "foundKcal": 769.573,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Mutton curry",
+          "found": "Chickpeas curry (Safed channa curry)",
+          "trueGrams": 160,
+          "foundGrams": 160,
+          "trueKcal": 295.7168,
+          "foundKcal": 295.7168,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.4740740740740741,
+      "kcalError": 0.6353804978739697,
+      "plate": "east-luchi-maangsho",
+      "photo": "top.jpg",
+      "cuisine": "east",
+      "ms": 2098,
+      "tokens": {
+        "inputTokens": 24356,
+        "outputTokens": 281,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Khaman dhokla",
+          "found": "Dhokla",
+          "trueGrams": 140,
+          "foundGrams": 80,
+          "trueKcal": 341.41380000000004,
+          "foundKcal": 195.0936,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.42857142857142855,
+      "kcalError": 0.4285714285714286,
+      "plate": "gujarati-dhokla-chutney",
+      "photo": "top.jpg",
+      "cuisine": "gujarati",
+      "ms": 1920,
+      "tokens": {
+        "inputTokens": 24390,
+        "outputTokens": 211,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Methi thepla",
+          "found": "Methi parantha/paratha",
+          "trueGrams": 90,
+          "foundGrams": 182,
+          "trueKcal": 148.77810000000002,
+          "foundKcal": 300.86238000000003,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Curd",
+          "trueGrams": 120,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Mango pickle",
+          "found": "Gooseberry pickle (Amla ka achaar)",
+          "trueGrams": 15,
+          "foundGrams": 27,
+          "trueKcal": 44.987100000000005,
+          "foundKcal": 80.97678,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [
+        {
+          "name": "Sweet Lassi (Meethi lassi)",
+          "grams": 158,
+          "kcal": 58.911880000000004
+        }
+      ],
+      "gramsError": 0.6311111111111111,
+      "kcalError": 1.2746656262321614,
+      "plate": "gujarati-thepla-curd",
+      "photo": "top.jpg",
+      "cuisine": "gujarati",
+      "ms": 3041,
+      "tokens": {
+        "inputTokens": 24379,
+        "outputTokens": 419,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Rajma masala",
+          "found": "Kidney bean curry (Rajmah curry)",
+          "trueGrams": 180,
+          "foundGrams": 250,
+          "trueKcal": 296.24219999999997,
+          "foundKcal": 411.4475,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Steamed rice",
+          "found": "Boiled rice (Uble chawal)",
+          "trueGrams": 200,
+          "foundGrams": 300,
+          "trueKcal": 239.88340000000002,
+          "foundKcal": 359.8251,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Roti",
+          "found": "Chapati/Roti",
+          "trueGrams": 35,
+          "foundGrams": 72,
+          "trueKcal": 78.18615000000003,
+          "foundKcal": 160.84008000000003,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Boondi raita",
+          "found": "Boondi raita",
+          "trueGrams": 100,
+          "foundGrams": 258,
+          "trueKcal": 241.46399999999994,
+          "foundKcal": 622.9771199999999,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.7087378640776699,
+      "kcalError": 0.8171697433585845,
+      "plate": "mess-rajma-chawal",
+      "photo": "top.jpg",
+      "cuisine": "north",
+      "ms": 4599,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 474,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Aloo paratha",
+          "found": "Potato parantha/paratha (Aloo ka parantha/paratha)",
+          "trueGrams": 160,
+          "foundGrams": 186,
+          "trueKcal": 350.6752,
+          "foundKcal": 407.65992000000006,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Plain curd",
+          "found": "Yogurt, plain, whole milk",
+          "trueGrams": 120,
+          "foundGrams": 258,
+          "trueKcal": 93.54288139343262,
+          "foundKcal": 201.11719499588014,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Mango pickle",
+          "found": "Mango pickle (Aam ka achaar)",
+          "trueGrams": 15,
+          "foundGrams": 50,
+          "trueKcal": 32.1831,
+          "foundKcal": 107.277,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.6745762711864407,
+      "kcalError": 0.503048571167442,
+      "plate": "north-aloo-paratha-curd",
+      "photo": "top.jpg",
+      "cuisine": "north",
+      "ms": 6612,
+      "tokens": {
+        "inputTokens": 48864,
+        "outputTokens": 844,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Besan chilla",
+          "trueGrams": 160,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Cheese",
+          "found": "Cheese pizza",
+          "trueGrams": 40,
+          "foundGrams": 524,
+          "trueKcal": 106.12559999999999,
+          "foundKcal": 1390.24536,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 1.62,
+      "kcalError": 12.1,
+      "plate": "north-besan-chilla",
+      "photo": "top.jpg",
+      "cuisine": "north",
+      "ms": 3270,
+      "tokens": {
+        "inputTokens": 24390,
+        "outputTokens": 222,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Chole masala",
+          "found": "Chickpeas curry (Safed channa curry)",
+          "trueGrams": 180,
+          "foundGrams": 150,
+          "trueKcal": 332.68140000000005,
+          "foundKcal": 277.2345,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Bhatura",
+          "found": "Bhatura",
+          "trueGrams": 140,
+          "foundGrams": 60,
+          "trueKcal": 539.336,
+          "foundKcal": 231.144,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Sliced onions",
+          "trueGrams": 30,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.4,
+      "kcalError": 0.4170087661094836,
+      "plate": "north-chole-bhature",
+      "photo": "top.jpg",
+      "cuisine": "north",
+      "ms": 4773,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 325,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Dal tadka",
+          "trueGrams": 120,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Steamed rice",
+          "found": "Boiled rice (Uble chawal)",
+          "trueGrams": 200,
+          "foundGrams": 144,
+          "trueKcal": 239.8834,
+          "foundKcal": 172.716048,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Cucumber salad",
+          "found": "Cucumber, green, elongate",
+          "trueGrams": 50,
+          "foundGrams": 75,
+          "trueKcal": 13.379999999999997,
+          "foundKcal": 20.069999999999997,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [
+        {
+          "name": "Kidney bean curry (Rajmah curry)",
+          "grams": 150,
+          "kcal": 246.8685
+        }
+      ],
+      "gramsError": 0.002702702702702703,
+      "kcalError": 0.7359576946372828,
+      "plate": "north-dal-chawal",
+      "photo": "top.jpg",
+      "cuisine": "north",
+      "ms": 7972,
+      "tokens": {
+        "inputTokens": 48900,
+        "outputTokens": 862,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Egg curry",
+          "found": "Egg curry (Anda curry)",
+          "trueGrams": 200,
+          "foundGrams": 250,
+          "trueKcal": 250.63400000000001,
+          "foundKcal": 313.2925,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Steamed rice",
+          "found": "Boiled rice (Uble chawal)",
+          "trueGrams": 180,
+          "foundGrams": 300,
+          "trueKcal": 215.89506000000003,
+          "foundKcal": 359.8251,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.4473684210526316,
+      "kcalError": 0.44282030362695934,
+      "plate": "north-egg-curry-rice",
+      "photo": "top.jpg",
+      "cuisine": "north",
+      "ms": 3984,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 327,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Kadhi pakora",
+          "found": "Besan kadhi with pakodies",
+          "trueGrams": 180,
+          "foundGrams": 258,
+          "trueKcal": 338.08320000000003,
+          "foundKcal": 484.58592000000004,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Steamed white rice",
+          "found": "Boiled rice (Uble chawal)",
+          "trueGrams": 200,
+          "foundGrams": 150,
+          "trueKcal": 239.88340000000002,
+          "foundKcal": 179.91255,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.07368421052631578,
+      "kcalError": 0.14971776915828683,
+      "plate": "north-kadhi-chawal",
+      "photo": "top.jpg",
+      "cuisine": "north",
+      "ms": 4864,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 367,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Moong dal khichdi",
+          "found": "Plain khitchdi (Plain khichri/khichdi)",
+          "trueGrams": 250,
+          "foundGrams": 285,
+          "trueKcal": 148.715,
+          "foundKcal": 169.53510000000003,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Plain curd",
+          "found": "Yogurt, plain, whole milk",
+          "trueGrams": 100,
+          "foundGrams": 108,
+          "trueKcal": 61.769999504089355,
+          "foundKcal": 66.71159946441651,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Roasted papad",
+          "trueGrams": 15,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [
+        {
+          "name": "Pizza",
+          "grams": 297,
+          "kcal": 452.96064
+        }
+      ],
+      "gramsError": 0.8904109589041096,
+      "kcalError": 2.2743774667468712,
+      "plate": "north-khichdi-curd",
+      "photo": "top.jpg",
+      "cuisine": "north",
+      "ms": 8016,
+      "tokens": {
+        "inputTokens": 48878,
+        "outputTokens": 981,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Butter naan",
+          "found": "Naan",
+          "trueGrams": 160,
+          "foundGrams": 186,
+          "trueKcal": 466.784,
+          "foundKcal": 542.6364,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Kadai paneer",
+          "found": "Kadhai Paneer",
+          "trueGrams": 180,
+          "foundGrams": 175,
+          "trueKcal": 209.20860000000002,
+          "foundKcal": 203.39725,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Mix veg sabzi",
+          "found": "Chicken curry",
+          "trueGrams": 160,
+          "foundGrams": 250,
+          "trueKcal": 215.07360000000003,
+          "foundKcal": 336.0525,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [
+        {
+          "name": "Okra/Lady's fingers fry (Bhindi sabzi/sabji/subji)",
+          "grams": 150,
+          "kcal": 184.611
+        }
+      ],
+      "gramsError": 0.522,
+      "kcalError": 0.4215522370840683,
+      "plate": "north-naan-curry",
+      "photo": "top.jpg",
+      "cuisine": "north",
+      "ms": 5243,
+      "tokens": {
+        "inputTokens": 24390,
+        "outputTokens": 637,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Palak paneer",
+          "trueGrams": 170,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Wheat roti",
+          "trueGrams": 90,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 1,
+      "kcalError": 0,
+      "plate": "north-palak-paneer-roti",
+      "photo": "top.jpg",
+      "cuisine": "north",
+      "ms": 30078,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 15983,
+        "thinkingTokens": 0
+      },
+      "error": "Model returned invalid JSON"
+    },
+    {
+      "foods": [
+        {
+          "truth": "Roti",
+          "found": "Chapati/Roti",
+          "trueGrams": 70,
+          "foundGrams": 72,
+          "trueKcal": 156.37230000000005,
+          "foundKcal": 160.84008000000003,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Palak paneer",
+          "found": "Spinach paneer (Palak paneer)",
+          "trueGrams": 130,
+          "foundGrams": 105,
+          "trueKcal": 109.65110000000003,
+          "foundKcal": 88.56435000000002,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Curd",
+          "found": "Yogurt, plain, whole milk",
+          "trueGrams": 100,
+          "foundGrams": 155,
+          "trueKcal": 61.769999504089355,
+          "foundKcal": 95.7434992313385,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.10666666666666667,
+      "kcalError": 0.052943499635759374,
+      "plate": "north-roti-paneer",
+      "photo": "top.jpg",
+      "cuisine": "north",
+      "ms": 4147,
+      "tokens": {
+        "inputTokens": 24379,
+        "outputTokens": 463,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Sarson ka saag",
+          "found": "Sarson ka saag",
+          "trueGrams": 220,
+          "foundGrams": 225,
+          "trueKcal": 221.859,
+          "foundKcal": 226.90125,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Makki ki roti",
+          "found": "Makki ki roti",
+          "trueGrams": 110,
+          "foundGrams": 85,
+          "trueKcal": 311.4518,
+          "foundKcal": 240.66729999999998,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Curd",
+          "trueGrams": 50,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.18421052631578946,
+      "kcalError": 0.12327192698891531,
+      "plate": "north-sarson-saag-roti",
+      "photo": "top.jpg",
+      "cuisine": "north",
+      "ms": 2786,
+      "tokens": {
+        "inputTokens": 24370,
+        "outputTokens": 314,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Appam",
+          "found": "Appam",
+          "trueGrams": 120,
+          "foundGrams": 153,
+          "trueKcal": 352.83599999999996,
+          "foundKcal": 449.86589999999995,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Vegetable stew",
+          "found": "Veg paneer stew",
+          "trueGrams": 170,
+          "foundGrams": 175,
+          "trueKcal": 266.49709999999993,
+          "foundKcal": 274.3352499999999,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.1310344827586207,
+      "kcalError": 0.16932414883041141,
+      "plate": "south-appam-stew",
+      "photo": "top.jpg",
+      "cuisine": "south",
+      "ms": 4547,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 342,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Chicken biryani",
+          "found": "Mutton biryani/biriyani",
+          "trueGrams": 280,
+          "foundGrams": 281,
+          "trueKcal": 556.248,
+          "foundKcal": 558.2346000000001,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Raita",
+          "found": "Cucumber raita (Kheere ka raita)",
+          "trueGrams": 90,
+          "foundGrams": 116,
+          "trueKcal": 57.30479999999999,
+          "foundKcal": 73.85951999999999,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.07297297297297298,
+      "kcalError": 0.03021959968237459,
+      "plate": "south-chicken-biryani-raita",
+      "photo": "top.jpg",
+      "cuisine": "south",
+      "ms": 4101,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 365,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Curd rice",
+          "found": "Curd rice (Dahi bhaat/Dahi chawal/ Perugu annam/Daddojanam/Thayir saadam)",
+          "trueGrams": 240,
+          "foundGrams": 258,
+          "trueKcal": 485.0520000000001,
+          "foundKcal": 521.4309000000001,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Potato fry",
+          "found": "Dry potato (Sookhe aloo)",
+          "trueGrams": 70,
+          "foundGrams": 101,
+          "trueKcal": 76.41060000000002,
+          "foundKcal": 110.24958000000002,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Mango pickle",
+          "found": "Mango pickle (Aam ka achaar)",
+          "trueGrams": 15,
+          "foundGrams": 50,
+          "trueKcal": 32.1831,
+          "foundKcal": 107.277,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.25846153846153846,
+      "kcalError": 0.24477862806047462,
+      "plate": "south-curd-rice-pickle",
+      "photo": "top.jpg",
+      "cuisine": "south",
+      "ms": 6174,
+      "tokens": {
+        "inputTokens": 48929,
+        "outputTokens": 852,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Plain dosa",
+          "found": "Masala dosa",
+          "trueGrams": 100,
+          "foundGrams": 210,
+          "trueKcal": 172.072,
+          "foundKcal": 361.3512,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Sambar",
+          "found": "Sambar",
+          "trueGrams": 140,
+          "foundGrams": 153,
+          "trueKcal": 152.88979999999998,
+          "foundKcal": 167.08670999999998,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Coconut chutney",
+          "found": "Coconut chutney (Nariyal ki chutney)",
+          "trueGrams": 40,
+          "foundGrams": 68,
+          "trueKcal": 119.792,
+          "foundKcal": 203.6464,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.5392857142857143,
+      "kcalError": 0.646043968595659,
+      "plate": "south-dosa-sambar",
+      "photo": "top.jpg",
+      "cuisine": "south",
+      "ms": 3839,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 538,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Idli",
+          "found": "Idli",
+          "trueGrams": 150,
+          "foundGrams": 75,
+          "trueKcal": 215.2602,
+          "foundKcal": 107.6301,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Sambar",
+          "found": "Sambar",
+          "trueGrams": 150,
+          "foundGrams": 122,
+          "trueKcal": 163.81050000000002,
+          "foundKcal": 133.23254,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Coconut chutney",
+          "found": "Coconut chutney (Nariyal ki chutney)",
+          "trueGrams": 40,
+          "foundGrams": 54,
+          "trueKcal": 119.79200000000003,
+          "foundKcal": 161.71920000000003,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.26176470588235295,
+      "kcalError": 0.19300071943643002,
+      "plate": "south-idli-sambar",
+      "photo": "top.jpg",
+      "cuisine": "south",
+      "ms": 3633,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 486,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Lemon rice",
+          "found": "Lemon rice (Pulihora, Elumichai sadam, Chitranna)",
+          "trueGrams": 210,
+          "foundGrams": 253,
+          "trueKcal": 387.4584,
+          "foundKcal": 466.79512,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Boiled egg",
+          "found": "Boiled egg (Ubla anda)",
+          "trueGrams": 100,
+          "foundGrams": 453,
+          "trueKcal": 45.9938,
+          "foundKcal": 208.351914,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Plain curd",
+          "found": "Yogurt, plain, whole milk",
+          "trueGrams": 80,
+          "foundGrams": 155,
+          "trueKcal": 49.41599960327149,
+          "foundKcal": 95.7434992313385,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 1.2076923076923076,
+      "kcalError": 0.5964822986162861,
+      "plate": "south-lemon-rice-egg",
+      "photo": "top.jpg",
+      "cuisine": "south",
+      "ms": 4235,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 391,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Medu vada",
+          "found": "Plain urad dal vada (Uzunne vada/Minapa garelu/Ulundu vadai/Medu vada)",
+          "trueGrams": 80,
+          "foundGrams": 44,
+          "trueKcal": 298.20799999999997,
+          "foundKcal": 164.0144,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Sambar",
+          "found": "Sambar",
+          "trueGrams": 140,
+          "foundGrams": 255,
+          "trueKcal": 152.88979999999998,
+          "foundKcal": 278.47785,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Coconut chutney",
+          "found": "Coconut chutney (Nariyal ki chutney)",
+          "trueGrams": 60,
+          "foundGrams": 158,
+          "trueKcal": 179.68800000000002,
+          "foundKcal": 473.1784,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Gulab jamun",
+          "found": "Gulab Jamun with khoya",
+          "trueGrams": 45,
+          "foundGrams": 89,
+          "trueKcal": 162.4626,
+          "foundKcal": 321.31492000000003,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.68,
+      "kcalError": 0.5593924551250279,
+      "plate": "south-medu-vada-sambar",
+      "photo": "top.jpg",
+      "cuisine": "south",
+      "ms": 4123,
+      "tokens": {
+        "inputTokens": 24365,
+        "outputTokens": 498,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Pesarattu dosa",
+          "found": "Moong bean dosa (Pesarattu)",
+          "trueGrams": 110,
+          "foundGrams": 130,
+          "trueKcal": 336.721,
+          "foundKcal": 397.94300000000004,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Rava upma",
+          "found": "Semolina upma (Suji/Rava upma)",
+          "trueGrams": 120,
+          "foundGrams": 60,
+          "trueKcal": 190.6572,
+          "foundKcal": 95.3286,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Ginger chutney",
+          "found": "Garlic chutney/Poondu chutney (Lahasun ki chutney)",
+          "trueGrams": 30,
+          "foundGrams": 25,
+          "trueKcal": 82.08420000000001,
+          "foundKcal": 68.40350000000001,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.17307692307692307,
+      "kcalError": 0.07840893876308032,
+      "plate": "south-pesarattu-upma",
+      "photo": "top.jpg",
+      "cuisine": "south",
+      "ms": 5083,
+      "tokens": {
+        "inputTokens": 48871,
+        "outputTokens": 795,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Ven pongal",
+          "trueGrams": 220,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Medu vada",
+          "trueGrams": 70,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Coconut chutney",
+          "trueGrams": 45,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 1,
+      "kcalError": 0,
+      "plate": "south-pongal-vada",
+      "photo": "top.jpg",
+      "cuisine": "south",
+      "ms": 6128,
+      "tokens": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "thinkingTokens": 0
+      },
+      "error": "The model request failed"
+    },
+    {
+      "foods": [
+        {
+          "truth": "Steamed rice",
+          "found": "Boiled rice (Uble chawal)",
+          "trueGrams": 200,
+          "foundGrams": 150,
+          "trueKcal": 239.88340000000002,
+          "foundKcal": 179.91255,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Rasam",
+          "found": "Rasam with tamarind (Puli rasam/ Chintapandu rasam/ Charu/Saaru)",
+          "trueGrams": 130,
+          "foundGrams": 150,
+          "trueKcal": 42.02146,
+          "foundKcal": 48.48629999999999,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Sambar",
+          "found": "Sambar",
+          "trueGrams": 120,
+          "foundGrams": 199,
+          "trueKcal": 131.0484,
+          "foundKcal": 217.32192999999998,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Beans poriyal",
+          "found": "Beans with coconut (Nariyal aur sem/phali; Beans thoran)",
+          "trueGrams": 70,
+          "foundGrams": 47,
+          "trueKcal": 107.0314,
+          "foundKcal": 71.86394,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Papad",
+          "found": "Papad",
+          "trueGrams": 15,
+          "foundGrams": 25,
+          "trueKcal": 55.645499038696286,
+          "foundKcal": 92.74249839782715,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [
+        {
+          "name": "Curd mint dip",
+          "grams": 46,
+          "kcal": 37.14914000000001
+        },
+        {
+          "name": "Gun powder chutney",
+          "grams": 27,
+          "kcal": 96.29496
+        },
+        {
+          "name": "Garlic chutney/Poondu chutney (Lahasun ki chutney)",
+          "grams": 27,
+          "kcal": 73.87578000000002
+        },
+        {
+          "name": "Sweet potato, canned, mashed",
+          "grams": 33,
+          "kcal": 33.818400738984344
+        }
+      ],
+      "gramsError": 0.31588785046728973,
+      "kcalError": 0.47918847851676316,
+      "plate": "south-rasam-rice",
+      "photo": "top.jpg",
+      "cuisine": "south",
+      "ms": 10405,
+      "tokens": {
+        "inputTokens": 49022,
+        "outputTokens": 2017,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Onion uttapam",
+          "found": "Onion tomato uttapam",
+          "trueGrams": 180,
+          "foundGrams": 186,
+          "trueKcal": 454.59360000000004,
+          "foundKcal": 469.74672000000004,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Coconut chutney",
+          "found": "Coconut chutney (Nariyal ki chutney)",
+          "trueGrams": 50,
+          "foundGrams": 180,
+          "trueKcal": 149.73999999999998,
+          "foundKcal": 539.064,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Sambar",
+          "found": "Sambar",
+          "trueGrams": 120,
+          "foundGrams": 255,
+          "trueKcal": 131.0484,
+          "foundKcal": 278.47785,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.7742857142857142,
+      "kcalError": 0.7505032350533462,
+      "plate": "south-uttapam-chutney",
+      "photo": "top.jpg",
+      "cuisine": "south",
+      "ms": 3488,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 477,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Misal curry",
+          "trueGrams": 220,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Pav bread",
+          "found": "Pav bhaji",
+          "trueGrams": 90,
+          "foundGrams": 280,
+          "trueKcal": 94.84380000000002,
+          "foundKcal": 295.06960000000004,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Farsan sev",
+          "trueGrams": 30,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [
+        {
+          "name": "Bhatura",
+          "grams": 60,
+          "kcal": 231.144
+        },
+        {
+          "name": "Bao bun",
+          "grams": 100,
+          "kcal": 272.0199947357178
+        }
+      ],
+      "gramsError": 0.29411764705882354,
+      "kcalError": 7.4162970561672745,
+      "plate": "west-misal-pav",
+      "photo": "top.jpg",
+      "cuisine": "west",
+      "ms": 5626,
+      "tokens": {
+        "inputTokens": 48859,
+        "outputTokens": 595,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Pav bhaji",
+          "found": "Pav bhaji",
+          "trueGrams": 240,
+          "foundGrams": 250,
+          "trueKcal": 252.9168,
+          "foundKcal": 263.455,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Pav bread",
+          "trueGrams": 90,
+          "foundGrams": 0,
+          "trueKcal": 0,
+          "foundKcal": 0,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Sliced onions",
+          "found": "Onions, raw",
+          "trueGrams": 35,
+          "foundGrams": 40,
+          "trueKcal": 14.931000251695513,
+          "foundKcal": 17.064000287652014,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [
+        {
+          "name": "Naan",
+          "grams": 106,
+          "kcal": 309.24440000000004
+        },
+        {
+          "name": "Lemon, raw",
+          "grams": 20,
+          "kcal": 8.875999796390534
+        }
+      ],
+      "gramsError": 0.13972602739726028,
+      "kcalError": 1.2349983816238308,
+      "plate": "west-pav-bhaji",
+      "photo": "top.jpg",
+      "cuisine": "west",
+      "ms": 2973,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 407,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Poha",
+          "found": "Poha",
+          "trueGrams": 180,
+          "foundGrams": 135,
+          "trueKcal": 551.952,
+          "foundKcal": 413.964,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Masala chai",
+          "found": "Hot tea (Garam Chai)",
+          "trueGrams": 150,
+          "foundGrams": 253,
+          "trueKcal": 25.002750000000002,
+          "foundKcal": 42.171305000000004,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.17575757575757575,
+      "kcalError": 0.20940887478610754,
+      "plate": "west-poha-chai",
+      "photo": "top.jpg",
+      "cuisine": "west",
+      "ms": 4100,
+      "tokens": {
+        "inputTokens": 24354,
+        "outputTokens": 342,
+        "thinkingTokens": 0
+      }
+    },
+    {
+      "foods": [
+        {
+          "truth": "Sabudana khichdi",
+          "found": "Sago khitchdi/khichri (Sabudana khitchdi/khichri)",
+          "trueGrams": 180,
+          "foundGrams": 225,
+          "trueKcal": 357.7391999999999,
+          "foundKcal": 447.1739999999999,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Sabudana papad",
+          "found": "Papad",
+          "trueGrams": 25,
+          "foundGrams": 25,
+          "trueKcal": 92.74249839782715,
+          "foundKcal": 92.74249839782715,
+          "kcalDerived": true
+        },
+        {
+          "truth": "Peanut chikki",
+          "found": "Peanut brittle (Moongfali ki chikki)",
+          "trueGrams": 60,
+          "foundGrams": 75,
+          "trueKcal": 197.0052,
+          "foundKcal": 246.2565,
+          "kcalDerived": true
+        }
+      ],
+      "extra": [],
+      "gramsError": 0.22641509433962265,
+      "kcalError": 0.21419136100386219,
+      "plate": "west-sabudana-khichdi",
+      "photo": "top.jpg",
+      "cuisine": "west",
+      "ms": 2640,
+      "tokens": {
+        "inputTokens": 24370,
+        "outputTokens": 332,
+        "thinkingTokens": 0
+      }
+    }
+  ]
+}

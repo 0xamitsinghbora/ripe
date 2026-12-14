@@ -1,0 +1,19 @@
+{
+    "foods":  [
+                  {
+                      "grams":  140,
+                      "name":  "Khaman dhokla",
+                      "aliases":  [
+                                      "dhokla",
+                                      "khaman"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "gujarati-dhokla-chutney",
+    "cuisine":  "gujarati"
+}

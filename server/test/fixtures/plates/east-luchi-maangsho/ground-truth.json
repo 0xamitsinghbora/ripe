@@ -1,0 +1,30 @@
+{
+    "foods":  [
+                  {
+                      "grams":  110,
+                      "name":  "Luchi",
+                      "aliases":  [
+                                      "poori",
+                                      "puri",
+                                      "bengali luchi"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  160,
+                      "name":  "Mutton curry",
+                      "aliases":  [
+                                      "kosha mangsho",
+                                      "lamb curry",
+                                      "mutton"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "east-luchi-maangsho",
+    "cuisine":  "east"
+}

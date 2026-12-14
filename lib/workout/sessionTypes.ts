@@ -1,0 +1,99 @@
+export const DEFAULT_REST_SECONDS = 90;
+
+export type WorkoutSetType = "normal" | "warmup" | "dropset" | "failure";
+
+export type WorkoutSet = {
+  id: string;
+  type: WorkoutSetType;
+  setNumber: number;
+  weight: number; // Stored in metric kg internally
+  reps: number;
+  completed: boolean;
+  previous?: {
+    weight: number;
+    reps: number;
+  };
+  rpe?: number;
+  notes?: string;
+};
+
+export type WorkoutSessionExercise = {
+  instanceId: string; // Unique id for this exercise in the current session
+  exerciseId: string;
+  exerciseName: string;
+  muscleGroup: string; // e.g. "Chest", "Back", "Quads"
+  equipment: string; // e.g. "Barbell", "Dumbbell", "Cable", "Machine", "Bodyweight"
+  restTimerSeconds: number; // Default rest duration (e.g. 90, 120)
+  notes?: string;
+  sets: WorkoutSet[];
+};
+
+export type PersonalRecord = {
+  exerciseName: string;
+  type: "1rm" | "max_weight" | "max_reps" | "max_volume";
+  value: string;
+  previousValue?: string;
+};
+
+export type WorkoutSession = {
+  id: string;
+  title: string;
+  startTime: number; // Timestamp ms
+  endTime?: number; // Timestamp ms
+  durationSeconds: number;
+  notes?: string;
+  exercises: WorkoutSessionExercise[];
+  volumeKg: number;
+  totalSets: number;
+  totalReps: number;
+  prs?: PersonalRecord[];
+  routineId?: string;
+  routineTitle?: string;
+};
+
+export type RoutineExerciseTemplate = {
+  exerciseId: string;
+  exerciseName: string;
+  muscleGroup: string;
+  equipment: string;
+  targetSets: number;
+  targetReps: string; // e.g. "8-10"
+  restTimerSeconds: number;
+  notes?: string;
+};
+
+export type WorkoutRoutine = {
+  id: string;
+  title: string;
+  description?: string;
+  exercises: RoutineExerciseTemplate[];
+  lastPerformed?: number; // Timestamp ms
+  color?: string;
+};
+
+export type RestTimerState = {
+  active: boolean;
+  remainingSeconds: number;
+  totalSeconds: number;
+  exerciseName?: string;
+};
+
+export const SET_TYPE_LABELS: Record<
+  WorkoutSetType,
+  { label: string; badge: string; tone: "textSecondary" | "warning" | "info" | "danger" }
+> = {
+  normal: { label: "Normal Set", badge: "", tone: "textSecondary" },
+  warmup: { label: "Warm Up", badge: "W", tone: "warning" },
+  dropset: { label: "Drop Set", badge: "D", tone: "info" },
+  failure: { label: "Failure", badge: "F", tone: "danger" },
+};
+
+/** A set counts as logged once it is checked off with reps (bodyweight sets carry no weight). */
+export function isSetLogged(set: WorkoutSet): boolean {
+  return set.completed && set.reps > 0;
+}
+
+/** False for a workout where nothing was checked off: it is discarded, never kept in history. */
+export function hasLoggedSets(session: Pick<WorkoutSession, "exercises">): boolean {
+  return session.exercises.some((ex) => ex.sets.some(isSetLogged));
+}

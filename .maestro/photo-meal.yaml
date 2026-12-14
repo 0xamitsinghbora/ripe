@@ -1,0 +1,24 @@
+# Log a meal from a gallery photo (an emulator camera can't be scripted).
+# Before running: finish onboarding (onboarding.yaml), push a food photo to the
+# device gallery (adb push thali.jpg /sdcard/Pictures/ and rescan media), and
+# point the app at a server with GEMINI_API_KEY set.
+# Run: maestro test .maestro/photo-meal.yaml
+appId: com.ripe.app
+---
+- launchApp
+- tapOn: "Add"
+- tapOn: "Scan food"
+# First run: allow camera access if asked.
+- tapOn: { text: "While using the app", optional: true }
+- tapOn: { text: "Allow", optional: true }
+- tapOn: "Gallery"
+# System photo picker: pick the newest image.
+- tapOn:
+    id: "com.google.android.providers.media.module:id/icon_thumbnail"
+    index: 0
+    optional: true
+- extendedWaitUntil:
+    visible: "Protein"
+    timeout: 60000
+- assertVisible: "Calories"
+- takeScreenshot: photo-meal

@@ -1,0 +1,26 @@
+# Audit checkpoint 2: walk onboarding through to the Twin Goal screen.
+appId: com.ripe.app
+---
+- tapOn: "Let's start"
+- tapOn: "Male"
+- tapOn: "My health"
+- tapOn: "Next"
+- tapOn: "Next"
+- tapOn: "None of these"
+- tapOn: "Next"
+- tapOn: "Type your weight"
+- inputText: "68"
+- pressKey: Enter
+- tapOn: "I'm not sure"
+- tapOn: "Regularly"
+- tapOn: "Mostly sitting"
+- tapOn: "10–24"
+- tapOn: "No joint pain or injuries"
+- extendedWaitUntil:
+    visible: "Which body looks most like yours?"
+    timeout: 10000
+- tapOn: "Small belly"
+- extendedWaitUntil:
+    visible: "Which body do you want?"
+    timeout: 10000
+- assertVisible: "How hard do you want to push?"

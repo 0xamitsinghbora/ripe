@@ -1,0 +1,102 @@
+import useColors from "@/lib/ui/useColors";
+import type { ColorName } from "@/lib/ui/getColor";
+import { typeScale, type TypeVariant } from "@/lib/ui/tokens";
+import resolveFontFamily from "@/lib/ui/resolveFontFamily";
+import type { FontRole } from "@/lib/ui/fonts";
+import React from "react";
+import {
+  Text as RNText,
+  TextProps as RNTextProps,
+  StyleSheet,
+  TextStyle,
+} from "react-native";
+
+function TextWrapper({ fontRole, ...props }: RNTextProps & { fontRole: FontRole }) {
+  const flat = StyleSheet.flatten<TextStyle>(props.style);
+  const fontFamily = flat.fontFamily
+    ? undefined
+    : resolveFontFamily({
+        weight: flat.fontWeight,
+        style: flat.fontStyle,
+        role: fontRole,
+      });
+
+  // A resolved family encodes its own weight (Android would otherwise fake a
+  // bold on top of it), so strip `fontWeight` when a family was chosen.
+  const { fontWeight, ...withoutWeight } = flat;
+  const rest = fontFamily ? withoutWeight : { ...withoutWeight, fontWeight };
+
+  return (
+    <RNText
+      {...props}
+      style={[
+        {
+          ...(fontFamily ? { fontFamily } : null),
+          writingDirection: "ltr",
+        },
+        rest,
+      ]}
+    />
+  );
+}
+
+type FontWeight =
+  | "100"
+  | "200"
+  | "300"
+  | "400"
+  | "500"
+  | "600"
+  | "700"
+  | "800"
+  | "900";
+
+export type TextProps = {
+  children: React.ReactNode;
+  /** Named text style from the type scale (lib/ui/tokens). */
+  variant?: TypeVariant;
+  /** Color token. Ignored when `color` is given. Defaults to `text`. */
+  tone?: ColorName;
+  /** Tabular figures — use for any number that can change. */
+  numeric?: boolean;
+  weight?: FontWeight;
+  color?: string;
+} & RNTextProps;
+
+export default function Text({
+  variant,
+  tone,
+  numeric,
+  weight,
+  color,
+  ...rest
+}: TextProps) {
+  const { color: themeColor } = useColors();
+  const resolvedColor = color ?? themeColor(tone ?? "text");
+  const v = typeScale[variant ?? "body"];
+  const fontSize = v.fontSize;
+  const fontWeight = weight ?? v.fontWeight;
+  const lineHeight = v.lineHeight;
+  // The display face is the voice: hero numbers and screen titles only.
+  // Section titles (title2) read at size, so they use the text face.
+  const role: FontRole =
+    v === typeScale.display || v === typeScale.title1 ? "display" : "text";
+  return (
+    <TextWrapper
+      {...rest}
+      fontRole={role}
+      style={[
+        {
+          fontSize,
+          fontWeight,
+          color: resolvedColor,
+          lineHeight,
+          ...(v.letterSpacing ? { letterSpacing: v.letterSpacing } : null),
+          ...(v === typeScale.overline ? { textTransform: "uppercase" as const } : null),
+          ...(numeric ? { fontVariant: ["tabular-nums" as const] } : null),
+        },
+        rest.style,
+      ]}
+    />
+  );
+}

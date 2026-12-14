@@ -1,0 +1,35 @@
+{
+    "foods":  [
+                  {
+                      "grams":  100,
+                      "name":  "Plain dosa",
+                      "aliases":  [
+                                      "dosa",
+                                      "crispy dosa"
+                                  ]
+                  },
+                  {
+                      "grams":  140,
+                      "name":  "Sambar",
+                      "aliases":  [
+                                      "sambhar"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  40,
+                      "name":  "Coconut chutney",
+                      "aliases":  [
+                                      "chutney",
+                                      "white chutney"
+                                  ],
+                      "container":  "katori"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "south-dosa-sambar",
+    "cuisine":  "south"
+}

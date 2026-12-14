@@ -1,0 +1,29 @@
+{
+    "foods":  [
+                  {
+                      "grams":  280,
+                      "name":  "Chicken biryani",
+                      "aliases":  [
+                                      "biryani",
+                                      "hyderabadi biryani"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  90,
+                      "name":  "Raita",
+                      "aliases":  [
+                                      "onion raita",
+                                      "curd raita",
+                                      "boondi raita"
+                                  ],
+                      "container":  "katori"
+                  }
+              ],
+    "light":  "canteen",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "south-chicken-biryani-raita",
+    "cuisine":  "south"
+}

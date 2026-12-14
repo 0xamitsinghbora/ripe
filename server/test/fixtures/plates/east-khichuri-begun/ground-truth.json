@@ -1,0 +1,32 @@
+{
+    "foods":  [
+                  {
+                      "grams":  260,
+                      "name":  "Bengali khichuri",
+                      "aliases":  [
+                                      "khichuri",
+                                      "khichdi",
+                                      "moong dal khichdi"
+                                  ],
+                      "container":  "plate"
+                  },
+                  {
+                      "grams":  100,
+                      "name":  "Begun bhaja and vegetable fry",
+                      "aliases":  [
+                                      "begun bhaja",
+                                      "brinjal fry",
+                                      "fried vegetables",
+                                      "potato fry",
+                                      "bhaja"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "east-khichuri-begun",
+    "cuisine":  "east"
+}

@@ -1,0 +1,37 @@
+{
+    "foods":  [
+                  {
+                      "grams":  250,
+                      "name":  "Moong dal khichdi",
+                      "aliases":  [
+                                      "khichdi",
+                                      "dal khichdi"
+                                  ],
+                      "container":  "bowl"
+                  },
+                  {
+                      "grams":  100,
+                      "name":  "Plain curd",
+                      "aliases":  [
+                                      "curd",
+                                      "dahi",
+                                      "yogurt"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  15,
+                      "name":  "Roasted papad",
+                      "aliases":  [
+                                      "papad"
+                                  ],
+                      "container":  "plate"
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "north-khichdi-curd",
+    "cuisine":  "north"
+}

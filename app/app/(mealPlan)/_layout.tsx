@@ -1,0 +1,18 @@
+import { Stack } from "expo-router/stack";
+import useStackScreenOptions from "@/lib/ui/useStackScreenOptions";
+
+export default function MealPlanLayout() {
+  const screenOptions = useStackScreenOptions();
+
+  return (
+    <Stack screenOptions={{ ...screenOptions, animation: "slide_from_right" }}>
+      <Stack.Screen name="index" options={{ title: "Meal plan" }} />
+      <Stack.Screen name="craving" options={{ title: "Craving & import" }} />
+      <Stack.Screen name="prep" options={{ title: "Prep list" }} />
+      <Stack.Screen name="recipe" options={{ title: "" }} />
+      <Stack.Screen name="shopping" options={{ title: "Shopping list" }} />
+      <Stack.Screen name="nutrition" options={{ title: "Nutrition breakdown" }} />
+      <Stack.Screen name="generate" options={{ headerShown: false }} />
+    </Stack>
+  );
+}

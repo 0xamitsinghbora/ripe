@@ -1,0 +1,16 @@
+#!/bin/sh
+# Block secrets and oversized files from being committed.
+max_bytes=5242880
+bad=$(git diff --cached --name-only --diff-filter=AM | while IFS= read -r f; do
+  case "$f" in
+    .env|*/.env|*.local|*.jks|*.keystore|*.p8|*.p12|*.pem|*.key|*google-services.json)
+      echo "pre-commit: refusing to commit secret-like file: $f" ;;
+  esac
+  if [ -f "$f" ] && [ "$(wc -c < "$f")" -gt "$max_bytes" ]; then
+    echo "pre-commit: $f is over 5 MB. Keep large data out of git."
+  fi
+done)
+if [ -n "$bad" ]; then
+  echo "$bad" >&2
+  exit 1
+fi

@@ -1,0 +1,38 @@
+{
+    "foods":  [
+                  {
+                      "grams":  90,
+                      "name":  "Methi thepla",
+                      "aliases":  [
+                                      "thepla",
+                                      "fenugreek paratha",
+                                      "paratha",
+                                      "roti"
+                                  ]
+                  },
+                  {
+                      "grams":  120,
+                      "name":  "Curd",
+                      "aliases":  [
+                                      "dahi",
+                                      "plain curd",
+                                      "yogurt"
+                                  ],
+                      "container":  "katori"
+                  },
+                  {
+                      "grams":  15,
+                      "name":  "Mango pickle",
+                      "aliases":  [
+                                      "pickle",
+                                      "achar"
+                                  ]
+                  }
+              ],
+    "light":  "home",
+    "photos":  [
+                   "top.jpg"
+               ],
+    "id":  "gujarati-thepla-curd",
+    "cuisine":  "gujarati"
+}

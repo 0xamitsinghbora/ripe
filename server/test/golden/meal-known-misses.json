@@ -1,0 +1,192 @@
+{
+  "note": "Matrix cells (cuisine, diet, goal) where some days miss a macro limit (kcal ±5%, protein ≥95%, carbs and fat ±12%). The cause is the cuisine's food list, not a rule break: bestProteinPct is the highest share of kcal from protein among the foods that diet allows, and these targets need 25-32% across a whole day of grains, vegetables and fruit. The best attempt is still returned and logged as plan_quality_miss. Regenerate with UPDATE_GOLDEN=1 after a deliberate change.",
+  "engineVersion": 23,
+  "cells": {
+    "indian eggetarian gain": {
+      "misses": 7,
+      "of": 36,
+      "kinds": [
+        "carbs under",
+        "kcal under",
+        "over budget"
+      ],
+      "bestProteinPct": 59
+    },
+    "indian eggetarian lose": {
+      "misses": 7,
+      "of": 36,
+      "kinds": [
+        "kcal under",
+        "over budget",
+        "protein under"
+      ],
+      "bestProteinPct": 59
+    },
+    "indian eggetarian maintain": {
+      "misses": 4,
+      "of": 36,
+      "kinds": [
+        "carbs under",
+        "kcal under",
+        "over budget"
+      ],
+      "bestProteinPct": 59
+    },
+    "indian jain gain": {
+      "misses": 4,
+      "of": 36,
+      "kinds": [
+        "carbs under",
+        "kcal under",
+        "over budget"
+      ],
+      "bestProteinPct": 59
+    },
+    "indian jain lose": {
+      "misses": 7,
+      "of": 36,
+      "kinds": [
+        "kcal under",
+        "over budget",
+        "protein under"
+      ],
+      "bestProteinPct": 59
+    },
+    "indian jain maintain": {
+      "misses": 5,
+      "of": 36,
+      "kinds": [
+        "carbs under",
+        "kcal under",
+        "over budget"
+      ],
+      "bestProteinPct": 59
+    },
+    "indian none gain": {
+      "misses": 4,
+      "of": 36,
+      "kinds": [
+        "kcal under",
+        "over budget"
+      ],
+      "bestProteinPct": 74
+    },
+    "indian none lose": {
+      "misses": 9,
+      "of": 36,
+      "kinds": [
+        "carbs under",
+        "kcal under",
+        "over budget",
+        "protein under"
+      ],
+      "bestProteinPct": 74
+    },
+    "indian none maintain": {
+      "misses": 6,
+      "of": 36,
+      "kinds": [
+        "carbs under",
+        "fat under",
+        "kcal under",
+        "over budget"
+      ],
+      "bestProteinPct": 74
+    },
+    "indian vegan gain": {
+      "misses": 5,
+      "of": 36,
+      "kinds": [
+        "kcal under",
+        "over budget"
+      ],
+      "bestProteinPct": 53
+    },
+    "indian vegan lose": {
+      "misses": 7,
+      "of": 36,
+      "kinds": [
+        "kcal under",
+        "over budget",
+        "protein under"
+      ],
+      "bestProteinPct": 53
+    },
+    "indian vegan maintain": {
+      "misses": 4,
+      "of": 36,
+      "kinds": [
+        "fat under",
+        "kcal under",
+        "over budget"
+      ],
+      "bestProteinPct": 53
+    },
+    "indian vegetarian gain": {
+      "misses": 5,
+      "of": 36,
+      "kinds": [
+        "carbs under",
+        "fat under",
+        "kcal under",
+        "over budget"
+      ],
+      "bestProteinPct": 59
+    },
+    "indian vegetarian gain vrat": {
+      "misses": 10,
+      "of": 24,
+      "kinds": [
+        "carbs under",
+        "kcal under",
+        "over budget",
+        "protein under"
+      ],
+      "bestProteinPct": 59
+    },
+    "indian vegetarian lose": {
+      "misses": 5,
+      "of": 36,
+      "kinds": [
+        "kcal under",
+        "over budget",
+        "protein under"
+      ],
+      "bestProteinPct": 59
+    },
+    "indian vegetarian lose vrat": {
+      "misses": 20,
+      "of": 24,
+      "kinds": [
+        "carbs under",
+        "fat over",
+        "kcal under",
+        "over budget",
+        "protein under"
+      ],
+      "bestProteinPct": 59
+    },
+    "indian vegetarian maintain": {
+      "misses": 5,
+      "of": 36,
+      "kinds": [
+        "carbs under",
+        "kcal under",
+        "over budget"
+      ],
+      "bestProteinPct": 59
+    },
+    "indian vegetarian maintain vrat": {
+      "misses": 10,
+      "of": 24,
+      "kinds": [
+        "carbs under",
+        "fat over",
+        "kcal under",
+        "over budget",
+        "protein under"
+      ],
+      "bestProteinPct": 59
+    }
+  }
+}
