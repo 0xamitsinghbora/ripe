@@ -125,15 +125,18 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: ${{ matrix.profile }}
-          ram-size: 3072M
+          cores: 4
+          ram-size: 4096M
           force-avd-creation: false
           emulator-boot-timeout: 900
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
           script: |
             adb wait-for-device
+            adb shell settings put global anr_show_background 0
             adb shell settings put system font_scale ${{ matrix.font-scale }}
             adb shell cmd uimode night ${{ matrix.night }}
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
             adb install -r "$(find build-artifacts/android -name '*.apk' | head -n 1)"
             npx tsx scripts/e2e/runAudit.ts --platform android --device-name "${{ matrix.name }}" --out "e2e-artifacts/${{ matrix.name }}"
       - uses: actions/upload-artifact@v4
