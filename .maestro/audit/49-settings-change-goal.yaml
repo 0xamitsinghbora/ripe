@@ -2,6 +2,9 @@
 appId: com.ripe.app
 ---
 - launchApp
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 15000
 - openLink: "ripe:///app/(settings)/generateMacroTargets"
 - extendedWaitUntil:
     visible: "What do you want to change?"

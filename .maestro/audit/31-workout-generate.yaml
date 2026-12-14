@@ -2,6 +2,9 @@
 appId: com.ripe.app
 ---
 - launchApp
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 15000
 - openLink: "ripe:///app/(workout)/generate"
 - extendedWaitUntil:
     visible: "How much have you lifted?"

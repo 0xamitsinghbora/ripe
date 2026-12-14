@@ -2,6 +2,9 @@
 appId: com.ripe.app
 ---
 - launchApp
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 15000
 - openLink: "ripe:///app/(settings)/tape"
 - extendedWaitUntil:
     visible: "Got a measuring tape\\?.*"

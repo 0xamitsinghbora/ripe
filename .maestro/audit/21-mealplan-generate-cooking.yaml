@@ -2,6 +2,9 @@
 appId: com.ripe.app
 ---
 - launchApp
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 15000
 - openLink: "ripe:///app/(mealPlan)/generate"
 - extendedWaitUntil:
     visible: "What's your dietary preference?"
