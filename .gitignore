@@ -40,7 +40,7 @@ yarn-error.*
 *.tsbuildinfo
 
 fdc-data/
-data/
+/data/
 
 # Local food-recognition test fixtures (downloaded, not source)
 .testimg/
