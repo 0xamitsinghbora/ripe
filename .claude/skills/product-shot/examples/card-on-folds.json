@@ -1,0 +1,10 @@
+{
+  "output": "out/card-on-folds.jpg",
+  "ground": "folds",
+  "camera": { "preset": "flat", "zoom": 1.6 },
+  "depth": false,
+  "light": false,
+  "layers": [
+    { "id": "card", "src": "fixture.html", "select": ".card", "viewport": { "width": 1440, "height": 1100 }, "radius": 14, "z": 1 }
+  ]
+}

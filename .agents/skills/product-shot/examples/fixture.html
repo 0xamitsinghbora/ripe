@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- A small dark app to try scenes against: a list, a sort menu (#menu, opened by #sort) and a stats card (.card). -->
+<html><head><meta charset="utf-8"><style>
+:root{color-scheme:dark;font-family:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+body{margin:0;background:#0b0b0b;color:#e8e8e8}
+.app{position:absolute;left:40px;top:40px;width:980px;height:800px;border-radius:14px;background:#141414;border:1px solid #232323;display:grid;grid-template-columns:220px 1fr;overflow:hidden}
+.side{border-right:1px solid #222;padding:18px 12px;font-size:13px;color:#9a9a9a}
+.side div{padding:7px 10px;border-radius:7px}.side .on{background:#222;color:#fff}
+.main{padding:18px 24px}
+h1{font-size:15px;font-weight:600;margin:0 0 16px;display:flex;justify-content:space-between}
+.btn{font-size:12px;font-weight:500;background:#222;border-radius:999px;padding:6px 12px;color:#ddd}
+.row{display:grid;grid-template-columns:28px 1fr 120px 90px;align-items:center;height:44px;border-bottom:1px solid #1d1d1d;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#444}.dot.r{background:#e5484d}.dot.a{background:#f5a524}
+.muted{color:#777}
+.menu{position:absolute;left:764px;top:96px;width:240px;background:#1b1b1b;border:1px solid #2c2c2c;border-radius:12px;padding:6px;font-size:13px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.menu div{padding:8px 10px;border-radius:7px;display:flex;justify-content:space-between}.menu .hi{background:#262626}
+.card{position:absolute;left:40px;top:880px;width:420px;background:#141414;border:1px solid #232323;border-radius:14px;padding:20px 22px}
+.card small{color:#777;font-size:12px}.card b{display:block;font-size:34px;font-weight:600;margin:6px 0 16px;letter-spacing:-.02em}
+.bars{display:flex;align-items:end;gap:6px;height:70px}.bars i{flex:1;background:#2a2a2a;border-radius:3px}.bars i.on{background:#e8e8e8}
+</style></head><body>
+<div class="app"><div class="side"><div>Library</div><div class="on">Inbox</div><div>Recently Added</div><div>Smart Folders</div><div>Trash</div></div>
+<div class="main"><h1>Inbox <span class="btn" id="sort">Sort</span></h1>
+<div class="row"><span class="dot r"></span><span>Leather lounge chair</span><span class="muted">Pinterest</span><span class="muted">Nov 22</span></div>
+<div class="row"><span class="dot"></span><span>Lemaire AW26 look 14</span><span class="muted">Instagram</span><span class="muted">Nov 21</span></div>
+<div class="row"><span class="dot a"></span><span>Road through the dunes</span><span class="muted">X</span><span class="muted">Nov 20</span></div>
+<div class="row"><span class="dot"></span><span>James Turrell, Roden Crater</span><span class="muted">Web</span><span class="muted">Nov 19</span></div>
+<div class="row"><span class="dot"></span><span>Cable organizer</span><span class="muted">Pinterest</span><span class="muted">Nov 18</span></div>
+<div class="row"><span class="dot r"></span><span>Gloves and sunglasses</span><span class="muted">X</span><span class="muted">Nov 17</span></div>
+<div class="row"><span class="dot"></span><span>Zweifel studio</span><span class="muted">Web</span><span class="muted">Nov 16</span></div>
+<div class="row"><span class="dot"></span><span>Motion-blurred rider</span><span class="muted">Threads</span><span class="muted">Nov 15</span></div>
+<div class="row"><span class="dot"></span><span>Wicker chair</span><span class="muted">Pinterest</span><span class="muted">Nov 14</span></div>
+<div class="row"><span class="dot a"></span><span>Still life, camera</span><span class="muted">X</span><span class="muted">Nov 13</span></div>
+<div class="row"><span class="dot"></span><span>Auralee FW26</span><span class="muted">Instagram</span><span class="muted">Nov 12</span></div>
+<div class="row"><span class="dot"></span><span>Art History Sale</span><span class="muted">Web</span><span class="muted">Nov 11</span></div>
+<div class="row"><span class="dot"></span><span>911 GT3</span><span class="muted">X</span><span class="muted">Nov 10</span></div>
+<div class="row"><span class="dot"></span><span>Black wool coat</span><span class="muted">Pinterest</span><span class="muted">Nov 9</span></div>
+<div class="row"><span class="dot"></span><span>Flowing chair</span><span class="muted">Web</span><span class="muted">Nov 8</span></div>
+</div></div>
+<div class="menu" id="menu" hidden><div>Newest <span>✓</span></div><div>Oldest</div><div class="hi">Next snooze</div><div>Source</div><div>Title</div></div>
+<div class="card"><small>Saved this week</small><b>128</b><div class="bars"><i style="height:30%"></i><i style="height:45%"></i><i style="height:38%"></i><i style="height:60%"></i><i style="height:52%"></i><i style="height:74%"></i><i class="on" style="height:92%"></i></div></div>
+<script>document.getElementById('sort').onclick=()=>{document.getElementById('menu').hidden=false}</script>
+</body></html>

@@ -1,0 +1,14 @@
+{
+  "output": "out/menu-rises.mp4",
+  "ground": "black",
+  "camera": { "preset": "detail", "zoom": 1.45, "focus": { "layer": "menu" } },
+  "motion": { "seconds": 6, "to": { "zoom": 1.7, "yaw": -26, "tilt": 40 } },
+  "layers": [
+    { "id": "app", "src": "fixture.html", "select": ".app", "viewport": { "width": 1440, "height": 1100 }, "radius": 14 },
+    {
+      "id": "menu", "src": "fixture.html", "viewport": { "width": 1440, "height": 1100 },
+      "setup": [{ "do": "click", "to": "#sort" }], "select": "#menu", "radius": 12, "z": 36,
+      "enter": { "at": 1.2, "ms": 800, "from": { "z": 0, "opacity": 0 } }
+    }
+  ]
+}

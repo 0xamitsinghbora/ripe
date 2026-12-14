@@ -1,0 +1,31 @@
+{
+  "output": "out/clip-on-plane.mp4",
+  "ground": "black",
+  "camera": {
+    "preset": "hero",
+    "zoom": 1.5,
+    "focus": {
+      "layer": "clip",
+      "x": 0.78,
+      "y": 0.18
+    },
+    "x": 2,
+    "y": 4
+  },
+  "motion": {
+    "seconds": 5,
+    "to": {
+      "zoom": 1.65,
+      "yaw": -30
+    }
+  },
+  "layers": [
+    {
+      "id": "clip",
+      "src": "out/sort-menu.mp4",
+      "width": 980,
+      "radius": 14,
+      "loop": false
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "output": "out/detail-menu.jpg",
+  "ground": "black",
+  "camera": { "preset": "detail", "zoom": 1.8, "focus": { "layer": "menu" } },
+  "layers": [
+    { "id": "app", "src": "fixture.html", "select": ".app", "viewport": { "width": 1440, "height": 1100 }, "radius": 14 },
+    {
+      "id": "menu", "src": "fixture.html", "viewport": { "width": 1440, "height": 1100 },
+      "setup": [{ "do": "click", "to": "#sort" }], "select": "#menu", "radius": 12, "z": 36
+    }
+  ]
+}

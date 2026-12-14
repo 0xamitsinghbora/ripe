@@ -1,0 +1,19 @@
+{
+  "url": "http://localhost:3000/",
+  "output": "out/hero-loop.mp4",
+  "pointer": "none",
+  "viewport": { "width": 1280, "height": 900 },
+  "frame": "[data-demo]",
+  "padding": 40,
+  "isolate": "[data-demo]",
+  "outputWidth": 3840,
+  "setup": [
+    { "do": "eval", "js": "document.querySelector('[data-demo]').scrollIntoView({ block: 'center' })" },
+    { "do": "wait", "ms": 1000 },
+    {
+      "do": "eval",
+      "js": "new Promise((done) => document.querySelector('[data-demo]').addEventListener('animationiteration', done, { once: true }))"
+    }
+  ],
+  "steps": [{ "do": "wait", "ms": 6000 }]
+}

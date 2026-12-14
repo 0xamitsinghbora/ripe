@@ -1,0 +1,3 @@
+interface:
+  display_name: "Copy"
+  short_description: "Plain labels, errors and statuses in the project's casing"

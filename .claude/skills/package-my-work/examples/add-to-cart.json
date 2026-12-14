@@ -1,0 +1,21 @@
+{
+  "url": "http://localhost:3000/groceries",
+  "output": "out/add-to-cart-7s.mp4",
+  "frame": ".product-card",
+  "padding": 60,
+  "isolate": ".product-card",
+  "outputWidth": 3840,
+  "steps": [
+    { "do": "wait", "ms": 600 },
+    { "do": "click", "to": "button[aria-label='Increase']", "zoom": { "to": ".stepper-row", "padding": 64 } },
+    { "do": "wait", "ms": 450 },
+    { "do": "click" },
+    { "do": "wait", "ms": 700 },
+    { "do": "click", "to": "button[aria-label='Decrease']" },
+    { "do": "wait", "ms": 500 },
+    { "do": "click" },
+    { "do": "wait", "ms": 500 },
+    { "do": "move", "to": { "x": 330, "y": 300 }, "zoom": { "to": "reset" } },
+    { "do": "wait", "ms": 500 }
+  ]
+}

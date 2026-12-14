@@ -1,0 +1,18 @@
+{
+  "url": "fixture.html",
+  "output": "out/sort-menu.mp4",
+  "theme": "dark",
+  "viewport": { "width": 1440, "height": 1100 },
+  "frame": ".app",
+  "padding": 0,
+  "aspect": "49:40",
+  "outputWidth": 2940,
+  "cursorStart": { "x": 700, "y": 600 },
+  "steps": [
+    { "do": "wait", "ms": 600 },
+    { "do": "click", "to": "#sort" },
+    { "do": "wait", "ms": 900 },
+    { "do": "move", "to": { "x": 880, "y": 230 } },
+    { "do": "wait", "ms": 1200 }
+  ]
+}

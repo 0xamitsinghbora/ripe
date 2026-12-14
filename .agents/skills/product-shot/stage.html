@@ -1,0 +1,358 @@
+<!doctype html>
+<!--
+  The stage shot.mjs renders. It is a template: shot.mjs writes a copy next to the
+  captured layers with the scene inlined as window.SCENE, then calls
+  window.stage.at(seconds) before every frame it screenshots.
+
+  Three copies of the same 3D world are stacked: one sharp, two blurred by
+  different amounts. Each blurred copy is masked by a gradient that runs along
+  the plane's depth direction, so the picture is sharp in a band through the
+  focus point and softens towards the near and far edges, like a lens.
+-->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #000; }
+  #frame { position: relative; overflow: hidden; }
+  #frame > * { position: absolute; inset: 0; }
+  .persp { position: absolute; inset: 0; overflow: visible; }
+  .cam { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transform-origin: 0 0; }
+  .plane { position: absolute; left: 0; top: 0; transform-style: preserve-3d; transform-origin: 0 0; }
+  .layer, .shade { position: absolute; left: 0; top: 0; transform-origin: 0 0; backface-visibility: hidden; }
+  .layer { display: block; image-rendering: auto; }
+  .shade { background: #000; }
+  .grain { background-repeat: repeat; pointer-events: none; }
+  .ground svg { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div id="frame"></div>
+<script>
+(() => {
+  const S = window.SCENE;
+  const W = S.design.width;
+  const H = S.design.height;
+  const frame = document.getElementById("frame");
+  frame.style.width = W + "px";
+  frame.style.height = H + "px";
+
+  // --- small helpers -----------------------------------------------------------
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const ease = {
+    linear: (t) => t,
+    in: (t) => t * t * t,
+    out: (t) => 1 - Math.pow(1 - t, 3),
+    inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    // A long, gentle settle: the camera drift Polar-style clips use.
+    drift: (t) => 1 - Math.pow(1 - t, 2.2),
+  };
+  let seed = S.seed ?? 7;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  // --- ground ------------------------------------------------------------------
+
+  const dark = S.tone === "dark";
+  const ground = document.createElement("div");
+  ground.className = "ground";
+  frame.appendChild(ground);
+
+  function folds(base, ink, count) {
+    // Soft ribbons of light, like out-of-focus fabric behind the product.
+    let paths = "";
+    for (let i = 0; i < count; i++) {
+      const y0 = rand() * H * 1.4 - H * 0.2;
+      const y1 = rand() * H * 1.4 - H * 0.2;
+      const c1 = [W * (0.2 + rand() * 0.3), y0 + (rand() - 0.5) * H * 1.2];
+      const c2 = [W * (0.5 + rand() * 0.3), y1 + (rand() - 0.5) * H * 1.2];
+      const width = 30 + rand() * 160;
+      const blur = 18 + rand() * 50;
+      const opacity = 0.05 + rand() * 0.22;
+      paths +=
+        `<path d="M ${-W * 0.1} ${y0} C ${c1} ${c2} ${W * 1.1} ${y1}" stroke="${ink}" stroke-width="${width}" ` +
+        `fill="none" opacity="${opacity}" filter="url(#b${i})" stroke-linecap="round"/>` +
+        `<filter id="b${i}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${blur}"/></filter>`;
+    }
+    // One crisper edge, the highlight that makes it read as a material, not a gradient.
+    const y = H * (0.2 + rand() * 0.6);
+    paths +=
+      `<path d="M ${-W * 0.1} ${y + H * 0.3} C ${W * 0.3} ${y - H * 0.3} ${W * 0.6} ${y + H * 0.4} ${W * 1.1} ${y - H * 0.2}" ` +
+      `stroke="${ink}" stroke-width="3" fill="none" opacity="0.18" filter="url(#edge)"/>` +
+      `<filter id="edge" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>`;
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="background:${base}">${paths}</svg>`;
+  }
+
+  const g = S.ground;
+  if (g.kind === "black") ground.style.background = g.color ?? "#070707";
+  else if (g.kind === "paper") ground.style.background = g.color ?? "#e8e8e6";
+  else if (g.kind === "spot")
+    ground.style.background = dark
+      ? "radial-gradient(ellipse 70% 60% at 50% 45%, #1d1d1d 0%, #0b0b0b 55%, #050505 100%)"
+      : "radial-gradient(ellipse 70% 60% at 50% 45%, #f7f7f5 0%, #e2e2df 60%, #cfcfcc 100%)";
+  else if (g.kind === "folds")
+    ground.innerHTML = dark ? folds(g.color ?? "#0a0a0a", "#ffffff", 7) : folds(g.color ?? "#c9c9c7", "#ffffff", 7);
+  else if (g.kind === "image") {
+    ground.style.background = `center / cover no-repeat url("${g.src}")`;
+    if (g.blur) ground.style.filter = `blur(${g.blur}px)`;
+    if (g.dim) ground.style.boxShadow = `inset 0 0 0 9999px rgba(0,0,0,${g.dim})`;
+  } else ground.style.background = g.color ?? "#070707";
+
+  // --- the world: a plane of layers seen through a camera ----------------------
+
+  const plane = S.plane; // { width, height } in plane px
+  const layers = S.layers;
+
+  function world() {
+    const persp = document.createElement("div");
+    persp.className = "persp";
+    persp.style.perspective = S.perspective + "px";
+    persp.style.perspectiveOrigin = "50% 50%";
+    const cam = document.createElement("div");
+    cam.className = "cam";
+    const pl = document.createElement("div");
+    pl.className = "plane";
+    pl.style.width = plane.width + "px";
+    pl.style.height = plane.height + "px";
+    const shades = [];
+    const imgs = [];
+    for (const layer of layers) {
+      // A raised layer casts a soft shadow onto the plane below it.
+      const shade = document.createElement("div");
+      shade.className = "shade";
+      shade.style.width = layer.width + "px";
+      shade.style.height = layer.height + "px";
+      shade.style.borderRadius = (layer.radius ?? 0) + "px";
+      pl.appendChild(shade);
+      shades.push(shade);
+      // Stills are drawn into a canvas at full resolution: Chrome samples a canvas as a
+      // filtered texture under perspective, where an <img> drops to unfiltered
+      // sampling and its text turns to stair steps. A clip (from package-my-work,
+      // say) is a <video>, which is a texture already; at() seeks it every frame.
+      const img = document.createElement(layer.video ? "video" : "canvas");
+      img.className = "layer";
+      if (layer.video) {
+        img.muted = true;
+        img.playsInline = true;
+        img.preload = "auto";
+        img.src = layer.file;
+      } else {
+        pending.push(source(layer.file).then((image) => {
+          // Texture density matches what the closest camera shows. Denser than
+          // that and the compositor, which has no mipmaps, skips texels and the
+          // text aliases into stair steps; sparser and it goes soft.
+          const k = Math.min(1, (layer.width * S.density) / image.naturalWidth);
+          img.width = Math.round(image.naturalWidth * k);
+          img.height = Math.round(image.naturalHeight * k);
+          const ctx = img.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(image, 0, 0, img.width, img.height);
+        }));
+      }
+      img.style.width = layer.width + "px";
+      img.style.height = layer.height + "px";
+      if (layer.radius) img.style.borderRadius = layer.radius + "px";
+      pl.appendChild(img);
+      imgs.push(img);
+    }
+    cam.appendChild(pl);
+    persp.appendChild(cam);
+    return { persp, cam, pl, shades, imgs };
+  }
+
+  // Each image is decoded once and drawn into every copy of the world.
+  const pending = [];
+  const bitmaps = new Map();
+  function source(url) {
+    if (!bitmaps.has(url))
+      bitmaps.set(url, (async () => {
+        const image = new Image();
+        image.src = url;
+        await image.decode().catch(() => { throw new Error("Could not load " + url); });
+        return image;
+      })());
+    return bitmaps.get(url);
+  }
+
+  const depth = S.depth;
+  const copies = [];
+  const levels = depth ? [0, 0.45, 1] : [0];
+  for (const level of levels) {
+    const holder = document.createElement("div");
+    const w = world();
+    holder.appendChild(w.persp);
+    frame.appendChild(holder);
+    copies.push({ holder, level, ...w });
+  }
+
+  // Light falls off towards the far edge, and a little at the near edge.
+  const light = document.createElement("div");
+  frame.appendChild(light);
+  const vignette = document.createElement("div");
+  frame.appendChild(vignette);
+  const grain = document.createElement("div");
+  grain.className = "grain";
+  frame.appendChild(grain);
+
+  if (S.vignette)
+    vignette.style.background = `radial-gradient(ellipse 75% 70% at 50% 50%, transparent 45%, rgba(0,0,0,${S.vignette * (dark ? 1 : 0.35)}) 100%)`;
+
+  if (S.grain) {
+    const noise =
+      `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'>` +
+      `<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/>` +
+      `<feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`;
+    grain.style.backgroundImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(noise)}")`;
+    // Half a design pixel per noise cell: one or two device pixels at render scale.
+    grain.style.backgroundSize = "120px 120px";
+    grain.style.opacity = S.grain;
+    grain.style.mixBlendMode = dark ? "screen" : "multiply";
+  }
+
+  // --- animation ---------------------------------------------------------------
+
+  const KEYS = ["tilt", "yaw", "roll", "zoom", "x", "y", "fx", "fy"];
+  function cameraAt(t) {
+    const from = S.camera;
+    const m = S.motion;
+    if (!m || !m.to) return from;
+    const p = (ease[m.ease ?? "drift"] ?? ease.drift)(clamp(t / m.seconds, 0, 1));
+    const out = { ...from };
+    for (const k of KEYS) if (m.to[k] != null) out[k] = lerp(from[k], m.to[k], p);
+    return out;
+  }
+
+  function layerAt(layer, t) {
+    const state = { z: layer.z ?? 0, opacity: layer.opacity ?? 1, dx: 0, dy: 0 };
+    const e = layer.enter;
+    if (!e) return state;
+    const p = ease.out(clamp((t - (e.at ?? 0)) / ((e.ms ?? 700) / 1000), 0, 1));
+    const from = e.from ?? {};
+    state.z = lerp(from.z ?? state.z, state.z, p);
+    state.opacity = lerp(from.opacity ?? 0, state.opacity, p);
+    state.dx = lerp(from.x ?? 0, 0, p);
+    state.dy = lerp(from.y ?? 0, 0, p);
+    return state;
+  }
+
+  function at(t) {
+    const c = cameraAt(t);
+    // The focus point (fx, fy) on the plane lands at the screen centre plus (x, y).
+    // Zoom is applied to the geometry, never as a scale() in the transform: Chrome
+    // picks a 3D layer's raster scale from its size, ignoring a scale() above it,
+    // so a scaled-up plane is rasterized small and its text magnified into steps.
+    const Z = c.zoom;
+    const camT =
+      `translate(${(c.x * W) / 100}px, ${(c.y * H) / 100}px) rotateZ(${c.roll}deg) ` +
+      `rotateX(${c.tilt}deg) rotateZ(${c.yaw}deg) translate(${-c.fx * Z}px, ${-c.fy * Z}px)`;
+    const states = layers.map((l) => layerAt(l, t));
+    for (const copy of copies) {
+      copy.cam.style.transform = camT;
+      copy.pl.style.width = plane.width * Z + "px";
+      copy.pl.style.height = plane.height * Z + "px";
+      layers.forEach((l, i) => {
+        const s = states[i];
+        const x = (l.x + s.dx) * Z;
+        const y = (l.y + s.dy) * Z;
+        const el = copy.imgs[i];
+        el.style.width = l.width * Z + "px";
+        el.style.height = l.height * Z + "px";
+        el.style.borderRadius = (l.radius ?? 0) * Z + "px";
+        el.style.transform = `translate3d(${x}px, ${y}px, ${s.z * Z}px)`;
+        el.style.opacity = s.opacity;
+        // The shadow sits on the plane, offset away from the light and softer the higher it is.
+        const lift = Math.max(0, s.z);
+        const shade = copy.shades[i];
+        if (lift > 0.5 && l.shadow !== false) {
+          shade.style.display = "block";
+          shade.style.width = l.width * Z + "px";
+          shade.style.height = l.height * Z + "px";
+          shade.style.borderRadius = (l.radius ?? 0) * Z + "px";
+          shade.style.transform = `translate3d(${x + lift * 0.15 * Z}px, ${y + lift * 0.45 * Z}px, 0.5px)`;
+          shade.style.filter = `blur(${(4 + lift * 0.35) * Z}px)`;
+          shade.style.opacity = (dark ? 0.75 : 0.28) * s.opacity * clamp(lift / 20, 0, 1);
+        } else shade.style.display = "none";
+      });
+    }
+
+    // Depth runs straight up the screen before roll, so the far direction is
+    // "up" rotated by roll. CSS gradient angles turn clockwise from up, as roll does.
+    const angle = c.roll;
+    const rad = (angle * Math.PI) / 180;
+    const dir = [Math.sin(rad), -Math.cos(rad)];
+    const L = Math.abs(W * Math.sin(rad)) + Math.abs(H * Math.cos(rad));
+    const fp = [(c.x * W) / 100, (c.y * H) / 100]; // focus point relative to the centre
+    const t0 = 0.5 + (fp[0] * dir[0] + fp[1] * dir[1]) / L;
+    const pct = (v) => (v * 100).toFixed(3) + "%";
+
+    for (const copy of copies) {
+      const sat = S.saturation ?? 1;
+      if (copy.level === 0) {
+        copy.holder.style.filter = sat !== 1 ? `saturate(${sat})` : "";
+        continue;
+      }
+      const blur = depth.blur * copy.level;
+      copy.holder.style.filter = `blur(${blur}px)` + (sat !== 1 ? ` saturate(${sat})` : "");
+      // Half the in-focus band on each side, then a ramp; the stronger blur starts further out.
+      const near = (depth.near ?? depth.band / 2) * H / L;
+      const far = (depth.far ?? depth.band / 2) * H / L;
+      const ramp = (depth.falloff * H) / L;
+      const start = copy.level === 1 ? ramp : 0;
+      const g =
+        `linear-gradient(${angle}deg, #000 ${pct(t0 - near - start - ramp)}, transparent ${pct(t0 - near - start)}, ` +
+        `transparent ${pct(t0 + far + start)}, #000 ${pct(t0 + far + start + ramp)})`;
+      copy.holder.style.webkitMaskImage = g;
+      copy.holder.style.maskImage = g;
+    }
+
+    if (S.light) {
+      const lf = S.light.far ?? 0;
+      const ln = S.light.near ?? 0;
+      const ink = dark ? "0,0,0" : "0,0,0";
+      light.style.background =
+        `linear-gradient(${angle}deg, rgba(${ink},${ln}) 0%, rgba(${ink},0) ${pct(Math.max(0, t0 - 0.15))}, ` +
+        `rgba(${ink},0) ${pct(Math.min(1, t0 + 0.05))}, rgba(${ink},${lf}) 100%)`;
+    }
+
+    if (S.grain) {
+      // Film grain changes every frame; a frozen pattern reads as dirt on the lens.
+      grain.style.backgroundPosition = `${Math.floor(rand() * 120)}px ${Math.floor(rand() * 120)}px`;
+    }
+
+    // Seek every clip to its own time and wait until each copy shows that frame.
+    const seeks = [];
+    layers.forEach((l, i) => {
+      if (!l.video) return;
+      const local = Math.max(0, t - (l.start ?? 0)) * (l.rate ?? 1);
+      for (const copy of copies) {
+        const v = copy.imgs[i];
+        const time = l.loop === false ? Math.min(local, v.duration - 0.001) : local % v.duration;
+        if (Math.abs(v.currentTime - time) < 0.0005) continue;
+        seeks.push(new Promise((r) => v.addEventListener("seeked", r, { once: true })));
+        v.currentTime = time;
+      }
+    });
+    return Promise.all(seeks);
+  }
+
+  const videos = [...document.querySelectorAll("video")].map(
+    (el) =>
+      new Promise((ok, fail) => {
+        if (el.readyState >= 2) return ok();
+        el.addEventListener("loadeddata", ok, { once: true });
+        el.addEventListener("error", () => fail(new Error("Could not load " + el.src)), { once: true });
+      }),
+  );
+  const ready = Promise.all([...pending, ...videos]).then(() => document.fonts.ready);
+
+  window.stage = { at, ready };
+})();
+</script>
+</body>
+</html>

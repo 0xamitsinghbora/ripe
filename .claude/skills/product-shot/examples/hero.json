@@ -1,0 +1,27 @@
+{
+  "output": "out/hero.jpg",
+  "ground": "black",
+  "camera": {
+    "preset": "hero",
+    "zoom": 1.5,
+    "focus": {
+      "layer": "app",
+      "x": 0.45,
+      "y": 0.3
+    },
+    "x": -4,
+    "y": 4
+  },
+  "layers": [
+    {
+      "id": "app",
+      "src": "fixture.html",
+      "select": ".app",
+      "viewport": {
+        "width": 1440,
+        "height": 1100
+      },
+      "radius": 14
+    }
+  ]
+}
