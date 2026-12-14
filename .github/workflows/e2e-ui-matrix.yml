@@ -134,12 +134,8 @@ jobs:
             adb wait-for-device
             adb shell settings put system font_scale ${{ matrix.font-scale }}
             adb shell cmd uimode night ${{ matrix.night }}
-            APK_PATH=$(find build-artifacts/android -name "*.apk" | head -n 1)
-            adb install -r "$APK_PATH"
-            npx tsx scripts/e2e/runAudit.ts \
-              --platform android \
-              --device-name "${{ matrix.name }}" \
-              --out "e2e-artifacts/${{ matrix.name }}"
+            adb install -r "$(find build-artifacts/android -name '*.apk' | head -n 1)"
+            npx tsx scripts/e2e/runAudit.ts --platform android --device-name "${{ matrix.name }}" --out "e2e-artifacts/${{ matrix.name }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -150,7 +146,7 @@ jobs:
   build-ios:
     name: Build iOS Simulator App
     needs: [checks]
-    runs-on: macos-15-intel
+    runs-on: macos-14
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -162,7 +158,8 @@ jobs:
       - run: npx expo prebuild --platform ios --non-interactive
       - name: Build Simulator Release .app
         run: |
-          WORKSPACE=$(find ios -maxdepth 2 -name "*.xcworkspace" | head -n 1)
+          WORKSPACE=$(find ios -maxdepth 1 -name "*.xcworkspace" | head -n 1)
+          test -n "$WORKSPACE"
           SCHEME=$(basename "$WORKSPACE" .xcworkspace)
           xcodebuild \
             -workspace "$WORKSPACE" \
@@ -183,7 +180,7 @@ jobs:
   ios-e2e-matrix:
     name: iOS (${{ matrix.name }})
     needs: [build-ios]
-    runs-on: macos-15-intel
+    runs-on: macos-14
     timeout-minutes: 35
     strategy:
       fail-fast: false

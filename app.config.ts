@@ -72,6 +72,9 @@ export default (): ExpoConfig => ({
           targetSdkVersion: 36,
           usesCleartextTraffic: true,
         },
+        ios: {
+          deploymentTarget: "17.0",
+        },
       },
     ],
     [
