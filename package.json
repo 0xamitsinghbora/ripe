@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit && npm --prefix server run tsc",
     "lint": "eslint .",
     "test": "tsx --test \"lib/**/*.test.ts\" \"shared/**/*.test.ts\" \"scripts/e2e/**/*.test.ts\"",
+    "e2e:plan": "tsx scripts/e2e/selectFlows.ts",
     "e2e:audit:android": "tsx scripts/e2e/runAudit.ts --platform android",
     "e2e:audit:ios": "tsx scripts/e2e/runAudit.ts --platform ios",
     "e2e:vision": "tsx scripts/e2e/analyzeScreenshots.ts",

@@ -1,4 +1,4 @@
-# Audit checkpoint 1: fresh launch -> Welcome screen.
+# Onboarding checkpoint 1: Welcome screen.
 appId: com.ripe.app
 ---
 - launchApp:
@@ -6,3 +6,4 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Let's start"
     timeout: 30000
+- assertVisible: "Pick the body you want"

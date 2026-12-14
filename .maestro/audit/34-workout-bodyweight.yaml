@@ -1,0 +1,8 @@
+# Screen: Bodyweight statistics chart.
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(workout)/statistics/bodyweight"
+- extendedWaitUntil:
+    visible: "Bodyweight"
+    timeout: 10000

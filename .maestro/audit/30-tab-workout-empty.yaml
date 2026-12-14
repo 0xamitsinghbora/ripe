@@ -1,6 +1,10 @@
-# Audit checkpoint 7: Workout tab.
+# Main Tab: Workout empty state (before generating workout plan).
 appId: com.ripe.app
 ---
+- launchApp
+- extendedWaitUntil:
+    visible: "Workout"
+    timeout: 15000
 - tapOn: "Workout"
 - extendedWaitUntil:
     visible: "Get a workout plan"

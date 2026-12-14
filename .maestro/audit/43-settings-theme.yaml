@@ -1,0 +1,10 @@
+# Settings: Appearance / Theme (toggles Dark mode and checks contrast).
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(settings)/theme"
+- extendedWaitUntil:
+    visible: "Dark"
+    timeout: 10000
+- tapOn: "Dark"
+- assertVisible: "Always dark"

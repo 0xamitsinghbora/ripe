@@ -1,0 +1,9 @@
+# Settings: About you.
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(settings)/about"
+- extendedWaitUntil:
+    visible: "Age"
+    timeout: 10000
+- assertVisible: "Height"

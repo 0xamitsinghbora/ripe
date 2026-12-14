@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppState, Linking, StyleSheet, View } from "react-native";
 import {
   BarcodeScanningResult,
@@ -6,29 +6,19 @@ import {
   useCameraPermissions,
 } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
-import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import safeGoBack from "@/lib/ui/safeGoBack";
 import { CameraOffIcon, PencilLineIcon, XIcon } from "lucide-react-native";
 
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import PressableScale from "@/components/ui/PressableScale";
-import Text from "@/components/ui/Text";
 import SafeArea from "@/components/ui/SafeArea";
-import useColors from "@/lib/ui/useColors";
+import CameraControls from "@/components/camera/CameraControls";
+import DescribeMealSheet from "@/components/camera/DescribeMealSheet";
+import safeGoBack from "@/lib/ui/safeGoBack";
 import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import logError from "@/lib/utils/logError";
-
-import CameraControls, { type CameraMode } from "@/components/camera/CameraControls";
-import BarcodeEntry from "@/components/camera/BarcodeEntry";
-import PhotoOverlay from "@/components/camera/PhotoOverlay";
-import ScaleOverlay from "@/components/camera/ScaleOverlay";
-import { getScaleUnit } from "@/lib/db/repositories/settingsRepository";
-import useScaleReader from "@/lib/scale/useScaleReader";
-import { Toast } from "@/components/ui/Toast";
-import { readNutritionLabel } from "@/lib/nutrition/readNutritionLabel";
-import { logNutritionLabel } from "@/lib/meal/analyzeMeal";
 
 export default function CameraScreen() {
   const router = useRouter();
@@ -36,26 +26,10 @@ export default function CameraScreen() {
   const [permission, requestPermission, getPermission] = useCameraPermissions();
 
   const [enableTorch, setEnableTorch] = useState(false);
-  const [mode, setMode] = useState<CameraMode>("food");
-  const scaleActive = mode === "scale";
-  const labelActive = mode === "label";
-  const [readingLabel, setReadingLabel] = useState(false);
-  const [scaleUnit] = useState(getScaleUnit);
+  const [describeOpen, setDescribeOpen] = useState(false);
 
   const cameraRef = useRef<CameraView>(null);
   const isBusyRef = useRef(false);
-
-  const handleStableReading = useCallback(() => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  }, []);
-
-  const scaleReader = useScaleReader({
-    cameraRef,
-    unit: scaleUnit,
-    // The same on-device OCR model reads scale displays and nutrition labels.
-    preventLoad: !scaleActive && !labelActive,
-    onStable: handleStableReading,
-  });
 
   // Ask once per visit, as soon as the first status is known. After a denial the
   // fallback screen stays up until the user taps "Allow camera".
@@ -78,34 +52,14 @@ export default function CameraScreen() {
     return () => { sub.remove(); };
   }, [getPermission]);
 
-
-  /** Label mode: read the printed nutrition table on the device and log it. */
-  const readLabel = async (uri: string) => {
-    setReadingLabel(true);
-    try {
-      const label = await readNutritionLabel(uri, scaleReader.readText);
-      if (!label) {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        Toast.show({ text: "Couldn't read that label. Get closer, keep it flat and well lit, and try again.", variant: "error" });
-        return;
-      }
-      const mealId = logNutritionLabel(label);
-      router.replace({ pathname: "/app/(meal)/meal", params: { mealId } });
-    } finally {
-      setReadingLabel(false);
-    }
-  };
-
   const takePhoto = async () => {
-    if (!cameraRef.current || isBusyRef.current) return;
+    if (!cameraRef.current || isBusyRef.current || describeOpen) return;
 
     isBusyRef.current = true;
 
     try {
-      const photo = await cameraRef.current.takePictureAsync(labelActive ? { quality: 1, shutterSound: false } : undefined);
-      if (photo.uri && labelActive) {
-        await readLabel(photo.uri);
-      } else if (photo.uri) {
+      const photo = await cameraRef.current.takePictureAsync();
+      if (photo.uri) {
         router.replace({
           pathname: "/app/(meal)/meal",
           params: { photoUri: photo.uri, source: "camera" },
@@ -119,7 +73,7 @@ export default function CameraScreen() {
   };
 
   const handleUpload = async () => {
-    if (isBusyRef.current) return;
+    if (isBusyRef.current || describeOpen) return;
 
     isBusyRef.current = true;
 
@@ -134,11 +88,6 @@ export default function CameraScreen() {
       const asset = result.assets.at(0);
       if (!asset?.uri) return;
 
-      if (labelActive) {
-        await readLabel(asset.uri);
-        return;
-      }
-
       router.replace({
         pathname: "/app/(meal)/meal",
         params: { photoUri: asset.uri, source: "library" },
@@ -150,9 +99,9 @@ export default function CameraScreen() {
     }
   };
 
-  /** A scanned or typed barcode: look the product up. */
+  /** Live barcode detection: look the packaged product up automatically. */
   const openBarcode = (data: string) => {
-    if (isBusyRef.current) return;
+    if (isBusyRef.current || describeOpen) return;
     isBusyRef.current = true;
 
     try {
@@ -169,29 +118,8 @@ export default function CameraScreen() {
     }
   };
 
-  const handleModeChange = (next: CameraMode) => {
-    if (scaleActive && next !== "scale") {
-      scaleReader.stop();
-      scaleReader.reset();
-    }
-    setMode(next);
-  };
-
-  const handleToggleScaleScan = () => {
-    if (scaleReader.isScanning) {
-      scaleReader.stop();
-      return;
-    }
-    scaleReader.reset();
-    scaleReader.start();
-  };
-
-  /** The label reader's state, while it isn't simply waiting for a photo. */
-  const labelHint = (): string | undefined => {
-    if (readingLabel) return "Reading the label…";
-    if (scaleReader.isReady) return undefined;
-    const percent = Math.round(scaleReader.downloadProgress * 100);
-    return percent > 0 && percent < 100 ? `Preparing reader… ${percent}%` : "Preparing reader…";
+  const handleDescribedMeal = (mealId: string) => {
+    router.replace({ pathname: "/app/(meal)/meal", params: { mealId } });
   };
 
   const close = () => {
@@ -203,7 +131,7 @@ export default function CameraScreen() {
     return <View style={[styles.container, { backgroundColor: color("black") }]} />;
   }
 
-  // Denied: say why, and offer ways to log without the camera.
+  // Denied: say why, and offer gallery upload or describe sheet.
   if (!permission.granted) {
     return (
       <SafeArea edges={["top", "left", "right", "bottom"]} style={[styles.container, { backgroundColor: color("bg") }]}>
@@ -216,12 +144,22 @@ export default function CameraScreen() {
           >
             <XIcon color={color("text")} size={22} />
           </PressableScale>
+          <PressableScale
+            accessibilityLabel="Describe food"
+            accessibilityRole="button"
+            style={[styles.roundButton, { backgroundColor: color("fill") }]}
+            onPress={() => {
+              setDescribeOpen(true);
+            }}
+          >
+            <PencilLineIcon color={color("text")} size={20} />
+          </PressableScale>
         </View>
         <View style={styles.denied}>
           <EmptyState
             icon={CameraOffIcon}
             title="Camera is off for Ripe"
-            message="Ripe needs the camera to scan food and barcodes. You can also pick a photo or describe your meal."
+            message="Ripe needs the camera to scan food, barcodes, and labels. You can also upload a photo or describe your meal."
             actionLabel={permission.canAskAgain ? "Allow camera" : "Open settings"}
             onAction={() => {
               if (permission.canAskAgain) {
@@ -240,13 +178,20 @@ export default function CameraScreen() {
             <Button
               variant="secondary"
               onPress={() => {
-                router.replace("/app/(add)/manual-meal");
+                setDescribeOpen(true);
               }}
             >
-              Describe instead
+              Describe food
             </Button>
           </View>
         </View>
+        <DescribeMealSheet
+          visible={describeOpen}
+          onClose={() => {
+            setDescribeOpen(false);
+          }}
+          onLogged={handleDescribedMeal}
+        />
       </SafeArea>
     );
   }
@@ -258,15 +203,19 @@ export default function CameraScreen() {
         ref={cameraRef}
         facing="back"
         enableTorch={enableTorch}
-        onBarcodeScanned={({ data }: BarcodeScanningResult) => {
-          openBarcode(data);
-        }}
+        onBarcodeScanned={
+          describeOpen
+            ? undefined
+            : ({ data }: BarcodeScanningResult) => {
+                openBarcode(data);
+              }
+        }
         barcodeScannerSettings={{
           barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e"],
         }}
       />
 
-      <SafeArea edges={["top", "left", "right"]} style={styles.safeArea}>
+      <SafeArea edges={["top", "left", "right", "bottom"]} style={styles.safeArea}>
         <View style={styles.topBar}>
           <PressableScale
             accessibilityRole="button"
@@ -279,58 +228,37 @@ export default function CameraScreen() {
 
           <PressableScale
             accessibilityRole="button"
-            accessibilityLabel="Describe instead"
-            style={[styles.manualButton, { backgroundColor: color("black", 0.45) }]}
+            accessibilityLabel="Describe food"
+            style={[styles.roundButton, { backgroundColor: color("black", 0.45) }]}
             onPress={() => {
-              router.push("/app/(add)/manual-meal");
+              setDescribeOpen(true);
             }}
           >
-            <PencilLineIcon color={color("white")} size={16} />
-            <Text variant="subhead" color={color("white")} style={styles.manualText}>
-              Describe instead
-            </Text>
+            <PencilLineIcon color={color("white")} size={20} />
           </PressableScale>
         </View>
 
-        {mode === "barcode" ? (
-          <BarcodeEntry
-            onSubmit={(barcode) => {
-              openBarcode(barcode);
-            }}
-          />
-        ) : null}
-
-        {scaleActive ? (
-          <ScaleOverlay
-            isReady={scaleReader.isReady}
-            downloadProgress={scaleReader.downloadProgress}
-            isScanning={scaleReader.isScanning}
-            state={scaleReader.state}
-          />
-        ) : (
-          <PhotoOverlay
-            variant={mode === "barcode" ? "barcode" : labelActive ? "label" : "food"}
-            hint={labelActive ? labelHint() : undefined}
-          />
-        )}
+        <View style={styles.spacer} />
 
         <View style={styles.bottomContainer}>
           <CameraControls
-            mode={mode}
-            onModeChange={handleModeChange}
             enableTorch={enableTorch}
             onToggleTorch={() => {
               setEnableTorch((prev) => !prev);
             }}
             onTakePhoto={() => void takePhoto()}
             onUpload={() => void handleUpload()}
-            onToggleScaleScan={handleToggleScaleScan}
-            isScanningScale={scaleReader.isScanning}
-            scaleDisabled={!scaleReader.isReady}
-            labelDisabled={!scaleReader.isReady || readingLabel}
           />
         </View>
       </SafeArea>
+
+      <DescribeMealSheet
+        visible={describeOpen}
+        onClose={() => {
+          setDescribeOpen(false);
+        }}
+        onLogged={handleDescribedMeal}
+      />
     </View>
   );
 }
@@ -361,16 +289,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  manualButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    height: 44,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.full,
-  },
-  manualText: {
-    fontWeight: "600",
+  spacer: {
+    flex: 1,
   },
   bottomContainer: {
     paddingBottom: space["2xl"],

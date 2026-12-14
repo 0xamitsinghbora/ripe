@@ -1,0 +1,12 @@
+# Onboarding checkpoint 3: Twin Goal screen across pace modes.
+appId: com.ripe.app
+---
+- tapOn: "Small belly"
+- extendedWaitUntil:
+    visible: "Which body do you want?"
+    timeout: 10000
+- assertVisible: "How hard do you want to push?"
+- tapOn: "All in"
+- tapOn: "Relaxed"
+- tapOn: "Steady"
+- assertVisible: "Recommended"

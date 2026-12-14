@@ -1,9 +1,9 @@
-# Audit checkpoint 3: pick pace + goal -> Plan Reveal screen.
+# Onboarding checkpoint 4: Plan Reveal screen (audited before entering main app).
 appId: com.ripe.app
 ---
-- tapOn: "Steady"
 - tapOn: "Recommended"
 - extendedWaitUntil:
     visible: "Your plan is ready"
     timeout: 60000
 - assertVisible: "Your daily target"
+- assertVisible: "Get started"

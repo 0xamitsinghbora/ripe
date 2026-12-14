@@ -1,0 +1,19 @@
+# Workout Plan Wizard -> steps through all 5 screens (`EquipmentPicker`) and generates routines.
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(workout)/generate"
+- extendedWaitUntil:
+    visible: "How much have you lifted?"
+    timeout: 10000
+- tapOn: "Next"
+- tapOn: "Next"
+- tapOn: "Next"
+- tapOn: "Next"
+- extendedWaitUntil:
+    visible: "Generate plan"
+    timeout: 10000
+- tapOn: "Generate plan"
+- extendedWaitUntil:
+    visible: "New routine"
+    timeout: 30000

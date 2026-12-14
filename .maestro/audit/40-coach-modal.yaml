@@ -1,0 +1,9 @@
+# Modal: AI Coach sheet.
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(coach)/coach"
+- extendedWaitUntil:
+    visible: "Ask .*"
+    timeout: 10000
+- assertVisible: "Send"

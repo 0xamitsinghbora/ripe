@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { FLOW_MANIFEST } from "./flowManifest";
 import { checkLayoutTree, parseHierarchyInput, type LayoutCheckResult } from "./layoutCheck";
 import { checkRedboxLogs } from "./redboxCheck";
 import {
@@ -15,6 +16,8 @@ type CliArgs = {
   deviceName: string;
   deviceId?: string;
   flowsDir: string;
+  bootstrapFlow: string;
+  flows?: string[];
   outDir: string;
   minTouchSize: number;
 };
@@ -37,6 +40,14 @@ function parseArgs(argv: string[]): CliArgs {
 
   const deviceName = map.get("device-name") ?? `${platformRaw}-default`;
   const flowsDir = path.resolve(map.get("flows-dir") ?? ".maestro/audit");
+  const bootstrapFlow = path.resolve(map.get("bootstrap") ?? ".maestro/bootstrap/onboard.yaml");
+  const flowsRaw = map.get("flows");
+  const flows = flowsRaw
+    ? flowsRaw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : undefined;
   const outDir = path.resolve(map.get("out") ?? path.join("e2e-artifacts", deviceName));
   const minTouchSize = Number(map.get("min-touch") ?? "40");
 
@@ -45,6 +56,8 @@ function parseArgs(argv: string[]): CliArgs {
     deviceName,
     deviceId: map.get("device-id"),
     flowsDir,
+    bootstrapFlow,
+    flows,
     outDir,
     minTouchSize: Number.isFinite(minTouchSize) ? minTouchSize : 40,
   };
@@ -175,18 +188,41 @@ function main() {
     }
   }
 
-  const flowFiles = fs
+  const allFlowFiles = fs
     .readdirSync(args.flowsDir)
     .filter((file) => file.endsWith(".yaml") || file.endsWith(".yml"))
     .sort();
 
+  const flowFiles = args.flows
+    ? allFlowFiles.filter((file) => args.flows?.includes(file.replace(/\.ya?ml$/, "")))
+    : allFlowFiles;
+
   if (flowFiles.length === 0) {
-    throw new Error(`No Maestro flow files found in ${args.flowsDir}`);
+    throw new Error(`No matching Maestro flow files found in ${args.flowsDir}`);
   }
+
+  const manifestById = new Map(FLOW_MANIFEST.map((f) => [f.id, f]));
+  const selectedIds = flowFiles.map((f) => f.replace(/\.ya?ml$/, ""));
+  const needsBootstrap =
+    selectedIds.some((id) => manifestById.get(id)?.requiresOnboarded) &&
+    !selectedIds.includes("04-onboarding-plan");
 
   const screens: ScreenAuditEntry[] = [];
 
+  if (needsBootstrap && fs.existsSync(args.bootstrapFlow)) {
+    console.log(`[e2e] Running bootstrap onboarding before targeted flows on ${args.deviceName}...`);
+    const bootRes = runCommand("maestro", maestroArgs(args.deviceId, ["test", "--no-ansi", args.bootstrapFlow]));
+    if (!bootRes.ok) {
+      screens.push({
+        screen: "00-bootstrap-onboard",
+        maestroPassed: false,
+        maestroError: (bootRes.stderr || bootRes.stdout).trim().slice(-500),
+      });
+    }
+  }
+
   for (const flowFile of flowFiles) {
+    if (screens.some((s) => !s.maestroPassed)) break;
     const screenName = flowFile.replace(/\.ya?ml$/, "");
     const flowPath = path.join(args.flowsDir, flowFile);
     console.log(`[e2e] Running Maestro checkpoint ${screenName} on ${args.deviceName}...`);

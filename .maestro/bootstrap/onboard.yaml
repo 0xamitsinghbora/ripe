@@ -1,0 +1,40 @@
+# Bootstrap flow: completes onboarding once so MMKV has `hasCompletedOnboarding: true`.
+# Used automatically by `scripts/e2e/runAudit.ts` when running targeted post-onboarding screens.
+appId: com.ripe.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Let's start"
+    timeout: 30000
+- tapOn: "Let's start"
+- tapOn: "Male"
+- tapOn: "My health"
+- tapOn: "Next"
+- tapOn: "Next"
+- tapOn: "None of these"
+- tapOn: "Next"
+- tapOn: "Type your weight"
+- inputText: "68"
+- pressKey: Enter
+- tapOn: "I'm not sure"
+- tapOn: "Regularly"
+- tapOn: "Mostly sitting"
+- tapOn: "10–24"
+- tapOn: "No joint pain or injuries"
+- extendedWaitUntil:
+    visible: "Which body looks most like yours?"
+    timeout: 10000
+- tapOn: "Small belly"
+- extendedWaitUntil:
+    visible: "Which body do you want?"
+    timeout: 10000
+- tapOn: "Steady"
+- tapOn: "Recommended"
+- extendedWaitUntil:
+    visible: "Your plan is ready"
+    timeout: 60000
+- tapOn: "Get started"
+- extendedWaitUntil:
+    visible: "Protein"
+    timeout: 15000

@@ -1,0 +1,9 @@
+# Screen: Voice workout logger.
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(workout)/voice-log"
+- extendedWaitUntil:
+    visible: "Tap to record your workout"
+    timeout: 10000
+- assertVisible: "Workout transcript"

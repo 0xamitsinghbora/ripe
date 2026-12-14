@@ -1,0 +1,8 @@
+# Meal Plan Nutrition breakdown screen.
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(mealPlan)/nutrition"
+- extendedWaitUntil:
+    visible: "Macros"
+    timeout: 10000

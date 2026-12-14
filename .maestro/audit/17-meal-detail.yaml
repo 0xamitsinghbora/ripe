@@ -1,0 +1,16 @@
+# Screen: Logged Meal detail (opens "Test Meal" logged in step 12).
+appId: com.ripe.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Protein"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: "Test Meal"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Test Meal"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 10000

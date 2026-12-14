@@ -1,6 +1,9 @@
+import { randomUUID } from "node:crypto";
 import type { MealAnalysis, PersonalContext } from "../../../shared/api";
-import type { BarcodeProduct } from "../../../shared/barcode";
+import { barcodeProductToFood, type BarcodeProduct } from "../../../shared/barcode";
 import { LOW_CONFIDENCE, type Food, type MealAlternative, type MealItemInput, type MealItemReview } from "../../../shared/domain";
+import { foodUnit } from "../../../shared/food/foodUnits";
+import { nutritionLabelToFood, type NutritionLabel } from "../../../shared/nutritionLabel";
 import buildMealItemInput from "../../../shared/nutrition/buildMealItemInput";
 import buildPlanMealItemInput from "../../../shared/nutrition/buildPlanMealItemInput";
 import macrosToKcal from "../../../shared/nutrition/macrosToKcal";
@@ -25,10 +28,13 @@ import {
   householdPortion,
   isBox,
   REFERENCE_KINDS,
+  SCALE_UNITS,
   scaleGrams,
+  scaleToGrams,
   type Box,
   type HouseholdUnit,
   type ReferenceKind,
+  type ScaleUnit,
   unitAgrees,
 } from "../food/meal/photoPortions";
 import { densityOf, portionRange } from "../food/meal/portionPriors";
@@ -290,7 +296,19 @@ export function createFoodService(deps: {
     return parseDescription(name).items;
   }
 
-  type PhotoReply = { isFood: boolean; name: string; confidence: number; detected: Detected[]; alternatives: string[] };
+  type PhotoKind = "food" | "label" | "barcode";
+  type AiLabelResult = { productName: string; count: number; label: NutritionLabel };
+  type PhotoReply = {
+    isFood: boolean;
+    kind: PhotoKind;
+    name: string;
+    barcode?: string;
+    scaleGrams?: number;
+    label?: AiLabelResult;
+    confidence: number;
+    detected: Detected[];
+    alternatives: string[];
+  };
 
   /** Reads a photo reply defensively: the schema is asked for, not trusted. */
   function readPhotoReply(raw: unknown, personal?: PersonalContext): PhotoReply {
@@ -302,7 +320,21 @@ export function createFoodService(deps: {
     const measures = containerMeasures(personal);
     const references = readReferences(reply.references);
 
-    const detected = rawItems.flatMap((raw): Detected[] => {
+    const rawKind = reply.kind;
+    const kind: PhotoKind =
+      rawKind === "label" || rawKind === "barcode" || rawKind === "food" ? rawKind : "food";
+    const cleanedBarcode = typeof reply.barcode === "string" ? cleanBarcode(reply.barcode) : "";
+    const barcode = cleanedBarcode.length >= 6 ? cleanedBarcode : undefined;
+
+    const rawScale = reply.scale && typeof reply.scale === "object" ? (reply.scale as Record<string, unknown>) : undefined;
+    const scaleUnit =
+      rawScale && (SCALE_UNITS as readonly unknown[]).includes(rawScale.unit)
+        ? (rawScale.unit as ScaleUnit)
+        : undefined;
+    const scaleGramsTotal = rawScale && scaleUnit ? scaleToGrams(num(rawScale.value), scaleUnit) : undefined;
+    const label = readAiNutritionLabel(reply.label, name);
+
+    let detected = rawItems.flatMap((raw): Detected[] => {
       const item = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
       const itemName = typeof item.name === "string" ? item.name.trim() : "";
       const grams = num(item.grams) || undefined;
@@ -360,26 +392,52 @@ export function createFoodService(deps: {
         ];
       }
       if (!itemName) return [];
+      const unitRule = pieces && !measured && !guessed ? foodUnit(itemName) : undefined;
+      const fromPieces =
+        pieces && unitRule && (unitRule.unit === "piece" || unitRule.unit === "slice")
+          ? Math.round(pieces * unitRule.gramsPerUnit)
+          : pieces && !measured && !guessed
+            ? Math.round(pieces * entryDefault(itemName))
+            : undefined;
       // A dish that expands into ingredients: the outline goes on its first one.
-      const expanded = detectedForName(itemName, measured ?? guessed);
+      const expanded = detectedForName(itemName, measured ?? guessed ?? fromPieces);
+      const keepPieces = pieces && expanded.length === 1 && !measured ? { pieces } : {};
       return expanded.map((d, i) => ({
         ...d,
+        ...keepPieces,
         ...(preparation ? { preparation } : {}),
         ...confidence,
         ...unsure,
-        estimated: !measured && d.pieces === undefined,
+        estimated: !measured && d.pieces === undefined && !keepPieces.pieces,
         // A single food at the unit's grams; a dish shared out over ingredients isn't one vessel's worth.
-        ...(portion && !measured && expanded.length === 1 && d.pieces === undefined && d.grams === guessed ? { portion } : {}),
+        ...(portion && !measured && expanded.length === 1 && d.pieces === undefined && !keepPieces.pieces && d.grams === guessed
+          ? { portion }
+          : {}),
         ...(i === 0 ? box : {}),
       }));
     });
+
+    if (scaleGramsTotal && detected.length > 0) {
+      detected = applyScaleToDetected(detected, scaleGramsTotal);
+    }
 
     const alternatives = (Array.isArray(reply.alternatives) ? reply.alternatives : []).filter(
       (alt): alt is string => typeof alt === "string" && alt.trim().length > 0
     );
     // "isFood": false, or (from a reply without the flag) nothing named at all.
-    const isFood = reply.isFood === false ? false : detected.length > 0 || name.length > 0;
-    return { isFood, name, confidence, detected, alternatives };
+    const hasSubject = detected.length > 0 || name.length > 0 || Boolean(barcode) || Boolean(label);
+    const isFood = reply.isFood === false ? false : hasSubject;
+    return {
+      isFood,
+      kind,
+      name,
+      ...(barcode ? { barcode } : {}),
+      ...(scaleGramsTotal ? { scaleGrams: scaleGramsTotal } : {}),
+      ...(label ? { label } : {}),
+      confidence,
+      detected,
+      alternatives,
+    };
   }
 
   function resolvePhoto(reply: PhotoReply, personal?: PersonalContext): { items: MealItemInput[]; unmatched: string[] } {
@@ -443,6 +501,20 @@ export function createFoodService(deps: {
     }
     const result = [...items.filter((item): item is DetectedItem => item !== null), ...added];
     return applied > 0 && result.length > 0 ? result : null;
+  }
+
+  async function lookupBarcode(code: string, locale: string): Promise<BarcodeProduct> {
+    const clean = cleanBarcode(code);
+    if (!clean) throw new ApiError("bad_request", "Barcode must contain digits");
+
+    const cacheKey = `barcode:${clean}`;
+    const cached = await cache.get<BarcodeProduct>(cacheKey, LOOKUP_MAX_AGE_MS);
+    if (cached) return cached;
+
+    const product = await fetchOpenFoodFactsProduct(clean, locale);
+    if (!product) throw new ApiError("not_found", "No product found for this barcode");
+    await cache.set(cacheKey, product);
+    return product;
   }
 
   return {
@@ -578,20 +650,79 @@ export function createFoodService(deps: {
     },
 
     /**
-     * Identifies a photo's foods. Throws `not_food` when there are none. A
-     * first answer that fails a sanity check (see `photoProblems`) gets one
-     * second look with the photo; if that look fails, the first answer stands.
+     * Identifies a photo's contents automatically: barcode, nutrition label, or
+     * food (including kitchen-scale weight/unit and discrete piece counts).
+     * Throws `not_food` when there are none.
      */
-    async analyzePhoto(image: ModelImage, personal?: PersonalContext): Promise<MealAnalysis> {
+    async analyzePhoto(
+      image: ModelImage,
+      personal?: PersonalContext,
+      options: { locale?: string } = {}
+    ): Promise<MealAnalysis> {
       const first = readPhotoReply(
         await photoAi.json(promptFor(personal), { images: [image], timeoutMs: PHOTO_TIMEOUT_MS, schema: PHOTO_SCHEMA }),
         personal
       );
       if (!first.isFood) throw new ApiError("not_food", "There's no food in this photo. Try another one.");
 
+      const locale = options.locale ?? "en-IN";
+
+      // 1. Barcode detected in the photo: resolve product from OpenFoodFacts.
+      if ((first.kind === "barcode" || (first.detected.length === 0 && !first.label)) && first.barcode) {
+        const product = await lookupBarcode(first.barcode, locale).catch(() => null);
+        if (product && !product.noNutrition) {
+          const count = first.label?.count ?? 1;
+          const grams = Math.round((product.servingGrams > 0 ? product.servingGrams : 100) * count);
+          const item = buildMealItemInput(barcodeProductToFood(product), grams);
+          return {
+            name: product.name,
+            items: [item],
+            unmatched: [],
+            alternatives: [],
+            confidence: first.confidence,
+            resolutionTier: 1,
+            gutHealth: computeMealGutHealth([item]),
+          };
+        }
+        // If barcode failed or lacked nutrition, fall through to an extracted label or detected food if present.
+        if (!first.label && first.detected.length === 0) {
+          if (product?.noNutrition) {
+            throw new ApiError(
+              "not_found",
+              `Found ${product.name}, but its nutrition isn't on file. Try a closer photo of the nutrition label.`
+            );
+          }
+          if (first.kind === "barcode") {
+            throw new ApiError(
+              "not_found",
+              "Couldn't find that barcode in the product database. Try photographing the nutrition label or the food."
+            );
+          }
+        }
+      }
+
+      // 2. Nutrition label detected in the photo: convert extracted label nutrients directly.
+      if ((first.kind === "label" || first.detected.length === 0) && first.label) {
+        const { productName, count, label } = first.label;
+        const resolvedName = renamer(personal)(productName);
+        const food = nutritionLabelToFood(label, resolvedName, `label:${first.barcode ?? randomUUID()}`);
+        const grams = Math.max(1, Math.round((label.servingGrams ?? 100) * count));
+        const item = buildMealItemInput(food, grams);
+        return {
+          name: titleCase(resolvedName),
+          items: [item],
+          unmatched: [],
+          alternatives: [],
+          confidence: first.confidence,
+          resolutionTier: 3,
+          gutHealth: computeMealGutHealth([item]),
+        };
+      }
+
+      // 3. Food / meal (with optional scale reading and piece counts).
       let answer = first;
       let resolved = resolvePhoto(first, personal);
-      const problems = photoProblems(resolved.items, resolved.unmatched, first.confidence);
+      const problems = photoProblems(resolved.items, resolved.unmatched, first.confidence, first.scaleGrams !== undefined);
       if (problems.length > 0) {
         const note = photoReviewNote(
           resolved.items.map((item) => ({ name: item.name, grams: item.grams, kcal: itemKcal(item) })),
@@ -629,19 +760,7 @@ export function createFoodService(deps: {
       };
     },
 
-    async barcode(code: string, locale: string): Promise<BarcodeProduct> {
-      const clean = cleanBarcode(code);
-      if (!clean) throw new ApiError("bad_request", "Barcode must contain digits");
-
-      const cacheKey = `barcode:${clean}`;
-      const cached = await cache.get<BarcodeProduct>(cacheKey, LOOKUP_MAX_AGE_MS);
-      if (cached) return cached;
-
-      const product = await fetchOpenFoodFactsProduct(clean, locale);
-      if (!product) throw new ApiError("not_found", "No product found for this barcode");
-      await cache.set(cacheKey, product);
-      return product;
-    },
+    barcode: lookupBarcode,
 
     resolveCatalogFood(query: string) {
       const hit = resolve(query);
@@ -716,6 +835,97 @@ function planItem(name: string, per100g: { protein: number; fat: number; carbs: 
   );
 }
 
+function nonNegNum(value: unknown): number | undefined {
+  const n = typeof value === "number" ? value : typeof value === "string" ? parseFloat(value) : NaN;
+  return Number.isFinite(n) && n >= 0 ? n : undefined;
+}
+
+const KJ_PER_KCAL = 4.184;
+
+function readAiNutritionLabel(
+  raw: unknown,
+  fallbackName: string
+): { productName: string; count: number; label: NutritionLabel } | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const basis = r.basis === "per_serving" ? "per_serving" : "per_100g";
+  const rawServing = num(r.servingGrams);
+  const servingGrams = rawServing > 0 && rawServing <= 2000 ? rawServing : undefined;
+  const rawCount = num(r.count);
+  const count = rawCount > 0 && rawCount <= 20 ? rawCount : 1;
+  const productName =
+    (typeof r.productName === "string" && r.productName.trim()) || fallbackName.trim() || "Packaged Food";
+
+  const effectiveServing = basis === "per_serving" ? (servingGrams ?? 100) : servingGrams;
+  const scale = basis === "per_serving" && effectiveServing ? 100 / effectiveServing : 1;
+
+  const protein = (nonNegNum(r.proteinG) ?? 0) * scale;
+  const carbs = (nonNegNum(r.carbsG) ?? 0) * scale;
+  const fat = (nonNegNum(r.fatG) ?? 0) * scale;
+  const rawKcal = nonNegNum(r.energyKcal);
+  const fromMacros = 4 * protein + 4 * carbs + 9 * fat;
+  let kcal = rawKcal !== undefined ? rawKcal * scale : fromMacros;
+  if (fromMacros > 0 && Math.abs(kcal / fromMacros - KJ_PER_KCAL) < 0.6) kcal /= KJ_PER_KCAL;
+
+  if (kcal <= 0 || kcal > 950 || protein + carbs + fat > 105) return undefined;
+
+  const opt = (key: string) => {
+    const v = nonNegNum(r[key]);
+    return v !== undefined ? round1(v * scale) : undefined;
+  };
+  const sugar = opt("sugarG");
+  const addedSugar = opt("addedSugarG");
+  const fiber = opt("fiberG");
+  const saturatedFat = opt("saturatedFatG");
+  const transFat = opt("transFatG");
+  const cholesterolMg = opt("cholesterolMg");
+  const sodiumMg = opt("sodiumMg");
+
+  return {
+    productName,
+    count,
+    label: {
+      ...(effectiveServing ? { servingGrams: round1(effectiveServing) } : {}),
+      per100g: {
+        kcal: Math.round(kcal),
+        protein: round1(protein),
+        carbs: round1(carbs),
+        fat: round1(fat),
+        ...(sugar !== undefined ? { sugar } : {}),
+        ...(addedSugar !== undefined ? { addedSugar } : {}),
+        ...(fiber !== undefined ? { fiber } : {}),
+        ...(saturatedFat !== undefined ? { saturatedFat } : {}),
+        ...(transFat !== undefined ? { transFat } : {}),
+        ...(cholesterolMg !== undefined ? { cholesterolMg } : {}),
+        ...(sodiumMg !== undefined ? { sodiumMg } : {}),
+      },
+    },
+  };
+}
+
+function applyScaleToDetected<T extends { grams: number; pieces?: number; estimated?: boolean; unsure?: true; portion?: unknown }>(
+  detected: T[],
+  scaleGramsTotal: number
+): T[] {
+  if (detected.length === 0) return detected;
+  if (detected.length === 1) {
+    const { pieces: _p, unsure: _u, portion: _po, ...rest } = detected[0];
+    return [{ ...rest, grams: scaleGramsTotal, estimated: false } as T];
+  }
+  const total = detected.reduce((sum, item) => sum + item.grams, 0);
+  if (total <= 0) return detected;
+  const needsRescale = Math.abs(total - scaleGramsTotal) / scaleGramsTotal > 0.1;
+  const ratio = needsRescale ? scaleGramsTotal / total : 1;
+  return detected.map((item) => {
+    const { pieces: _p, unsure: _u, portion: _po, ...rest } = item;
+    return {
+      ...rest,
+      grams: Math.max(1, Math.round(item.grams * ratio)),
+      estimated: false,
+    } as T;
+  });
+}
+
 function num(value: unknown): number {
   const n = typeof value === "number" ? value : typeof value === "string" ? parseFloat(value) : NaN;
   return Number.isFinite(n) && n > 0 ? n : 0;
@@ -726,10 +936,17 @@ function itemKcal(item: MealItemInput): number {
 }
 
 /** Sanity checks on a photo's resolved foods; each failure is a reason for a second look. */
-function photoProblems(items: MealItemInput[], unmatched: string[], confidence: number): string[] {
+function photoProblems(
+  items: MealItemInput[],
+  unmatched: string[],
+  confidence: number,
+  hasScale = false
+): string[] {
   const problems: string[] = [];
-  const heavy = items.filter((item) => item.grams > PHOTO_CHECKS.itemGrams);
-  if (heavy.length > 0) problems.push(`${heavy.map((item) => item.name).join(", ")} weighs over ${PHOTO_CHECKS.itemGrams} g`);
+  if (!hasScale) {
+    const heavy = items.filter((item) => item.grams > PHOTO_CHECKS.itemGrams);
+    if (heavy.length > 0) problems.push(`${heavy.map((item) => item.name).join(", ")} weighs over ${PHOTO_CHECKS.itemGrams} g`);
+  }
   const kcal = items.reduce((sum, item) => sum + itemKcal(item), 0);
   if (kcal > PHOTO_CHECKS.mealKcal) problems.push(`the meal comes to about ${Math.round(kcal)} kcal`);
   if (unmatched.length > 0) problems.push(`${unmatched.join(", ")} matched no food in the tables (use a more common name)`);

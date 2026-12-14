@@ -1,6 +1,10 @@
-# Audit checkpoint 5: Diet tab (empty state before plan generation).
+# Main Tab: Diet empty state (before generating a meal plan).
 appId: com.ripe.app
 ---
+- launchApp
+- extendedWaitUntil:
+    visible: "Diet"
+    timeout: 15000
 - tapOn: "Diet"
 - extendedWaitUntil:
     visible: "Your personalised meal plan"

@@ -126,7 +126,7 @@ export default function AddScreen() {
                 Scan food
               </Text>
               <Text variant="subhead" color={color("onAccent", 0.8)}>
-                Point your camera at the plate
+                Photo, barcode, label, or describe
               </Text>
             </View>
           </PressableScale>

@@ -1,0 +1,8 @@
+# Settings: Change my goal / macro targets picker.
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(settings)/generateMacroTargets"
+- extendedWaitUntil:
+    visible: "What do you want to change?"
+    timeout: 10000

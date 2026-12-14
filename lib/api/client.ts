@@ -89,11 +89,12 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
 // --- Meals --------------------------------------------------------------------
 
-export function analyzePhoto(photoUri: string, personal?: PersonalContext): Promise<PhotoAnalysis> {
+export function analyzePhoto(photoUri: string, personal?: PersonalContext, locale?: string): Promise<PhotoAnalysis> {
   const form = new FormData();
   // React Native's FormData takes a file descriptor object instead of a Blob.
   form.append("photo", { uri: photoUri, type: "image/jpeg", name: "meal.jpg" } as unknown as Blob);
   if (personal) form.append("personal", JSON.stringify(personal));
+  if (locale) form.append("locale", locale);
   return request("/v1/analyze/photo", { form, timeoutMs: apiConfig.uploadTimeoutMs });
 }
 

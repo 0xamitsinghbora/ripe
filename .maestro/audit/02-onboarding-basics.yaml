@@ -1,4 +1,4 @@
-# Audit checkpoint 2: walk onboarding through to the Twin Goal screen.
+# Onboarding checkpoint 2: basics steps -> Look screen.
 appId: com.ripe.app
 ---
 - tapOn: "Let's start"
@@ -19,8 +19,3 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Which body looks most like yours?"
     timeout: 10000
-- tapOn: "Small belly"
-- extendedWaitUntil:
-    visible: "Which body do you want?"
-    timeout: 10000
-- assertVisible: "How hard do you want to push?"

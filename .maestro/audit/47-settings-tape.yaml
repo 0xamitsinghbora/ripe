@@ -1,0 +1,8 @@
+# Settings: Tape measurements.
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(settings)/tape"
+- extendedWaitUntil:
+    visible: "Got a measuring tape?"
+    timeout: 10000

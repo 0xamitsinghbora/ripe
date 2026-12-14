@@ -1,0 +1,8 @@
+# Meal Plan Craving / Recipe swapper screen.
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(mealPlan)/craving"
+- extendedWaitUntil:
+    visible: "Turn any craving into a balanced recipe"
+    timeout: 10000

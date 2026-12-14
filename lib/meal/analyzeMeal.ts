@@ -39,9 +39,13 @@ export function isNotFood(error: unknown): boolean {
   return error instanceof ApiRequestError && error.code === "not_food";
 }
 
-async function runPhotoAnalysis(mealId: string, photoUri: string, tag: string): Promise<void> {
+function isUnrecoverablePhotoError(error: unknown): boolean {
+  return isNotFood(error) || (error instanceof ApiRequestError && error.code === "not_found");
+}
+
+async function runPhotoAnalysis(mealId: string, photoUri: string, tag: string, locale?: string): Promise<void> {
   try {
-    const result = await api.analyzePhoto(photoUri, personalContext());
+    const result = await api.analyzePhoto(photoUri, personalContext(), locale);
     replaceMealItems(mealId, result.items);
     updateMeal(mealId, {
       status: "done",
@@ -52,8 +56,8 @@ async function runPhotoAnalysis(mealId: string, photoUri: string, tag: string): 
       confidence: result.confidence,
     });
   } catch (error) {
-    // No food in the photo: nothing to retry, so the meal goes.
-    if (isNotFood(error)) {
+    // No food or unresolvable barcode in the photo: nothing to retry, so the meal goes.
+    if (isUnrecoverablePhotoError(error)) {
       updateMeal(mealId, { status: "deleted" });
       throw error;
     }
@@ -64,15 +68,15 @@ async function runPhotoAnalysis(mealId: string, photoUri: string, tag: string): 
 }
 
 /** Creates a meal from a photo. */
-export async function analyzeMealPhoto(photoUri: string): Promise<string> {
+export async function analyzeMealPhoto(photoUri: string, locale?: string): Promise<string> {
   const meal = createMeal({ status: "processing" });
   try {
     const persistedUri = await persistMealImage(photoUri, meal.id);
     updateMeal(meal.id, { photoUri: persistedUri });
-    await runPhotoAnalysis(meal.id, persistedUri, "analyzeMealPhoto");
+    await runPhotoAnalysis(meal.id, persistedUri, "analyzeMealPhoto", locale);
     return meal.id;
   } catch (error) {
-    if (!isNotFood(error)) {
+    if (!isUnrecoverablePhotoError(error)) {
       logError("analyzeMealPhoto error", error);
       updateMeal(meal.id, { status: "error" });
     }

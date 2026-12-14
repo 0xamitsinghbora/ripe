@@ -10,7 +10,7 @@
 
 import { VOICE_WORKOUT_SET_TYPES } from "../../../shared/api";
 import { WEIGHT_UNITS } from "../../../shared/domain";
-import { HOUSEHOLD_UNITS, REFERENCE_KINDS } from "../food/meal/photoPortions";
+import { HOUSEHOLD_UNITS, REFERENCE_KINDS, SCALE_UNITS } from "../food/meal/photoPortions";
 
 /** A JSON Schema object, as sent to the provider. */
 export type JsonSchema = Record<string, unknown>;
@@ -38,8 +38,40 @@ export const PREPARATIONS = ["raw", "boiled", "steamed", "fried", "roasted", "gr
 
 export const PHOTO_SCHEMA = object(
   {
-    isFood: { type: "boolean", description: "False when the photo shows no food or drink." },
+    isFood: { type: "boolean", description: "False when the photo shows no food, drink, nutrition label, or food barcode." },
+    kind: enumOf(
+      ["food", "label", "barcode"],
+      "Auto-detected subject: food/meal (including food on a scale), nutrition label, or product barcode."
+    ),
     name: STRING,
+    barcode: { type: "string", description: "Exact digits of a visible product barcode (EAN-13, EAN-8, UPC-A, UPC-E)." },
+    scale: object(
+      {
+        value: NUMBER,
+        unit: enumOf(SCALE_UNITS, "Weight or volume unit shown on the kitchen scale display."),
+      },
+      ["value", "unit"]
+    ),
+    label: object(
+      {
+        productName: STRING,
+        basis: enumOf(["per_100g", "per_serving"]),
+        servingGrams: NUMBER,
+        count: NUMBER,
+        energyKcal: NUMBER,
+        proteinG: NUMBER,
+        carbsG: NUMBER,
+        fatG: NUMBER,
+        sugarG: NUMBER,
+        addedSugarG: NUMBER,
+        fiberG: NUMBER,
+        saturatedFatG: NUMBER,
+        transFatG: NUMBER,
+        cholesterolMg: NUMBER,
+        sodiumMg: NUMBER,
+      },
+      ["basis"]
+    ),
     items: arrayOf(
       object(
         {

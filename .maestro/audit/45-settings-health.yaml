@@ -1,0 +1,8 @@
+# Settings: Health Connect.
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(settings)/health"
+- extendedWaitUntil:
+    visible: "What's shared"
+    timeout: 10000

@@ -1,0 +1,17 @@
+# Active Workout Modal: launches routine from Workout tab and audits exercise cards + controls.
+appId: com.ripe.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Workout"
+    timeout: 15000
+- tapOn: "Workout"
+- extendedWaitUntil:
+    visible: "Start routine"
+    timeout: 10000
+- tapOn:
+    text: "Start routine"
+    index: 0
+- extendedWaitUntil:
+    visible: "Discard workout"
+    timeout: 10000

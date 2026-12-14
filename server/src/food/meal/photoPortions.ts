@@ -1,5 +1,28 @@
 import { isLearnedUnit, type ItemPortion, type LearnedUnit } from "../../../../shared/domain";
+import { KG_PER_LB } from "../../../../shared/math";
 import { densityOf, longestKeyMatch } from "./portionPriors";
+
+/** Units a kitchen scale display can report. */
+export const SCALE_UNITS = ["g", "kg", "oz", "lb", "ml", "floz"] as const;
+export type ScaleUnit = (typeof SCALE_UNITS)[number];
+
+const GRAMS_PER_SCALE_UNIT: Record<ScaleUnit, number> = {
+  g: 1,
+  kg: 1000,
+  oz: 28.349523125,
+  lb: KG_PER_LB * 1000,
+  ml: 1,
+  floz: 29.5735296,
+};
+
+const MAX_SCALE_GRAMS = 10_000;
+
+/** Converts a kitchen-scale reading to grams, or returns undefined if implausible. */
+export function scaleToGrams(value: number, unit: ScaleUnit): number | undefined {
+  if (!Number.isFinite(value) || value <= 0) return undefined;
+  const grams = Math.round(value * GRAMS_PER_SCALE_UNIT[unit]);
+  return grams > 0 && grams <= MAX_SCALE_GRAMS ? grams : undefined;
+}
 
 /**
  * Turning what the photo model can judge well into grams, here rather than

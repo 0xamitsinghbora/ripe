@@ -15,6 +15,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      flows:
+        description: "Optional comma-separated audit flow IDs (leave blank for full suite)"
+        required: false
+        type: string
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -32,12 +37,56 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm --prefix server ci
-      - run: npx expo customize tsconfig.json
       - run: npm run check
+
+  plan:
+    name: Select Impacted E2E Screens
+    needs: [checks]
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.select.outputs.mode }}
+      run_e2e: ${{ steps.select.outputs.run_e2e }}
+      flows: ${{ steps.select.outputs.flows }}
+      reason: ${{ steps.select.outputs.reason }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: select
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.flows }}" ]; then
+            echo "mode=targeted" >> "$GITHUB_OUTPUT"
+            echo "run_e2e=true" >> "$GITHUB_OUTPUT"
+            echo "flows=${{ inputs.flows }}" >> "$GITHUB_OUTPUT"
+            echo "reason=Manual dispatch flow filter" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch origin "${{ github.base_ref }}" --depth=1
+            RESULT=$(npx tsx scripts/e2e/selectFlows.ts --base "origin/${{ github.base_ref }}" --json)
+            echo "$RESULT"
+            MODE=$(echo "$RESULT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.mode)")
+            FLOWS=$(echo "$RESULT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.flows.join(','))")
+            REASON=$(echo "$RESULT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.reason)")
+            RUN_E2E=$( [ "$MODE" = "none" ] && echo "false" || echo "true" )
+            echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+            echo "run_e2e=$RUN_E2E" >> "$GITHUB_OUTPUT"
+            echo "flows=$FLOWS" >> "$GITHUB_OUTPUT"
+            echo "reason=$REASON" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+            echo "run_e2e=true" >> "$GITHUB_OUTPUT"
+            echo "flows=" >> "$GITHUB_OUTPUT"
+            echo "reason=Push or full dispatch" >> "$GITHUB_OUTPUT"
+          fi
 
   build-android:
     name: Build Android Release APK
-    needs: [checks]
+    needs: [plan]
+    if: needs.plan.outputs.run_e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -55,10 +104,9 @@ jobs:
       - run: npx expo prebuild --platform android --non-interactive
       - name: Build APK (embedded Hermes JS bundle)
         run: |
-          sed -i 's/org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m/' android/gradle.properties
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
+          ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
@@ -67,9 +115,10 @@ jobs:
 
   android-e2e-matrix:
     name: Android (${{ matrix.name }})
-    needs: [build-android]
+    needs: [plan, build-android]
+    if: needs.plan.outputs.run_e2e == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -125,20 +174,26 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: ${{ matrix.profile }}
-          cores: 4
-          ram-size: 4096M
+          ram-size: 3072M
           force-avd-creation: false
           emulator-boot-timeout: 900
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
           script: |
             adb wait-for-device
-            adb shell settings put global anr_show_background 0
             adb shell settings put system font_scale ${{ matrix.font-scale }}
             adb shell cmd uimode night ${{ matrix.night }}
-            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
-            adb install -r "$(find build-artifacts/android -name '*.apk' | head -n 1)"
-            npx tsx scripts/e2e/runAudit.ts --platform android --device-name "${{ matrix.name }}" --out "e2e-artifacts/${{ matrix.name }}"
+            APK_PATH=$(find build-artifacts/android -name "*.apk" | head -n 1)
+            adb install -r "$APK_PATH"
+            FLOWS_FLAG=""
+            if [ -n "${{ needs.plan.outputs.flows }}" ]; then
+              FLOWS_FLAG="--flows ${{ needs.plan.outputs.flows }}"
+            fi
+            npx tsx scripts/e2e/runAudit.ts \
+              --platform android \
+              --device-name "${{ matrix.name }}" \
+              --out "e2e-artifacts/${{ matrix.name }}" \
+              $FLOWS_FLAG
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -148,8 +203,9 @@ jobs:
 
   build-ios:
     name: Build iOS Simulator App
-    needs: [checks]
-    runs-on: macos-15
+    needs: [plan]
+    if: needs.plan.outputs.run_e2e == 'true'
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -161,8 +217,7 @@ jobs:
       - run: npx expo prebuild --platform ios --non-interactive
       - name: Build Simulator Release .app
         run: |
-          WORKSPACE=$(find ios -maxdepth 1 -name "*.xcworkspace" | head -n 1)
-          test -n "$WORKSPACE"
+          WORKSPACE=$(find ios -maxdepth 2 -name "*.xcworkspace" | head -n 1)
           SCHEME=$(basename "$WORKSPACE" .xcworkspace)
           xcodebuild \
             -workspace "$WORKSPACE" \
@@ -182,9 +237,10 @@ jobs:
 
   ios-e2e-matrix:
     name: iOS (${{ matrix.name }})
-    needs: [build-ios]
-    runs-on: macos-15
-    timeout-minutes: 35
+    needs: [plan, build-ios]
+    if: needs.plan.outputs.run_e2e == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -236,11 +292,16 @@ jobs:
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP_PATH"
+          FLOWS_FLAG=""
+          if [ -n "${{ needs.plan.outputs.flows }}" ]; then
+            FLOWS_FLAG="--flows ${{ needs.plan.outputs.flows }}"
+          fi
           npx tsx scripts/e2e/runAudit.ts \
             --platform ios \
             --device-name "${{ matrix.name }}" \
             --device-id "$UDID" \
-            --out "e2e-artifacts/${{ matrix.name }}"
+            --out "e2e-artifacts/${{ matrix.name }}" \
+            $FLOWS_FLAG
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -250,8 +311,8 @@ jobs:
 
   report:
     name: Gemini Vision & Matrix Summary
-    needs: [android-e2e-matrix, ios-e2e-matrix]
-    if: always()
+    needs: [plan, android-e2e-matrix, ios-e2e-matrix]
+    if: always() && needs.plan.outputs.run_e2e == 'true'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -278,7 +339,11 @@ jobs:
           EXIT_CODE=$?
           set -e
           if [ -f e2e-summary.md ]; then
-            cat e2e-summary.md >> "$GITHUB_STEP_SUMMARY"
+            {
+              echo "Scope: \`${{ needs.plan.outputs.mode }}\` — ${{ needs.plan.outputs.reason }}"
+              echo ""
+              cat e2e-summary.md
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
           exit $EXIT_CODE
       - uses: actions/upload-artifact@v4
@@ -296,7 +361,8 @@ jobs:
           script: |
             const fs = require("fs");
             const marker = "<!-- ripe-e2e-matrix-report -->";
-            const body = `${marker}\n${fs.readFileSync("e2e-summary.md", "utf8")}`;
+            const scope = "Scope: `${{ needs.plan.outputs.mode }}` — ${{ needs.plan.outputs.reason }}";
+            const body = `${marker}\n${scope}\n\n${fs.readFileSync("e2e-summary.md", "utf8")}`;
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,
               repo: context.repo.repo,

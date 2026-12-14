@@ -1,6 +1,10 @@
-# Audit checkpoint 8: Profile tab.
+# Main Tab: Profile screen.
 appId: com.ripe.app
 ---
+- launchApp
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 15000
 - tapOn: "Profile"
 - extendedWaitUntil:
     visible: "Change my goal"

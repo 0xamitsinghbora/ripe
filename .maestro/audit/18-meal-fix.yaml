@@ -1,0 +1,7 @@
+# Screen: Fix Meal screen (reached from Meal detail).
+appId: com.ripe.app
+---
+- tapOn: "Fix results"
+- extendedWaitUntil:
+    visible: "What's wrong?"
+    timeout: 10000

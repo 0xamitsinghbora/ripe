@@ -73,5 +73,5 @@ export async function makeServer(
     return { status: response.status, json: text && isJson ? (JSON.parse(text)) : null, text };
   }
 
-  return { app, call, close };
+  return { app, call, cache, close };
 }

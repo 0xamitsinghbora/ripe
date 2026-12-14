@@ -1,0 +1,8 @@
+# Settings: Notifications.
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(settings)/notifications"
+- extendedWaitUntil:
+    visible: "Allow notifications"
+    timeout: 10000

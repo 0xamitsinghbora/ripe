@@ -1,0 +1,21 @@
+# Main Tab: Add screen + LogWeightModal open/close check.
+appId: com.ripe.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Add"
+    timeout: 15000
+- tapOn: "Add"
+- extendedWaitUntil:
+    visible: "Scan food"
+    timeout: 10000
+- assertVisible: "Describe meal"
+- assertVisible: "Quick add"
+- tapOn: "Log weight"
+- extendedWaitUntil:
+    visible: "Save"
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible: "Scan food"
+    timeout: 5000

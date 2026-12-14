@@ -1,0 +1,8 @@
+# Screen: Weekly Report (opened from streak pill on Today).
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(home)/weekly-report"
+- extendedWaitUntil:
+    visible: "Your week"
+    timeout: 10000

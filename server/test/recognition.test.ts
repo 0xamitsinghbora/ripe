@@ -446,4 +446,181 @@ describe("per-item review, containers and remembered corrections", () => {
     assert.deepEqual(res.json.alternatives, [], "the new name isn't offered as its own alternative");
     await server.close();
   });
+
+  test("auto-detects a nutrition label photo (per-100g and per-serving with count)", async () => {
+    const ai = fakeAi([
+      {
+        isFood: true,
+        kind: "label",
+        name: "Amul Protein Lassi",
+        label: {
+          productName: "Amul Protein Lassi",
+          basis: "per_100g",
+          servingGrams: 200,
+          count: 1,
+          energyKcal: 54,
+          proteinG: 7.5,
+          carbsG: 4.5,
+          fatG: 0.5,
+          sugarG: 3.0,
+          sodiumMg: 45,
+        },
+        items: [],
+        alternatives: [],
+        confidence: 0.95,
+      },
+      {
+        isFood: true,
+        kind: "label",
+        name: "Protein Bar",
+        label: {
+          productName: "Protein Bar",
+          basis: "per_serving",
+          servingGrams: 50,
+          count: 2,
+          energyKcal: 200,
+          proteinG: 20,
+          carbsG: 18,
+          fatG: 6,
+          fiberG: 5,
+        },
+        items: [],
+        alternatives: [],
+        confidence: 0.92,
+      },
+    ]);
+    const server = await makeServer(ai);
+
+    const res1 = await server.call("POST", "/v1/analyze/photo", { body: photoForm() });
+    assert.equal(res1.status, 200, JSON.stringify(res1.json));
+    assert.equal(res1.json.name, "Amul Protein Lassi");
+    assert.equal(res1.json.items.length, 1);
+    assert.equal(res1.json.items[0].grams, 200);
+    assert.equal(res1.json.items[0].macrosPer100g.protein, 7.5);
+    assert.equal(res1.json.items[0].macrosPer100g.calories, 52.5);
+    assert.equal(ai.prompts.length, 1, "label does not trigger second look");
+
+    const res2 = await server.call("POST", "/v1/analyze/photo", { body: photoForm() });
+    assert.equal(res2.status, 200, JSON.stringify(res2.json));
+    assert.equal(res2.json.items[0].grams, 100);
+    assert.equal(res2.json.items[0].macrosPer100g.calories, 412);
+    assert.equal(res2.json.items[0].macrosPer100g.protein, 40);
+    await server.close();
+  });
+
+  test("auto-detects kitchen scale weight and unit (e.g. oz, kg) without clamping", async () => {
+    const ai = fakeAi([
+      {
+        isFood: true,
+        kind: "food",
+        name: "chicken breast",
+        scale: { value: 6, unit: "oz" },
+        items: [{ name: "chicken breast", grams: 150, confidence: 0.9 }],
+        alternatives: [],
+        confidence: 0.9,
+      },
+      {
+        isFood: true,
+        kind: "food",
+        name: "watermelon",
+        scale: { value: 1.2, unit: "kg" },
+        items: [{ name: "watermelon", grams: 1200, confidence: 0.9 }],
+        alternatives: [],
+        confidence: 0.9,
+      },
+    ]);
+    const server = await makeServer(ai);
+
+    const res1 = await server.call("POST", "/v1/analyze/photo", { body: photoForm() });
+    assert.equal(res1.status, 200, JSON.stringify(res1.json));
+    assert.equal(res1.json.items[0].grams, 170);
+
+    const res2 = await server.call("POST", "/v1/analyze/photo", { body: photoForm() });
+    assert.equal(res2.status, 200, JSON.stringify(res2.json));
+    assert.equal(res2.json.items[0].grams, 1200);
+    assert.equal(res2.json.items[0].review, undefined);
+    assert.equal(ai.prompts.length, 2, "scale reading skips >800g second look");
+    await server.close();
+  });
+
+  test("auto-detects discrete piece count for countable foods", async () => {
+    const ai = fakeAi([
+      {
+        isFood: true,
+        kind: "food",
+        name: "bananas",
+        items: [{ name: "banana", pieces: 2, confidence: 0.95 }],
+        alternatives: [],
+        confidence: 0.95,
+      },
+    ]);
+    const server = await makeServer(ai);
+    const res = await server.call("POST", "/v1/analyze/photo", { body: photoForm() });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.equal(res.json.items[0].grams, 236);
+    await server.close();
+  });
+
+  test("auto-detects barcode from photo and falls back to label if barcode lookup misses", async () => {
+    const ai = fakeAi([
+      {
+        isFood: true,
+        kind: "barcode",
+        name: "Oats",
+        barcode: "8901234567890",
+        items: [],
+        alternatives: [],
+        confidence: 0.95,
+      },
+      {
+        isFood: true,
+        kind: "barcode",
+        name: "Unknown Pack",
+        barcode: "0000000000000",
+        label: {
+          productName: "Local Snack",
+          basis: "per_100g",
+          servingGrams: 40,
+          energyKcal: 500,
+          proteinG: 10,
+          carbsG: 60,
+          fatG: 24,
+        },
+        items: [],
+        alternatives: [],
+        confidence: 0.9,
+      },
+    ]);
+    const server = await makeServer(ai);
+    await server.cache.set("barcode:8901234567890", {
+      barcode: "8901234567890",
+      name: "Rolled Oats",
+      fullName: "Brand - Rolled Oats",
+      servingGrams: 40,
+      macrosPer100g: { protein: 13, carbs: 66, fat: 7 },
+      macrosPerServing: { protein: 5.2, carbs: 26.4, fat: 2.8 },
+      nutrients: { energy: 380, protein: 13, totalLipidFat: 7, carbohydrateByDifference: 66 },
+      caloriesPer100g: 380,
+      caloriesPerServing: 152,
+      cachedAt: Date.now(),
+    });
+
+    const res1 = await server.call("POST", "/v1/analyze/photo", { body: photoForm() });
+    assert.equal(res1.status, 200, JSON.stringify(res1.json));
+    assert.equal(res1.json.name, "Rolled Oats");
+    assert.equal(res1.json.items[0].grams, 40);
+    assert.equal(res1.json.items[0].foodIdentity.source, "off");
+
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = () => Promise.resolve(new Response(JSON.stringify({ status: 0 }), { status: 404 }));
+    try {
+      const res2 = await server.call("POST", "/v1/analyze/photo", { body: photoForm() });
+      assert.equal(res2.status, 200, JSON.stringify(res2.json));
+      assert.equal(res2.json.name, "Local Snack");
+      assert.equal(res2.json.items[0].grams, 40);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    await server.close();
+  });
 });

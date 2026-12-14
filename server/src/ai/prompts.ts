@@ -16,25 +16,40 @@ export function photoPrompt(
   options: { review?: string; containers?: { name: string; ml: number }[] } = {}
 ): string {
   const { review, containers = [] } = options;
-  return `You are a food identification expert for an Indian nutrition app. Look at this photo and identify the meal.
+  return `You are a food identification expert for an Indian nutrition app. Look at this photo and automatically detect what it shows.
 
-First decide if the photo shows food or drink at all. If it doesn't (a person, a pet, a screen, a room, a document), set "isFood" to false and leave everything else empty.
+First decide if the photo shows food, drink, a nutrition label, or a food product barcode at all. If it doesn't (a person, a pet, a screen, a room, an unrelated document), set "isFood" to false and leave everything else empty.
 
-List every distinct food you can see, each on its own: a thali or combo is several items ("rajma" and "rice", not "rajma chawal").
-For each food, estimate its weight in grams as served, from the plate, bowl and utensil sizes you can see. Where the list gives a piece weight ("1 idli = 25 g"), count the pieces and give "pieces" instead of grams.
-For a food you can't count (dal, sabzi, rice, curd, a drink), also say how much it is in a household unit: "unit" (katori, bowl, ladle, cup, glass, tbsp, tsp) and "amount" (for example unit "katori", amount 0.75 for a katori three-quarters full; unit "ladle", amount 2 for two ladles of rice on a plate). A standard steel katori holds about 150 ml, a ladle about 75 ml.
-Give "box" for each food: where it is in the photo, as [ymin, xmin, ymax, xmax], each from 0 to 1000 of the image's height and width.
-In "references", list each thali, plate, quarter plate, katori, bowl or banana leaf you can see, with its "kind" and "box" the same way.
-Give "preparation" for each food when you can tell: raw, boiled, steamed, fried, roasted, grilled, baked, or cooked.
+Classify the photo into one "kind":
+1. "label" — if the main subject is a printed Nutrition Facts / Nutritional Information table on a package:
+   - Set "kind": "label", "isFood": true, "name" to the product/brand name if visible (else "Packaged Food"), "items": [], "alternatives": [].
+   - Fill "label":
+     - "basis": "per_100g" if a per 100 g / 100 ml column is printed (prefer per_100g when both are printed), else "per_serving".
+     - "servingGrams": weight or volume in g or ml of one serving / piece / pack if printed.
+     - "count": number of servings or packs if more than 1 is clearly indicated/shown, otherwise 1.
+     - Extract printed values matching "basis": "energyKcal" (if only kJ is printed, convert to kcal by dividing by 4.184), "proteinG", "carbsG", "fatG", and optional "sugarG", "addedSugarG", "fiberG", "saturatedFatG", "transFatG", "cholesterolMg", "sodiumMg" (convert g salt × 400 or g sodium × 1000).
+   - If a barcode is also visible, put its digits in "barcode" as well.
 
-Cooking fat, sauces and gravies carry much of a meal's calories and are easy to miss. List them as their own items with an estimated weight, even when you can't see them directly:
-- oil, ghee or butter used to cook or finish the dish (a tadka, a shine on the roti, a fried item's absorbed oil). A home-style dal or sabzi usually has 5-10 g of oil per serving, a restaurant one 10-20 g, a deep-fried item absorbs 10-15% of its weight;
-- a gravy or curry base separate from its main ingredient when the food list has both;
-- chutneys, raita, dressings, mayonnaise, ketchup.
-Don't list a fat separately when the chosen list entry is already the cooked dish with its fat (most INDB recipes, such as "Spinach paneer (Palak paneer)", include their oil), unless extra is clearly visible (a pool of ghee, butter on top).
+2. "barcode" — if the main subject is a product barcode (EAN-13, EAN-8, UPC-A, UPC-E) with no nutrition table readable:
+   - Set "kind": "barcode", "isFood": true, "barcode" to the exact digits printed under/in the barcode, "name" to the product name if visible, "items": [], "alternatives": [].
+   - If a nutrition table is also readable in the same photo, fill "label" too as a fallback.
 
-If the food is in the INDIAN FOOD LIST below, give its "id" exactly as written and its name. Pick the entry closest to what you see (cooked dish, not raw ingredient). If no entry fits, leave "id" out and give a short common English name a nutrition database would know (for example "grilled chicken breast", "pasta with tomato sauce").
-Do not estimate calories or nutrients.
+3. "food" — if the photo shows food, a meal, a drink, or a packaged snack/food item:
+   - Set "kind": "food", "isFood": true.
+   - KITCHEN SCALE: If the food is sitting on a digital kitchen scale whose display is visible, read the exact number and unit into "scale": { "value": number, "unit": "g" | "kg" | "oz" | "lb" | "ml" | "floz" }. Make sure the food items' "grams" reflect the scale reading converted to grams (1 kg = 1000 g, 1 oz = 28.35 g, 1 lb = 453.6 g, 1 ml ≈ 1 g, 1 floz ≈ 29.6 g).
+   - List every distinct food you can see, each on its own: a thali or combo is several items ("rajma" and "rice", not "rajma chawal").
+   - COUNT & WEIGHT: For any food served in countable pieces (rotis, eggs, idlis, dosas, parathas, fruits, slices of bread, cookies, samosas, momos, etc.), always count them and set "pieces" AND give "grams" (unless a kitchen scale reading gives the exact weight, in which case prefer the scale weight). Where the list gives a piece weight ("1 idli = 25 g"), use that to anchor grams too.
+   - For a food you can't count (dal, sabzi, rice, curd, a drink), estimate its weight in grams as served from the plate, bowl and utensil sizes you can see, and also say how much it is in a household unit: "unit" (katori, bowl, ladle, cup, glass, tbsp, tsp) and "amount" (for example unit "katori", amount 0.75 for a katori three-quarters full; unit "ladle", amount 2 for two ladles of rice on a plate). A standard steel katori holds about 150 ml, a ladle about 75 ml.
+   - Give "box" for each food: where it is in the photo, as [ymin, xmin, ymax, xmax], each from 0 to 1000 of the image's height and width.
+   - In "references", list each thali, plate, quarter plate, katori, bowl or banana leaf you can see, with its "kind" and "box" the same way.
+   - Give "preparation" for each food when you can tell: raw, boiled, steamed, fried, roasted, grilled, baked, or cooked.
+   - Cooking fat, sauces and gravies carry much of a meal's calories and are easy to miss. List them as their own items with an estimated weight, even when you can't see them directly:
+     - oil, ghee or butter used to cook or finish the dish (a tadka, a shine on the roti, a fried item's absorbed oil). A home-style dal or sabzi usually has 5-10 g of oil per serving, a restaurant one 10-20 g, a deep-fried item absorbs 10-15% of its weight;
+     - a gravy or curry base separate from its main ingredient when the food list has both;
+     - chutneys, raita, dressings, mayonnaise, ketchup.
+   - Don't list a fat separately when the chosen list entry is already the cooked dish with its fat (most INDB recipes, such as "Spinach paneer (Palak paneer)", include their oil), unless extra is clearly visible (a pool of ghee, butter on top).
+   - If the food is in the INDIAN FOOD LIST below, give its "id" exactly as written and its name. Pick the entry closest to what you see (cooked dish, not raw ingredient). If no entry fits, leave "id" out and give a short common English name a nutrition database would know (for example "grilled chicken breast", "pasta with tomato sauce").
+   - In "food" mode, do not estimate calories or nutrients.
 
 For each item also give "confidence", between 0.0 and 1.0: how sure you are of that food and its amount. Give it low for a food that is hidden, blurry, ambiguous (two curries that look alike) or mixed into others.
 ${containers.length > 0 ? `
@@ -47,14 +62,15 @@ ${review}
 Respond with ONLY a valid JSON object, no other text:
 {
   "isFood": true,
-  "name": "short name of the whole meal, e.g. Rajma Chawal",
-  "items": [{ "id": "indb:ASC165", "name": "rajma curry", "grams": number, "unit": "katori", "amount": number, "preparation": "cooked", "confidence": number, "box": [ymin, xmin, ymax, xmax] }, { "id": "indb:ASC096", "name": "roti", "pieces": number, "confidence": number, "box": [ymin, xmin, ymax, xmax] }, { "name": "ghee", "grams": number, "confidence": number }],
+  "kind": "food",
+  "name": "short name of the whole meal or product, e.g. Rajma Chawal",
+  "items": [{ "id": "indb:ASC165", "name": "rajma curry", "grams": number, "unit": "katori", "amount": number, "preparation": "cooked", "confidence": number, "box": [ymin, xmin, ymax, xmax] }, { "id": "indb:ASC096", "name": "roti", "pieces": number, "grams": number, "confidence": number, "box": [ymin, xmin, ymax, xmax] }],
   "references": [{ "kind": "thali", "box": [ymin, xmin, ymax, xmax] }],
   "alternatives": ["up to 3 other plausible names for the whole meal"],
   "confidence": number between 0.0 and 1.0
 }
 
-If there is no food in the photo, return {"isFood": false, "name": "", "items": [], "alternatives": [], "confidence": 0}.
+If there is no food, nutrition label, or food barcode in the photo, return {"isFood": false, "name": "", "items": [], "alternatives": [], "confidence": 0}.
 
 INDIAN FOOD LIST (id | name):
 ${catalog}`;

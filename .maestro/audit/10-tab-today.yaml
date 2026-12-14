@@ -1,0 +1,12 @@
+# Main Tab: Today screen (completes onboarding handoff if coming from step 04, then audits Today).
+appId: com.ripe.app
+---
+- tapOn:
+    text: "Get started"
+    optional: true
+- extendedWaitUntil:
+    visible: "Protein"
+    timeout: 15000
+- assertVisible: "Fiber"
+- assertVisible: "Water"
+- scroll

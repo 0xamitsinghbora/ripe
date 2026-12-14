@@ -454,7 +454,11 @@ export function createApp(deps: AppDeps) {
       const mediaType = photo.type;
       const bytes = new Uint8Array(await photo.arrayBuffer());
       const personal = readPersonalField(form.get("personal"));
-      const analysis = await foods.analyzePhoto({ data: bytes, mediaType }, personal);
+      const rawLocale = form.get("locale");
+      const locale = typeof rawLocale === "string" && /^[a-z]{2}(?:-[A-Z]{2})?$/i.test(rawLocale.trim())
+        ? rawLocale.trim()
+        : undefined;
+      const analysis = await foods.analyzePhoto({ data: bytes, mediaType }, personal, { locale });
       const photoId = await photos.save(bytes, mediaType);
       return c.json<PhotoAnalysis>({ ...analysis, photoId });
     }

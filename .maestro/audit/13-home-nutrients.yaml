@@ -1,0 +1,11 @@
+# Screen: Home Nutrients detail (reached by tapping the Today summary card).
+appId: com.ripe.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Quality"
+    timeout: 15000
+- tapOn: "Quality"
+- extendedWaitUntil:
+    visible: "Macros"
+    timeout: 10000

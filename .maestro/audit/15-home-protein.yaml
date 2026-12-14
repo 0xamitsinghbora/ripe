@@ -1,0 +1,8 @@
+# Screen: Home Protein trend statistics.
+appId: com.ripe.app
+---
+- launchApp
+- openLink: "ripe:///app/(home)/protein"
+- extendedWaitUntil:
+    visible: "Protein"
+    timeout: 10000

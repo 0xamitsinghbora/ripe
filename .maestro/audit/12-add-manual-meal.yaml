@@ -1,0 +1,22 @@
+# Screen: Manual Meal (Macros / Quick add) -> logs "Test Meal" locally in MMKV.
+appId: com.ripe.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Add"
+    timeout: 15000
+- tapOn: "Add"
+- tapOn: "Quick add"
+- extendedWaitUntil:
+    visible: "Save meal"
+    timeout: 10000
+- tapOn: "Calories"
+- inputText: "450"
+- hideKeyboard
+- tapOn: "Name (optional)"
+- inputText: "Test Meal"
+- hideKeyboard
+- tapOn: "Save meal"
+- extendedWaitUntil:
+    visible: "Protein"
+    timeout: 15000

@@ -9,6 +9,7 @@ import processLibraryImage from "@/lib/image/processLibraryImage";
 import cropImageToAspect from "@/lib/image/cropImageToAspect";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import { useMealWithItems } from "@/lib/db/hooks";
+import { ApiRequestError } from "@/lib/api/errors";
 import { analyzeMealPhoto, analyzeMealBarcode, isNotFood, NoNutritionError } from "@/lib/meal/analyzeMeal";
 import { hasOilChoice, oilLevelOf } from "@/lib/food/oilLevel";
 
@@ -39,7 +40,8 @@ export default function MealScreen() {
       const croppedUri = fromCamera
         ? await cropImageToAspect({ uri, dimensions })
         : await processLibraryImage(uri);
-      return analyzeMealPhoto(croppedUri);
+      const locale = `en-${getUserLocaleInfo().countryCode}`;
+      return analyzeMealPhoto(croppedUri, locale);
     },
     [dimensions, fromCamera]
   );
@@ -73,6 +75,11 @@ export default function MealScreen() {
       }
       if (isNotFood(e)) {
         Toast.show({ text: "No food found in this photo. Try another one.", variant: "error" });
+        router.replace("/app");
+        return;
+      }
+      if (e instanceof ApiRequestError && e.code === "not_found") {
+        Toast.show({ text: e.message, variant: "error" });
         router.replace("/app");
         return;
       }

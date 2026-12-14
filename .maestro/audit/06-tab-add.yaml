@@ -1,8 +1,0 @@
-# Audit checkpoint 6: Add tab (quick log hub).
-appId: com.ripe.app
----
-- tapOn: "Add"
-- extendedWaitUntil:
-    visible: "Describe meal"
-    timeout: 10000
-- assertVisible: "Start workout"
