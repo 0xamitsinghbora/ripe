@@ -37,6 +37,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm --prefix server ci
+      - run: npx expo customize tsconfig.json
       - run: npm run check
 
   plan:
@@ -104,9 +105,10 @@ jobs:
       - run: npx expo prebuild --platform android --non-interactive
       - name: Build APK (embedded Hermes JS bundle)
         run: |
+          sed -i 's/org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m/' android/gradle.properties
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
@@ -174,15 +176,18 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: ${{ matrix.profile }}
-          ram-size: 3072M
+          cores: 4
+          ram-size: 4096M
           force-avd-creation: false
           emulator-boot-timeout: 900
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
           script: |
             adb wait-for-device
+            adb shell settings put global anr_show_background 0
             adb shell settings put system font_scale ${{ matrix.font-scale }}
             adb shell cmd uimode night ${{ matrix.night }}
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
             APK_PATH=$(find build-artifacts/android -name "*.apk" | head -n 1)
             adb install -r "$APK_PATH"
             FLOWS_FLAG=""
@@ -205,7 +210,7 @@ jobs:
     name: Build iOS Simulator App
     needs: [plan]
     if: needs.plan.outputs.run_e2e == 'true'
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -218,6 +223,7 @@ jobs:
       - name: Build Simulator Release .app
         run: |
           WORKSPACE=$(find ios -maxdepth 2 -name "*.xcworkspace" | head -n 1)
+          test -n "$WORKSPACE"
           SCHEME=$(basename "$WORKSPACE" .xcworkspace)
           xcodebuild \
             -workspace "$WORKSPACE" \
@@ -239,7 +245,7 @@ jobs:
     name: iOS (${{ matrix.name }})
     needs: [plan, build-ios]
     if: needs.plan.outputs.run_e2e == 'true'
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 40
     strategy:
       fail-fast: false

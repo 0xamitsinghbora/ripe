@@ -1,6 +1,17 @@
 import { useEffect, useRef } from "react";
 import * as Notifications from "expo-notifications";
 import { useRouter, type Href } from "expo-router";
+import type { NotificationRoute } from "./planner";
+
+const ROUTE_RECORD: Record<Exclude<NotificationRoute, "/app">, Href> = {
+  "/app/(add)/manual-meal": "/app/(add)/manual-meal",
+  "/app/(tabs)/diet": "/app/(tabs)/diet",
+  "/app/(settings)/tape": "/app/(settings)/tape",
+  "/app/(mealPlan)/prep": "/app/(mealPlan)/prep",
+  "/app/(home)/weekly-report": "/app/(home)/weekly-report",
+};
+
+const NOTIFICATION_ROUTES = new Map<string, Href>(Object.entries(ROUTE_RECORD));
 
 /**
  * Opens the screen a tapped notification points at (`data.url`), including
@@ -19,7 +30,8 @@ export default function useNotificationRoutes(isReady: boolean): void {
       if (handled.current === identifier) return;
       handled.current = identifier;
       const url = content.data.url;
-      if (typeof url === "string" && url !== "/app") router.push(url as Href);
+      const target = typeof url === "string" ? NOTIFICATION_ROUTES.get(url) : undefined;
+      if (target) router.push(target);
     };
 
     open(Notifications.getLastNotificationResponse());

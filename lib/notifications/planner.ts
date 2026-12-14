@@ -86,6 +86,14 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
   quietHours: { ...DEFAULT_QUIET_HOURS },
 };
 
+export type NotificationRoute =
+  | "/app"
+  | "/app/(add)/manual-meal"
+  | "/app/(tabs)/diet"
+  | "/app/(settings)/tape"
+  | "/app/(mealPlan)/prep"
+  | "/app/(home)/weekly-report";
+
 type PlannedNotification = {
   /** Stable for the same reminder, so re-planning leaves it scheduled. */
   id: string;
@@ -94,7 +102,7 @@ type PlannedNotification = {
   title: string;
   body: string;
   /** Route opened on tap. */
-  url: string;
+  url: NotificationRoute;
 };
 
 type NotificationVoice = {
