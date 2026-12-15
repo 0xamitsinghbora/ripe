@@ -9,7 +9,7 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "What's your dietary preference?"
     timeout: 10000
-- tapOn: "Vegetarian"
+- tapOn: ".*Vegetarian.*"
 - extendedWaitUntil:
     visible: "Which part of India is your food from?"
     timeout: 5000

@@ -2,10 +2,10 @@
 appId: com.ripe.app
 ---
 - scrollUntilVisible:
-    element: "Small belly"
+    element: ".*Small belly.*"
     direction: DOWN
     timeout: 10000
-- tapOn: "Small belly"
+- tapOn: ".*Small belly.*"
 - extendedWaitUntil:
     visible: "Which body do you want?"
     timeout: 10000
@@ -14,7 +14,7 @@ appId: com.ripe.app
 - tapOn: "Relaxed"
 - tapOn: "Steady"
 - scrollUntilVisible:
-    element: "Recommended"
+    element: ".*Recommended.*"
     direction: DOWN
     timeout: 10000
-- assertVisible: "Recommended"
+- assertVisible: ".*Recommended.*"

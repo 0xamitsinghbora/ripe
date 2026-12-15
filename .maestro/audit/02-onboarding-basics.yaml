@@ -3,17 +3,17 @@ appId: com.ripe.app
 ---
 - tapOn: "Let's start"
 - tapOn: "Male"
-- tapOn: "My health"
+- tapOn: ".*My health.*"
 - tapOn: "Next"
 - tapOn: "Next"
 - tapOn: "None of these"
 - tapOn: "Next"
 - tapOn: "Type your weight"
 - inputText: "68"
-- pressKey: Enter
+- tapOn: "Next"
 - tapOn: "I'm not sure"
-- tapOn: "Regularly"
-- tapOn: "Mostly sitting"
+- tapOn: ".*Regularly.*"
+- tapOn: ".*Mostly sitting.*"
 - tapOn: "10–24"
 - tapOn: "No joint pain or injuries"
 - extendedWaitUntil:

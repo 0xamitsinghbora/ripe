@@ -63,10 +63,15 @@ function parseArgs(argv: string[]): CliArgs {
   };
 }
 
-function runCommand(cmd: string, args: string[]): { ok: boolean; stdout: string; stderr: string } {
+function runCommand(
+  cmd: string,
+  args: string[],
+  env?: NodeJS.ProcessEnv,
+): { ok: boolean; stdout: string; stderr: string } {
   const res = spawnSync(cmd, args, {
     encoding: "utf8",
     maxBuffer: 25 * 1024 * 1024,
+    ...(env ? { env } : {}),
   });
   return {
     ok: res.status === 0,
@@ -81,6 +86,35 @@ function adbArgs(deviceId: string | undefined, extra: string[]): string[] {
 
 function maestroArgs(deviceId: string | undefined, extra: string[]): string[] {
   return deviceId ? ["--device", deviceId, ...extra] : extra;
+}
+
+const maestroEnv: NodeJS.ProcessEnv = {
+  ...process.env,
+  MAESTRO_CLI_NO_ANALYTICS: "1",
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true",
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: process.env.MAESTRO_DRIVER_STARTUP_TIMEOUT ?? "120000",
+};
+
+const noReinstallSupported = new Set(["test", "hierarchy"]);
+
+function runMaestro(
+  deviceId: string | undefined,
+  subcommand: "test" | "hierarchy",
+  extraArgs: string[],
+  skipDriverReinstall: boolean,
+): { ok: boolean; stdout: string; stderr: string } {
+  const useNoReinstall = skipDriverReinstall && noReinstallSupported.has(subcommand);
+  const args = [subcommand, ...(useNoReinstall ? ["--no-reinstall-driver"] : []), ...extraArgs];
+  const res = runCommand("maestro", maestroArgs(deviceId, args), maestroEnv);
+  if (
+    !res.ok &&
+    useNoReinstall &&
+    /unknown option|unrecognized option/i.test(`${res.stderr}\n${res.stdout}`)
+  ) {
+    noReinstallSupported.delete(subcommand);
+    return runCommand("maestro", maestroArgs(deviceId, [subcommand, ...extraArgs]), maestroEnv);
+  }
+  return res;
 }
 
 function captureScreenshot(
@@ -108,8 +142,9 @@ function captureHierarchy(
   platform: "android" | "ios",
   deviceId: string | undefined,
   basePathWithoutExt: string,
+  driverReady: boolean,
 ): { filePath?: string; rawText?: string } {
-  const maestroOut = runCommand("maestro", maestroArgs(deviceId, ["hierarchy"]));
+  const maestroOut = runMaestro(deviceId, "hierarchy", [], driverReady);
   if (maestroOut.ok && maestroOut.stdout.includes("{")) {
     const jsonPath = `${basePathWithoutExt}.json`;
     fs.writeFileSync(jsonPath, maestroOut.stdout, "utf8");
@@ -208,10 +243,12 @@ function main() {
     !selectedIds.includes("04-onboarding-plan");
 
   const screens: ScreenAuditEntry[] = [];
+  let driverReady = false;
 
   if (needsBootstrap && fs.existsSync(args.bootstrapFlow)) {
     console.log(`[e2e] Running bootstrap onboarding before targeted flows on ${args.deviceName}...`);
-    const bootRes = runCommand("maestro", maestroArgs(args.deviceId, ["test", "--no-ansi", args.bootstrapFlow]));
+    const bootRes = runMaestro(args.deviceId, "test", ["--no-ansi", args.bootstrapFlow], false);
+    driverReady = true;
     if (!bootRes.ok) {
       screens.push({
         screen: "00-bootstrap-onboard",
@@ -227,10 +264,16 @@ function main() {
     const flowPath = path.join(args.flowsDir, flowFile);
     console.log(`[e2e] Running Maestro checkpoint ${screenName} on ${args.deviceName}...`);
 
-    const flowRes = runCommand("maestro", maestroArgs(args.deviceId, ["test", "--no-ansi", flowPath]));
+    const flowRes = runMaestro(args.deviceId, "test", ["--no-ansi", flowPath], driverReady);
+    driverReady = true;
     const screenshotPath = path.join(screenshotsDir, `${screenName}.png`);
     const capturedShot = captureScreenshot(args.platform, args.deviceId, screenshotPath);
-    const hierarchy = captureHierarchy(args.platform, args.deviceId, path.join(hierarchiesDir, screenName));
+    const hierarchy = captureHierarchy(
+      args.platform,
+      args.deviceId,
+      path.join(hierarchiesDir, screenName),
+      driverReady,
+    );
 
     let layout: LayoutCheckResult | undefined;
     if (hierarchy.rawText) {

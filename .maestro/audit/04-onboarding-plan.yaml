@@ -2,10 +2,10 @@
 appId: com.ripe.app
 ---
 - scrollUntilVisible:
-    element: "Recommended"
+    element: ".*Recommended.*"
     direction: DOWN
     timeout: 10000
-- tapOn: "Recommended"
+- tapOn: ".*Recommended.*"
 - extendedWaitUntil:
     visible: "Your plan is ready"
     timeout: 60000

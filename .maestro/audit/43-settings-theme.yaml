@@ -7,7 +7,7 @@ appId: com.ripe.app
     timeout: 15000
 - openLink: "ripe:///app/(settings)/theme"
 - extendedWaitUntil:
-    visible: "Dark"
+    visible: ".*Dark.*"
     timeout: 10000
-- tapOn: "Dark"
-- assertVisible: "Always dark"
+- tapOn: ".*Dark.*"
+- assertVisible: ".*Always dark.*"

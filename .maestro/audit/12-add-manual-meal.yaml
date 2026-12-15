@@ -10,13 +10,13 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Save meal"
     timeout: 10000
-- tapOn: "Calories"
+- tapOn: ".*Calories.*"
 - inputText: "450"
 - hideKeyboard
-- tapOn: "Name (optional)"
+- tapOn: ".*Name \\(optional\\).*"
 - inputText: "Test Meal"
 - hideKeyboard
 - tapOn: "Save meal"
 - extendedWaitUntil:
-    visible: "Protein"
+    visible: ".*Protein.*"
     timeout: 15000

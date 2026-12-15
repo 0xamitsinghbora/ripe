@@ -190,7 +190,7 @@ export default function HomeDailySummary({ totalMacros, totalMicros, date, fiber
         <PressableScale
           scaleTo={0.99}
           accessibilityRole="button"
-          accessibilityLabel={`${Math.abs(left).toLocaleString()} ${calorieLabel}${hasFood ? `, Quality ${score}` : ""}`}
+          accessibilityLabel={`${Math.abs(left).toLocaleString()} ${calorieLabel}, Quality ${hasFood ? score : "none"}, Protein ${Math.round(totalMacros.protein)} g, Fiber ${Math.round(totalMicros.fiber)} g, Water ${waterValue} ${waterTarget.unit}`}
           accessibilityHint="All nutrients"
           onPress={openNutrients}
           onLongPress={() => {

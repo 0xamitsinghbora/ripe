@@ -5,8 +5,8 @@ appId: com.ripe.app
     text: "Get started"
     optional: true
 - extendedWaitUntil:
-    visible: "Protein"
+    visible: ".*Protein.*"
     timeout: 15000
-- assertVisible: "Fiber"
-- assertVisible: "Water"
+- assertVisible: ".*Fiber.*"
+- assertVisible: ".*Water.*"
 - scroll

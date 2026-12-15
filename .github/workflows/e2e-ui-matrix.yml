@@ -120,7 +120,10 @@ jobs:
     needs: [plan, build-android]
     if: needs.plan.outputs.run_e2e == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
     strategy:
       fail-fast: false
       matrix:
@@ -199,18 +202,32 @@ jobs:
           path: e2e-artifacts/${{ matrix.name }}
           retention-days: 7
 
-  build-ios:
-    name: Build iOS Simulator App
+  ios-e2e:
+    name: Build & Audit iOS Simulators
     needs: [plan]
     if: needs.plan.outputs.run_e2e == 'true'
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 210
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "120000"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-cocoapods-${{ hashFiles('package-lock.json', 'app.config.ts') }}
+          restore-keys: |
+            ${{ runner.os }}-cocoapods-
       - run: npm ci
       - run: npx expo prebuild --platform ios --non-interactive
       - name: Build Simulator Release .app
@@ -226,91 +243,103 @@ jobs:
             -derivedDataPath ios/build \
             CODE_SIGNING_ALLOWED=NO
           APP_PATH=$(find ios/build/Build/Products/Release-iphonesimulator -maxdepth 2 -name "*.app" | head -n 1)
-          mkdir -p build-artifacts/ios
-          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" build-artifacts/ios/Ripe.app.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ios-sim-app
-          path: build-artifacts/ios/Ripe.app.zip
-          retention-days: 3
-
-  ios-e2e-matrix:
-    name: iOS (${{ matrix.name }})
-    needs: [plan, build-ios]
-    if: needs.plan.outputs.run_e2e == 'true'
-    runs-on: macos-15
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: ios-compact-se
-            pattern: iPhone SE
-          - name: ios-standard
-            pattern: iPhone 1[567]$
-          - name: ios-large-promax
-            pattern: iPhone 1[567] Pro Max
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - run: npm ci
-      - uses: actions/download-artifact@v4
-        with:
-          name: ios-sim-app
-          path: build-artifacts/ios
+          test -n "$APP_PATH"
+          echo "IOS_APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
       - name: Install Maestro CLI
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-      - name: Boot Simulator & Run Maestro + Layout + RedBox Audit
+      - name: Audit iOS Simulators (SE, Standard, Pro Max)
+        id: ios_matrix
         run: |
-          ditto -x -k build-artifacts/ios/Ripe.app.zip build-artifacts/ios
-          APP_PATH=$(find build-artifacts/ios -maxdepth 2 -name "*.app" | head -n 1)
-          UDID=$(xcrun simctl list devices available -j | node -e '
-            const fs = require("fs");
-            const data = JSON.parse(fs.readFileSync(0, "utf8"));
-            const re = new RegExp(process.argv[1]);
-            const candidates = [];
-            for (const [runtime, list] of Object.entries(data.devices || {})) {
-              if (!runtime.includes("iOS")) continue;
-              for (const d of list) {
-                if (d.isAvailable && re.test(d.name)) candidates.push({ runtime, name: d.name, udid: d.udid });
+          run_sim_audit() {
+            local DEVICE_NAME="$1"
+            local PATTERNS="$2"
+            local UDID
+            UDID=$(xcrun simctl list devices available -j | node -e '
+              const fs = require("fs");
+              const data = JSON.parse(fs.readFileSync(0, "utf8"));
+              const patterns = process.argv[1].split(",").map((p) => new RegExp(p));
+              for (const re of patterns) {
+                const candidates = [];
+                for (const [runtime, list] of Object.entries(data.devices || {})) {
+                  if (!runtime.includes("iOS")) continue;
+                  for (const d of list) {
+                    if (d.isAvailable && re.test(d.name)) candidates.push({ runtime, name: d.name, udid: d.udid });
+                  }
+                }
+                candidates.sort((a, b) => b.runtime.localeCompare(a.runtime));
+                if (candidates[0]) {
+                  console.error(`Selected ${candidates[0].name} (${candidates[0].runtime}) -> ${candidates[0].udid}`);
+                  console.log(candidates[0].udid);
+                  process.exit(0);
+                }
               }
-            }
-            candidates.sort((a, b) => b.runtime.localeCompare(a.runtime));
-            if (!candidates[0]) process.exit(1);
-            console.log(candidates[0].udid);
-          ' "${{ matrix.pattern }}")
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP_PATH"
-          FLOWS_FLAG=""
-          if [ -n "${{ needs.plan.outputs.flows }}" ]; then
-            FLOWS_FLAG="--flows ${{ needs.plan.outputs.flows }}"
-          fi
-          npx tsx scripts/e2e/runAudit.ts \
-            --platform ios \
-            --device-name "${{ matrix.name }}" \
-            --device-id "$UDID" \
-            --out "e2e-artifacts/${{ matrix.name }}" \
-            $FLOWS_FLAG
+              process.exit(1);
+            ' "$PATTERNS") || return 1
+
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b || { xcrun simctl shutdown "$UDID" || true; return 1; }
+            xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
+            xcrun simctl install "$UDID" "$IOS_APP_PATH" || { xcrun simctl shutdown "$UDID" || true; return 1; }
+
+            local FLOWS_FLAG=""
+            if [ -n "${{ needs.plan.outputs.flows }}" ]; then
+              FLOWS_FLAG="--flows ${{ needs.plan.outputs.flows }}"
+            fi
+
+            npx tsx scripts/e2e/runAudit.ts \
+              --platform ios \
+              --device-name "$DEVICE_NAME" \
+              --device-id "$UDID" \
+              --out "e2e-artifacts/$DEVICE_NAME" \
+              $FLOWS_FLAG
+            local RC=$?
+
+            xcrun simctl shutdown "$UDID" || true
+            return $RC
+          }
+
+          FAILED=0
+          for ENTRY in \
+            "ios-compact-se|iPhone SE,iPhone 16e" \
+            "ios-standard|iPhone 1[567]\$" \
+            "ios-large-promax|iPhone 1[567] Pro Max"; do
+            NAME="${ENTRY%%|*}"
+            PATTERN="${ENTRY#*|}"
+            echo "::group::iOS Audit ($NAME)"
+            if ! run_sim_audit "$NAME" "$PATTERN"; then
+              echo "::error::iOS audit failed on $NAME"
+              FAILED=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$FAILED"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e2e-artifacts-${{ matrix.name }}
-          path: e2e-artifacts/${{ matrix.name }}
+          name: e2e-artifacts-ios-compact-se
+          path: e2e-artifacts/ios-compact-se
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-artifacts-ios-standard
+          path: e2e-artifacts/ios-standard
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-artifacts-ios-large-promax
+          path: e2e-artifacts/ios-large-promax
+          if-no-files-found: ignore
           retention-days: 7
 
   report:
     name: Gemini Vision & Matrix Summary
-    needs: [plan, android-e2e-matrix, ios-e2e-matrix]
+    needs: [plan, android-e2e-matrix, ios-e2e]
     if: always() && needs.plan.outputs.run_e2e == 'true'
     runs-on: ubuntu-latest
     permissions:

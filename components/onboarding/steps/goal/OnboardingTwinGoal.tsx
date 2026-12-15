@@ -201,7 +201,7 @@ export default function OnboardingTwinGoal() {
                 }}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: isSelected }}
-                accessibilityLabel={label(option)}
+                accessibilityLabel={option.key === recommended ? `${label(option)}, Recommended` : label(option)}
                 style={[
                   styles.card,
                   {
