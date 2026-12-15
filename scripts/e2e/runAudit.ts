@@ -1,9 +1,20 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { FLOW_MANIFEST } from "./flowManifest";
-import { checkLayoutTree, parseHierarchyInput, type LayoutCheckResult } from "./layoutCheck";
+import {
+  buildIosCompositeFlowYaml,
+  CHECKPOINT_SCRIPT_JS,
+  resolveIosCompositeFailure,
+} from "./iosComposite";
+import {
+  checkLayoutTree,
+  convertIosViewHierarchyToMaestroTree,
+  parseHierarchyInput,
+  type LayoutCheckResult,
+} from "./layoutCheck";
 import { checkRedboxLogs } from "./redboxCheck";
 import {
   formatDeviceReportMarkdown,
@@ -78,6 +89,43 @@ function runCommand(
     stdout: res.stdout,
     stderr: res.stderr,
   };
+}
+
+function runCommandAsync(
+  cmd: string,
+  args: string[],
+  env?: NodeJS.ProcessEnv,
+): Promise<{ ok: boolean; stdout: string; stderr: string }> {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, {
+      stdio: ["ignore", "pipe", "pipe"],
+      ...(env ? { env } : {}),
+    });
+    const stdoutChunks: string[] = [];
+    const stderrChunks: string[] = [];
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      stdoutChunks.push(chunk);
+    });
+    child.stderr.on("data", (chunk: string) => {
+      stderrChunks.push(chunk);
+    });
+    child.on("error", (err) => {
+      resolve({
+        ok: false,
+        stdout: stdoutChunks.join(""),
+        stderr: `${stderrChunks.join("")}\n${err.message}`.trim(),
+      });
+    });
+    child.on("close", (code) => {
+      resolve({
+        ok: code === 0,
+        stdout: stdoutChunks.join(""),
+        stderr: stderrChunks.join(""),
+      });
+    });
+  });
 }
 
 function adbArgs(deviceId: string | undefined, extra: string[]): string[] {
@@ -165,6 +213,71 @@ function captureHierarchy(
   return {};
 }
 
+const DEFAULT_IOS_DRIVER_PORT = Number(process.env.MAESTRO_DRIVER_HOST_PORT ?? "22087");
+
+async function captureIosHierarchyFromDriver(
+  basePathWithoutExt: string,
+  driverPort = DEFAULT_IOS_DRIVER_PORT,
+): Promise<{ filePath?: string; rawText?: string }> {
+  try {
+    const res = await fetch(`http://127.0.0.1:${driverPort}/viewHierarchy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ appIds: [], excludeKeyboardElements: false }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok) {
+      console.warn(`[e2e] iOS driver /viewHierarchy returned HTTP ${res.status}`);
+      return {};
+    }
+    const raw: unknown = await res.json();
+    const converted = convertIosViewHierarchyToMaestroTree(raw);
+    if (!converted) {
+      console.warn("[e2e] Unable to convert iOS driver /viewHierarchy payload");
+      return {};
+    }
+    const rawText = JSON.stringify(converted, null, 2);
+    const jsonPath = `${basePathWithoutExt}.json`;
+    fs.writeFileSync(jsonPath, rawText, "utf8");
+    return { filePath: jsonPath, rawText };
+  } catch (err) {
+    console.warn(`[e2e] iOS driver /viewHierarchy request failed: ${(err as Error).message}`);
+    return {};
+  }
+}
+
+function buildScreenAuditEntry(params: {
+  screenName: string;
+  maestroPassed: boolean;
+  maestroError?: string;
+  screenshotPath: string;
+  capturedShot: boolean;
+  hierarchy: { filePath?: string; rawText?: string };
+  outDir: string;
+  minTouchSize: number;
+}): ScreenAuditEntry {
+  let layout: LayoutCheckResult | undefined;
+  if (params.hierarchy.rawText) {
+    const tree = parseHierarchyInput(params.hierarchy.rawText);
+    if (tree) {
+      layout = checkLayoutTree(tree, { minTouchSize: params.minTouchSize });
+    }
+  }
+
+  return {
+    screen: params.screenName,
+    maestroPassed: params.maestroPassed,
+    maestroError: params.maestroError,
+    screenshotPath: params.capturedShot
+      ? path.relative(params.outDir, params.screenshotPath)
+      : undefined,
+    hierarchyPath: params.hierarchy.filePath
+      ? path.relative(params.outDir, params.hierarchy.filePath)
+      : undefined,
+    layout,
+  };
+}
+
 function captureDeviceLogs(
   platform: "android" | "ios",
   deviceId: string | undefined,
@@ -206,7 +319,150 @@ function captureDeviceLogs(
   return { iosLogs: combined };
 }
 
-function main() {
+async function runIosCompositeSession(params: {
+  args: CliArgs;
+  flowFiles: string[];
+  needsBootstrap: boolean;
+  screenshotsDir: string;
+  hierarchiesDir: string;
+  screens: ScreenAuditEntry[];
+}): Promise<void> {
+  const { args, flowFiles, needsBootstrap, screenshotsDir, hierarchiesDir, screens } = params;
+  const flowScreens = flowFiles.map((file) => file.replace(/\.ya?ml$/, ""));
+  const hasBootstrap = needsBootstrap && fs.existsSync(args.bootstrapFlow);
+  let bootstrapDone = !hasBootstrap;
+  const sessionDir = fs.mkdtempSync(path.join(os.tmpdir(), "ripe-maestro-ios-"));
+
+  const server = http.createServer((req, res) => {
+    void (async () => {
+      const parsedUrl = new URL(req.url ?? "/", "http://127.0.0.1");
+      if (parsedUrl.pathname !== "/checkpoint") {
+        res.writeHead(404).end("Not found");
+        return;
+      }
+
+      const kind = parsedUrl.searchParams.get("kind");
+      const name = parsedUrl.searchParams.get("name") ?? "";
+      if (kind === "bootstrap") {
+        bootstrapDone = true;
+        console.log(`[e2e] Bootstrap onboarding completed on ${args.deviceName}.`);
+        res.writeHead(200, { "Content-Type": "application/json" }).end('{"ok":true}');
+        return;
+      }
+
+      if (kind === "screen" && name) {
+        const screenshotPath = path.join(screenshotsDir, `${name}.png`);
+        const capturedShot = captureScreenshot(args.platform, args.deviceId, screenshotPath);
+        const hierarchy = await captureIosHierarchyFromDriver(path.join(hierarchiesDir, name));
+        screens.push(
+          buildScreenAuditEntry({
+            screenName: name,
+            maestroPassed: true,
+            screenshotPath,
+            capturedShot,
+            hierarchy,
+            outDir: args.outDir,
+            minTouchSize: args.minTouchSize,
+          }),
+        );
+        console.log(`[e2e] Captured checkpoint ${name} on ${args.deviceName}.`);
+        res.writeHead(200, { "Content-Type": "application/json" }).end('{"ok":true}');
+        return;
+      }
+
+      res.writeHead(400).end("Invalid checkpoint params");
+    })().catch((err: unknown) => {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`[e2e] Checkpoint handler error: ${message}`);
+      res.writeHead(500).end(message);
+    });
+  });
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", () => {
+        resolve();
+      });
+    });
+    const addr = server.address();
+    if (!addr || typeof addr === "string") {
+      throw new Error("Failed to bind local iOS checkpoint server");
+    }
+
+    const checkpointScriptPath = path.join(sessionDir, "checkpoint.js");
+    const compositePath = path.join(sessionDir, "composite.yaml");
+    fs.writeFileSync(checkpointScriptPath, CHECKPOINT_SCRIPT_JS, "utf8");
+    fs.writeFileSync(
+      compositePath,
+      buildIosCompositeFlowYaml({
+        bootstrapFlowPath: hasBootstrap ? args.bootstrapFlow : undefined,
+        checkpointScriptPath,
+        port: addr.port,
+        flows: flowFiles.map((file) => ({
+          screen: file.replace(/\.ya?ml$/, ""),
+          path: path.join(args.flowsDir, file),
+        })),
+      }),
+      "utf8",
+    );
+
+    console.log(
+      `[e2e] Running single-session Maestro iOS audit (${flowFiles.length} checkpoints) on ${args.deviceName}...`,
+    );
+    const compositeRes = await runCommandAsync(
+      "maestro",
+      maestroArgs(args.deviceId, ["test", "--no-ansi", compositePath]),
+      maestroEnv,
+    );
+
+    if (!compositeRes.ok) {
+      const failedScreen = resolveIosCompositeFailure({
+        needsBootstrap: hasBootstrap,
+        bootstrapDone,
+        flowScreens,
+        capturedScreensCount: screens.length,
+      });
+      if (failedScreen) {
+        const screenshotPath = path.join(screenshotsDir, `${failedScreen}.png`);
+        const capturedShot = captureScreenshot(args.platform, args.deviceId, screenshotPath);
+        let hierarchy = await captureIosHierarchyFromDriver(path.join(hierarchiesDir, failedScreen));
+        if (!hierarchy.rawText) {
+          hierarchy = captureHierarchy(
+            args.platform,
+            args.deviceId,
+            path.join(hierarchiesDir, failedScreen),
+            false,
+          );
+        }
+        screens.push(
+          buildScreenAuditEntry({
+            screenName: failedScreen,
+            maestroPassed: false,
+            maestroError: (compositeRes.stderr || compositeRes.stdout).trim().slice(-1500),
+            screenshotPath,
+            capturedShot,
+            hierarchy,
+            outDir: args.outDir,
+            minTouchSize: args.minTouchSize,
+          }),
+        );
+        console.error(
+          `[e2e] Checkpoint ${failedScreen} failed; stopping remaining steps for ${args.deviceName}.`,
+        );
+      }
+    }
+  } finally {
+    await new Promise<void>((resolve) => {
+      server.close(() => {
+        resolve();
+      });
+    });
+    fs.rmSync(sessionDir, { recursive: true, force: true });
+  }
+}
+
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   const screenshotsDir = path.join(args.outDir, "screenshots");
   const hierarchiesDir = path.join(args.outDir, "hierarchies");
@@ -243,58 +499,68 @@ function main() {
     !selectedIds.includes("04-onboarding-plan");
 
   const screens: ScreenAuditEntry[] = [];
-  let driverReady = false;
 
-  if (needsBootstrap && fs.existsSync(args.bootstrapFlow)) {
-    console.log(`[e2e] Running bootstrap onboarding before targeted flows on ${args.deviceName}...`);
-    const bootRes = runMaestro(args.deviceId, "test", ["--no-ansi", args.bootstrapFlow], false);
-    driverReady = true;
-    if (!bootRes.ok) {
-      screens.push({
-        screen: "00-bootstrap-onboard",
-        maestroPassed: false,
-        maestroError: (bootRes.stderr || bootRes.stdout).trim().slice(-500),
-      });
-    }
-  }
+  if (args.platform === "ios") {
+    await runIosCompositeSession({
+      args,
+      flowFiles,
+      needsBootstrap,
+      screenshotsDir,
+      hierarchiesDir,
+      screens,
+    });
+  } else {
+    let driverReady = false;
 
-  for (const flowFile of flowFiles) {
-    if (screens.some((s) => !s.maestroPassed)) break;
-    const screenName = flowFile.replace(/\.ya?ml$/, "");
-    const flowPath = path.join(args.flowsDir, flowFile);
-    console.log(`[e2e] Running Maestro checkpoint ${screenName} on ${args.deviceName}...`);
-
-    const flowRes = runMaestro(args.deviceId, "test", ["--no-ansi", flowPath], driverReady);
-    driverReady = true;
-    const screenshotPath = path.join(screenshotsDir, `${screenName}.png`);
-    const capturedShot = captureScreenshot(args.platform, args.deviceId, screenshotPath);
-    const hierarchy = captureHierarchy(
-      args.platform,
-      args.deviceId,
-      path.join(hierarchiesDir, screenName),
-      driverReady,
-    );
-
-    let layout: LayoutCheckResult | undefined;
-    if (hierarchy.rawText) {
-      const tree = parseHierarchyInput(hierarchy.rawText);
-      if (tree) {
-        layout = checkLayoutTree(tree, { minTouchSize: args.minTouchSize });
+    if (needsBootstrap && fs.existsSync(args.bootstrapFlow)) {
+      console.log(`[e2e] Running bootstrap onboarding before targeted flows on ${args.deviceName}...`);
+      const bootRes = runMaestro(args.deviceId, "test", ["--no-ansi", args.bootstrapFlow], false);
+      driverReady = true;
+      if (!bootRes.ok) {
+        screens.push({
+          screen: "00-bootstrap-onboard",
+          maestroPassed: false,
+          maestroError: (bootRes.stderr || bootRes.stdout).trim().slice(-500),
+        });
       }
     }
 
-    screens.push({
-      screen: screenName,
-      maestroPassed: flowRes.ok,
-      maestroError: flowRes.ok ? undefined : (flowRes.stderr || flowRes.stdout).trim().slice(-500),
-      screenshotPath: capturedShot ? path.relative(args.outDir, screenshotPath) : undefined,
-      hierarchyPath: hierarchy.filePath ? path.relative(args.outDir, hierarchy.filePath) : undefined,
-      layout,
-    });
+    for (const flowFile of flowFiles) {
+      if (screens.some((s) => !s.maestroPassed)) break;
+      const screenName = flowFile.replace(/\.ya?ml$/, "");
+      const flowPath = path.join(args.flowsDir, flowFile);
+      console.log(`[e2e] Running Maestro checkpoint ${screenName} on ${args.deviceName}...`);
 
-    if (!flowRes.ok) {
-      console.error(`[e2e] Checkpoint ${screenName} failed; stopping remaining steps for ${args.deviceName}.`);
-      break;
+      const flowRes = runMaestro(args.deviceId, "test", ["--no-ansi", flowPath], driverReady);
+      driverReady = true;
+      const screenshotPath = path.join(screenshotsDir, `${screenName}.png`);
+      const capturedShot = captureScreenshot(args.platform, args.deviceId, screenshotPath);
+      const hierarchy = captureHierarchy(
+        args.platform,
+        args.deviceId,
+        path.join(hierarchiesDir, screenName),
+        driverReady,
+      );
+
+      screens.push(
+        buildScreenAuditEntry({
+          screenName,
+          maestroPassed: flowRes.ok,
+          maestroError: flowRes.ok ? undefined : (flowRes.stderr || flowRes.stdout).trim().slice(-500),
+          screenshotPath,
+          capturedShot,
+          hierarchy,
+          outDir: args.outDir,
+          minTouchSize: args.minTouchSize,
+        }),
+      );
+
+      if (!flowRes.ok) {
+        console.error(
+          `[e2e] Checkpoint ${screenName} failed; stopping remaining steps for ${args.deviceName}.`,
+        );
+        break;
+      }
     }
   }
 
@@ -324,4 +590,7 @@ function main() {
   }
 }
 
-main();
+main().catch((err: unknown) => {
+  console.error(err);
+  process.exit(1);
+});

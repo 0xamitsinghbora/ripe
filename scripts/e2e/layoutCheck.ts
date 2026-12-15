@@ -135,10 +135,85 @@ function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+export type MaestroTreeNode = {
+  attributes: Record<string, string>;
+  children: MaestroTreeNode[];
+  enabled: boolean;
+  focused: boolean;
+  selected: boolean;
+  checked: boolean;
+};
+
+const IOS_CHECKABLE_ELEMENT_TYPES = new Set([12, 40, 41]);
+
+function mapIosAxElement(raw: unknown): MaestroTreeNode | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const el = raw as Record<string, unknown>;
+  const frame = (typeof el.frame === "object" && el.frame !== null
+    ? el.frame
+    : {}) as Record<string, unknown>;
+
+  const x = asFiniteNumber(frame.X) ?? asFiniteNumber(frame.x) ?? 0;
+  const y = asFiniteNumber(frame.Y) ?? asFiniteNumber(frame.y) ?? 0;
+  const width = asFiniteNumber(frame.Width) ?? asFiniteNumber(frame.width) ?? 0;
+  const height = asFiniteNumber(frame.Height) ?? asFiniteNumber(frame.height) ?? 0;
+  const bounds = `[${Math.trunc(x)},${Math.trunc(y)}][${Math.trunc(x + width)},${Math.trunc(y + height)}]`;
+
+  const title = typeof el.title === "string" ? el.title : null;
+  const value = typeof el.value === "string" ? el.value : null;
+  const text = title && title.length > 0 ? title : title === "" ? (value ?? "") : "";
+  const elementType = asFiniteNumber(el.elementType) ?? 0;
+  const enabled = Boolean(el.enabled);
+  const focused = Boolean(el.hasFocus);
+  const selected = Boolean(el.selected);
+  const checked = IOS_CHECKABLE_ELEMENT_TYPES.has(elementType) && value === "1";
+
+  const rawChildren = Array.isArray(el.children) ? el.children : [];
+  const children = rawChildren
+    .map((child) => mapIosAxElement(child))
+    .filter((child): child is MaestroTreeNode => child !== null);
+
+  return {
+    attributes: {
+      accessibilityText: asString(el.label),
+      title: title ?? "",
+      value: value ?? "",
+      text,
+      hintText: asString(el.placeholderValue),
+      "resource-id": asString(el.identifier),
+      bounds,
+      enabled: String(enabled),
+      focused: String(focused),
+      selected: String(selected),
+      checked: String(checked),
+    },
+    children,
+    enabled,
+    focused,
+    selected,
+    checked,
+  };
+}
+
+/**
+ * Convert a raw Maestro iOS XCUITest runner `/viewHierarchy` payload (`{ axElement, depth }`)
+ * into the `maestro hierarchy` `TreeNode` JSON schema used by `layoutCheck`.
+ */
+export function convertIosViewHierarchyToMaestroTree(raw: unknown): MaestroTreeNode | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const record = raw as Record<string, unknown>;
+  const rootAx = "axElement" in record ? record.axElement : record;
+  return mapIosAxElement(rootAx);
+}
+
 /** Convert a raw `maestro hierarchy` JSON node into a normalized `UiNode`. */
 export function parseMaestroTree(raw: unknown): UiNode | null {
   if (typeof raw !== "object" || raw === null) return null;
   const obj = raw as Record<string, unknown>;
+  if ("axElement" in obj) {
+    const converted = convertIosViewHierarchyToMaestroTree(obj);
+    return converted ? parseMaestroTree(converted) : null;
+  }
   const attrs =
     typeof obj.attributes === "object" && obj.attributes !== null
       ? (obj.attributes as Record<string, unknown>)

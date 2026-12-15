@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { checkLayoutTree, parseHierarchyInput, type UiNode } from "./layoutCheck";
+import {
+  checkLayoutTree,
+  convertIosViewHierarchyToMaestroTree,
+  parseHierarchyInput,
+  type UiNode,
+} from "./layoutCheck";
 
 function node(overrides: Partial<UiNode> = {}): UiNode {
   return {
@@ -51,6 +56,77 @@ describe("parseHierarchyInput", () => {
     assert.ok(tree);
     assert.equal(tree.children[0]?.text, "Next & Continue");
     assert.equal(tree.children[0]?.clickable, true);
+  });
+
+  test("converts iOS XCUITest /viewHierarchy AXElement payload into Maestro tree", () => {
+    const iosPayload = {
+      depth: 4,
+      axElement: {
+        label: "Ripe",
+        elementType: 2,
+        identifier: "",
+        horizontalSizeClass: 1,
+        verticalSizeClass: 2,
+        windowContextID: 1,
+        displayID: 0,
+        selected: false,
+        hasFocus: false,
+        placeholderValue: null,
+        value: null,
+        frame: { X: 0, Y: 0, Width: 393, Height: 852 },
+        enabled: true,
+        title: "",
+        children: [
+          {
+            label: "Get started",
+            elementType: 9,
+            identifier: "cta",
+            horizontalSizeClass: 1,
+            verticalSizeClass: 2,
+            windowContextID: 1,
+            displayID: 0,
+            selected: false,
+            hasFocus: false,
+            placeholderValue: null,
+            value: null,
+            frame: { X: 16, Y: 760, Width: 361, Height: 52 },
+            enabled: true,
+            title: "Get started",
+            children: [],
+          },
+          {
+            label: "Reminders",
+            elementType: 40,
+            identifier: "",
+            horizontalSizeClass: 1,
+            verticalSizeClass: 2,
+            windowContextID: 1,
+            displayID: 0,
+            selected: false,
+            hasFocus: false,
+            placeholderValue: null,
+            value: "1",
+            frame: { X: 300, Y: 200, Width: 51, Height: 31 },
+            enabled: true,
+            title: "",
+            children: [],
+          },
+        ],
+      },
+    };
+
+    const maestroJson = convertIosViewHierarchyToMaestroTree(iosPayload);
+    assert.ok(maestroJson);
+    assert.equal(maestroJson.attributes.bounds, "[0,0][393,852]");
+    assert.equal(maestroJson.children[0]?.attributes.text, "Get started");
+    assert.equal(maestroJson.children[0]?.attributes["resource-id"], "cta");
+    assert.equal(maestroJson.children[1]?.checked, true);
+
+    const parsed = parseHierarchyInput(JSON.stringify(iosPayload));
+    assert.ok(parsed);
+    assert.equal(parsed.bounds?.width, 393);
+    assert.equal(parsed.children[0]?.accessibilityText, "Get started");
+    assert.deepEqual(parsed.children[0]?.bounds, { x: 16, y: 760, width: 361, height: 52 });
   });
 });
 
