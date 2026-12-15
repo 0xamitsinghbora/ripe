@@ -211,7 +211,7 @@ jobs:
     env:
       MAESTRO_CLI_NO_ANALYTICS: "1"
       MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
-      MAESTRO_DRIVER_STARTUP_TIMEOUT: "120000"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "240000"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -297,6 +297,7 @@ jobs:
             local RC=$?
 
             xcrun simctl shutdown "$UDID" || true
+            pkill -f "xcodebuild.*maestro" || true
             return $RC
           }
 

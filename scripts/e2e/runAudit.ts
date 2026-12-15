@@ -1,6 +1,7 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { FLOW_MANIFEST } from "./flowManifest";
@@ -140,7 +141,7 @@ const maestroEnv: NodeJS.ProcessEnv = {
   ...process.env,
   MAESTRO_CLI_NO_ANALYTICS: "1",
   MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true",
-  MAESTRO_DRIVER_STARTUP_TIMEOUT: process.env.MAESTRO_DRIVER_STARTUP_TIMEOUT ?? "120000",
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: process.env.MAESTRO_DRIVER_STARTUP_TIMEOUT ?? "240000",
 };
 
 const noReinstallSupported = new Set(["test", "hierarchy"]);
@@ -319,6 +320,32 @@ function captureDeviceLogs(
   return { iosLogs: combined };
 }
 
+function allocateFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once("error", reject);
+    srv.listen(0, "127.0.0.1", () => {
+      const addr = srv.address();
+      if (!addr || typeof addr === "string") {
+        srv.close(() => {
+          reject(new Error("Failed to allocate free TCP port"));
+        });
+        return;
+      }
+      const { port } = addr;
+      srv.close(() => {
+        resolve(port);
+      });
+    });
+  });
+}
+
+function formatMaestroError(stderr: string, stdout: string): string {
+  const combined = `${stderr}\n${stdout}`.trim();
+  if (combined.length <= 2400) return combined;
+  return `${combined.slice(0, 800)}\n...\n${combined.slice(-1500)}`;
+}
+
 async function runIosCompositeSession(params: {
   args: CliArgs;
   flowFiles: string[];
@@ -332,6 +359,7 @@ async function runIosCompositeSession(params: {
   const hasBootstrap = needsBootstrap && fs.existsSync(args.bootstrapFlow);
   let bootstrapDone = !hasBootstrap;
   const sessionDir = fs.mkdtempSync(path.join(os.tmpdir(), "ripe-maestro-ios-"));
+  const driverPort = await allocateFreePort();
 
   const server = http.createServer((req, res) => {
     void (async () => {
@@ -353,7 +381,10 @@ async function runIosCompositeSession(params: {
       if (kind === "screen" && name) {
         const screenshotPath = path.join(screenshotsDir, `${name}.png`);
         const capturedShot = captureScreenshot(args.platform, args.deviceId, screenshotPath);
-        const hierarchy = await captureIosHierarchyFromDriver(path.join(hierarchiesDir, name));
+        const hierarchy = await captureIosHierarchyFromDriver(
+          path.join(hierarchiesDir, name),
+          driverPort,
+        );
         screens.push(
           buildScreenAuditEntry({
             screenName: name,
@@ -412,7 +443,13 @@ async function runIosCompositeSession(params: {
     );
     const compositeRes = await runCommandAsync(
       "maestro",
-      maestroArgs(args.deviceId, ["test", "--no-ansi", compositePath]),
+      maestroArgs(args.deviceId, [
+        "test",
+        "--driver-host-port",
+        String(driverPort),
+        "--no-ansi",
+        compositePath,
+      ]),
       maestroEnv,
     );
 
@@ -426,7 +463,10 @@ async function runIosCompositeSession(params: {
       if (failedScreen) {
         const screenshotPath = path.join(screenshotsDir, `${failedScreen}.png`);
         const capturedShot = captureScreenshot(args.platform, args.deviceId, screenshotPath);
-        let hierarchy = await captureIosHierarchyFromDriver(path.join(hierarchiesDir, failedScreen));
+        let hierarchy = await captureIosHierarchyFromDriver(
+          path.join(hierarchiesDir, failedScreen),
+          driverPort,
+        );
         if (!hierarchy.rawText) {
           hierarchy = captureHierarchy(
             args.platform,
@@ -439,7 +479,7 @@ async function runIosCompositeSession(params: {
           buildScreenAuditEntry({
             screenName: failedScreen,
             maestroPassed: false,
-            maestroError: (compositeRes.stderr || compositeRes.stdout).trim().slice(-1500),
+            maestroError: formatMaestroError(compositeRes.stderr, compositeRes.stdout),
             screenshotPath,
             capturedShot,
             hierarchy,

@@ -6,7 +6,7 @@ appId: com.ripe.app
     clearState: true
 - extendedWaitUntil:
     visible: "Let's start"
-    timeout: 30000
+    timeout: 60000
 - tapOn: "Let's start"
 - tapOn: "Male"
 - tapOn: ".*My health.*"

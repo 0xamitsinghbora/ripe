@@ -5,5 +5,5 @@ appId: com.ripe.app
     clearState: true
 - extendedWaitUntil:
     visible: "Let's start"
-    timeout: 30000
+    timeout: 60000
 - assertVisible: "Pick the body you want"

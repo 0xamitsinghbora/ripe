@@ -12,10 +12,18 @@ appId: com.ripe.app
     timeout: 10000
 - tapOn: ".*Calories.*"
 - inputText: "450"
-- hideKeyboard
 - tapOn: ".*Name \\(optional\\).*"
 - inputText: "Test Meal"
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
 - tapOn: "Save meal"
 - extendedWaitUntil:
     visible: ".*Protein.*"
