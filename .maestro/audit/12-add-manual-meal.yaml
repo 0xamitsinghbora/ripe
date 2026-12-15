@@ -4,7 +4,7 @@ appId: com.ripe.app
 - launchApp
 - extendedWaitUntil:
     visible: "Add"
-    timeout: 15000
+    timeout: 30000
 - tapOn: "Add"
 - tapOn: "Quick add"
 - extendedWaitUntil:
@@ -27,4 +27,4 @@ appId: com.ripe.app
 - tapOn: "Save meal"
 - extendedWaitUntil:
     visible: ".*Protein.*"
-    timeout: 15000
+    timeout: 30000

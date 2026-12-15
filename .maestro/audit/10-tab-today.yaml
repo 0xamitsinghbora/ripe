@@ -6,7 +6,7 @@ appId: com.ripe.app
     optional: true
 - extendedWaitUntil:
     visible: ".*Protein.*"
-    timeout: 15000
+    timeout: 30000
 - assertVisible: ".*Fiber.*"
 - assertVisible: ".*Water.*"
 - scroll

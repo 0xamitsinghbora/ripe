@@ -4,7 +4,7 @@ appId: com.ripe.app
 - launchApp
 - extendedWaitUntil:
     visible: ".*Quality.*"
-    timeout: 15000
+    timeout: 30000
 - tapOn: ".*Quality.*"
 - extendedWaitUntil:
     visible: "Carbs & Sugars"

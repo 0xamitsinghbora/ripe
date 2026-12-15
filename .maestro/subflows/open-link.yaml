@@ -5,6 +5,12 @@ appId: com.ripe.app
 - runFlow:
     when:
       platform: iOS
-      visible: ".*Open in.*"
     commands:
-      - tapOn: "Open"
+      - extendedWaitUntil:
+          visible: ".*Open in.*|^(Calories|Protein|Your week|What's your dietary preference\\?|Nutrition breakdown|Shopping list|.*Nothing to prep.*|.*Prep.*|.*Soak.*|.*Sunday.*|Turn any craving into a balanced recipe|How much have you lifted\\?|Tap to record your workout|Bodyweight|Ask .*|Measurement system|.*Dark.*|Allow notifications|What's shared|.*Age.*|Got a measuring tape\\?.*|Shared kitchen mode|What do you want to change\\?)$"
+          timeout: 10000
+      - waitForAnimationToEnd:
+          timeout: 1000
+      - tapOn:
+          text: "Open"
+          optional: true

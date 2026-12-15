@@ -282,6 +282,7 @@ jobs:
             xcrun simctl bootstatus "$UDID" -b || { xcrun simctl shutdown "$UDID" || true; return 1; }
             xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
             xcrun simctl install "$UDID" "$IOS_APP_PATH" || { xcrun simctl shutdown "$UDID" || true; return 1; }
+            sleep 3
 
             local FLOWS_FLAG=""
             if [ -n "${{ needs.plan.outputs.flows }}" ]; then

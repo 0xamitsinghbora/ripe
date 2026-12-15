@@ -493,17 +493,17 @@ async function runIosCompositeSession(params: {
 
       isDriverStartupTimeout =
         screens.length === 0 &&
-        /IOSDriverTimeoutException|iOS driver not ready in time/i.test(
+        /IOSDriverTimeoutException|iOS driver not ready in time|unknown to FrontBoard|FBSOpenApplicationServiceErrorDomain/i.test(
           `${compositeRes.stderr}\n${compositeRes.stdout}`,
         );
       if (!isDriverStartupTimeout || attempt === 2) break;
 
       console.warn(
-        `[e2e] iOS driver startup timed out on attempt 1 for ${args.deviceName}; resetting xcodebuild and retrying...`,
+        `[e2e] Transient iOS startup failure on attempt 1 for ${args.deviceName}; resetting xcodebuild and retrying...`,
       );
       runCommand("pkill", ["-9", "-f", "xcodebuild"]);
       await new Promise<void>((resolve) => {
-        setTimeout(resolve, 3000);
+        setTimeout(resolve, 5000);
       });
       driverPort = await allocateFreePort();
     }
