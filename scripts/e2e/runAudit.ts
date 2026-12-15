@@ -141,7 +141,7 @@ const maestroEnv: NodeJS.ProcessEnv = {
   ...process.env,
   MAESTRO_CLI_NO_ANALYTICS: "1",
   MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true",
-  MAESTRO_DRIVER_STARTUP_TIMEOUT: process.env.MAESTRO_DRIVER_STARTUP_TIMEOUT ?? "240000",
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: process.env.MAESTRO_DRIVER_STARTUP_TIMEOUT ?? "180000",
 };
 
 const noReinstallSupported = new Set(["test", "hierarchy"]);
@@ -340,6 +340,25 @@ function allocateFreePort(): Promise<number> {
   });
 }
 
+function findXctestRunnerLogTail(dir: string): string {
+  if (!fs.existsSync(dir)) return "";
+  const stack = [dir];
+  while (stack.length > 0) {
+    const cur = stack.pop();
+    if (!cur) continue;
+    for (const entry of fs.readdirSync(cur, { withFileTypes: true })) {
+      const full = path.join(cur, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(full);
+      } else if (/^xctest_runner_.*\.log$/i.test(entry.name)) {
+        const lines = fs.readFileSync(full, "utf8").trim().split(/\r?\n/);
+        return lines.slice(-60).join("\n");
+      }
+    }
+  }
+  return "";
+}
+
 function formatMaestroError(stderr: string, stdout: string): string {
   const combined = `${stderr}\n${stdout}`.trim();
   if (combined.length <= 2400) return combined;
@@ -359,7 +378,7 @@ async function runIosCompositeSession(params: {
   const hasBootstrap = needsBootstrap && fs.existsSync(args.bootstrapFlow);
   let bootstrapDone = !hasBootstrap;
   const sessionDir = fs.mkdtempSync(path.join(os.tmpdir(), "ripe-maestro-ios-"));
-  const driverPort = await allocateFreePort();
+  let driverPort = await allocateFreePort();
 
   const server = http.createServer((req, res) => {
     void (async () => {
@@ -438,20 +457,56 @@ async function runIosCompositeSession(params: {
       "utf8",
     );
 
-    console.log(
-      `[e2e] Running single-session Maestro iOS audit (${flowFiles.length} checkpoints) on ${args.deviceName}...`,
-    );
-    const compositeRes = await runCommandAsync(
-      "maestro",
-      maestroArgs(args.deviceId, [
-        "test",
-        "--driver-host-port",
-        String(driverPort),
-        "--no-ansi",
-        compositePath,
-      ]),
-      maestroEnv,
-    );
+    let compositeRes: { ok: boolean; stdout: string; stderr: string } = {
+      ok: false,
+      stdout: "",
+      stderr: "",
+    };
+    let isDriverStartupTimeout = false;
+
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      const debugDir = path.join(sessionDir, `debug-${attempt}`);
+      fs.mkdirSync(debugDir, { recursive: true });
+      console.log(
+        `[e2e] Running single-session Maestro iOS audit (${flowFiles.length} checkpoints, attempt ${attempt}/2, driverPort=${driverPort}) on ${args.deviceName}...`,
+      );
+      compositeRes = await runCommandAsync(
+        "maestro",
+        maestroArgs(args.deviceId, [
+          "test",
+          "--driver-host-port",
+          String(driverPort),
+          "--debug-output",
+          debugDir,
+          "--no-ansi",
+          compositePath,
+        ]),
+        maestroEnv,
+      );
+
+      if (compositeRes.ok) break;
+
+      const xctestTail = findXctestRunnerLogTail(debugDir);
+      if (xctestTail) {
+        console.error(`[e2e] xctest_runner log tail (attempt ${attempt}):\n${xctestTail}`);
+      }
+
+      isDriverStartupTimeout =
+        screens.length === 0 &&
+        /IOSDriverTimeoutException|iOS driver not ready in time/i.test(
+          `${compositeRes.stderr}\n${compositeRes.stdout}`,
+        );
+      if (!isDriverStartupTimeout || attempt === 2) break;
+
+      console.warn(
+        `[e2e] iOS driver startup timed out on attempt 1 for ${args.deviceName}; resetting xcodebuild and retrying...`,
+      );
+      runCommand("pkill", ["-9", "-f", "xcodebuild"]);
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 3000);
+      });
+      driverPort = await allocateFreePort();
+    }
 
     if (!compositeRes.ok) {
       const failedScreen = resolveIosCompositeFailure({
@@ -463,17 +518,20 @@ async function runIosCompositeSession(params: {
       if (failedScreen) {
         const screenshotPath = path.join(screenshotsDir, `${failedScreen}.png`);
         const capturedShot = captureScreenshot(args.platform, args.deviceId, screenshotPath);
-        let hierarchy = await captureIosHierarchyFromDriver(
-          path.join(hierarchiesDir, failedScreen),
-          driverPort,
-        );
-        if (!hierarchy.rawText) {
-          hierarchy = captureHierarchy(
-            args.platform,
-            args.deviceId,
+        let hierarchy: { filePath?: string; rawText?: string } = {};
+        if (!isDriverStartupTimeout) {
+          hierarchy = await captureIosHierarchyFromDriver(
             path.join(hierarchiesDir, failedScreen),
-            false,
+            driverPort,
           );
+          if (!hierarchy.rawText) {
+            hierarchy = captureHierarchy(
+              args.platform,
+              args.deviceId,
+              path.join(hierarchiesDir, failedScreen),
+              false,
+            );
+          }
         }
         screens.push(
           buildScreenAuditEntry({

@@ -5,7 +5,10 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Today"
     timeout: 15000
-- openLink: "ripe:///app/(settings)/notifications"
+- runFlow:
+    file: ../subflows/open-link.yaml
+    env:
+      URL: "ripe:///app/(settings)/notifications"
 - extendedWaitUntil:
     visible: "Allow notifications"
     timeout: 10000

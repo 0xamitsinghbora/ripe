@@ -5,7 +5,10 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Today"
     timeout: 15000
-- openLink: "ripe:///app/(settings)/theme"
+- runFlow:
+    file: ../subflows/open-link.yaml
+    env:
+      URL: "ripe:///app/(settings)/theme"
 - extendedWaitUntil:
     visible: ".*Dark.*"
     timeout: 10000

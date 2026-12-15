@@ -128,6 +128,45 @@ describe("parseHierarchyInput", () => {
     assert.equal(parsed.children[0]?.accessibilityText, "Get started");
     assert.deepEqual(parsed.children[0]?.bounds, { x: 16, y: 760, width: 361, height: 52 });
   });
+
+  test("marks iOS XCUITest scroll containers (elementType 46/26/32) as scrollable", () => {
+    const iosScrolledPayload = {
+      depth: 3,
+      axElement: {
+        label: "Ripe",
+        elementType: 2,
+        frame: { X: 0, Y: 0, Width: 440, Height: 956 },
+        enabled: true,
+        title: "",
+        children: [
+          {
+            label: "",
+            elementType: 46,
+            frame: { X: 0, Y: 62, Width: 440, Height: 800 },
+            enabled: true,
+            title: "",
+            children: [
+              {
+                label: "W 9, 0%",
+                elementType: 9,
+                frame: { X: 16, Y: -17, Width: 48, Height: 66 },
+                enabled: true,
+                title: "",
+                children: [],
+              },
+            ],
+          },
+        ],
+      },
+    };
+
+    const parsed = parseHierarchyInput(JSON.stringify(iosScrolledPayload));
+    assert.ok(parsed);
+    assert.equal(parsed.children[0]?.scrollable, true);
+    const result = checkLayoutTree(parsed);
+    assert.equal(result.passed, true);
+    assert.equal(result.issues.length, 0);
+  });
 });
 
 describe("checkLayoutTree", () => {

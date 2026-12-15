@@ -1,0 +1,10 @@
+# Opens a deep link and accepts iOS's "Open in Ripe?" system prompt if shown.
+appId: com.ripe.app
+---
+- openLink: "${URL}"
+- runFlow:
+    when:
+      platform: iOS
+      visible: ".*Open in.*"
+    commands:
+      - tapOn: "Open"

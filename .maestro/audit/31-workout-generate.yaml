@@ -5,7 +5,10 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Today"
     timeout: 15000
-- openLink: "ripe:///app/(workout)/generate"
+- runFlow:
+    file: ../subflows/open-link.yaml
+    env:
+      URL: "ripe:///app/(workout)/generate"
 - extendedWaitUntil:
     visible: "How much have you lifted?"
     timeout: 10000

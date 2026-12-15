@@ -5,7 +5,10 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Today"
     timeout: 15000
-- openLink: "ripe:///app/(mealPlan)/generate"
+- runFlow:
+    file: ../subflows/open-link.yaml
+    env:
+      URL: "ripe:///app/(mealPlan)/generate"
 - extendedWaitUntil:
     visible: "What's your dietary preference?"
     timeout: 10000

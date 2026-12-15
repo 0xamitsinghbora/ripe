@@ -5,7 +5,10 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Today"
     timeout: 15000
-- openLink: "ripe:///app/(workout)/statistics/bodyweight"
+- runFlow:
+    file: ../subflows/open-link.yaml
+    env:
+      URL: "ripe:///app/(workout)/statistics/bodyweight"
 - extendedWaitUntil:
     visible: "Bodyweight"
     timeout: 10000

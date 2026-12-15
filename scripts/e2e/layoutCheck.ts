@@ -145,6 +145,7 @@ export type MaestroTreeNode = {
 };
 
 const IOS_CHECKABLE_ELEMENT_TYPES = new Set([12, 40, 41]);
+const IOS_SCROLLABLE_ELEMENT_TYPES = new Set([26, 32, 46]);
 
 function mapIosAxElement(raw: unknown): MaestroTreeNode | null {
   if (typeof raw !== "object" || raw === null) return null;
@@ -167,6 +168,7 @@ function mapIosAxElement(raw: unknown): MaestroTreeNode | null {
   const focused = Boolean(el.hasFocus);
   const selected = Boolean(el.selected);
   const checked = IOS_CHECKABLE_ELEMENT_TYPES.has(elementType) && value === "1";
+  const scrollable = IOS_SCROLLABLE_ELEMENT_TYPES.has(elementType);
 
   const rawChildren = Array.isArray(el.children) ? el.children : [];
   const children = rawChildren
@@ -186,6 +188,7 @@ function mapIosAxElement(raw: unknown): MaestroTreeNode | null {
       focused: String(focused),
       selected: String(selected),
       checked: String(checked),
+      scrollable: String(scrollable),
     },
     children,
     enabled,
