@@ -17,6 +17,8 @@ import type {
   MealSwapRequest,
   MealSwapResponse,
   ParsePlanConstraintsRequest,
+  ProductSwapsRequest,
+  ProductSwapsResponse,
   ParsePlanConstraintsResponse,
   ParseWorkoutConstraintsRequest,
   ParseWorkoutConstraintsResponse,
@@ -164,6 +166,11 @@ export async function getBatchPrepTimeline(options: BatchPrepRequest): Promise<B
 
 export function narrateCheckIn(body: CheckInNarrateRequest): Promise<CheckInNarrateResponse> {
   return request<CheckInNarrateResponse>("/v1/nutrition/checkin/narrate", { body });
+}
+
+/** Better picks than a scanned pack; the model writes them, so allow it the plan timeout. */
+export function suggestProductSwaps(body: ProductSwapsRequest): Promise<ProductSwapsResponse> {
+  return request<ProductSwapsResponse>("/v1/products/swaps", { body, timeoutMs: apiConfig.planTimeoutMs });
 }
 
 /** One answer from the in-app coach; the model writes it, so allow it the plan timeout. */
