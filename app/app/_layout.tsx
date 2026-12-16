@@ -42,6 +42,7 @@ export default function AppLayout() {
         <Stack.Screen name="(workout)" options={{ headerShown: false }} />
         <Stack.Screen name="(add)/camera" options={{ headerShown: false }} />
         <Stack.Screen name="(add)/manual-meal" options={{ title: "Add meal" }} />
+        <Stack.Screen name="(add)/product" options={{ title: "Is it good for you?" }} />
         <Stack.Screen name="(home)/weekly-report" options={{ title: "Your week" }} />
         <Stack.Screen name="(home)/calories" options={{ title: "Calories" }} />
         <Stack.Screen name="(home)/protein" options={{ title: "Protein" }} />
