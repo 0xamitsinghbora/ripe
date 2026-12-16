@@ -28,6 +28,7 @@ import {
   RECIPE_SCHEMA,
 } from "../ai/schemas";
 import { ApiError } from "../http";
+import { fetchPublicPage, parsePublicUrl, UnsafeUrlError } from "../net/publicFetch";
 import {
   allergyRecipeKey,
   baseRecipeKey,
@@ -107,8 +108,11 @@ export function createRecipeService(deps: {
   library?: RecipeLibrary;
   resolveFood?: (query: string) => ResolvedCatalogFood | null;
   log?: (line: string) => void;
+  /** Reads a linked recipe page; defaults to the SSRF-safe public fetcher. */
+  fetchPage?: FetchRecipePage;
 }): RecipeService {
   const { ai, cache, resolveFood, log } = deps;
+  const fetchPage = deps.fetchPage ?? fetchRecipePageDefault;
   const library = deps.library ?? recipeLibrary();
   const counts = {
     recipe_library: 0,
@@ -295,7 +299,7 @@ export function createRecipeService(deps: {
       if (sourceUrl) {
         assertSafeHttpUrl(sourceUrl);
         if (!rawText) {
-          rawText = await fetchPublicRecipeSnippet(sourceUrl);
+          rawText = await fetchPublicRecipeSnippet(sourceUrl, fetchPage);
         }
       }
       if (!rawText) {
@@ -474,32 +478,22 @@ function extractTitleFromText(rawText: string, sourceUrl?: string): string {
 }
 
 function assertSafeHttpUrl(rawUrl: string): void {
-  let parsed: URL;
   try {
-    parsed = new URL(rawUrl);
-  } catch {
-    throw new ApiError("bad_request", "Invalid URL");
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new ApiError("bad_request", "Only http and https recipe URLs are supported");
-  }
-  const host = parsed.hostname.toLowerCase();
-  if (
-    host === "localhost" ||
-    host === "127.0.0.1" ||
-    host === "::1" ||
-    host.startsWith("10.") ||
-    host.startsWith("192.168.") ||
-    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-    host.endsWith(".local")
-  ) {
-    throw new ApiError("bad_request", "Local or private URLs are not allowed");
+    parsePublicUrl(rawUrl);
+  } catch (err) {
+    if (err instanceof UnsafeUrlError) throw new ApiError("bad_request", err.message);
+    throw err;
   }
 }
 
-async function fetchPublicRecipeSnippet(url: string): Promise<string> {
+/** Fetches a page a user linked to; the default only reaches the public internet. */
+export type FetchRecipePage = (url: string) => Promise<string>;
+
+const fetchRecipePageDefault: FetchRecipePage = async (url) => (await fetchPublicPage(url)).body;
+
+async function fetchPublicRecipeSnippet(url: string, fetchPage: FetchRecipePage): Promise<string> {
   const host = new URL(url).hostname.toLowerCase();
-  if (host.includes("youtube.com") || host.includes("youtu.be")) {
+  if (host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com")) {
     try {
       const oembed = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, {
         signal: AbortSignal.timeout(4000),
@@ -512,27 +506,25 @@ async function fetchPublicRecipeSnippet(url: string): Promise<string> {
       // Fall through to clean GET.
     }
   }
+  let html: string;
   try {
-    const res = await fetch(url, {
-      headers: { "user-agent": "RipeNutritionBot/1.0 (+https://ripe.app)" },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) return "";
-    const html = await res.text();
-    const title = /<title[^>]*>([^<]+)<\/title>/i.exec(html)?.[1]?.trim() ?? "";
-    const metaDesc =
-      /<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1]?.trim() ?? "";
-    const bodyText = html
-      .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 2500);
-    return [title, metaDesc, bodyText].filter(Boolean).join("\n");
-  } catch {
+    html = await fetchPage(url);
+  } catch (err) {
+    // A redirect or DNS answer pointing inside our network is the user's URL being unsafe, not a fetch hiccup.
+    if (err instanceof UnsafeUrlError) throw new ApiError("bad_request", err.message);
     return "";
   }
+  const title = /<title[^>]*>([^<]+)<\/title>/i.exec(html)?.[1]?.trim() ?? "";
+  const metaDesc =
+    /<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1]?.trim() ?? "";
+  const bodyText = html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 2500);
+  return [title, metaDesc, bodyText].filter(Boolean).join("\n");
 }
 
 type FallbackFoodDef = {

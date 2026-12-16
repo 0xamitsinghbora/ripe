@@ -10,14 +10,20 @@ import { loadRecipeLibrary, RECIPE_LIBRARY_FILE } from "./plans/recipes/recipeLi
 import { createLookupCache } from "./services/cache";
 import { createFoodService } from "./services/foods";
 import { createPhotoStore } from "./services/photos";
+import type { FetchRecipePage } from "./services/recipes";
 
 type Env = ReturnType<typeof loadEnv>;
 
 /**
  * Loads the data and builds the API app. `models` replaces Gemini (the e2e
  * server passes scripted ones); left out, the models come from the env.
+ * `outbound` replaces network reads that don't go through global fetch.
  */
-export async function createServer(env: Env, models?: { ai: Ai; photoAi: Ai; label: string }) {
+export async function createServer(
+  env: Env,
+  models?: { ai: Ai; photoAi: Ai; label: string },
+  outbound?: { fetchRecipePage?: FetchRecipePage },
+) {
   const { db, close } = await openDb({ databaseUrl: env.DATABASE_URL, pgliteDir: env.paths.pglite });
   const { store } = await loadFoodStore(env.paths.food);
   const india = await loadIndiaStore(env.paths.food);
@@ -46,6 +52,7 @@ export async function createServer(env: Env, models?: { ai: Ai; photoAi: Ai; lab
     recipeLibrary,
     photos: createPhotoStore({ db, directory: env.PHOTO_STORAGE === "disk" ? env.paths.photos : undefined }),
     logRequests: env.NODE_ENV !== "test",
+    fetchRecipePage: outbound?.fetchRecipePage,
   });
 
   const modelLabel = models?.label ?? `gemini/${aiModel}, photos gemini/${aiPhotoModel}`;
