@@ -1,14 +1,12 @@
-# Settings: Household kitchen mode.
+# Settings: household kitchen mode.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(settings)/household"
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/household"
+      SCREEN: "screen-settings-household"
 - extendedWaitUntil:
     visible: "Shared kitchen mode"
-    timeout: 10000
+    timeout: 15000

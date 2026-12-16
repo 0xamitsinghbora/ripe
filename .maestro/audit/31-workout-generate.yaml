@@ -1,14 +1,12 @@
-# Workout Plan Wizard -> steps through all 5 screens (`EquipmentPicker`) and generates routines.
+# Workout plan wizard: all five steps, then generate routines.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(workout)/generate"
+      FIXTURES: "onboarded"
+      TO: "/app/(workout)/generate"
+      SCREEN: "screen-workout-generate"
 - extendedWaitUntil:
     visible: "How much have you lifted?"
     timeout: 10000
@@ -21,5 +19,9 @@ appId: com.ripe.app
     timeout: 10000
 - tapOn: "Generate plan"
 - extendedWaitUntil:
+    visible:
+      id: "screen-tabs-workout"
+    timeout: 10000
+- extendedWaitUntil:
     visible: "New routine"
-    timeout: 30000
+    timeout: 60000

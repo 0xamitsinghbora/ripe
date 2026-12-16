@@ -11,7 +11,6 @@ export type FlowSelectionResult = {
   reason: string;
   changedFiles: string[];
   impactedRoutes: string[];
-  needsBootstrapOnboard: boolean;
   flows: string[];
 };
 
@@ -123,22 +122,6 @@ function findImpactedRoutes(
   return [...routes].sort();
 }
 
-function expandWithDependencies(selectedIds: Set<string>, manifest: FlowDefinition[]): string[] {
-  const byId = new Map(manifest.map((f) => [f.id, f]));
-  const expanded = new Set<string>();
-
-  const add = (id: string) => {
-    if (expanded.has(id)) return;
-    const def = byId.get(id);
-    if (!def) return;
-    for (const dep of def.dependsOn) add(dep);
-    expanded.add(id);
-  };
-
-  for (const id of selectedIds) add(id);
-  return manifest.map((f) => f.id).filter((id) => expanded.has(id));
-}
-
 function isGlobalFile(file: string): boolean {
   return GLOBAL_TRIGGER_PREFIXES.some((prefix) =>
     prefix.endsWith("/") ? file.startsWith(prefix) : file === prefix,
@@ -162,7 +145,6 @@ export function selectFlowsForChanges(
       reason: "No changed file filter supplied; running full E2E matrix.",
       changedFiles,
       impactedRoutes: [],
-      needsBootstrapOnboard: false,
       flows: manifest.map((f) => f.id),
     };
   }
@@ -174,7 +156,6 @@ export function selectFlowsForChanges(
       reason: `Shared/global file changed (${globalHit}); running full E2E matrix.`,
       changedFiles,
       impactedRoutes: [],
-      needsBootstrapOnboard: false,
       flows: manifest.map((f) => f.id),
     };
   }
@@ -182,16 +163,6 @@ export function selectFlowsForChanges(
   const selectedIds = new Set<string>();
 
   for (const file of changedFiles) {
-    if (file === ".maestro/bootstrap/onboard.yaml") {
-      return {
-        mode: "full",
-        reason: "Bootstrap onboarding flow changed; running full E2E matrix.",
-        changedFiles,
-        impactedRoutes: [],
-        needsBootstrapOnboard: false,
-        flows: manifest.map((f) => f.id),
-      };
-    }
     const auditMatch = /^\.maestro\/audit\/(.+)\.ya?ml$/.exec(file);
     if (auditMatch) {
       selectedIds.add(auditMatch[1]);
@@ -215,22 +186,18 @@ export function selectFlowsForChanges(
       reason: "Changed files do not impact any mobile UI routes.",
       changedFiles,
       impactedRoutes,
-      needsBootstrapOnboard: false,
       flows: [],
     };
   }
 
-  const flows = expandWithDependencies(selectedIds, manifest);
-  const byId = new Map(manifest.map((f) => [f.id, f]));
-  const runsPostOnboarding = flows.some((id) => byId.get(id)?.requiresOnboarded);
-  const alreadyCompletesOnboarding = flows.includes("04-onboarding-plan");
+  // Manifest order, so runs and reports read the same way every time.
+  const flows = manifest.map((f) => f.id).filter((id) => selectedIds.has(id));
 
   return {
     mode: "targeted",
     reason: `Selected ${flows.length} impacted flow(s) from ${impactedRoutes.length} route(s).`,
     changedFiles,
     impactedRoutes,
-    needsBootstrapOnboard: runsPostOnboarding && !alreadyCompletesOnboarding,
     flows,
   };
 }
@@ -275,7 +242,6 @@ function main() {
   } else {
     console.log(`Mode: ${result.mode} (${result.reason})`);
     console.log(`Impacted routes: ${result.impactedRoutes.join(", ") || "(none / all)"}`);
-    console.log(`Bootstrap onboard needed: ${result.needsBootstrapOnboard}`);
     console.log(`Flows: ${result.flows.join(", ") || "(none)"}`);
   }
 }

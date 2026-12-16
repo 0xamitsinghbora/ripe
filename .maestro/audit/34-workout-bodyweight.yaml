@@ -1,14 +1,12 @@
-# Screen: Bodyweight statistics chart.
+# Workout: bodyweight chart.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(workout)/statistics/bodyweight"
+      FIXTURES: "onboarded"
+      TO: "/app/(workout)/statistics/bodyweight"
+      SCREEN: "screen-workout-statistics-bodyweight"
 - extendedWaitUntil:
     visible: "Bodyweight"
-    timeout: 10000
+    timeout: 15000

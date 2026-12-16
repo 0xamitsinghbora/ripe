@@ -1,7 +1,10 @@
 import OnboardingContextProvider from "@/context/OnboardingContext";
+import { screenTestIdLayout } from "@/components/ui/screen/screenTestIdLayout";
 import { useProfile } from "@/lib/db/hooks";
 import { Redirect, Stack } from "expo-router";
 import { useState } from "react";
+
+const screenLayout = screenTestIdLayout("onboarding");
 
 export default function OnboardingLayout() {
   const { hasCompletedOnboarding } = useProfile();
@@ -16,7 +19,7 @@ export default function OnboardingLayout() {
 
   return (
     <OnboardingContextProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }} screenLayout={screenLayout} />
     </OnboardingContextProvider>
   );
 }

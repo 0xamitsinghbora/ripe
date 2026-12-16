@@ -1,14 +1,12 @@
-# Settings: Tape measurements.
+# Settings: tape measurements.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(settings)/tape"
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/tape"
+      SCREEN: "screen-settings-tape"
 - extendedWaitUntil:
     visible: "Got a measuring tape\\?.*"
-    timeout: 10000
+    timeout: 15000

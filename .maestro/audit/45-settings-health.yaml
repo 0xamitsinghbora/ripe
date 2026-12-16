@@ -1,14 +1,12 @@
 # Settings: Health Connect.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(settings)/health"
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/health"
+      SCREEN: "screen-settings-health"
 - extendedWaitUntil:
     visible: "What's shared"
-    timeout: 10000
+    timeout: 15000

@@ -1,14 +1,12 @@
-# Meal Plan Nutrition breakdown screen.
+# Meal plan: nutrition breakdown.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(mealPlan)/nutrition"
+      FIXTURES: "meal-plan"
+      TO: "/app/(mealPlan)/nutrition"
+      SCREEN: "screen-mealPlan-nutrition"
 - extendedWaitUntil:
     visible: "Nutrition breakdown"
-    timeout: 10000
+    timeout: 15000

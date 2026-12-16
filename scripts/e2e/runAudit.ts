@@ -5,11 +5,10 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { defaultMinTouchSize, parseWmDensity } from "./deviceMetrics";
-import { FLOW_MANIFEST } from "./flowManifest";
 import {
   buildIosCompositeFlowYaml,
   CHECKPOINT_SCRIPT_JS,
-  resolveIosCompositeFailure,
+  splitIosCompositeFailure,
 } from "./iosComposite";
 import {
   checkLayoutTree,
@@ -29,7 +28,6 @@ type CliArgs = {
   deviceName: string;
   deviceId?: string;
   flowsDir: string;
-  bootstrapFlow: string;
   flows?: string[];
   outDir: string;
   /** Minimum touch target in dp (Android) or pt (iOS). */
@@ -56,7 +54,6 @@ function parseArgs(argv: string[]): CliArgs {
 
   const deviceName = map.get("device-name") ?? `${platformRaw}-default`;
   const flowsDir = path.resolve(map.get("flows-dir") ?? ".maestro/audit");
-  const bootstrapFlow = path.resolve(map.get("bootstrap") ?? ".maestro/bootstrap/onboard.yaml");
   const flowsRaw = map.get("flows");
   const flows = flowsRaw
     ? flowsRaw
@@ -72,7 +69,6 @@ function parseArgs(argv: string[]): CliArgs {
     deviceName,
     deviceId: map.get("device-id"),
     flowsDir,
-    bootstrapFlow,
     flows,
     outDir,
     minTouchSize: Number.isFinite(minTouchSize) ? minTouchSize : defaultMinTouchSize(platformRaw),
@@ -416,18 +412,23 @@ function formatMaestroError(stderr: string, stdout: string): string {
   return `${combined.slice(0, 800)}\n...\n${combined.slice(-1500)}`;
 }
 
+/**
+ * Runs the flows in one Maestro session (one driver start). Stops at the
+ * first failing flow and returns the flows still to run, for a new session.
+ * `driverBroken` means the iOS driver never came up: retrying won't help.
+ */
 async function runIosCompositeSession(params: {
   args: CliArgs;
   flowFiles: string[];
-  needsBootstrap: boolean;
   screenshotsDir: string;
   hierarchiesDir: string;
   screens: ScreenAuditEntry[];
-}): Promise<void> {
-  const { args, flowFiles, needsBootstrap, screenshotsDir, hierarchiesDir, screens } = params;
+}): Promise<{ remaining: string[]; driverBroken: boolean }> {
+  const { args, flowFiles, screenshotsDir, hierarchiesDir, screens } = params;
   const flowScreens = flowFiles.map((file) => file.replace(/\.ya?ml$/, ""));
-  const hasBootstrap = needsBootstrap && fs.existsSync(args.bootstrapFlow);
-  let bootstrapDone = !hasBootstrap;
+  const screensBefore = screens.length;
+  let remaining: string[] = [];
+  let driverBroken = false;
   const sessionDir = fs.mkdtempSync(path.join(os.tmpdir(), "ripe-maestro-ios-"));
   let driverPort = await allocateFreePort();
 
@@ -441,12 +442,6 @@ async function runIosCompositeSession(params: {
 
       const kind = parsedUrl.searchParams.get("kind");
       const name = parsedUrl.searchParams.get("name") ?? "";
-      if (kind === "bootstrap") {
-        bootstrapDone = true;
-        console.log(`[e2e] Bootstrap onboarding completed on ${args.deviceName}.`);
-        res.writeHead(200, { "Content-Type": "application/json" }).end('{"ok":true}');
-        return;
-      }
 
       if (kind === "screen" && name) {
         const screenshotPath = path.join(screenshotsDir, `${name}.png`);
@@ -498,7 +493,6 @@ async function runIosCompositeSession(params: {
     fs.writeFileSync(
       compositePath,
       buildIosCompositeFlowYaml({
-        bootstrapFlowPath: hasBootstrap ? args.bootstrapFlow : undefined,
         checkpointScriptPath,
         port: addr.port,
         flows: flowFiles.map((file) => ({
@@ -544,7 +538,7 @@ async function runIosCompositeSession(params: {
       }
 
       isDriverStartupTimeout =
-        screens.length === 0 &&
+        screens.length === screensBefore &&
         /IOSDriverTimeoutException|iOS driver not ready in time|unknown to FrontBoard|FBSOpenApplicationServiceErrorDomain/i.test(
           `${compositeRes.stderr}\n${compositeRes.stdout}`,
         );
@@ -561,12 +555,10 @@ async function runIosCompositeSession(params: {
     }
 
     if (!compositeRes.ok) {
-      const failedScreen = resolveIosCompositeFailure({
-        needsBootstrap: hasBootstrap,
-        bootstrapDone,
-        flowScreens,
-        capturedScreensCount: screens.length,
-      });
+      const split = splitIosCompositeFailure(flowScreens, screens.length - screensBefore);
+      const failedScreen = split.failed;
+      remaining = split.remaining.map((screen) => `${screen}.yaml`);
+      driverBroken = isDriverStartupTimeout;
       if (failedScreen) {
         const screenshotPath = path.join(screenshotsDir, `${failedScreen}.png`);
         const capturedShot = captureScreenshot(args.platform, args.deviceId, screenshotPath);
@@ -599,7 +591,7 @@ async function runIosCompositeSession(params: {
           }),
         );
         console.error(
-          `[e2e] Checkpoint ${failedScreen} failed; stopping remaining steps for ${args.deviceName}.`,
+          `[e2e] Checkpoint ${failedScreen} failed on ${args.deviceName}; ${remaining.length} flow(s) left for a new session.`,
         );
       }
     }
@@ -611,6 +603,7 @@ async function runIosCompositeSession(params: {
     });
     fs.rmSync(sessionDir, { recursive: true, force: true });
   }
+  return { remaining, driverBroken };
 }
 
 async function main() {
@@ -646,41 +639,37 @@ async function main() {
     throw new Error(`No matching Maestro flow files found in ${args.flowsDir}`);
   }
 
-  const manifestById = new Map(FLOW_MANIFEST.map((f) => [f.id, f]));
-  const selectedIds = flowFiles.map((f) => f.replace(/\.ya?ml$/, ""));
-  const needsBootstrap =
-    selectedIds.some((id) => manifestById.get(id)?.requiresOnboarded) &&
-    !selectedIds.includes("04-onboarding-plan");
-
   const screens: ScreenAuditEntry[] = [];
 
   if (args.platform === "ios") {
-    await runIosCompositeSession({
-      args,
-      flowFiles,
-      needsBootstrap,
-      screenshotsDir,
-      hierarchiesDir,
-      screens,
-    });
+    // Flows are independent, so a failure only ends its session: the rest
+    // run in a fresh one.
+    let pending = flowFiles;
+    while (pending.length > 0) {
+      const session = await runIosCompositeSession({
+        args,
+        flowFiles: pending,
+        screenshotsDir,
+        hierarchiesDir,
+        screens,
+      });
+      if (session.driverBroken && session.remaining.length > 0) {
+        console.error(`[e2e] iOS driver never started on ${args.deviceName}; skipping ${session.remaining.length} flow(s).`);
+        for (const file of session.remaining) {
+          screens.push({
+            screen: file.replace(/\.ya?ml$/, ""),
+            maestroPassed: false,
+            maestroError: "Not run: the iOS driver did not start.",
+          });
+        }
+        break;
+      }
+      pending = session.remaining;
+    }
   } else {
     let driverReady = false;
 
-    if (needsBootstrap && fs.existsSync(args.bootstrapFlow)) {
-      console.log(`[e2e] Running bootstrap onboarding before targeted flows on ${args.deviceName}...`);
-      const bootRes = runMaestro(args.deviceId, "test", ["--no-ansi", args.bootstrapFlow], false);
-      driverReady = true;
-      if (!bootRes.ok) {
-        screens.push({
-          screen: "00-bootstrap-onboard",
-          maestroPassed: false,
-          maestroError: (bootRes.stderr || bootRes.stdout).trim().slice(-500),
-        });
-      }
-    }
-
     for (const flowFile of flowFiles) {
-      if (screens.some((s) => !s.maestroPassed)) break;
       const screenName = flowFile.replace(/\.ya?ml$/, "");
       const flowPath = path.join(args.flowsDir, flowFile);
       console.log(`[e2e] Running Maestro checkpoint ${screenName} on ${args.deviceName}...`);
@@ -711,10 +700,8 @@ async function main() {
       );
 
       if (!flowRes.ok) {
-        console.error(
-          `[e2e] Checkpoint ${screenName} failed; stopping remaining steps for ${args.deviceName}.`,
-        );
-        break;
+        // Flows seed their own state, so the next one still means something.
+        console.error(`[e2e] Checkpoint ${screenName} failed on ${args.deviceName}; continuing.`);
       }
     }
   }

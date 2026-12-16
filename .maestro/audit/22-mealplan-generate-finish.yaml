@@ -1,12 +1,19 @@
-# Meal Plan Wizard completion -> generates offline meal plan and audits populated DietPlanView.
+# Meal plan wizard to the end: generates a plan and shows it on the Diet tab.
 appId: com.ripe.app
 ---
+- runFlow: ../subflows/mealplan-wizard-to-cooking.yaml
 - tapOn: "Next"
 - extendedWaitUntil:
     visible: "Generate plan"
     timeout: 10000
 - tapOn: "Generate plan"
 - extendedWaitUntil:
+    visible:
+      id: "screen-tabs-diet"
+    timeout: 10000
+- extendedWaitUntil:
     visible: "Today's meals"
-    timeout: 30000
-- assertVisible: "Shopping list"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Shopping list"
+    timeout: 15000

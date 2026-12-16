@@ -1,17 +1,9 @@
-# Screen: Logged Meal detail (opens "Test Meal" logged in step 12 on the Diet tab).
+# Logged meal detail: the seeded "Test Meal", opened from the Diet tab.
 appId: com.ripe.app
 ---
-- launchApp
+- runFlow: ../subflows/open-test-meal.yaml
 - extendedWaitUntil:
-    visible: "Diet"
-    timeout: 30000
-- tapOn: "Diet"
-- scrollUntilVisible:
-    element: ".*Test Meal.*"
-    direction: DOWN
-    timeout: 10000
-- tapOn: ".*Test Meal.*"
-- extendedWaitUntil:
-    visible: "Done"
-    timeout: 10000
+    visible: "Test Meal"
+    timeout: 15000
 - assertVisible: "450 kcal"
+- assertVisible: "Done"

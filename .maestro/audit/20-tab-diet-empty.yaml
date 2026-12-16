@@ -1,12 +1,13 @@
-# Main Tab: Diet empty state (before generating a meal plan).
+# Main tab: Diet empty state (no meal plan yet).
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Diet"
-    timeout: 30000
-- tapOn: "Diet"
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(tabs)/diet"
+      SCREEN: "screen-tabs-diet"
 - extendedWaitUntil:
     visible: "Your personalised meal plan"
-    timeout: 10000
+    timeout: 15000
 - assertVisible: "Generate meal plan"

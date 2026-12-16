@@ -1,0 +1,15 @@
+# Onboarding checkpoint 5: "Get started" hands over to Today with the new targets.
+appId: com.ripe.app
+---
+- runFlow: ../subflows/onboarding/welcome.yaml
+- runFlow: ../subflows/onboarding/basics.yaml
+- runFlow: ../subflows/onboarding/goal.yaml
+- runFlow: ../subflows/onboarding/plan.yaml
+- tapOn: "Get started"
+- extendedWaitUntil:
+    visible:
+      id: "screen-tabs-index"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: ".*Protein.*"
+    timeout: 15000

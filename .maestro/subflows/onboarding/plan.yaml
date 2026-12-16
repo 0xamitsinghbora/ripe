@@ -1,0 +1,12 @@
+# Onboarding: Steady pace + the recommended body -> plan reveal.
+appId: com.ripe.app
+---
+- tapOn: "Steady"
+- scrollUntilVisible:
+    element: ".*Recommended.*"
+    direction: DOWN
+    timeout: 10000
+- tapOn: ".*Recommended.*"
+- extendedWaitUntil:
+    visible: "Your plan is ready"
+    timeout: 60000

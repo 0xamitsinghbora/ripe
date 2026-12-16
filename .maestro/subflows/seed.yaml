@@ -1,0 +1,29 @@
+# Fresh install -> seed fixtures -> open a screen, in one step.
+# Params: FIXTURES (comma list, see lib/e2e/seedFixtures.ts), TO (an /app/ path),
+# SCREEN (the testID of the screen TO opens, see lib/ui/screenTestId.ts).
+# Needs a build made with RIPE_E2E=1; other builds ignore the seed link.
+appId: com.ripe.app
+---
+- launchApp:
+    clearState: true
+- openLink: "ripe:///e2e/seed?fixtures=${FIXTURES}&to=${TO}"
+# iOS asks "Open in Ripe?" for a link; accept it until the screen shows.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          times: 10
+          while:
+            notVisible:
+              id: "${SCREEN}"
+          commands:
+            - tapOn:
+                text: "Open"
+                optional: true
+            - waitForAnimationToEnd:
+                timeout: 1000
+- extendedWaitUntil:
+    visible:
+      id: "${SCREEN}"
+    timeout: 60000

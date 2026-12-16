@@ -85,7 +85,7 @@ export default function DietTabScreen() {
   return (
     // The gutter is on the scroll content, not the screen, so rows like the
     // seasonal drops can scroll out to the screen's edges.
-    <SafeArea edges={["top"]}>
+    <SafeArea testID="screen-tabs-diet" edges={["top"]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.scroll, { paddingBottom: bottomInset }]}

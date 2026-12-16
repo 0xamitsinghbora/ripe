@@ -1,14 +1,15 @@
-# Main Tab: Add screen + logging a bodyweight through LogWeightModal.
+# Main tab: Add, then logging a bodyweight through LogWeightModal.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Add"
-    timeout: 30000
-- tapOn: "Add"
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(tabs)/add"
+      SCREEN: "screen-tabs-add"
 - extendedWaitUntil:
     visible: "Scan food"
-    timeout: 10000
+    timeout: 15000
 - assertVisible: "Describe meal"
 - assertVisible: "Quick add"
 - scrollUntilVisible:

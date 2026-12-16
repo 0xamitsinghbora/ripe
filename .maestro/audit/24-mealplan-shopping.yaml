@@ -1,14 +1,12 @@
-# Meal Plan Shopping list screen.
+# Meal plan: shopping list.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(mealPlan)/shopping"
+      FIXTURES: "meal-plan"
+      TO: "/app/(mealPlan)/shopping"
+      SCREEN: "screen-mealPlan-shopping"
 - extendedWaitUntil:
     visible: "Shopping list"
-    timeout: 10000
+    timeout: 15000

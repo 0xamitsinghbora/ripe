@@ -1,22 +1,5 @@
-# Onboarding checkpoint 2: basics steps -> Look screen.
+# Onboarding checkpoint 2: the basics steps, ending on the Look screen.
 appId: com.ripe.app
 ---
-- tapOn: "Let's start"
-- tapOn: "Male"
-- tapOn: ".*My health.*"
-- tapOn: "Next"
-- tapOn: "Next"
-- tapOn: "None of these"
-- tapOn: "Next"
-- tapOn: "Type your weight"
-- eraseText: 6
-- inputText: "68"
-- tapOn: "Next"
-- tapOn: "I'm not sure"
-- tapOn: ".*Regularly.*"
-- tapOn: ".*Mostly sitting.*"
-- tapOn: "10–24"
-- tapOn: "No joint pain or injuries"
-- extendedWaitUntil:
-    visible: "Which body looks most like yours?"
-    timeout: 10000
+- runFlow: ../subflows/onboarding/welcome.yaml
+- runFlow: ../subflows/onboarding/basics.yaml

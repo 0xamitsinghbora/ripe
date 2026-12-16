@@ -1,9 +1,7 @@
 # Onboarding checkpoint 1: Welcome screen.
 appId: com.ripe.app
 ---
-- launchApp:
-    clearState: true
+- runFlow: ../subflows/onboarding/welcome.yaml
 - extendedWaitUntil:
-    visible: "Let's start"
-    timeout: 60000
-- assertVisible: "Pick the body you want"
+    visible: "Pick the body you want"
+    timeout: 15000

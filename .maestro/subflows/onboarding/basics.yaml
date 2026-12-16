@@ -1,0 +1,28 @@
+# Onboarding: Welcome -> the basics -> "Which body looks most like yours?".
+# Single-choice steps move on by themselves; wheel and ruler steps need Next.
+appId: com.ripe.app
+---
+- tapOn: "Let's start"
+- tapOn: "Male"
+- tapOn: ".*My health.*"
+# Motivation is multi-select, so it needs Next.
+- tapOn: "Next"
+# Birth year: the centered year is saved, so Next works without scrolling.
+- tapOn: "Next"
+- tapOn: "None of these"
+# Height: the centered height is saved.
+- tapOn: "Next"
+# Weight: type it rather than drag the ruler (the field starts prefilled).
+- tapOn: "Type your weight"
+- eraseText: 6
+- inputText: "68"
+- tapOn: "Next"
+# Waist is optional.
+- tapOn: "I'm not sure"
+- tapOn: ".*Regularly.*"
+- tapOn: ".*Mostly sitting.*"
+- tapOn: "10–24"
+- tapOn: "No joint pain or injuries"
+- extendedWaitUntil:
+    visible: "Which body looks most like yours?"
+    timeout: 10000

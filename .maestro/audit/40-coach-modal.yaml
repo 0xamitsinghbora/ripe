@@ -1,15 +1,13 @@
-# Modal: AI Coach sheet.
+# Coach sheet.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(coach)/coach"
+      FIXTURES: "onboarded"
+      TO: "/app/(coach)/coach"
+      SCREEN: "screen-coach-coach"
 - extendedWaitUntil:
     visible: "Ask .*"
-    timeout: 10000
+    timeout: 15000
 - assertVisible: "Send"

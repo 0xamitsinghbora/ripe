@@ -1,11 +1,14 @@
 import { Stack } from "expo-router/stack";
+import { screenTestIdLayout } from "@/components/ui/screen/screenTestIdLayout";
 import useStackScreenOptions from "@/lib/ui/useStackScreenOptions";
+
+const screenLayout = screenTestIdLayout("settings");
 
 export default function SettingsLayout() {
   const screenOptions = useStackScreenOptions();
 
   return (
-    <Stack screenOptions={screenOptions}>
+    <Stack screenOptions={screenOptions} screenLayout={screenLayout}>
       <Stack.Screen name="about" options={{ title: "About you" }} />
       <Stack.Screen name="cycle" options={{ title: "Period tracking" }} />
       <Stack.Screen name="generateMacroTargets" options={{ headerShown: false }} />

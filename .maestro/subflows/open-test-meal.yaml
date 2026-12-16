@@ -1,0 +1,18 @@
+# Diet tab -> the seeded "Test Meal" (needs the "meal" fixture).
+appId: com.ripe.app
+---
+- runFlow:
+    file: seed.yaml
+    env:
+      FIXTURES: "meal"
+      TO: "/app/(tabs)/diet"
+      SCREEN: "screen-tabs-diet"
+- scrollUntilVisible:
+    element: ".*Test Meal.*"
+    direction: DOWN
+    timeout: 10000
+- tapOn: ".*Test Meal.*"
+- extendedWaitUntil:
+    visible:
+      id: "screen-meal-meal"
+    timeout: 10000

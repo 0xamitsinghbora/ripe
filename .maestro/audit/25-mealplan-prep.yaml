@@ -1,14 +1,12 @@
-# Meal Plan Prep checklist screen.
+# Meal plan: prep checklist.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(mealPlan)/prep"
+      FIXTURES: "meal-plan"
+      TO: "/app/(mealPlan)/prep"
+      SCREEN: "screen-mealPlan-prep"
 - extendedWaitUntil:
     visible: ".*(Nothing to prep|Prep|Soak|Sunday).*"
-    timeout: 10000
+    timeout: 15000

@@ -1,23 +1,24 @@
 # Scanned pack: barcode -> verdict and swaps -> log it.
-# Barcode 8901234500017 is a fixture of the e2e API server (server/src/e2e/),
-# which answers it without calling Open Food Facts and returns scripted swaps.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
+# Barcode 8901234500017 is a fixture of the e2e API server (server/src/e2e/),
+# which answers it without calling Open Food Facts and returns scripted swaps.
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(add)/product?barcode=8901234500017"
+      FIXTURES: "onboarded"
+      TO: "/app/(add)/product?barcode=8901234500017"
+      SCREEN: "screen-add-product"
 - extendedWaitUntil:
     visible: ".*E2E Foods - Cream Biscuits.*"
     timeout: 30000
 # Swaps only show for a pack that isn't a good pick, so this checks the verdict too.
-- assertVisible: "Roasted chana"
+- extendedWaitUntil:
+    visible: "Roasted chana"
+    timeout: 15000
 - tapOn: "Log it"
 - extendedWaitUntil:
-    visible: "Done"
+    visible:
+      id: "screen-meal-meal"
     timeout: 30000
 - assertVisible: ".*Cream Biscuits.*"

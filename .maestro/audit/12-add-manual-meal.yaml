@@ -1,14 +1,16 @@
-# Screen: Manual Meal (Macros / Quick add) -> logs "Test Meal" locally in MMKV.
+# Quick add: log "Test Meal" at 450 kcal from the Add tab.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Add"
-    timeout: 30000
-- tapOn: "Add"
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(tabs)/add"
+      SCREEN: "screen-tabs-add"
 - tapOn: "Quick add"
 - extendedWaitUntil:
-    visible: "Save meal"
+    visible:
+      id: "screen-add-manual-meal"
     timeout: 10000
 - tapOn: ".*Calories.*"
 - inputText: "450"
@@ -27,6 +29,10 @@ appId: com.ripe.app
 - tapOn: "Save meal"
 # Saving opens the logged meal: it must carry the name and calories typed above.
 - extendedWaitUntil:
-    visible: "Test Meal"
+    visible:
+      id: "screen-meal-meal"
     timeout: 30000
+- extendedWaitUntil:
+    visible: "Test Meal"
+    timeout: 15000
 - assertVisible: "450 kcal"

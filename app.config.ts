@@ -148,6 +148,8 @@ export default (): ExpoConfig => ({
     // The Ripe API (server/), from RIPE_API_URL (see .env.example);
     // unset, lib/api/config.ts uses a local server.
     apiUrl: process.env.RIPE_API_URL,
+    // Test-only routes (app/e2e/) work only in builds made with RIPE_E2E=1.
+    e2e: process.env.RIPE_E2E === "1",
     eas: { projectId: easProjectId },
   },
 });

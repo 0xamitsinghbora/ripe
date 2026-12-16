@@ -1,14 +1,12 @@
-# Screen: Weekly Report (opened from streak pill on Today).
+# Home: weekly report.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(home)/weekly-report"
+      FIXTURES: "meal"
+      TO: "/app/(home)/weekly-report"
+      SCREEN: "screen-home-weekly-report"
 - extendedWaitUntil:
     visible: "Your week"
-    timeout: 10000
+    timeout: 15000

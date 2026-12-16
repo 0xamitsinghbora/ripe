@@ -327,7 +327,7 @@ export default function WorkoutScreen() {
   );
 
   return (
-    <SafeArea style={[styles.safeArea, { backgroundColor: color("bg") }]} edges={["top"]}>
+    <SafeArea testID="screen-tabs-workout" style={[styles.safeArea, { backgroundColor: color("bg") }]} edges={["top"]}>
       <AnimatedLegendList
         contentInsetAdjustmentBehavior="automatic"
         data={listData}

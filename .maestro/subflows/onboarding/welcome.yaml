@@ -1,0 +1,12 @@
+# Onboarding from a fresh install up to the Welcome screen.
+appId: com.ripe.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "screen-onboarding-index"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Let's start"
+    timeout: 30000
