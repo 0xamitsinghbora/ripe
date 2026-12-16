@@ -538,6 +538,59 @@ describe("ai features (unlocked without account)", () => {
     await offlineServer.close();
   });
 
+  test("product swaps come from the model, minus any the person can't have, and fall back offline", async () => {
+    const product = {
+      name: "Cream biscuit",
+      per100g: { kcal: 490, protein: 5.5, carbs: 70, fat: 21, sugar: 34, saturatedFat: 10, sodiumMg: 300 },
+      ingredientsText: "Maida, sugar, palm oil, milk solids",
+    };
+    const profile = { goal: "lose" as const, diet: "vegan" as const, allergies: ["nuts"] };
+    const ai = fakeAi([
+      {
+        swaps: [
+          { name: "Roasted chana", why: "Protein and fibre, little sugar." },
+          { name: "Peanut chikki", why: "Has nuts, which they avoid." },
+          { name: "Plain curd with fruit", why: "Curd is not vegan." },
+          { name: "Fresh fruit", why: "Sweet with fibre." },
+        ],
+      },
+    ]);
+    const server = await makeServer(ai);
+    const res = await server.call("POST", "/v1/products/swaps", { body: { product, profile } });
+    assert.equal(res.status, 200);
+    assert.equal(res.json.generatedByModel, true);
+    assert.deepEqual(
+      (res.json.swaps as { name: string }[]).map((s) => s.name),
+      ["Roasted chana", "Fresh fruit"]
+    );
+    assert.match(ai.prompts[0] ?? "", /High in sugar: 34 g per 100 g/);
+    assert.match(ai.prompts[0] ?? "", /STRICTLY vegan/);
+    await server.close();
+
+    const offline = await makeServer(fakeAi());
+    const fallback = await offline.call("POST", "/v1/products/swaps", { body: { product, profile } });
+    assert.equal(fallback.status, 200);
+    assert.equal(fallback.json.generatedByModel, false);
+    assert.ok(fallback.json.swaps.length > 0);
+    assert.ok((fallback.json.swaps as { name: string }[]).every((s) => !/curd|nuts|chaas/i.test(s.name)));
+
+    const bad = await offline.call("POST", "/v1/products/swaps", { body: { product: { ...product, per100g: { kcal: -1 } }, profile } });
+    assert.equal(bad.status, 400);
+    await offline.close();
+  });
+
+  test("a good product gets no swaps and no model call", async () => {
+    const ai = fakeAi([{ swaps: [{ name: "x", why: "y" }] }]);
+    const server = await makeServer(ai);
+    const res = await server.call("POST", "/v1/products/swaps", {
+      body: { product: { name: "Roasted chana", per100g: { kcal: 370, protein: 22, carbs: 58, fat: 5, sugar: 2, fiber: 17 } }, profile: {} },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.json.swaps, []);
+    assert.equal(ai.prompts.length, 0);
+    await server.close();
+  });
+
   test("coach answers everyone from the context the app sends, and keeps it in the prompt", async () => {
     const prompts: string[] = [];
     const server = await makeServer({

@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CameraView } from "expo-camera";
-import { initExecutorch, OCR_ENGLISH, useOCR, type OCRDetection } from "react-native-executorch";
-import { ExpoResourceFetcher } from "react-native-executorch-expo-resource-fetcher";
+import { OCR_ENGLISH, useOCR, type OCRDetection } from "react-native-executorch";
 
+import "../ocr/initOcr";
 import logError from "../utils/logError";
 import cropDisplayRegion from "./cropDisplayRegion";
 import parseScaleReading, { type ScaleReading } from "./parseScaleReading";
 import createReadingStabilizer, { type StabilizerState } from "./stabilizer";
 import type { ScaleUnit } from "./units";
-
-// Only the scale reader / label reader uses on-device OCR, so initialize lazily here
-// rather than during app startup.
-initExecutorch({ resourceFetcher: ExpoResourceFetcher });
 
 /**
  * Reads a weight off a kitchen-scale display using on-device OCR.

@@ -19,7 +19,16 @@ const STAGE_MS = 1600;
  * percentage is an honest-looking estimate: it eases toward 90% and the real
  * result replaces this component when it lands.
  */
-export default function AnalysingStatus() {
+type Props = {
+  /** Status lines, shown in turn; the last stays up. Defaults to meal analysis. */
+  stages?: readonly string[];
+  hint?: string;
+};
+
+export default function AnalysingStatus({
+  stages = STAGES,
+  hint = "You can leave. It keeps going in the background.",
+}: Props = {}) {
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
@@ -31,7 +40,7 @@ export default function AnalysingStatus() {
     };
   }, []);
 
-  const stage = Math.min(Math.floor(elapsed / STAGE_MS), STAGES.length - 1);
+  const stage = Math.min(Math.floor(elapsed / STAGE_MS), stages.length - 1);
   // Ease toward 0.9: fast at first, then slow — never claims to be finished.
   const progress = 0.9 * (1 - Math.exp(-elapsed / 4000));
 
@@ -44,10 +53,10 @@ export default function AnalysingStatus() {
       </ProgressRing>
       <View style={styles.text}>
         <Animated.View key={stage} entering={FadeInDown.duration(220)} exiting={FadeOutUp.duration(160)}>
-          <Text variant="headline">{STAGES[stage]}</Text>
+          <Text variant="headline">{stages[stage]}</Text>
         </Animated.View>
         <Text variant="subhead" tone="textSecondary">
-          You can leave. It keeps going in the background.
+          {hint}
         </Text>
       </View>
     </View>

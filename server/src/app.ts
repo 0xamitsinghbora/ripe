@@ -20,13 +20,14 @@ import {
   type MealSwapResponse,
   type PersonalContext,
   type PhotoAnalysis,
+  type ProductSwapsResponse,
   type VoiceWorkoutExercise,
   type VoiceWorkoutParseResponse,
   type VoiceWorkoutSet,
   type VoiceWorkoutSetType,
   type WorkoutPlanResponse,
 } from "../../shared/api";
-import { CHECK_IN_HOLD_REASONS, KITCHEN_APPLIANCES, LEARNED_UNITS, TRAINING_FOCUSES, WEIGHT_UNITS, WORKOUT_EQUIPMENT, WORKOUT_INJURIES, type ProfileData, type WeightUnit } from "../../shared/domain";
+import { CHECK_IN_HOLD_REASONS, KITCHEN_APPLIANCES, LIFESTYLE_CONDITIONS, LEARNED_UNITS, TRAINING_FOCUSES, WEIGHT_UNITS, WORKOUT_EQUIPMENT, WORKOUT_INJURIES, type ProfileData, type WeightUnit } from "../../shared/domain";
 import { DAY_MS, HOUR_MS, round1 } from "../../shared/math";
 import { formatCheckInFallbackNarrative } from "../../shared/nutrition/checkInNarrative";
 import { CULINARY_PREFERENCES, DIETARY_PREFERENCES } from "../../shared/plans";
@@ -44,6 +45,7 @@ import type { RecipeLibrary } from "./plans/recipes/recipeLibrary";
 import { generateWorkoutPlan } from "./plans/workoutPlan";
 import { createRateLimiter } from "./rateLimit";
 import type { LookupCache } from "./services/cache";
+import { suggestProductSwaps } from "./services/productSwaps";
 import { createRecipeService } from "./services/recipes";
 import type { FoodService } from "./services/foods";
 import { MAX_PHOTO_BYTES, type PhotoStore } from "./services/photos";
@@ -370,6 +372,34 @@ const VoiceWorkoutParseSchema = z.object({
     .record(z.string().max(120), z.string().trim().min(1).max(160))
     .refine((r) => Object.keys(r).length <= 200)
     .optional(),
+});
+
+const PerHundred = (max: number) => z.number().nonnegative().max(max);
+const ProductSwapsSchema = z.object({
+  product: z.object({
+    name: z.string().trim().min(1).max(200),
+    liquid: z.boolean().optional(),
+    per100g: z.object({
+      kcal: PerHundred(950),
+      protein: PerHundred(100),
+      carbs: PerHundred(100),
+      fat: PerHundred(100),
+      sugar: PerHundred(100).optional(),
+      addedSugar: PerHundred(100).optional(),
+      fiber: PerHundred(100).optional(),
+      saturatedFat: PerHundred(100).optional(),
+      transFat: PerHundred(100).optional(),
+      cholesterolMg: PerHundred(5000).optional(),
+      sodiumMg: PerHundred(40000).optional(),
+    }),
+    ingredientsText: z.string().max(4000).optional(),
+  }),
+  profile: z.object({
+    goal: z.enum(["lose", "maintain", "gain"]).optional(),
+    conditions: z.array(z.enum(LIFESTYLE_CONDITIONS)).max(LIFESTYLE_CONDITIONS.length).optional(),
+    diet: z.enum(DIETARY_PREFERENCES).optional(),
+    allergies: AllergiesSchema.optional(),
+  }),
 });
 
 /** What a generated recipe must respect, whatever it starts from. */
@@ -758,6 +788,12 @@ export function createApp(deps: AppDeps) {
       narrative: formatCheckInFallbackNarrative(summary),
       generatedByModel: false,
     });
+  });
+
+  /** Better picks than a scanned pack, for this person. The verdict itself is worked out on the phone. */
+  app.post("/v1/products/swaps", async (c) => {
+    const body = await readJson(c, ProductSwapsSchema);
+    return c.json<ProductSwapsResponse>(await suggestProductSwaps(ai, body, beforeAiCall(c)));
   });
 
   // --- Photos ---------------------------------------------------------------

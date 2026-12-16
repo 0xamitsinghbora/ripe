@@ -6,14 +6,16 @@ import {
   useCameraPermissions,
 } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { CameraOffIcon, PencilLineIcon, XIcon } from "lucide-react-native";
 
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import PressableScale from "@/components/ui/PressableScale";
 import SafeArea from "@/components/ui/SafeArea";
+import Text from "@/components/ui/Text";
 import CameraControls from "@/components/camera/CameraControls";
+import CameraModeSwitch, { type CameraMode } from "@/components/camera/CameraModeSwitch";
 import DescribeMealSheet from "@/components/camera/DescribeMealSheet";
 import safeGoBack from "@/lib/ui/safeGoBack";
 import { radius, space } from "@/lib/ui/tokens";
@@ -23,6 +25,9 @@ import logError from "@/lib/utils/logError";
 export default function CameraScreen() {
   const router = useRouter();
   const { color } = useColors();
+  const params = useLocalSearchParams<{ mode?: string }>();
+  // Food logs a meal from the photo; Label checks a pack from its nutrition table.
+  const [mode, setMode] = useState<CameraMode>(params.mode === "label" ? "label" : "food");
   const [permission, requestPermission, getPermission] = useCameraPermissions();
 
   const [enableTorch, setEnableTorch] = useState(false);
@@ -52,6 +57,15 @@ export default function CameraScreen() {
     return () => { sub.remove(); };
   }, [getPermission]);
 
+  /** A food photo goes to meal analysis; a label photo to the product check. */
+  const openPhoto = (uri: string, source: "camera" | "library") => {
+    if (mode === "label") {
+      router.replace({ pathname: "/app/(add)/product", params: { photoUri: uri } });
+    } else {
+      router.replace({ pathname: "/app/(meal)/meal", params: { photoUri: uri, source } });
+    }
+  };
+
   const takePhoto = async () => {
     if (!cameraRef.current || isBusyRef.current || describeOpen) return;
 
@@ -59,12 +73,7 @@ export default function CameraScreen() {
 
     try {
       const photo = await cameraRef.current.takePictureAsync();
-      if (photo.uri) {
-        router.replace({
-          pathname: "/app/(meal)/meal",
-          params: { photoUri: photo.uri, source: "camera" },
-        });
-      }
+      if (photo.uri) openPhoto(photo.uri, "camera");
     } catch (error) {
       logError("Error taking photo", error);
     } finally {
@@ -88,10 +97,7 @@ export default function CameraScreen() {
       const asset = result.assets.at(0);
       if (!asset?.uri) return;
 
-      router.replace({
-        pathname: "/app/(meal)/meal",
-        params: { photoUri: asset.uri, source: "library" },
-      });
+      openPhoto(asset.uri, "library");
     } catch (error) {
       logError("Error picking photo", error);
     } finally {
@@ -99,16 +105,13 @@ export default function CameraScreen() {
     }
   };
 
-  /** Live barcode detection: look the packaged product up automatically. */
+  /** Live barcode detection: check the packaged product before logging it. */
   const openBarcode = (data: string) => {
     if (isBusyRef.current || describeOpen) return;
     isBusyRef.current = true;
 
     try {
-      router.replace({
-        pathname: "/app/(meal)/meal",
-        params: { barcode: data, source: "camera" },
-      });
+      router.replace({ pathname: "/app/(add)/product", params: { barcode: data } });
     } catch (error) {
       logError("Error scanning barcode", error);
     } finally {
@@ -240,7 +243,19 @@ export default function CameraScreen() {
 
         <View style={styles.spacer} />
 
+        {mode === "label" ? (
+          <Text
+            variant="subhead"
+            weight="600"
+            color={color("white")}
+            style={[styles.hint, { textShadowColor: color("black", 0.6) }]}
+          >
+            Fill the frame with the nutrition table, or scan the barcode
+          </Text>
+        ) : null}
+
         <View style={styles.bottomContainer}>
+          <CameraModeSwitch mode={mode} onChange={setMode} />
           <CameraControls
             enableTorch={enableTorch}
             onToggleTorch={() => {
@@ -294,6 +309,13 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     paddingBottom: space["2xl"],
+    gap: space.xl,
+  },
+  hint: {
+    textAlign: "center",
+    paddingHorizontal: space.xl,
+    marginBottom: space.lg,
+    textShadowRadius: 6,
   },
   denied: {
     flex: 1,

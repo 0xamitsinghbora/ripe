@@ -186,6 +186,11 @@ export const BATCH_PREP_SCHEMA = object(
 
 export const CHECK_IN_NARRATIVE_SCHEMA = object({ narrative: STRING }, ["narrative"]);
 
+export const PRODUCT_SWAPS_SCHEMA = object(
+  { swaps: arrayOf(object({ name: STRING, why: STRING }, ["name", "why"])) },
+  ["swaps"]
+);
+
 export const PLAN_CONSTRAINTS_SCHEMA = object(
   { avoidFoods: STRINGS, meatFreeWeekdays: arrayOf(NUMBER), kitchenAppliances: STRINGS, summary: STRING },
   ["avoidFoods", "summary"]
