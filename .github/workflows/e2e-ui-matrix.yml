@@ -268,6 +268,12 @@ jobs:
             adb shell settings put system font_scale ${{ matrix.font-scale }}
             adb shell cmd uimode night ${{ matrix.night }}
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+            # Freeze the status bar (clock, battery, icons) so screenshots compare cleanly.
+            adb shell settings put global sysui_demo_allowed 1
+            adb shell am broadcast -a com.android.systemui.demo -e command enter || true
+            adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1200 || true
+            adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false || true
+            adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false || true
             adb install -r "$(find build-artifacts/android -name '*.apk' | head -n 1)"
             npx tsx scripts/e2e/runAudit.ts --platform android --device-name "${{ matrix.name }}" --out "e2e-artifacts/${{ matrix.name }}" --flows "$E2E_FLOWS"
       - name: Keep the API server log
@@ -376,6 +382,8 @@ jobs:
 
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b || { xcrun simctl shutdown "$UDID" || true; return 1; }
+            # Freeze the status bar so screenshots compare cleanly.
+            xcrun simctl status_bar "$UDID" override --time "12:00" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
             xcrun simctl install "$UDID" "$IOS_APP_PATH" || { xcrun simctl shutdown "$UDID" || true; return 1; }
             sleep 3
@@ -474,6 +482,18 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
           exit $EXIT_CODE
+      - name: Compare screenshots with baselines (report only)
+        if: always()
+        run: |
+          npx tsx scripts/e2e/visualDiffCli.ts compare \
+            --artifacts-dir e2e-artifacts \
+            --baselines .maestro/baselines \
+            --out-md visual-diff.md
+          # Add --fail-on-diff above once the baselines are stable.
+          if [ -f visual-diff.md ]; then
+            { echo ""; cat visual-diff.md; } >> e2e-summary.md
+            { echo ""; cat visual-diff.md; } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -481,6 +501,7 @@ jobs:
           path: |
             e2e-summary.md
             e2e-combined-report.json
+            e2e-artifacts/**/diffs/**
           retention-days: 14
       - name: Comment PR Summary
         if: always() && github.event_name == 'pull_request' && hashFiles('e2e-summary.md') != ''
