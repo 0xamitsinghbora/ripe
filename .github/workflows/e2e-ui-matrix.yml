@@ -223,30 +223,9 @@ jobs:
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION="$MAESTRO_VERSION" bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-      # A booted-and-snapshotted AVD per device: later runs cold-boot in seconds, not minutes.
-      - name: Restore AVD snapshot
-        id: avd-cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-${{ matrix.api-level }}-${{ matrix.profile }}-google_apis-x86_64-v1
-      - name: Create AVD snapshot
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api-level }}
-          target: google_apis
-          arch: x86_64
-          profile: ${{ matrix.profile }}
-          cores: 4
-          ram-size: 4096M
-          force-avd-creation: false
-          emulator-boot-timeout: 900
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: echo "AVD snapshot created"
+      # No AVD snapshot cache: each is ~3 GB, five don't fit GitHub's 10 GB
+      # cache limit, and they evicted the APK cache. Creating and booting
+      # the emulator without one takes ~1.5 min.
       - name: Run Maestro + Layout + RedBox Audit
         uses: reactivecircus/android-emulator-runner@v2
         with:
