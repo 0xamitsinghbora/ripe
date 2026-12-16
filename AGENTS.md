@@ -14,8 +14,8 @@ Node API server in `server/` (Hono + Drizzle/Postgres + Gemini). The two share c
 | `lib/api/client.ts` | The only HTTP client to the server | |
 | `lib/ui/` | Theme tokens, colors, fonts, motion, haptics | Use tokens, never hard-coded colors |
 | `context/` | React contexts (onboarding, theme, workout session) | |
-| `shared/` | Pure TS used by **both** app and server: domain types, `api.ts` (HTTP contract), planning engines, nutrition math | No React, no React Native, no Node APIs. See `shared/CLAUDE.md` |
-| `server/` | API server, separate npm project (own `node_modules`, own tsconfig). See `server/CLAUDE.md` | Metro blocks it; the app must never import from `server/` |
+| `shared/` | Pure TS used by **both** app and server: domain types, `api.ts` (HTTP contract), planning engines, nutrition math | No React, no React Native, no Node APIs. See `shared/AGENTS.md` |
+| `server/` | API server, separate npm project (own `node_modules`, own tsconfig). See `server/AGENTS.md` | Metro blocks it; the app must never import from `server/` |
 | `.maestro/` | E2E flows | |
 
 Import alias: `@/` = repo root (e.g. `@/lib/meal/mealTypes`, `@/shared/api`).
