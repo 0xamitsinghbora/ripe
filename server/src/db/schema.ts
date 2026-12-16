@@ -1,5 +1,9 @@
-import { sql } from "drizzle-orm";
-import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+/**
+ * The whole schema in one file, as Drizzle tables. Change it, then
+ * `npm run db:generate` writes a migration into `drizzle/` that the server
+ * applies on boot (src/db/client.ts) - new or changed tables can only be
+ * created that way.
+ */
 import {
   customType,
   index,
@@ -86,53 +90,3 @@ export const foodReports = pgTable(
   (t) => [index("food_reports_created_idx").on(t.createdAt)]
 );
 
-const SCHEMA_STATEMENTS = [
-  `CREATE TABLE IF NOT EXISTS lookup_cache (
-    key text PRIMARY KEY,
-    value jsonb NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now()
-  )`,
-  `CREATE TABLE IF NOT EXISTS photos (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    content_type text NOT NULL,
-    bytes integer NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now()
-  )`,
-  `CREATE TABLE IF NOT EXISTS photo_blobs (
-    photo_id uuid PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE,
-    data bytea NOT NULL
-  )`,
-  `CREATE TABLE IF NOT EXISTS food_requests (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    name text NOT NULL,
-    note text,
-    created_at timestamptz NOT NULL DEFAULT now()
-  )`,
-  `CREATE INDEX IF NOT EXISTS food_requests_created_idx ON food_requests(created_at)`,
-  `CREATE TABLE IF NOT EXISTS meal_corrections (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    photo_id uuid,
-    original jsonb NOT NULL,
-    correction text NOT NULL,
-    result jsonb NOT NULL,
-    method text NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now()
-  )`,
-  `CREATE INDEX IF NOT EXISTS meal_corrections_created_idx ON meal_corrections(created_at)`,
-  `CREATE TABLE IF NOT EXISTS food_reports (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    food_source text NOT NULL,
-    food_id text NOT NULL,
-    food_name text NOT NULL,
-    issue text NOT NULL,
-    note text,
-    created_at timestamptz NOT NULL DEFAULT now()
-  )`,
-  `CREATE INDEX IF NOT EXISTS food_reports_created_idx ON food_reports(created_at)`,
-];
-
-export async function ensureSchema(db: PgDatabase<PgQueryResultHKT, Record<string, unknown>>): Promise<void> {
-  for (const statement of SCHEMA_STATEMENTS) {
-    await db.execute(sql.raw(statement));
-  }
-}

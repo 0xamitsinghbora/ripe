@@ -10,6 +10,7 @@
     "tsc": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
     "eval:photos": "tsx --env-file-if-exists=.env scripts/eval-photos/run.ts",
+    "db:generate": "drizzle-kit generate",
     "food-db:build": "tsx scripts/food-db/build.ts",
     "plan-nutrients:build": "tsx scripts/plan-nutrients/build.ts",
     "food-db:inspect": "tsx scripts/food-db/inspect.ts",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "drizzle-kit": "^0.31.11",
     "typescript": "5.9"
   }
 }
