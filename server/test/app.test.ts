@@ -850,3 +850,19 @@ describe("client IP for rate limits", () => {
     await server.close();
   });
 });
+
+describe("recipe rating rate limit", () => {
+  test("20 ratings a day per address; the 21st is rate_limited", async () => {
+    const server = await makeServer();
+    const res = await server.call("POST", "/v1/recipes/rate", { body: { recipeId: "r1", rating: 5 } });
+    assert.equal(res.status, 200);
+    for (let i = 1; i < 20; i++) {
+      const r = await server.call("POST", "/v1/recipes/rate", { body: { recipeId: "r1", rating: 5 } });
+      assert.equal(r.status, 200, `rating ${i + 1} should go through`);
+    }
+    const over = await server.call("POST", "/v1/recipes/rate", { body: { recipeId: "r2", rating: 5 } });
+    assert.equal(over.status, 429);
+    assert.equal(over.json.error.code, "rate_limited");
+    await server.close();
+  });
+});

@@ -391,3 +391,35 @@ describe("recipe URL import safety", () => {
     assert.equal(res.recipe.source, "imported");
   });
 });
+
+describe("recipe rating safety", () => {
+  const ratings = async (ips: string[]) => {
+    const cache = memoryCache();
+    const service = createRecipeService({ ai: { json: () => Promise.resolve(null) }, cache });
+    const results: Awaited<ReturnType<typeof service.rateRecipe>>[] = [];
+    for (const clientIp of ips) results.push(await service.rateRecipe({ recipeId: "r1", rating: 5 }, { clientIp }));
+    return results;
+  };
+
+  test("one rating per address per recipe", async () => {
+    const results = await ratings(["1.1.1.1", "1.1.1.1", "1.1.1.1"]);
+    assert.deepEqual(
+      results.map((r) => [r.ratingCount, r.source]),
+      [
+        [1, "imported"],
+        [1, "imported"],
+        [1, "imported"],
+      ],
+    );
+  });
+
+  test("different addresses rate independently; repeats are idempotent", async () => {
+    const results = await ratings(["1.1.1.1", "2.2.2.2", "3.3.3.3", "2.2.2.2"]);
+    assert.deepEqual(results.map((r) => [r.ratingCount, r.source]), [
+      [1, "imported"],
+      [2, "imported"],
+      [3, "community_verified"],
+      [3, "community_verified"],
+    ]);
+  });
+});
