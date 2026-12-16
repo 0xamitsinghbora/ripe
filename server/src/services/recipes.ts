@@ -61,6 +61,8 @@ import { findPlanFoodByName, INDIAN_FOOD_DATABASE } from "../../../shared/plans/
 
 /** Recipes don't go stale; the version in the key retires old ones. This only bounds what is kept. */
 const RECIPE_CACHE_MS = 365 * DAY_MS;
+/** One rating per address per recipe, kept this long. */
+const RATING_DEDUP_MS = 30 * DAY_MS;
 
 /** Where a recipe (or its translation) came from: counted, so the logs show how often the model is needed. */
 type RecipeSource = "library" | "cache" | "model";
@@ -94,7 +96,10 @@ type RecipeService = {
     request: RecipeImportUrlRequest,
     options?: { beforeModelCall?: () => void | Promise<void>; allowModel?: boolean }
   ) => Promise<RecipeCatalogResponse>;
-  rateRecipe: (request: RecipeRateRequest) => Promise<RecipeRateResponse>;
+  rateRecipe: (
+    request: RecipeRateRequest,
+    options?: { clientIp?: string }
+  ) => Promise<RecipeRateResponse>;
 };
 
 /**
@@ -337,11 +342,27 @@ export function createRecipeService(deps: {
           ),
       });
     },
-    async rateRecipe(request) {
+    async rateRecipe(request, { clientIp } = {}) {
       const recipeId = request.recipeId.trim();
       if (!recipeId) throw new ApiError("bad_request", "recipeId is required");
       const rating = Math.max(1, Math.min(5, Math.round(request.rating * 2) / 2));
       const ratingKey = `recipe-rating:${recipeId}`;
+      // One rating per client address per recipe, so a single address can't
+      // drive the average or promote a recipe alone. "unknown" (no socket,
+      // e.g. tests) keeps the legacy behaviour; per-install ids would replace
+      // the address when they exist.
+      const dedupeByIp = clientIp && clientIp !== "unknown";
+      const seenKey = `recipe-rating-seen:${clientIp}:${recipeId}`;
+      const currentState = async () => {
+        const state = (await cache.get<RatingState>(ratingKey, RECIPE_CACHE_MS)) ?? { sum: 0, count: 0, source: "imported" as RecipeCatalogSource };
+        return {
+          recipeId,
+          averageRating: state.count > 0 ? Math.round((state.sum / state.count) * 100) / 100 : 0,
+          ratingCount: state.count,
+          source: state.source,
+        };
+      };
+      if (dedupeByIp && (await cache.get(seenKey, RATING_DEDUP_MS))) return currentState();
       const prev = (await cache.get<RatingState>(ratingKey, RECIPE_CACHE_MS)) ?? { sum: 0, count: 0, source: "imported" as RecipeCatalogSource };
       const count = prev.count + 1;
       const sum = Math.round((prev.sum + rating) * 100) / 100;
@@ -350,6 +371,7 @@ export function createRecipeService(deps: {
       const baseSource: RecipeCatalogSource = existing?.source ?? prev.source;
       const source: RecipeCatalogSource = count >= 3 && averageRating >= 4.0 ? "community_verified" : baseSource;
       await cache.set(ratingKey, { sum, count, source });
+      if (dedupeByIp) await cache.set(seenKey, true);
       if (existing) {
         await cache.set(`recipe-catalog:${recipeId}`, { ...existing, source, averageRating, ratingCount: count });
       }

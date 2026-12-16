@@ -450,6 +450,7 @@ export function createApp(deps: AppDeps) {
   const planLimit = createRateLimiter({ limit: 60, windowMs: HOUR_MS });
   const foodRequestLimit = createRateLimiter({ limit: 30, windowMs: DAY_MS });
   const foodReportLimit = createRateLimiter({ limit: 50, windowMs: DAY_MS });
+  const recipeRateLimit = createRateLimiter({ limit: 20, windowMs: DAY_MS });
   const trust = deps.trustedProxy ?? "none";
   const requestIp = (c: Context) =>
     resolveClientIp({
@@ -627,7 +628,9 @@ export function createApp(deps: AppDeps) {
   // Records a user rating and promotes to community_verified at >= 3 ratings averaging >= 4.0.
   app.post("/v1/recipes/rate", async (c) => {
     const request = await readJson(c, RecipeRateSchema);
-    const result = await recipes.rateRecipe(request);
+    const ip = requestIp(c);
+    recipeRateLimit(ip);
+    const result = await recipes.rateRecipe(request, { clientIp: ip });
     return c.json<RecipeRateResponse>(result);
   });
 
