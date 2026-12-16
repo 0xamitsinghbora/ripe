@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createRecipeService, normalizeBatchPrepReply } from "../src/services/recipes";
+import { ApiError } from "../src/http";
+import { UnsafeUrlError } from "../src/net/publicFetch";
 import { generateVerifiedSeasonalDrops } from "../scripts/recipes/seasonalDrops";
 import type { LookupCache } from "../src/services/cache";
 import { recipeAllergies, recipeDiet, recipeFoods, recipeKitchen } from "../src/plans/recipes/recipeKey";
@@ -355,5 +357,37 @@ describe("craving generator, URL importer & community_verified ratings", () => {
     assert.equal(res.rejected.length, 2);
     assert.ok(res.rejected.some((r) => r.reason.startsWith("unverified_food_id")));
     assert.ok(res.rejected.some((r) => r.reason.startsWith("over_budget")));
+  });
+});
+
+describe("recipe URL import safety", () => {
+  const service = (fetchPage: (url: string) => Promise<string>) =>
+    createRecipeService({ ai: { json: () => Promise.resolve(null) }, cache: memoryCache(), fetchPage });
+  const badRequest = (err: unknown) => err instanceof ApiError && err.code === "bad_request";
+
+  test("rejects private and numeric-IP URLs before fetching", async () => {
+    let fetched = 0;
+    const s = service(() => {
+      fetched++;
+      return Promise.resolve("");
+    });
+    for (const url of ["http://169.254.169.254/latest/meta-data/", "http://2130706433/", "http://[::ffff:127.0.0.1]/"]) {
+      await assert.rejects(s.importRecipeFromUrl({ url }, { allowModel: false }), badRequest, url);
+    }
+    assert.equal(fetched, 0);
+  });
+
+  test("a page blocked at fetch time (redirect or DNS) is a bad request, not an empty page", async () => {
+    const s = service(() => Promise.reject(new UnsafeUrlError("evil.test resolves to a private address")));
+    await assert.rejects(
+      s.importRecipeFromUrl({ url: "https://evil.test/recipe" }, { allowModel: false }),
+      (err: unknown) => badRequest(err) && (err as Error).message.includes('private'),
+    );
+  });
+
+  test("reads the fetched page", async () => {
+    const s = service(() => Promise.resolve("<title>Paneer Bhurji</title><p>200 g paneer, 1 onion, 1 tsp oil</p>"));
+    const res = await s.importRecipeFromUrl({ url: "https://example.com/bhurji" }, { allowModel: false });
+    assert.equal(res.recipe.source, "imported");
   });
 });

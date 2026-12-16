@@ -5,7 +5,7 @@ import { serve } from "@hono/node-server";
 import { createServer } from "../createServer";
 import { loadEnv } from "../env";
 import { createScriptedAi } from "./scriptedAi";
-import { installE2eFetch } from "./stubFetch";
+import { blockedRecipePage, installE2eFetch } from "./stubFetch";
 
 /**
  * The API for e2e runs (`npm run e2e`): the real routes and food data, with a
@@ -19,7 +19,11 @@ const env = {
   paths: { ...base.paths, pglite: "memory://", photos: mkdtempSync(path.join(tmpdir(), "ripe-e2e-photos-")) },
 };
 const ai = createScriptedAi();
-const { app, close, summary } = await createServer(env, { ai, photoAi: ai, label: "scripted (e2e)" });
+const { app, close, summary } = await createServer(
+  env,
+  { ai, photoAi: ai, label: "scripted (e2e)" },
+  { fetchRecipePage: blockedRecipePage },
+);
 
 const server = serve({ fetch: app.fetch, port: env.PORT, hostname: "0.0.0.0" }, (info) => {
   console.log(`[server] Ripe e2e API on http://localhost:${info.port} (${summary})`);

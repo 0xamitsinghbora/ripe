@@ -31,3 +31,8 @@ export function installE2eFetch(): void {
     return Promise.resolve(e2eResponse(url));
   };
 }
+
+/** Recipe pages are read with node:http, not fetch, so they need their own block. */
+export function blockedRecipePage(url: string): Promise<string> {
+  return Promise.reject(new Error(`e2e server blocks outbound calls (${new URL(url).hostname})`));
+}

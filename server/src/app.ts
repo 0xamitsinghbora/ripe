@@ -46,7 +46,7 @@ import { generateWorkoutPlan } from "./plans/workoutPlan";
 import { createRateLimiter } from "./rateLimit";
 import type { LookupCache } from "./services/cache";
 import { suggestProductSwaps } from "./services/productSwaps";
-import { createRecipeService } from "./services/recipes";
+import { createRecipeService, type FetchRecipePage } from "./services/recipes";
 import type { FoodService } from "./services/foods";
 import { MAX_PHOTO_BYTES, type PhotoStore } from "./services/photos";
 
@@ -63,6 +63,8 @@ type AppDeps = {
   logRequests?: boolean;
   /** Oldest app version allowed to run (semver); reported by /health. Empty: none. */
   minAppVersion?: string;
+  /** Reads recipe pages users link to; defaults to the SSRF-safe public fetcher. */
+  fetchRecipePage?: FetchRecipePage;
 };
 
 // --- Request schemas -----------------------------------------------------------
@@ -436,6 +438,7 @@ export function createApp(deps: AppDeps) {
     library: deps.recipeLibrary,
     resolveFood: (q) => foods.resolveCatalogFood(q),
     log: deps.logRequests ? (line) => { console.log(line); } : undefined,
+    fetchPage: deps.fetchRecipePage,
   });
 
   // Per-IP abuse limits.
