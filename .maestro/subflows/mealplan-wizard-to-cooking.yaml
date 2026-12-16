@@ -1,0 +1,23 @@
+# Meal plan wizard from the start to "Time and cooking".
+appId: com.ripe.app
+---
+- runFlow:
+    file: seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(mealPlan)/generate"
+      SCREEN: "screen-mealPlan-generate"
+- extendedWaitUntil:
+    visible: "What's your dietary preference?"
+    timeout: 10000
+- tapOn: ".*Vegetarian.*"
+- extendedWaitUntil:
+    visible: "Which part of India is your food from?"
+    timeout: 5000
+- tapOn: "Next"
+- tapOn: "Next"
+- tapOn: "Next"
+- tapOn: "Next"
+- extendedWaitUntil:
+    visible: "Time and cooking"
+    timeout: 10000

@@ -1,14 +1,12 @@
-# Screen: Home Calories trend statistics.
+# Home: calories trend.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(home)/calories"
+      FIXTURES: "meal"
+      TO: "/app/(home)/calories"
+      SCREEN: "screen-home-calories"
 - extendedWaitUntil:
     visible: "Calories"
-    timeout: 10000
+    timeout: 15000

@@ -51,6 +51,7 @@ before building or starting the app.
 | `npm run dev`           | Start with reload on change                                                   |
 | `npm start`             | Start once                                                                    |
 | `npm test`              | Integration tests: in-memory PGlite, the real food DB, a fake model           |
+| `npm run e2e`           | Start the API for app e2e runs: scripted model, stubbed Open Food Facts, in-memory DB, no network or secrets (`src/e2e/`) |
 | `npm run tsc`           | Type-check the server, its scripts and `../shared`                            |
 | `npm run food-db:build` | Rebuild `data/food/` from USDA FDC releases (see `scripts/food-db/README.md`) |
 | `npm run recipes:prebuild` | Write recipes for the engine's Indian meals ahead of time into `data/recipes/` (`-- --dry-run` to count) |

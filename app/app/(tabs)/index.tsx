@@ -106,7 +106,7 @@ export default function HomeScreen() {
 
   return (
     // No extra top padding: the week strip sits right under the status bar.
-    <SafeArea edges={["top"]} style={styles.screen}>
+    <SafeArea testID="screen-tabs-index" edges={["top"]} style={styles.screen}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.scrollView, { paddingBottom: bottomInset }]}

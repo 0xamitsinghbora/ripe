@@ -1,7 +1,12 @@
-# Screen: Fix Meal screen (reached from Meal detail).
+# Fix meal screen, reached from the meal detail.
 appId: com.ripe.app
 ---
+- runFlow: ../subflows/open-test-meal.yaml
 - tapOn: "Fix results"
 - extendedWaitUntil:
-    visible: "What's wrong?"
+    visible:
+      id: "screen-meal-fix-meal"
     timeout: 10000
+- extendedWaitUntil:
+    visible: "What's wrong?"
+    timeout: 15000

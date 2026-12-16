@@ -33,7 +33,7 @@ export default function ProfileScreen() {
   const age = data ? getAge(new Date(data.birthDate)) : 25;
 
   return (
-    <SafeArea edges={["top"]}>
+    <SafeArea testID="screen-tabs-profile" edges={["top"]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.scrollView, { paddingBottom: bottomInset }]}

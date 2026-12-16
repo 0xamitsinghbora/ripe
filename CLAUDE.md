@@ -30,13 +30,14 @@ npm run check:quick      # typecheck + lint + app tests  (~1.5 min; runs on git 
 npm run check            # everything incl. server tests (~3.5 min) — run before merging
 npm --prefix server run dev   # API on :8000
 npm run android          # dev build on device/emulator
+npm run e2e:flow -- <id>  # run Maestro flows (needs npm run e2e:server and a RIPE_E2E=1 build; see docs/WORKFLOW.md)
 ```
 
 ## Working without bloat (for Claude and humans)
 
 - **Don't read these**, they're generated or huge: `node_modules/`, `android/`, `ios/`, `package-lock.json`,
   `server/fdc-data/`, `server/data/`, `server/scripts/india-foods/sources/*.csv`, `server/test/fixtures/`, `assets/images/`.
-  `.claude/settings.json` denies them.
+  `.claude/settings.json` denies them. Also skip `.maestro/baselines/` (screenshot PNGs).
 - Find code with Grep/Glob by feature name first; read only the files you'll touch.
 - One feature = one folder in each layer (`components/x`, `lib/x`, maybe `shared/x`). Don't create
   `utils2`, `helpers`, or `misc` dumping grounds; put code next to the feature that owns it.

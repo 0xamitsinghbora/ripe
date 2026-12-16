@@ -1,15 +1,12 @@
-# Onboarding checkpoint 3: Twin Goal screen across pace modes.
+# Onboarding checkpoint 3: goal screen across pace modes.
 appId: com.ripe.app
 ---
-- scrollUntilVisible:
-    element: ".*Small belly.*"
-    direction: DOWN
-    timeout: 10000
-- tapOn: ".*Small belly.*"
+- runFlow: ../subflows/onboarding/welcome.yaml
+- runFlow: ../subflows/onboarding/basics.yaml
+- runFlow: ../subflows/onboarding/goal.yaml
 - extendedWaitUntil:
-    visible: "Which body do you want?"
-    timeout: 10000
-- assertVisible: "How hard do you want to push?"
+    visible: "How hard do you want to push?"
+    timeout: 15000
 - tapOn: "All in"
 - tapOn: "Relaxed"
 - tapOn: "Steady"

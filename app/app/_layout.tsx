@@ -4,8 +4,11 @@ import { Stack } from "expo-router/stack";
 import { useTheme } from "@/context/ThemeContext";
 import { useProfile } from "@/lib/db/hooks";
 import useNotificationRoutes from "@/lib/notifications/useNotificationRoutes";
+import { screenTestIdLayout } from "@/components/ui/screen/screenTestIdLayout";
 import useStackScreenOptions from "@/lib/ui/useStackScreenOptions";
 import useColors from "@/lib/ui/useColors";
+
+const screenLayout = screenTestIdLayout("");
 
 export default function AppLayout() {
   const { hasCompletedOnboarding } = useProfile();
@@ -34,7 +37,7 @@ export default function AppLayout() {
 
   return (
     <ThemeProvider value={navigationTheme}>
-      <Stack screenOptions={screenOptions}>
+      <Stack screenOptions={screenOptions} screenLayout={screenLayout}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(mealPlan)" options={{ headerShown: false }} />

@@ -2,18 +2,25 @@ name: Mobile E2E & UI Matrix
 
 on:
   pull_request:
+    # "labeled" so adding the e2e:ios label starts the iOS run.
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - "app/**"
       - "components/**"
       - "context/**"
       - "lib/**"
       - "shared/**"
+      - "config/**"
+      - "assets/**"
       - ".maestro/**"
       - "scripts/e2e/**"
       - "app.config.ts"
       - "package.json"
   push:
     branches: [main]
+  schedule:
+    # Nightly full run, iOS included (21:00 UTC, 02:30 IST).
+    - cron: "0 21 * * *"
   workflow_dispatch:
     inputs:
       flows:
@@ -24,6 +31,10 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # Pinned so a new Maestro release can't change behaviour under us. Bump deliberately.
+  MAESTRO_VERSION: "2.14.0"
 
 jobs:
   checks:
@@ -40,9 +51,9 @@ jobs:
       - run: npx expo customize tsconfig.json
       - run: npm run check
 
+  # Runs next to `checks`, not after it: e2e doesn't wait for server tests.
   plan:
     name: Select Impacted E2E Screens
-    needs: [checks]
     runs-on: ubuntu-latest
     outputs:
       mode: ${{ steps.select.outputs.mode }}
@@ -59,15 +70,23 @@ jobs:
           cache: npm
       - run: npm ci
       - id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_FLOWS: ${{ inputs.flows }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.flows }}" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_FLOWS" ]; then
+            if ! printf '%s' "$INPUT_FLOWS" | grep -Eq '^[A-Za-z0-9_,-]+$'; then
+              echo "::error::flows must be comma-separated flow IDs"
+              exit 1
+            fi
             echo "mode=targeted" >> "$GITHUB_OUTPUT"
             echo "run_e2e=true" >> "$GITHUB_OUTPUT"
-            echo "flows=${{ inputs.flows }}" >> "$GITHUB_OUTPUT"
+            echo "flows=$INPUT_FLOWS" >> "$GITHUB_OUTPUT"
             echo "reason=Manual dispatch flow filter" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "pull_request" ]; then
-            git fetch origin "${{ github.base_ref }}" --depth=1
-            RESULT=$(npx tsx scripts/e2e/selectFlows.ts --base "origin/${{ github.base_ref }}" --json)
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch origin "$BASE_REF" --depth=1
+            RESULT=$(npx tsx scripts/e2e/selectFlows.ts --base "origin/$BASE_REF" --json)
             echo "$RESULT"
             MODE=$(echo "$RESULT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.mode)")
             FLOWS=$(echo "$RESULT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.flows.join(','))")
@@ -90,6 +109,9 @@ jobs:
     if: needs.plan.outputs.run_e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      # Enables the test-only seed route (app/e2e/seed.tsx) in this build.
+      RIPE_E2E: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -100,10 +122,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # PRs that only touch flows or e2e scripts reuse the last APK built from the same app code.
+      - name: Restore APK built from this app code
+        id: apk-cache
+        uses: actions/cache@v4
+        with:
+          path: android/app/build/outputs/apk/release/
+          key: android-apk-e2e-${{ hashFiles('app/**', 'components/**', 'context/**', 'lib/**', 'shared/**', 'config/**', 'assets/**', 'app.config.ts', 'package-lock.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json') }}
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.apk-cache.outputs.cache-hit != 'true'
       - run: npm ci
+        if: steps.apk-cache.outputs.cache-hit != 'true'
       - run: npx expo prebuild --platform android --non-interactive
+        if: steps.apk-cache.outputs.cache-hit != 'true'
       - name: Build APK (embedded Hermes JS bundle)
+        if: steps.apk-cache.outputs.cache-hit != 'true'
         run: |
           sed -i 's/org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m/' android/gradle.properties
           cd android
@@ -120,10 +153,12 @@ jobs:
     needs: [plan, build-android]
     if: needs.plan.outputs.run_e2e == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    # A full run is ~40 flows; a failing flow runs twice (one retry).
+    timeout-minutes: 90
     env:
       MAESTRO_CLI_NO_ANALYTICS: "1"
       MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
+      E2E_FLOWS: ${{ needs.plan.outputs.flows }}
     strategy:
       fail-fast: false
       matrix:
@@ -148,6 +183,12 @@ jobs:
             api-level: 34
             font-scale: "1.3"
             night: "yes"
+          # Older OS: catches API-level differences (insets, permissions, fonts).
+          - name: android-legacy-api30
+            profile: pixel_4
+            api-level: 30
+            font-scale: "1.0"
+            night: "no"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -159,6 +200,16 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci
+      - run: npm --prefix server ci
+      - name: Start e2e API server (scripted model, no network, no secrets)
+        run: |
+          nohup npm --prefix server run e2e > "$RUNNER_TEMP/e2e-server.log" 2>&1 &
+          for i in $(seq 1 90); do
+            curl -sf http://localhost:8000/health && exit 0
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/e2e-server.log"
+          exit 1
       - uses: actions/download-artifact@v4
         with:
           name: android-apk
@@ -170,8 +221,11 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Install Maestro CLI
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION="$MAESTRO_VERSION" bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      # No AVD snapshot cache: each is ~3 GB, five don't fit GitHub's 10 GB
+      # cache limit, and they evicted the APK cache. Creating and booting
+      # the emulator without one takes ~1.5 min.
       - name: Run Maestro + Layout + RedBox Audit
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -184,17 +238,29 @@ jobs:
           force-avd-creation: false
           emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           script: |
             adb wait-for-device
+            adb reverse tcp:8000 tcp:8000
             adb shell settings put global hide_error_dialogs 1
             adb shell settings put secure anr_show_background 0
             adb shell settings put global anr_show_background 0
             adb shell settings put system font_scale ${{ matrix.font-scale }}
             adb shell cmd uimode night ${{ matrix.night }}
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+            # Freeze the status bar (clock, battery, icons) so screenshots compare cleanly.
+            adb shell settings put global sysui_demo_allowed 1
+            adb shell am broadcast -a com.android.systemui.demo -e command enter || true
+            adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1200 || true
+            adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false || true
+            adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false || true
             adb install -r "$(find build-artifacts/android -name '*.apk' | head -n 1)"
-            npx tsx scripts/e2e/runAudit.ts --platform android --device-name "${{ matrix.name }}" --out "e2e-artifacts/${{ matrix.name }}" --flows "${{ needs.plan.outputs.flows }}"
+            npx tsx scripts/e2e/runAudit.ts --platform android --device-name "${{ matrix.name }}" --out "e2e-artifacts/${{ matrix.name }}" --flows "$E2E_FLOWS"
+      - name: Keep the API server log
+        if: always()
+        run: |
+          mkdir -p "e2e-artifacts/${{ matrix.name }}/logs"
+          cp "$RUNNER_TEMP/e2e-server.log" "e2e-artifacts/${{ matrix.name }}/logs/" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -202,16 +268,22 @@ jobs:
           path: e2e-artifacts/${{ matrix.name }}
           retention-days: 7
 
+  # iOS is a secondary platform and macOS minutes cost ~10x Linux: it runs on
+  # main, nightly, manual dispatch, or a PR labelled e2e:ios.
   ios-e2e:
     name: Build & Audit iOS Simulators
     needs: [plan]
-    if: needs.plan.outputs.run_e2e == 'true'
+    if: >-
+      needs.plan.outputs.run_e2e == 'true' &&
+      (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e:ios'))
     runs-on: macos-15
     timeout-minutes: 210
     env:
       MAESTRO_CLI_NO_ANALYTICS: "1"
       MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
       MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+      E2E_FLOWS: ${{ needs.plan.outputs.flows }}
+      RIPE_E2E: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -229,6 +301,16 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cocoapods-
       - run: npm ci
+      - run: npm --prefix server ci
+      - name: Start e2e API server (scripted model, no network, no secrets)
+        run: |
+          nohup npm --prefix server run e2e > "$RUNNER_TEMP/e2e-server.log" 2>&1 &
+          for i in $(seq 1 90); do
+            curl -sf http://localhost:8000/health && exit 0
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/e2e-server.log"
+          exit 1
       - run: npx expo prebuild --platform ios --non-interactive
       - name: Build Simulator Release .app
         run: |
@@ -247,7 +329,7 @@ jobs:
           echo "IOS_APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
       - name: Install Maestro CLI
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION="$MAESTRO_VERSION" bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: Audit iOS Simulators (SE, Standard, Pro Max)
         id: ios_matrix
@@ -280,13 +362,15 @@ jobs:
 
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b || { xcrun simctl shutdown "$UDID" || true; return 1; }
+            # Freeze the status bar so screenshots compare cleanly.
+            xcrun simctl status_bar "$UDID" override --time "12:00" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
             xcrun simctl install "$UDID" "$IOS_APP_PATH" || { xcrun simctl shutdown "$UDID" || true; return 1; }
             sleep 3
 
             local FLOWS_FLAG=""
-            if [ -n "${{ needs.plan.outputs.flows }}" ]; then
-              FLOWS_FLAG="--flows ${{ needs.plan.outputs.flows }}"
+            if [ -n "$E2E_FLOWS" ]; then
+              FLOWS_FLAG="--flows $E2E_FLOWS"
             fi
 
             npx tsx scripts/e2e/runAudit.ts \
@@ -360,6 +444,8 @@ jobs:
       - name: Run Gemini Flash Vision QA & Generate Combined Report
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PLAN_MODE: ${{ needs.plan.outputs.mode }}
+          PLAN_REASON: ${{ needs.plan.outputs.reason }}
         run: |
           set +e
           npx tsx scripts/e2e/analyzeScreenshots.ts \
@@ -370,12 +456,24 @@ jobs:
           set -e
           if [ -f e2e-summary.md ]; then
             {
-              echo "Scope: \`${{ needs.plan.outputs.mode }}\` — ${{ needs.plan.outputs.reason }}"
+              echo "Scope: \`$PLAN_MODE\` — $PLAN_REASON"
               echo ""
               cat e2e-summary.md
             } >> "$GITHUB_STEP_SUMMARY"
           fi
           exit $EXIT_CODE
+      - name: Compare screenshots with baselines (report only)
+        if: always()
+        run: |
+          npx tsx scripts/e2e/visualDiffCli.ts compare \
+            --artifacts-dir e2e-artifacts \
+            --baselines .maestro/baselines \
+            --out-md visual-diff.md
+          # Add --fail-on-diff above once the baselines are stable.
+          if [ -f visual-diff.md ]; then
+            { echo ""; cat visual-diff.md; } >> e2e-summary.md
+            { echo ""; cat visual-diff.md; } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -383,15 +481,19 @@ jobs:
           path: |
             e2e-summary.md
             e2e-combined-report.json
+            e2e-artifacts/**/diffs/**
           retention-days: 14
       - name: Comment PR Summary
         if: always() && github.event_name == 'pull_request' && hashFiles('e2e-summary.md') != ''
         uses: actions/github-script@v7
+        env:
+          PLAN_MODE: ${{ needs.plan.outputs.mode }}
+          PLAN_REASON: ${{ needs.plan.outputs.reason }}
         with:
           script: |
             const fs = require("fs");
             const marker = "<!-- ripe-e2e-matrix-report -->";
-            const scope = "Scope: `${{ needs.plan.outputs.mode }}` — ${{ needs.plan.outputs.reason }}";
+            const scope = `Scope: \`${process.env.PLAN_MODE}\` — ${process.env.PLAN_REASON}`;
             const body = `${marker}\n${scope}\n\n${fs.readFileSync("e2e-summary.md", "utf8")}`;
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,

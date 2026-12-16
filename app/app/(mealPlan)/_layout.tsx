@@ -1,11 +1,14 @@
 import { Stack } from "expo-router/stack";
+import { screenTestIdLayout } from "@/components/ui/screen/screenTestIdLayout";
 import useStackScreenOptions from "@/lib/ui/useStackScreenOptions";
+
+const screenLayout = screenTestIdLayout("mealPlan");
 
 export default function MealPlanLayout() {
   const screenOptions = useStackScreenOptions();
 
   return (
-    <Stack screenOptions={{ ...screenOptions, animation: "slide_from_right" }}>
+    <Stack screenOptions={{ ...screenOptions, animation: "slide_from_right" }} screenLayout={screenLayout}>
       <Stack.Screen name="index" options={{ title: "Meal plan" }} />
       <Stack.Screen name="craving" options={{ title: "Craving & import" }} />
       <Stack.Screen name="prep" options={{ title: "Prep list" }} />

@@ -1,15 +1,13 @@
-# Screen: Voice workout logger.
+# Workout: voice logger.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(workout)/voice-log"
+      FIXTURES: "onboarded"
+      TO: "/app/(workout)/voice-log"
+      SCREEN: "screen-workout-voice-log"
 - extendedWaitUntil:
     visible: "Tap to record your workout"
-    timeout: 10000
+    timeout: 15000
 - assertVisible: "Workout transcript"

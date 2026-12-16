@@ -1,14 +1,12 @@
-# Screen: Home Protein trend statistics.
+# Home: protein trend.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(home)/protein"
+      FIXTURES: "meal"
+      TO: "/app/(home)/protein"
+      SCREEN: "screen-home-protein"
 - extendedWaitUntil:
     visible: "Protein"
-    timeout: 10000
+    timeout: 15000

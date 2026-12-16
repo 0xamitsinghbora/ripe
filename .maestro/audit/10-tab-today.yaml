@@ -1,12 +1,17 @@
-# Main Tab: Today screen (completes onboarding handoff if coming from step 04, then audits Today).
+# Main tab: Today.
 appId: com.ripe.app
 ---
-- tapOn:
-    text: "Get started"
-    optional: true
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(tabs)"
+      SCREEN: "screen-tabs-index"
 - extendedWaitUntil:
     visible: ".*Protein.*"
-    timeout: 30000
-- assertVisible: ".*Fiber.*"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: ".*Fiber.*"
+    timeout: 15000
 - assertVisible: ".*Water.*"
 - scroll

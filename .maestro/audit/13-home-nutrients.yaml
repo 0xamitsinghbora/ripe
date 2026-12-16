@@ -1,11 +1,17 @@
-# Screen: Home Nutrients detail (reached by tapping the Today summary card).
+# Home: nutrients detail, opened from the Today summary card.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: ".*Quality.*"
-    timeout: 30000
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "meal"
+      TO: "/app/(tabs)"
+      SCREEN: "screen-tabs-index"
 - tapOn: ".*Quality.*"
 - extendedWaitUntil:
-    visible: "Carbs & Sugars"
+    visible:
+      id: "screen-home-nutrients"
     timeout: 10000
+- extendedWaitUntil:
+    visible: "Carbs & Sugars"
+    timeout: 15000

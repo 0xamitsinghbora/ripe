@@ -1,13 +1,11 @@
-# Onboarding checkpoint 4: Plan Reveal screen (audited before entering main app).
+# Onboarding checkpoint 4: plan reveal (audited before entering the app).
 appId: com.ripe.app
 ---
-- scrollUntilVisible:
-    element: ".*Recommended.*"
-    direction: DOWN
-    timeout: 10000
-- tapOn: ".*Recommended.*"
+- runFlow: ../subflows/onboarding/welcome.yaml
+- runFlow: ../subflows/onboarding/basics.yaml
+- runFlow: ../subflows/onboarding/goal.yaml
+- runFlow: ../subflows/onboarding/plan.yaml
 - extendedWaitUntil:
-    visible: "Your plan is ready"
-    timeout: 60000
-- assertVisible: "Your daily target"
+    visible: "Your daily target"
+    timeout: 15000
 - assertVisible: "Get started"

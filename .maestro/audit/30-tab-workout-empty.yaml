@@ -1,12 +1,13 @@
-# Main Tab: Workout empty state (before generating workout plan).
+# Main tab: Workout empty state (no plan yet).
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Workout"
-    timeout: 30000
-- tapOn: "Workout"
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(tabs)/workout"
+      SCREEN: "screen-tabs-workout"
 - extendedWaitUntil:
     visible: "Get a workout plan"
-    timeout: 10000
+    timeout: 15000
 - assertVisible: "Generate plan"

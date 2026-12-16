@@ -1,15 +1,13 @@
 # Settings: About you.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(settings)/about"
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/about"
+      SCREEN: "screen-settings-about"
 - extendedWaitUntil:
     visible: ".*Age.*"
-    timeout: 10000
+    timeout: 15000
 - assertVisible: ".*Height.*"

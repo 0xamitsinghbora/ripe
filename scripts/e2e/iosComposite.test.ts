@@ -1,14 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import {
-  buildIosCompositeFlowYaml,
-  resolveIosCompositeFailure,
-} from "./iosComposite";
+import { buildIosCompositeFlowYaml, splitIosCompositeFailure } from "./iosComposite";
 
 describe("buildIosCompositeFlowYaml", () => {
-  test("chains bootstrap and screen subflows with checkpoint callbacks", () => {
+  test("chains screen subflows with checkpoint callbacks", () => {
     const yaml = buildIosCompositeFlowYaml({
-      bootstrapFlowPath: "/repo/.maestro/bootstrap/onboard.yaml",
       checkpointScriptPath: "/tmp/session/checkpoint.js",
       port: 43210,
       flows: [
@@ -18,36 +14,28 @@ describe("buildIosCompositeFlowYaml", () => {
     });
 
     assert.match(yaml, /^appId: com\.ripe\.app\n---\n/);
-    assert.ok(yaml.includes('- runFlow: "/repo/.maestro/bootstrap/onboard.yaml"'));
-    assert.ok(yaml.includes('KIND: "bootstrap"'));
     assert.ok(yaml.includes('- runFlow: "/repo/.maestro/audit/10-tab-today.yaml"'));
     assert.ok(yaml.includes('NAME: "10-tab-today"'));
+    assert.ok(yaml.includes('NAME: "11-add-tab"'));
     assert.ok(yaml.includes('PORT: "43210"'));
   });
 });
 
-describe("resolveIosCompositeFailure", () => {
-  test("attributes failure to bootstrap before bootstrap callback fires", () => {
-    assert.equal(
-      resolveIosCompositeFailure({
-        needsBootstrap: true,
-        bootstrapDone: false,
-        flowScreens: ["10-tab-today"],
-        capturedScreensCount: 0,
-      }),
-      "00-bootstrap-onboard",
-    );
+describe("splitIosCompositeFailure", () => {
+  const screens = ["01-onboarding-welcome", "02-onboarding-basics", "03-onboarding-goal"];
+
+  test("names the first uncaptured flow and keeps the rest for a new session", () => {
+    assert.deepEqual(splitIosCompositeFailure(screens, 1), {
+      failed: "02-onboarding-basics",
+      remaining: ["03-onboarding-goal"],
+    });
   });
 
-  test("maps failure to the next uncaptured flow screen", () => {
-    assert.equal(
-      resolveIosCompositeFailure({
-        needsBootstrap: false,
-        bootstrapDone: false,
-        flowScreens: ["01-onboarding-welcome", "02-onboarding-basics", "03-onboarding-goal"],
-        capturedScreensCount: 1,
-      }),
-      "02-onboarding-basics",
-    );
+  test("a failure in the last flow leaves nothing to run", () => {
+    assert.deepEqual(splitIosCompositeFailure(screens, 2), { failed: "03-onboarding-goal", remaining: [] });
+  });
+
+  test("all flows captured means no failed flow", () => {
+    assert.deepEqual(splitIosCompositeFailure(screens, 3), { failed: null, remaining: [] });
   });
 });

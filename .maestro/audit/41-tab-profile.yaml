@@ -1,12 +1,13 @@
-# Main Tab: Profile screen.
+# Main tab: Profile.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Profile"
-    timeout: 30000
-- tapOn: "Profile"
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(tabs)/profile"
+      SCREEN: "screen-tabs-profile"
 - extendedWaitUntil:
     visible: "Change my goal"
-    timeout: 10000
+    timeout: 15000
 - assertVisible: "Your plan"

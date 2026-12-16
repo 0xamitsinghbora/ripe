@@ -191,7 +191,8 @@ export async function runGeminiVisionAudit(
   const sleepFn = options.sleepImpl ?? defaultSleep;
 
   const batches = chunkScreenshots(screenshots, batchSize);
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  // The key goes in a header, not the query string, so it never shows up in logged URLs.
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const allFindings: AiVisualFinding[] = [];
   let batchesProcessed = 0;
 
@@ -205,7 +206,7 @@ export async function runGeminiVisionAudit(
     const send = () =>
       fetchFn(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body,
       });
 

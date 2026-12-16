@@ -1,14 +1,17 @@
-# Settings: Units & schedule.
+# Settings: Units & schedule -> switch to Imperial and save.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(settings)/units"
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/units"
+      SCREEN: "screen-settings-units"
 - extendedWaitUntil:
     visible: "Measurement system"
-    timeout: 10000
+    timeout: 15000
+- tapOn: "Imperial.*"  # iOS reads the row as one label: "Imperial, Pounds, ..."
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Saved · Imperial.*"
+    timeout: 5000

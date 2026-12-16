@@ -1,11 +1,12 @@
-# Active Workout Modal: launches routine from Workout tab and audits exercise cards + controls.
+# Active workout: start a seeded routine and check the session controls.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Workout"
-    timeout: 30000
-- tapOn: "Workout"
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "workout-plan"
+      TO: "/app/(tabs)/workout"
+      SCREEN: "screen-tabs-workout"
 - extendedWaitUntil:
     visible: "Start routine"
     timeout: 10000
@@ -15,4 +16,6 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Finish"
     timeout: 10000
-- assertVisible: "Duration"
+- extendedWaitUntil:
+    visible: "Duration"
+    timeout: 15000

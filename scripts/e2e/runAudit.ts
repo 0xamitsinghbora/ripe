@@ -4,11 +4,11 @@ import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { FLOW_MANIFEST } from "./flowManifest";
+import { defaultMinTouchSize, parseWmDensity } from "./deviceMetrics";
 import {
   buildIosCompositeFlowYaml,
   CHECKPOINT_SCRIPT_JS,
-  resolveIosCompositeFailure,
+  splitIosCompositeFailure,
 } from "./iosComposite";
 import {
   checkLayoutTree,
@@ -16,22 +16,27 @@ import {
   parseHierarchyInput,
   type LayoutCheckResult,
 } from "./layoutCheck";
+import { githubAnnotations, toJUnitXml } from "./ciResults";
+import { startLogcatRecorder } from "./logcatRecorder";
 import { checkRedboxLogs } from "./redboxCheck";
 import {
   formatDeviceReportMarkdown,
   type DeviceAuditReport,
   type ScreenAuditEntry,
 } from "./reportMarkdown";
+import { startAndroidRecording, startIosRecording } from "./screenRecording";
 
 type CliArgs = {
   platform: "android" | "ios";
   deviceName: string;
   deviceId?: string;
   flowsDir: string;
-  bootstrapFlow: string;
   flows?: string[];
   outDir: string;
+  /** Minimum touch target in dp (Android) or pt (iOS). */
   minTouchSize: number;
+  /** Device pixels per dp; detected on Android, 1 on iOS (hierarchy is in points). */
+  pixelRatio: number;
 };
 
 function parseArgs(argv: string[]): CliArgs {
@@ -52,7 +57,6 @@ function parseArgs(argv: string[]): CliArgs {
 
   const deviceName = map.get("device-name") ?? `${platformRaw}-default`;
   const flowsDir = path.resolve(map.get("flows-dir") ?? ".maestro/audit");
-  const bootstrapFlow = path.resolve(map.get("bootstrap") ?? ".maestro/bootstrap/onboard.yaml");
   const flowsRaw = map.get("flows");
   const flows = flowsRaw
     ? flowsRaw
@@ -61,17 +65,17 @@ function parseArgs(argv: string[]): CliArgs {
         .filter(Boolean)
     : undefined;
   const outDir = path.resolve(map.get("out") ?? path.join("e2e-artifacts", deviceName));
-  const minTouchSize = Number(map.get("min-touch") ?? "40");
+  const minTouchSize = Number(map.get("min-touch") ?? defaultMinTouchSize(platformRaw));
 
   return {
     platform: platformRaw,
     deviceName,
     deviceId: map.get("device-id"),
     flowsDir,
-    bootstrapFlow,
     flows,
     outDir,
-    minTouchSize: Number.isFinite(minTouchSize) ? minTouchSize : 40,
+    minTouchSize: Number.isFinite(minTouchSize) ? minTouchSize : defaultMinTouchSize(platformRaw),
+    pixelRatio: 1,
   };
 }
 
@@ -256,12 +260,16 @@ function buildScreenAuditEntry(params: {
   hierarchy: { filePath?: string; rawText?: string };
   outDir: string;
   minTouchSize: number;
+  pixelRatio: number;
 }): ScreenAuditEntry {
   let layout: LayoutCheckResult | undefined;
   if (params.hierarchy.rawText) {
     const tree = parseHierarchyInput(params.hierarchy.rawText);
     if (tree) {
-      layout = checkLayoutTree(tree, { minTouchSize: params.minTouchSize });
+      layout = checkLayoutTree(tree, {
+        minTouchSize: params.minTouchSize,
+        pixelRatio: params.pixelRatio,
+      });
     }
   }
 
@@ -279,15 +287,30 @@ function buildScreenAuditEntry(params: {
   };
 }
 
+function detectAndroidPixelRatio(deviceId: string | undefined): number {
+  const res = runCommand("adb", adbArgs(deviceId, ["shell", "wm", "density"]));
+  const ratio = parseWmDensity(res.stdout);
+  if (ratio === null) {
+    console.warn("[e2e] Could not read display density; measuring touch targets in raw pixels.");
+    return 1;
+  }
+  console.log(`[e2e] Display density ratio ${ratio} (touch targets checked in dp).`);
+  return ratio;
+}
+
 function captureDeviceLogs(
   platform: "android" | "ios",
   deviceId: string | undefined,
   logsDir: string,
 ): { androidLogcat?: string; iosLogs?: string } {
   if (platform === "android") {
-    const res = runCommand("adb", adbArgs(deviceId, ["logcat", "-d", "-t", "3000"]));
+    const streamed = path.join(logsDir, "android-logcat.txt");
+    if (fs.existsSync(streamed) && fs.statSync(streamed).size > 0) {
+      return { androidLogcat: fs.readFileSync(streamed, "utf8") };
+    }
+    const res = runCommand("adb", adbArgs(deviceId, ["logcat", "-d"]));
     const logText = res.stdout || res.stderr;
-    fs.writeFileSync(path.join(logsDir, "android-logcat.txt"), logText, "utf8");
+    fs.writeFileSync(streamed, logText, "utf8");
     return { androidLogcat: logText };
   }
 
@@ -365,18 +388,23 @@ function formatMaestroError(stderr: string, stdout: string): string {
   return `${combined.slice(0, 800)}\n...\n${combined.slice(-1500)}`;
 }
 
+/**
+ * Runs the flows in one Maestro session (one driver start). Stops at the
+ * first failing flow and returns the flows still to run, for a new session.
+ * `driverBroken` means the iOS driver never came up: retrying won't help.
+ */
 async function runIosCompositeSession(params: {
   args: CliArgs;
   flowFiles: string[];
-  needsBootstrap: boolean;
   screenshotsDir: string;
   hierarchiesDir: string;
   screens: ScreenAuditEntry[];
-}): Promise<void> {
-  const { args, flowFiles, needsBootstrap, screenshotsDir, hierarchiesDir, screens } = params;
+}): Promise<{ remaining: string[]; driverBroken: boolean }> {
+  const { args, flowFiles, screenshotsDir, hierarchiesDir, screens } = params;
   const flowScreens = flowFiles.map((file) => file.replace(/\.ya?ml$/, ""));
-  const hasBootstrap = needsBootstrap && fs.existsSync(args.bootstrapFlow);
-  let bootstrapDone = !hasBootstrap;
+  const screensBefore = screens.length;
+  let remaining: string[] = [];
+  let driverBroken = false;
   const sessionDir = fs.mkdtempSync(path.join(os.tmpdir(), "ripe-maestro-ios-"));
   let driverPort = await allocateFreePort();
 
@@ -390,12 +418,6 @@ async function runIosCompositeSession(params: {
 
       const kind = parsedUrl.searchParams.get("kind");
       const name = parsedUrl.searchParams.get("name") ?? "";
-      if (kind === "bootstrap") {
-        bootstrapDone = true;
-        console.log(`[e2e] Bootstrap onboarding completed on ${args.deviceName}.`);
-        res.writeHead(200, { "Content-Type": "application/json" }).end('{"ok":true}');
-        return;
-      }
 
       if (kind === "screen" && name) {
         const screenshotPath = path.join(screenshotsDir, `${name}.png`);
@@ -413,6 +435,7 @@ async function runIosCompositeSession(params: {
             hierarchy,
             outDir: args.outDir,
             minTouchSize: args.minTouchSize,
+            pixelRatio: args.pixelRatio,
           }),
         );
         console.log(`[e2e] Captured checkpoint ${name} on ${args.deviceName}.`);
@@ -446,7 +469,6 @@ async function runIosCompositeSession(params: {
     fs.writeFileSync(
       compositePath,
       buildIosCompositeFlowYaml({
-        bootstrapFlowPath: hasBootstrap ? args.bootstrapFlow : undefined,
         checkpointScriptPath,
         port: addr.port,
         flows: flowFiles.map((file) => ({
@@ -492,7 +514,7 @@ async function runIosCompositeSession(params: {
       }
 
       isDriverStartupTimeout =
-        screens.length === 0 &&
+        screens.length === screensBefore &&
         /IOSDriverTimeoutException|iOS driver not ready in time|unknown to FrontBoard|FBSOpenApplicationServiceErrorDomain/i.test(
           `${compositeRes.stderr}\n${compositeRes.stdout}`,
         );
@@ -509,12 +531,10 @@ async function runIosCompositeSession(params: {
     }
 
     if (!compositeRes.ok) {
-      const failedScreen = resolveIosCompositeFailure({
-        needsBootstrap: hasBootstrap,
-        bootstrapDone,
-        flowScreens,
-        capturedScreensCount: screens.length,
-      });
+      const split = splitIosCompositeFailure(flowScreens, screens.length - screensBefore);
+      const failedScreen = split.failed;
+      remaining = split.remaining.map((screen) => `${screen}.yaml`);
+      driverBroken = isDriverStartupTimeout;
       if (failedScreen) {
         const screenshotPath = path.join(screenshotsDir, `${failedScreen}.png`);
         const capturedShot = captureScreenshot(args.platform, args.deviceId, screenshotPath);
@@ -543,10 +563,11 @@ async function runIosCompositeSession(params: {
             hierarchy,
             outDir: args.outDir,
             minTouchSize: args.minTouchSize,
+            pixelRatio: args.pixelRatio,
           }),
         );
         console.error(
-          `[e2e] Checkpoint ${failedScreen} failed; stopping remaining steps for ${args.deviceName}.`,
+          `[e2e] Checkpoint ${failedScreen} failed on ${args.deviceName}; ${remaining.length} flow(s) left for a new session.`,
         );
       }
     }
@@ -558,6 +579,7 @@ async function runIosCompositeSession(params: {
     });
     fs.rmSync(sessionDir, { recursive: true, force: true });
   }
+  return { remaining, driverBroken };
 }
 
 async function main() {
@@ -565,16 +587,21 @@ async function main() {
   const screenshotsDir = path.join(args.outDir, "screenshots");
   const hierarchiesDir = path.join(args.outDir, "hierarchies");
   const logsDir = path.join(args.outDir, "logs");
+  const videosDir = path.join(args.outDir, "videos");
   fs.mkdirSync(screenshotsDir, { recursive: true });
   fs.mkdirSync(hierarchiesDir, { recursive: true });
   fs.mkdirSync(logsDir, { recursive: true });
+  fs.mkdirSync(videosDir, { recursive: true });
 
+  let logcat: { stop: () => Promise<void> } | undefined;
   if (args.platform === "android") {
     try {
       execFileSync("adb", adbArgs(args.deviceId, ["logcat", "-c"]));
     } catch {
       // Non-fatal if buffer clear is unsupported.
     }
+    logcat = startLogcatRecorder(args.deviceId, path.join(logsDir, "android-logcat.txt"));
+    args.pixelRatio = detectAndroidPixelRatio(args.deviceId);
   }
 
   const allFlowFiles = fs
@@ -590,47 +617,81 @@ async function main() {
     throw new Error(`No matching Maestro flow files found in ${args.flowsDir}`);
   }
 
-  const manifestById = new Map(FLOW_MANIFEST.map((f) => [f.id, f]));
-  const selectedIds = flowFiles.map((f) => f.replace(/\.ya?ml$/, ""));
-  const needsBootstrap =
-    selectedIds.some((id) => manifestById.get(id)?.requiresOnboarded) &&
-    !selectedIds.includes("04-onboarding-plan");
-
   const screens: ScreenAuditEntry[] = [];
 
   if (args.platform === "ios") {
-    await runIosCompositeSession({
-      args,
-      flowFiles,
-      needsBootstrap,
-      screenshotsDir,
-      hierarchiesDir,
-      screens,
-    });
+    // Flows are independent, so a failure only ends its session: the rest
+    // run in a fresh one. A failed flow gets one retry at the start of that
+    // fresh session (the simulator driver sometimes hangs); a pass on the
+    // retry is reported as flaky, not failed.
+    let pending = flowFiles;
+    let sessionNo = 0;
+    const retried = new Set<string>();
+    while (pending.length > 0) {
+      sessionNo += 1;
+      const before = screens.length;
+      const videoPath = path.join(videosDir, `session-${sessionNo}.mp4`);
+      const recording = startIosRecording(args.deviceId, videoPath);
+      const session = await runIosCompositeSession({
+        args,
+        flowFiles: pending,
+        screenshotsDir,
+        hierarchiesDir,
+        screens,
+      });
+      for (const s of screens.slice(before)) {
+        if (s.maestroPassed && retried.has(s.screen)) s.flaky = true;
+      }
+      const retry = session.driverBroken
+        ? []
+        : screens.slice(before).filter((s) => !s.maestroPassed && !retried.has(s.screen));
+      for (const s of retry) {
+        retried.add(s.screen);
+        screens.splice(screens.indexOf(s), 1);
+        console.warn(`[e2e] ${s.screen} failed on ${args.deviceName}; retrying it in a new session.`);
+      }
+      const failedHere = screens.slice(before).filter((s) => !s.maestroPassed);
+      const keptVideo = await recording.stop(failedHere.length > 0 ? videoPath : undefined);
+      if (keptVideo) {
+        for (const s of failedHere) s.videoPath = path.relative(args.outDir, videoPath);
+      }
+      if (session.driverBroken && session.remaining.length > 0) {
+        console.error(`[e2e] iOS driver never started on ${args.deviceName}; skipping ${session.remaining.length} flow(s).`);
+        for (const file of session.remaining) {
+          screens.push({
+            screen: file.replace(/\.ya?ml$/, ""),
+            maestroPassed: false,
+            maestroError: "Not run: the iOS driver did not start.",
+          });
+        }
+        break;
+      }
+      pending = [...retry.map((s) => `${s.screen}.yaml`), ...session.remaining];
+    }
   } else {
     let driverReady = false;
 
-    if (needsBootstrap && fs.existsSync(args.bootstrapFlow)) {
-      console.log(`[e2e] Running bootstrap onboarding before targeted flows on ${args.deviceName}...`);
-      const bootRes = runMaestro(args.deviceId, "test", ["--no-ansi", args.bootstrapFlow], false);
-      driverReady = true;
-      if (!bootRes.ok) {
-        screens.push({
-          screen: "00-bootstrap-onboard",
-          maestroPassed: false,
-          maestroError: (bootRes.stderr || bootRes.stdout).trim().slice(-500),
-        });
-      }
-    }
-
     for (const flowFile of flowFiles) {
-      if (screens.some((s) => !s.maestroPassed)) break;
       const screenName = flowFile.replace(/\.ya?ml$/, "");
       const flowPath = path.join(args.flowsDir, flowFile);
       console.log(`[e2e] Running Maestro checkpoint ${screenName} on ${args.deviceName}...`);
 
-      const flowRes = runMaestro(args.deviceId, "test", ["--no-ansi", flowPath], driverReady);
-      driverReady = true;
+      // One retry: a pass on the second try is reported as flaky, not failed.
+      let flowRes = { ok: false, stdout: "", stderr: "" };
+      let flaky = false;
+      let videoPath: string | undefined;
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        const recording = startAndroidRecording(args.deviceId);
+        flowRes = runMaestro(args.deviceId, "test", ["--no-ansi", flowPath], driverReady);
+        driverReady = true;
+        const keepAt = flowRes.ok ? undefined : path.join(videosDir, `${screenName}-attempt${attempt}.mp4`);
+        if (await recording.stop(keepAt)) videoPath = keepAt;
+        if (flowRes.ok) {
+          flaky = attempt > 1;
+          break;
+        }
+        if (attempt === 1) console.warn(`[e2e] ${screenName} failed on ${args.deviceName}; retrying once...`);
+      }
       const screenshotPath = path.join(screenshotsDir, `${screenName}.png`);
       const capturedShot = captureScreenshot(args.platform, args.deviceId, screenshotPath);
       const hierarchy = captureHierarchy(
@@ -650,18 +711,21 @@ async function main() {
           hierarchy,
           outDir: args.outDir,
           minTouchSize: args.minTouchSize,
+          pixelRatio: args.pixelRatio,
         }),
       );
+      const entry = screens[screens.length - 1];
+      if (flaky) entry.flaky = true;
+      if (videoPath) entry.videoPath = path.relative(args.outDir, videoPath);
 
       if (!flowRes.ok) {
-        console.error(
-          `[e2e] Checkpoint ${screenName} failed; stopping remaining steps for ${args.deviceName}.`,
-        );
-        break;
+        // Flows seed their own state, so the next one still means something.
+        console.error(`[e2e] Checkpoint ${screenName} failed on ${args.deviceName}; continuing.`);
       }
     }
   }
 
+  if (logcat) await logcat.stop();
   const logs = captureDeviceLogs(args.platform, args.deviceId, logsDir);
   const redbox = checkRedboxLogs(logs);
 
@@ -680,8 +744,11 @@ async function main() {
   const mdPath = path.join(args.outDir, "audit-summary.md");
   fs.writeFileSync(jsonPath, JSON.stringify(report, null, 2), "utf8");
   fs.writeFileSync(mdPath, formatDeviceReportMarkdown(report), "utf8");
+  fs.writeFileSync(path.join(args.outDir, "junit.xml"), toJUnitXml(report), "utf8");
 
   console.log(formatDeviceReportMarkdown(report));
+  // In GitHub Actions these lines become annotations on the run and the PR.
+  for (const line of githubAnnotations(report)) console.log(line);
 
   if (!passed) {
     process.exitCode = 1;

@@ -1,16 +1,13 @@
-# Settings: Appearance / Theme (toggles Dark mode and checks contrast).
+# Settings: Appearance -> switch to dark.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(settings)/theme"
-- extendedWaitUntil:
-    visible: ".*Dark.*"
-    timeout: 10000
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/theme"
+      SCREEN: "screen-settings-theme"
 - tapOn: ".*Dark.*"
-- assertVisible: ".*Always dark.*"
+- extendedWaitUntil:
+    visible: ".*Always dark.*"
+    timeout: 15000

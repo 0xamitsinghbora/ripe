@@ -94,7 +94,7 @@ export default function AddScreen() {
   ];
 
   return (
-    <SafeArea edges={["top"]}>
+    <SafeArea testID="screen-tabs-add" edges={["top"]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}

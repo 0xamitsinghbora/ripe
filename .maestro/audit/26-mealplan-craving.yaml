@@ -1,14 +1,12 @@
-# Meal Plan Craving / Recipe swapper screen.
+# Meal plan: craving to recipe.
 appId: com.ripe.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Today"
-    timeout: 30000
 - runFlow:
-    file: ../subflows/open-link.yaml
+    file: ../subflows/seed.yaml
     env:
-      URL: "ripe:///app/(mealPlan)/craving"
+      FIXTURES: "onboarded"
+      TO: "/app/(mealPlan)/craving"
+      SCREEN: "screen-mealPlan-craving"
 - extendedWaitUntil:
     visible: "Turn any craving into a balanced recipe"
-    timeout: 10000
+    timeout: 15000

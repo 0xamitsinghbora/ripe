@@ -5,7 +5,6 @@ export type CompositeFlowEntry = {
 
 export type CompositeFlowInput = {
   appId?: string;
-  bootstrapFlowPath?: string;
   flows: CompositeFlowEntry[];
   checkpointScriptPath: string;
   port: number;
@@ -33,48 +32,43 @@ function yamlQuote(value: string): string {
 function appendCheckpointScript(
   lines: string[],
   checkpointScriptPath: string,
-  kind: "bootstrap" | "screen",
   name: string,
   port: number,
 ): void {
   lines.push("- runScript:");
   lines.push(`    file: ${yamlQuote(checkpointScriptPath)}`);
   lines.push("    env:");
-  lines.push(`      KIND: ${yamlQuote(kind)}`);
+  lines.push(`      KIND: ${yamlQuote("screen")}`);
   lines.push(`      NAME: ${yamlQuote(name)}`);
   lines.push(`      PORT: ${JSON.stringify(String(port))}`);
 }
 
 /**
  * Build one composite Maestro flow YAML that executes all subflows in sequence inside a single
- * Maestro session (avoiding 60s+ per-flow iOS XCUITest driver restarts).
+ * Maestro session (avoiding 60s+ per-flow iOS XCUITest driver restarts). Each flow seeds its
+ * own state, so the order only matters for reporting.
  */
 export function buildIosCompositeFlowYaml(input: CompositeFlowInput): string {
   const appId = input.appId ?? "com.ripe.app";
   const lines: string[] = [`appId: ${appId}`, "---"];
 
-  if (input.bootstrapFlowPath) {
-    lines.push(`- runFlow: ${yamlQuote(input.bootstrapFlowPath)}`);
-    appendCheckpointScript(lines, input.checkpointScriptPath, "bootstrap", "bootstrap", input.port);
-  }
-
   for (const flow of input.flows) {
     lines.push(`- runFlow: ${yamlQuote(flow.path)}`);
-    appendCheckpointScript(lines, input.checkpointScriptPath, "screen", flow.screen, input.port);
+    appendCheckpointScript(lines, input.checkpointScriptPath, flow.screen, input.port);
   }
 
   return `${lines.join("\n")}\n`;
 }
 
-/** Determine which checkpoint failed if a composite Maestro run exits early. */
-export function resolveIosCompositeFailure(params: {
-  needsBootstrap: boolean;
-  bootstrapDone: boolean;
-  flowScreens: string[];
-  capturedScreensCount: number;
-}): string | null {
-  if (params.needsBootstrap && !params.bootstrapDone) {
-    return "00-bootstrap-onboard";
-  }
-  return params.flowScreens[params.capturedScreensCount] ?? null;
+/**
+ * A composite run stops at its first failing flow. Given how many flows of
+ * this session reported a checkpoint, name the one that failed and the ones
+ * still to run in a fresh session.
+ */
+export function splitIosCompositeFailure(
+  flowScreens: string[],
+  capturedInSession: number,
+): { failed: string | null; remaining: string[] } {
+  const failed = flowScreens.at(capturedInSession) ?? null;
+  return { failed, remaining: failed ? flowScreens.slice(capturedInSession + 1) : [] };
 }
