@@ -6,6 +6,12 @@ appId: com.ripe.app
 ---
 - launchApp:
     clearState: true
+# Wait until the app is up: a link sent while it is still starting is dropped
+# (the JS link listener isn't registered yet). A fresh install opens on Welcome.
+- extendedWaitUntil:
+    visible:
+      id: "screen-onboarding-index"
+    timeout: 60000
 - openLink: "ripe:///e2e/seed?fixtures=${FIXTURES}&to=${TO}"
 # iOS asks "Open in Ripe?" for a link; accept it until the screen shows.
 - runFlow:

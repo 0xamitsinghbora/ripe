@@ -153,7 +153,8 @@ jobs:
     needs: [plan, build-android]
     if: needs.plan.outputs.run_e2e == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    # A full run is ~40 flows; a failing flow runs twice (one retry).
+    timeout-minutes: 90
     env:
       MAESTRO_CLI_NO_ANALYTICS: "1"
       MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
