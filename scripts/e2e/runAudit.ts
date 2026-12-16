@@ -1,4 +1,4 @@
-import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
@@ -17,6 +17,7 @@ import {
   type LayoutCheckResult,
 } from "./layoutCheck";
 import { githubAnnotations, toJUnitXml } from "./ciResults";
+import { startLogcatRecorder } from "./logcatRecorder";
 import { checkRedboxLogs } from "./redboxCheck";
 import {
   formatDeviceReportMarkdown,
@@ -284,33 +285,6 @@ function buildScreenAuditEntry(params: {
       : undefined,
     layout,
   };
-}
-
-/**
- * Stream logcat to a file for the whole run. A one-off `logcat -d` at the end
- * only sees what is still in the ring buffer, so early crashes can be lost.
- */
-function startLogcatStream(deviceId: string | undefined, filePath: string): ChildProcess {
-  const out = fs.createWriteStream(filePath);
-  const child = spawn("adb", adbArgs(deviceId, ["logcat", "-v", "threadtime"]), {
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  child.stdout.pipe(out);
-  child.stderr.pipe(out);
-  return child;
-}
-
-function stopLogcatStream(child: ChildProcess): Promise<void> {
-  return new Promise((resolve) => {
-    if (child.exitCode !== null) {
-      resolve();
-      return;
-    }
-    child.once("close", () => {
-      resolve();
-    });
-    child.kill();
-  });
 }
 
 function detectAndroidPixelRatio(deviceId: string | undefined): number {
@@ -619,14 +593,14 @@ async function main() {
   fs.mkdirSync(logsDir, { recursive: true });
   fs.mkdirSync(videosDir, { recursive: true });
 
-  let logcat: ChildProcess | undefined;
+  let logcat: { stop: () => Promise<void> } | undefined;
   if (args.platform === "android") {
     try {
       execFileSync("adb", adbArgs(args.deviceId, ["logcat", "-c"]));
     } catch {
       // Non-fatal if buffer clear is unsupported.
     }
-    logcat = startLogcatStream(args.deviceId, path.join(logsDir, "android-logcat.txt"));
+    logcat = startLogcatRecorder(args.deviceId, path.join(logsDir, "android-logcat.txt"));
     args.pixelRatio = detectAndroidPixelRatio(args.deviceId);
   }
 
@@ -737,7 +711,7 @@ async function main() {
     }
   }
 
-  if (logcat) await stopLogcatStream(logcat);
+  if (logcat) await logcat.stop();
   const logs = captureDeviceLogs(args.platform, args.deviceId, logsDir);
   const redbox = checkRedboxLogs(logs);
 
