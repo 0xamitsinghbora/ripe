@@ -12,6 +12,8 @@ import { round1 } from "./math";
 export type NutritionLabel = {
   /** Grams (or ml) in one serve, when printed. */
   servingGrams?: number;
+  /** The table is per 100 ml: a drink. */
+  liquid?: true;
   /** Everything per 100 g (or 100 ml). */
   per100g: {
     kcal: number;
@@ -127,6 +129,7 @@ export function parseNutritionLabel(rawLines: string[]): NutritionLabel | null {
   const lines = rawLines.map(normalize).filter((line) => line.length > 0);
   const { per100Index, perServeOnly } = columns(lines);
   const servingGrams = servingSize(lines);
+  const liquid = lines.some((line) => /(per|\/)\s*100\s*ml\b/.test(line));
   if (perServeOnly && !servingGrams) return null;
   const index = per100Index ?? 0;
   const scale = perServeOnly && servingGrams ? 100 / servingGrams : 1;
@@ -167,6 +170,7 @@ export function parseNutritionLabel(rawLines: string[]): NutritionLabel | null {
   const optional = (field: Field) => (found[field] !== undefined ? { [field]: round1(found[field]) } : {});
   return {
     ...(servingGrams ? { servingGrams } : {}),
+    ...(liquid ? { liquid: true as const } : {}),
     per100g: {
       kcal: Math.round(kcal),
       protein: round1(protein),

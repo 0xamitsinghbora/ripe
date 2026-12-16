@@ -85,3 +85,17 @@ void test("OCR boxes on the same row join left to right; rows read top to bottom
   const lines = ocrBoxesToLines([box("6.2", 200, 52), box("Energy (kcal)", 10, 10), box("Protein (g)", 10, 50), box("512", 200, 12), box("faint", 10, 90)].concat([{ ...box("x", 10, 200), score: 0.01 }]));
   assert.deepEqual(lines, ["Energy (kcal) 512", "Protein (g) 6.2", "faint"]);
 });
+
+void test("a per-100 ml table is marked as a drink", () => {
+  const label = parseNutritionLabel([
+    "Nutritional information per 100 ml",
+    "Energy (kcal) 44",
+    "Protein (g) 0",
+    "Carbohydrate (g) 11",
+    "Total Sugars (g) 11",
+    "Total Fat (g) 0",
+  ]);
+  assert.ok(label);
+  assert.equal(label.liquid, true);
+  assert.equal(parseNutritionLabel(["Per 100 g", "Energy (kcal) 370", "Protein (g) 22", "Carbohydrate (g) 58", "Fat (g) 5"])?.liquid, undefined);
+});
