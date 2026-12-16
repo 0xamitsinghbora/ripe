@@ -10,6 +10,8 @@ import type { BarcodeProduct } from "./barcode";
 import type { Goal, KitchenAppliance, LearnedUnit, MacroNutrients, MealAlternative, MealItemInput, ProfileData, WeeklyCheckInSummary, WorkoutEquipment, WorkoutInjury, WeightUnit } from "./domain";
 import type { CulinaryPreference, DietaryPreference, DietPlan, DietPlanMeal, WorkoutPlan } from "./plans";
 import type { AdaptationWeek } from "./plans/adaptation";
+import type { ProductSwap } from "./nutrition/productSwaps";
+import type { ProductFacts, VerdictProfile } from "./nutrition/productVerdict";
 
 // --- Errors ------------------------------------------------------------------
 
@@ -368,6 +370,21 @@ export type CheckInNarrateRequest = {
 
 export type CheckInNarrateResponse = {
   narrative: string;
+  generatedByModel: boolean;
+};
+
+/**
+ * Swaps for a packaged food. The server works the verdict out again from the
+ * facts and profile (the same shared rules), so the model is told the same
+ * reasons the screen shows.
+ */
+export type ProductSwapsRequest = {
+  product: ProductFacts;
+  profile: VerdictProfile;
+};
+
+export type ProductSwapsResponse = {
+  swaps: ProductSwap[];
   generatedByModel: boolean;
 };
 
