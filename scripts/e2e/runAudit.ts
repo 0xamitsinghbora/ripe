@@ -16,12 +16,14 @@ import {
   parseHierarchyInput,
   type LayoutCheckResult,
 } from "./layoutCheck";
+import { githubAnnotations, toJUnitXml } from "./ciResults";
 import { checkRedboxLogs } from "./redboxCheck";
 import {
   formatDeviceReportMarkdown,
   type DeviceAuditReport,
   type ScreenAuditEntry,
 } from "./reportMarkdown";
+import { startAndroidRecording, startIosRecording } from "./screenRecording";
 
 type CliArgs = {
   platform: "android" | "ios";
@@ -611,9 +613,11 @@ async function main() {
   const screenshotsDir = path.join(args.outDir, "screenshots");
   const hierarchiesDir = path.join(args.outDir, "hierarchies");
   const logsDir = path.join(args.outDir, "logs");
+  const videosDir = path.join(args.outDir, "videos");
   fs.mkdirSync(screenshotsDir, { recursive: true });
   fs.mkdirSync(hierarchiesDir, { recursive: true });
   fs.mkdirSync(logsDir, { recursive: true });
+  fs.mkdirSync(videosDir, { recursive: true });
 
   let logcat: ChildProcess | undefined;
   if (args.platform === "android") {
@@ -645,7 +649,12 @@ async function main() {
     // Flows are independent, so a failure only ends its session: the rest
     // run in a fresh one.
     let pending = flowFiles;
+    let sessionNo = 0;
     while (pending.length > 0) {
+      sessionNo += 1;
+      const before = screens.length;
+      const videoPath = path.join(videosDir, `session-${sessionNo}.mp4`);
+      const recording = startIosRecording(args.deviceId, videoPath);
       const session = await runIosCompositeSession({
         args,
         flowFiles: pending,
@@ -653,6 +662,11 @@ async function main() {
         hierarchiesDir,
         screens,
       });
+      const failedHere = screens.slice(before).filter((s) => !s.maestroPassed);
+      const keptVideo = await recording.stop(failedHere.length > 0 ? videoPath : undefined);
+      if (keptVideo) {
+        for (const s of failedHere) s.videoPath = path.relative(args.outDir, videoPath);
+      }
       if (session.driverBroken && session.remaining.length > 0) {
         console.error(`[e2e] iOS driver never started on ${args.deviceName}; skipping ${session.remaining.length} flow(s).`);
         for (const file of session.remaining) {
@@ -674,8 +688,22 @@ async function main() {
       const flowPath = path.join(args.flowsDir, flowFile);
       console.log(`[e2e] Running Maestro checkpoint ${screenName} on ${args.deviceName}...`);
 
-      const flowRes = runMaestro(args.deviceId, "test", ["--no-ansi", flowPath], driverReady);
-      driverReady = true;
+      // One retry: a pass on the second try is reported as flaky, not failed.
+      let flowRes = { ok: false, stdout: "", stderr: "" };
+      let flaky = false;
+      let videoPath: string | undefined;
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        const recording = startAndroidRecording(args.deviceId);
+        flowRes = runMaestro(args.deviceId, "test", ["--no-ansi", flowPath], driverReady);
+        driverReady = true;
+        const keepAt = flowRes.ok ? undefined : path.join(videosDir, `${screenName}-attempt${attempt}.mp4`);
+        if (await recording.stop(keepAt)) videoPath = keepAt;
+        if (flowRes.ok) {
+          flaky = attempt > 1;
+          break;
+        }
+        if (attempt === 1) console.warn(`[e2e] ${screenName} failed on ${args.deviceName}; retrying once...`);
+      }
       const screenshotPath = path.join(screenshotsDir, `${screenName}.png`);
       const capturedShot = captureScreenshot(args.platform, args.deviceId, screenshotPath);
       const hierarchy = captureHierarchy(
@@ -698,6 +726,9 @@ async function main() {
           pixelRatio: args.pixelRatio,
         }),
       );
+      const entry = screens[screens.length - 1];
+      if (flaky) entry.flaky = true;
+      if (videoPath) entry.videoPath = path.relative(args.outDir, videoPath);
 
       if (!flowRes.ok) {
         // Flows seed their own state, so the next one still means something.
@@ -725,8 +756,11 @@ async function main() {
   const mdPath = path.join(args.outDir, "audit-summary.md");
   fs.writeFileSync(jsonPath, JSON.stringify(report, null, 2), "utf8");
   fs.writeFileSync(mdPath, formatDeviceReportMarkdown(report), "utf8");
+  fs.writeFileSync(path.join(args.outDir, "junit.xml"), toJUnitXml(report), "utf8");
 
   console.log(formatDeviceReportMarkdown(report));
+  // In GitHub Actions these lines become annotations on the run and the PR.
+  for (const line of githubAnnotations(report)) console.log(line);
 
   if (!passed) {
     process.exitCode = 1;

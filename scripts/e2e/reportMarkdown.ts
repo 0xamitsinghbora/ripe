@@ -6,6 +6,10 @@ export type ScreenAuditEntry = {
   screen: string;
   maestroPassed: boolean;
   maestroError?: string;
+  /** Failed, then passed on the one retry: worth fixing, but not a failure. */
+  flaky?: boolean;
+  /** Screen recording of the failed attempt, relative to the device's output dir. */
+  videoPath?: string;
   screenshotPath?: string;
   hierarchyPath?: string;
   layout?: LayoutCheckResult;
@@ -30,6 +34,7 @@ export function formatDeviceReportMarkdown(report: DeviceAuditReport): string {
     0,
   );
   const maestroFails = report.screens.filter((s) => !s.maestroPassed).length;
+  const flaky = report.screens.filter((s) => s.flaky).map((s) => s.screen);
   const statusIcon = report.passed ? "PASS" : "FAIL";
 
   const lines: string[] = [
@@ -38,12 +43,14 @@ export function formatDeviceReportMarkdown(report: DeviceAuditReport): string {
     `- Maestro flows failed: **${maestroFails}** / ${report.screens.length}`,
     `- Layout tree errors: **${layoutErrors}** (warnings: ${layoutWarns})`,
     `- RedBox / crash errors: **${report.redbox.errors.length}** (warnings: ${report.redbox.warnings.length})`,
+    ...(flaky.length > 0 ? [`- Flaky (passed on retry): ${flaky.join(", ")}`] : []),
     "",
   ];
 
   for (const s of report.screens) {
     if (!s.maestroPassed) {
-      lines.push(`- **${s.screen}** Maestro failed: ${s.maestroError ?? "unknown error"}`);
+      const video = s.videoPath ? ` (video: \`${s.videoPath}\`)` : "";
+      lines.push(`- **${s.screen}** Maestro failed${video}: ${s.maestroError ?? "unknown error"}`);
     }
     for (const issue of s.layout?.issues ?? []) {
       lines.push(`- [${issue.severity.toUpperCase()}] **${s.screen}** (${issue.kind}): ${issue.message}`);
@@ -90,6 +97,7 @@ export function formatCombinedReportMarkdown(
   for (const d of devices) {
     const hasDetails =
       !d.passed ||
+      d.screens.some((s) => s.flaky) ||
       d.screens.some((s) => (s.layout?.issues.length ?? 0) > 0) ||
       d.redbox.errors.length > 0;
     if (hasDetails) {

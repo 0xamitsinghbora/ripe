@@ -2,6 +2,8 @@ name: Mobile E2E & UI Matrix
 
 on:
   pull_request:
+    # "labeled" so adding the e2e:ios label starts the iOS run.
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - "app/**"
       - "components/**"
@@ -16,6 +18,9 @@ on:
       - "package.json"
   push:
     branches: [main]
+  schedule:
+    # Nightly full run, iOS included (21:00 UTC, 02:30 IST).
+    - cron: "0 21 * * *"
   workflow_dispatch:
     inputs:
       flows:
@@ -46,9 +51,9 @@ jobs:
       - run: npx expo customize tsconfig.json
       - run: npm run check
 
+  # Runs next to `checks`, not after it: e2e doesn't wait for server tests.
   plan:
     name: Select Impacted E2E Screens
-    needs: [checks]
     runs-on: ubuntu-latest
     outputs:
       mode: ${{ steps.select.outputs.mode }}
@@ -117,10 +122,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # PRs that only touch flows or e2e scripts reuse the last APK built from the same app code.
+      - name: Restore APK built from this app code
+        id: apk-cache
+        uses: actions/cache@v4
+        with:
+          path: android/app/build/outputs/apk/release/
+          key: android-apk-e2e-${{ hashFiles('app/**', 'components/**', 'context/**', 'lib/**', 'shared/**', 'config/**', 'assets/**', 'app.config.ts', 'package-lock.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json') }}
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.apk-cache.outputs.cache-hit != 'true'
       - run: npm ci
+        if: steps.apk-cache.outputs.cache-hit != 'true'
       - run: npx expo prebuild --platform android --non-interactive
+        if: steps.apk-cache.outputs.cache-hit != 'true'
       - name: Build APK (embedded Hermes JS bundle)
+        if: steps.apk-cache.outputs.cache-hit != 'true'
         run: |
           sed -i 's/org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m/' android/gradle.properties
           cd android
@@ -206,6 +222,30 @@ jobs:
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION="$MAESTRO_VERSION" bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      # A booted-and-snapshotted AVD per device: later runs cold-boot in seconds, not minutes.
+      - name: Restore AVD snapshot
+        id: avd-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ matrix.api-level }}-${{ matrix.profile }}-google_apis-x86_64-v1
+      - name: Create AVD snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          cores: 4
+          ram-size: 4096M
+          force-avd-creation: false
+          emulator-boot-timeout: 900
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: echo "AVD snapshot created"
       - name: Run Maestro + Layout + RedBox Audit
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -218,7 +258,7 @@ jobs:
           force-avd-creation: false
           emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           script: |
             adb wait-for-device
             adb reverse tcp:8000 tcp:8000
@@ -242,10 +282,14 @@ jobs:
           path: e2e-artifacts/${{ matrix.name }}
           retention-days: 7
 
+  # iOS is a secondary platform and macOS minutes cost ~10x Linux: it runs on
+  # main, nightly, manual dispatch, or a PR labelled e2e:ios.
   ios-e2e:
     name: Build & Audit iOS Simulators
     needs: [plan]
-    if: needs.plan.outputs.run_e2e == 'true'
+    if: >-
+      needs.plan.outputs.run_e2e == 'true' &&
+      (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e:ios'))
     runs-on: macos-15
     timeout-minutes: 210
     env:
