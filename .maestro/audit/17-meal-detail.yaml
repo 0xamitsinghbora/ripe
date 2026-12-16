@@ -14,3 +14,4 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Done"
     timeout: 10000
+- assertVisible: "450 kcal"

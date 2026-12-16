@@ -1,4 +1,4 @@
-# Main Tab: Add screen + LogWeightModal open/close check.
+# Main Tab: Add screen + logging a bodyweight through LogWeightModal.
 appId: com.ripe.app
 ---
 - launchApp
@@ -19,19 +19,14 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Log bodyweight"
     timeout: 5000
-- assertVisible: "Log"
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - back
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - swipe:
-          start: "50%, 20%"
-          end: "50%, 85%"
+- tapOn: "Bodyweight.*"
+- inputText: "71.5"
+- tapOn: "Log"
+# Saving shows the value as a toast and closes the modal.
+- extendedWaitUntil:
+    visible: "71.5 kg"
+    timeout: 5000
 - extendedWaitUntil:
     visible: "Log weight"
     timeout: 5000
+- assertNotVisible: "Log bodyweight"

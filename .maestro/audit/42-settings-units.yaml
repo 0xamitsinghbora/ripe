@@ -1,4 +1,4 @@
-# Settings: Units & schedule.
+# Settings: Units & schedule -> switch to Imperial and save.
 appId: com.ripe.app
 ---
 - launchApp
@@ -12,3 +12,8 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Measurement system"
     timeout: 10000
+- tapOn: "Imperial"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Saved · Imperial.*"
+    timeout: 5000

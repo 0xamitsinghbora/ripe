@@ -19,6 +19,53 @@ describe("FLOW_MANIFEST", () => {
   });
 });
 
+/**
+ * Screens deliberately left out of e2e, with the reason. Keep this short:
+ * a screen here gets no layout, crash or screenshot checks.
+ */
+const ROUTES_WITHOUT_FLOWS: Record<string, string> = {
+  "app/index.tsx": "Entry redirect; every flow passes through it and it is a global trigger.",
+  "app/app/index.tsx": "Entry redirect; every flow passes through it and it is a global trigger.",
+};
+
+function listRouteFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listRouteFiles(full));
+    else if (entry.name.endsWith(".tsx") && entry.name !== "_layout.tsx") {
+      out.push(path.relative(REPO_ROOT, full).replaceAll("\\", "/"));
+    }
+  }
+  return out;
+}
+
+describe("route coverage", () => {
+  test("every app route is exercised by a flow or listed as an exception", () => {
+    const covered = new Set(FLOW_MANIFEST.flatMap((f) => f.routes));
+    const missing = listRouteFiles(path.join(REPO_ROOT, "app"))
+      .filter((route) => !covered.has(route) && !(route in ROUTES_WITHOUT_FLOWS))
+      .sort();
+    assert.deepEqual(missing, [], "add a .maestro/audit flow for these routes, or list them in ROUTES_WITHOUT_FLOWS");
+  });
+
+  test("the exception list has no stale or covered entries", () => {
+    const covered = new Set(FLOW_MANIFEST.flatMap((f) => f.routes));
+    for (const route of Object.keys(ROUTES_WITHOUT_FLOWS)) {
+      assert.ok(fs.existsSync(path.join(REPO_ROOT, route)), `${route} no longer exists`);
+      assert.ok(!covered.has(route), `${route} is covered now; remove it from the exceptions`);
+    }
+  });
+
+  test("every manifest route points at a real file", () => {
+    for (const flow of FLOW_MANIFEST) {
+      for (const route of flow.routes) {
+        assert.ok(fs.existsSync(path.join(REPO_ROOT, route)), `${flow.id}: ${route} does not exist`);
+      }
+    }
+  });
+});
+
 describe("selectFlowsForChanges", () => {
   test("returns mode 'none' when only docs or server files change", () => {
     const result = selectFlowsForChanges(["docs/WORKFLOW.md", "server/src/app.ts"], REPO_ROOT);

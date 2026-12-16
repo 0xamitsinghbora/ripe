@@ -7,6 +7,7 @@ export type FlowGroup =
   | "onboarding"
   | "today"
   | "add"
+  | "product"
   | "home"
   | "meal"
   | "mealPlan"
@@ -306,5 +307,12 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
       "app/app/(settings)/look.tsx",
       "app/app/(settings)/cycle.tsx",
     ],
+  },
+  {
+    id: "50-add-product",
+    group: "product",
+    requiresOnboarded: true,
+    dependsOn: [],
+    routes: ["app/app/(add)/product.tsx"],
   },
 ];

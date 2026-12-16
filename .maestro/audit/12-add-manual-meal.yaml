@@ -25,6 +25,8 @@ appId: com.ripe.app
     commands:
       - pressKey: Enter
 - tapOn: "Save meal"
+# Saving opens the logged meal: it must carry the name and calories typed above.
 - extendedWaitUntil:
-    visible: ".*Protein.*"
+    visible: "Test Meal"
     timeout: 30000
+- assertVisible: "450 kcal"
