@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797432826759,
+      "tag": "0000_overjoyed_serpent_society",
+      "breakpoints": true
+    }
+  ]
+}
