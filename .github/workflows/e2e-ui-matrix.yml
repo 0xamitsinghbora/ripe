@@ -183,6 +183,16 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci
+      - run: npm --prefix server ci
+      - name: Start e2e API server (scripted model, no network, no secrets)
+        run: |
+          nohup npm --prefix server run e2e > "$RUNNER_TEMP/e2e-server.log" 2>&1 &
+          for i in $(seq 1 90); do
+            curl -sf http://localhost:8000/health && exit 0
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/e2e-server.log"
+          exit 1
       - uses: actions/download-artifact@v4
         with:
           name: android-apk
@@ -211,6 +221,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
           script: |
             adb wait-for-device
+            adb reverse tcp:8000 tcp:8000
             adb shell settings put global hide_error_dialogs 1
             adb shell settings put secure anr_show_background 0
             adb shell settings put global anr_show_background 0
@@ -219,6 +230,11 @@ jobs:
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
             adb install -r "$(find build-artifacts/android -name '*.apk' | head -n 1)"
             npx tsx scripts/e2e/runAudit.ts --platform android --device-name "${{ matrix.name }}" --out "e2e-artifacts/${{ matrix.name }}" --flows "$E2E_FLOWS"
+      - name: Keep the API server log
+        if: always()
+        run: |
+          mkdir -p "e2e-artifacts/${{ matrix.name }}/logs"
+          cp "$RUNNER_TEMP/e2e-server.log" "e2e-artifacts/${{ matrix.name }}/logs/" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -255,6 +271,16 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cocoapods-
       - run: npm ci
+      - run: npm --prefix server ci
+      - name: Start e2e API server (scripted model, no network, no secrets)
+        run: |
+          nohup npm --prefix server run e2e > "$RUNNER_TEMP/e2e-server.log" 2>&1 &
+          for i in $(seq 1 90); do
+            curl -sf http://localhost:8000/health && exit 0
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/e2e-server.log"
+          exit 1
       - run: npx expo prebuild --platform ios --non-interactive
       - name: Build Simulator Release .app
         run: |

@@ -1,4 +1,5 @@
-# Coach sheet.
+# Coach sheet: ask a question and get the e2e server's scripted answer
+# (server/src/e2e/fixtures.ts, E2E_COACH_ANSWER).
 appId: com.ripe.app
 ---
 - runFlow:
@@ -10,4 +11,9 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Ask .*"
     timeout: 15000
-- assertVisible: "Send"
+- tapOn: "Ask .*"
+- inputText: "What should I eat for breakfast?"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: ".*two eggs and a bowl of curd.*"
+    timeout: 30000
