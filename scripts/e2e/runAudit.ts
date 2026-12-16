@@ -621,9 +621,12 @@ async function main() {
 
   if (args.platform === "ios") {
     // Flows are independent, so a failure only ends its session: the rest
-    // run in a fresh one.
+    // run in a fresh one. A failed flow gets one retry at the start of that
+    // fresh session (the simulator driver sometimes hangs); a pass on the
+    // retry is reported as flaky, not failed.
     let pending = flowFiles;
     let sessionNo = 0;
+    const retried = new Set<string>();
     while (pending.length > 0) {
       sessionNo += 1;
       const before = screens.length;
@@ -636,6 +639,17 @@ async function main() {
         hierarchiesDir,
         screens,
       });
+      for (const s of screens.slice(before)) {
+        if (s.maestroPassed && retried.has(s.screen)) s.flaky = true;
+      }
+      const retry = session.driverBroken
+        ? []
+        : screens.slice(before).filter((s) => !s.maestroPassed && !retried.has(s.screen));
+      for (const s of retry) {
+        retried.add(s.screen);
+        screens.splice(screens.indexOf(s), 1);
+        console.warn(`[e2e] ${s.screen} failed on ${args.deviceName}; retrying it in a new session.`);
+      }
       const failedHere = screens.slice(before).filter((s) => !s.maestroPassed);
       const keptVideo = await recording.stop(failedHere.length > 0 ? videoPath : undefined);
       if (keptVideo) {
@@ -652,7 +666,7 @@ async function main() {
         }
         break;
       }
-      pending = session.remaining;
+      pending = [...retry.map((s) => `${s.screen}.yaml`), ...session.remaining];
     }
   } else {
     let driverReady = false;
