@@ -294,4 +294,33 @@ describe("checkLayoutTree", () => {
       ["truncated-text", "small-touch-target"],
     );
   });
+
+  test("measures touch targets in dp using the device pixel ratio", () => {
+    // Pixel 8 Pro is ~3.5x: 120px is ~34dp (too small), 180px is ~51dp (fine).
+    const tree = node({
+      bounds: { x: 0, y: 0, width: 1344, height: 2992 },
+      children: [
+        node({
+          accessibilityText: "Small",
+          clickable: true,
+          bounds: { x: 100, y: 100, width: 120, height: 120 },
+        }),
+        node({
+          accessibilityText: "Big enough",
+          clickable: true,
+          bounds: { x: 400, y: 100, width: 180, height: 180 },
+        }),
+      ],
+    });
+
+    const raw = checkLayoutTree(tree);
+    assert.equal(raw.issues.length, 0, "without a ratio, 120px passes a 48px minimum");
+
+    const scaled = checkLayoutTree(tree, { pixelRatio: 3.5 });
+    assert.deepEqual(
+      scaled.issues.map((i) => i.label),
+      ["Small"],
+    );
+    assert.match(scaled.issues[0].message, /34x34dp/);
+  });
 });

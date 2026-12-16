@@ -49,8 +49,13 @@ export type LayoutIssue = {
 export type LayoutCheckOptions = {
   screenWidth?: number;
   screenHeight?: number;
-  /** Minimum clickable target size in screen pixels (default: 40). */
+  /** Minimum clickable target size in dp/pt (default: 48, Android's guideline). */
   minTouchSize?: number;
+  /**
+   * Device pixels per dp/pt (default: 1). Android hierarchies report physical
+   * pixels, so pass `density / 160` there; iOS reports points, so leave it at 1.
+   */
+  pixelRatio?: number;
   /** Report ellipsized text (`...` / `…`) as warnings (default: true). */
   checkTruncation?: boolean;
   /** Ignore OS status/navigation bar chrome outside the app package (default: true). */
@@ -402,7 +407,12 @@ export function checkLayoutTree(root: UiNode, options: LayoutCheckOptions = {}):
   const inferred = inferScreenSize(root);
   const screenWidth = options.screenWidth ?? inferred.width;
   const screenHeight = options.screenHeight ?? inferred.height;
-  const minTouchSize = options.minTouchSize ?? 40;
+  const pixelRatio = options.pixelRatio && options.pixelRatio > 0 ? options.pixelRatio : 1;
+  const minTouchDp = options.minTouchSize ?? 48;
+  // Tree bounds are in device pixels; compare against the dp minimum scaled up.
+  const minTouchSize = minTouchDp * pixelRatio;
+  const edgeTolerance = EDGE_TOLERANCE_PX * pixelRatio;
+  const overlapTolerance = OVERLAP_TOLERANCE_PX * pixelRatio;
   const checkTruncation = options.checkTruncation ?? true;
   const ignoreSystemBars = options.ignoreSystemBars ?? true;
 
@@ -447,7 +457,7 @@ export function checkLayoutTree(root: UiNode, options: LayoutCheckOptions = {}):
       }
 
       if (width > 0 && height > 0 && hasTextOrInteractiveLeafContent(node)) {
-        if (!inHorizontalScroll && screenWidth > 0 && (x < -EDGE_TOLERANCE_PX || x + width > screenWidth + EDGE_TOLERANCE_PX)) {
+        if (!inHorizontalScroll && screenWidth > 0 && (x < -edgeTolerance || x + width > screenWidth + edgeTolerance)) {
           issues.push({
             kind: "offscreen-horizontal",
             severity: "error",
@@ -457,7 +467,7 @@ export function checkLayoutTree(root: UiNode, options: LayoutCheckOptions = {}):
           });
         }
 
-        if (!inVerticalScroll && screenHeight > 0 && (y < -EDGE_TOLERANCE_PX || y + height > screenHeight + EDGE_TOLERANCE_PX)) {
+        if (!inVerticalScroll && screenHeight > 0 && (y < -edgeTolerance || y + height > screenHeight + edgeTolerance)) {
           issues.push({
             kind: "offscreen-vertical",
             severity: "error",
@@ -476,7 +486,7 @@ export function checkLayoutTree(root: UiNode, options: LayoutCheckOptions = {}):
           issues.push({
             kind: "small-touch-target",
             severity: "warn",
-            message: `Clickable target "${label}" is ${width}x${height}px (< ${minTouchSize}px recommended minimum)`,
+            message: `Clickable target "${label}" is ${Math.round(width / pixelRatio)}x${Math.round(height / pixelRatio)}dp (< ${minTouchDp}dp recommended minimum)`,
             label,
             bounds: node.bounds,
           });
@@ -518,7 +528,7 @@ export function checkLayoutTree(root: UiNode, options: LayoutCheckOptions = {}):
         const b = leafSiblings[j];
         if (a.bounds === null || b.bounds === null) continue;
         const overlap = intersectionArea(a.bounds, b.bounds);
-        if (overlap.width >= OVERLAP_TOLERANCE_PX && overlap.height >= OVERLAP_TOLERANCE_PX) {
+        if (overlap.width >= overlapTolerance && overlap.height >= overlapTolerance) {
           issues.push({
             kind: "overlap",
             severity: "error",

@@ -8,6 +8,8 @@ on:
       - "context/**"
       - "lib/**"
       - "shared/**"
+      - "config/**"
+      - "assets/**"
       - ".maestro/**"
       - "scripts/e2e/**"
       - "app.config.ts"
@@ -24,6 +26,10 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # Pinned so a new Maestro release can't change behaviour under us. Bump deliberately.
+  MAESTRO_VERSION: "2.14.0"
 
 jobs:
   checks:
@@ -59,15 +65,23 @@ jobs:
           cache: npm
       - run: npm ci
       - id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_FLOWS: ${{ inputs.flows }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.flows }}" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_FLOWS" ]; then
+            if ! printf '%s' "$INPUT_FLOWS" | grep -Eq '^[A-Za-z0-9_,-]+$'; then
+              echo "::error::flows must be comma-separated flow IDs"
+              exit 1
+            fi
             echo "mode=targeted" >> "$GITHUB_OUTPUT"
             echo "run_e2e=true" >> "$GITHUB_OUTPUT"
-            echo "flows=${{ inputs.flows }}" >> "$GITHUB_OUTPUT"
+            echo "flows=$INPUT_FLOWS" >> "$GITHUB_OUTPUT"
             echo "reason=Manual dispatch flow filter" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "pull_request" ]; then
-            git fetch origin "${{ github.base_ref }}" --depth=1
-            RESULT=$(npx tsx scripts/e2e/selectFlows.ts --base "origin/${{ github.base_ref }}" --json)
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch origin "$BASE_REF" --depth=1
+            RESULT=$(npx tsx scripts/e2e/selectFlows.ts --base "origin/$BASE_REF" --json)
             echo "$RESULT"
             MODE=$(echo "$RESULT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.mode)")
             FLOWS=$(echo "$RESULT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.flows.join(','))")
@@ -124,6 +138,7 @@ jobs:
     env:
       MAESTRO_CLI_NO_ANALYTICS: "1"
       MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
+      E2E_FLOWS: ${{ needs.plan.outputs.flows }}
     strategy:
       fail-fast: false
       matrix:
@@ -148,6 +163,12 @@ jobs:
             api-level: 34
             font-scale: "1.3"
             night: "yes"
+          # Older OS: catches API-level differences (insets, permissions, fonts).
+          - name: android-legacy-api30
+            profile: pixel_4
+            api-level: 30
+            font-scale: "1.0"
+            night: "no"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -170,7 +191,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Install Maestro CLI
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION="$MAESTRO_VERSION" bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: Run Maestro + Layout + RedBox Audit
         uses: reactivecircus/android-emulator-runner@v2
@@ -194,7 +215,7 @@ jobs:
             adb shell cmd uimode night ${{ matrix.night }}
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
             adb install -r "$(find build-artifacts/android -name '*.apk' | head -n 1)"
-            npx tsx scripts/e2e/runAudit.ts --platform android --device-name "${{ matrix.name }}" --out "e2e-artifacts/${{ matrix.name }}" --flows "${{ needs.plan.outputs.flows }}"
+            npx tsx scripts/e2e/runAudit.ts --platform android --device-name "${{ matrix.name }}" --out "e2e-artifacts/${{ matrix.name }}" --flows "$E2E_FLOWS"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -212,6 +233,7 @@ jobs:
       MAESTRO_CLI_NO_ANALYTICS: "1"
       MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
       MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+      E2E_FLOWS: ${{ needs.plan.outputs.flows }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -247,7 +269,7 @@ jobs:
           echo "IOS_APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
       - name: Install Maestro CLI
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION="$MAESTRO_VERSION" bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: Audit iOS Simulators (SE, Standard, Pro Max)
         id: ios_matrix
@@ -285,8 +307,8 @@ jobs:
             sleep 3
 
             local FLOWS_FLAG=""
-            if [ -n "${{ needs.plan.outputs.flows }}" ]; then
-              FLOWS_FLAG="--flows ${{ needs.plan.outputs.flows }}"
+            if [ -n "$E2E_FLOWS" ]; then
+              FLOWS_FLAG="--flows $E2E_FLOWS"
             fi
 
             npx tsx scripts/e2e/runAudit.ts \
@@ -360,6 +382,8 @@ jobs:
       - name: Run Gemini Flash Vision QA & Generate Combined Report
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PLAN_MODE: ${{ needs.plan.outputs.mode }}
+          PLAN_REASON: ${{ needs.plan.outputs.reason }}
         run: |
           set +e
           npx tsx scripts/e2e/analyzeScreenshots.ts \
@@ -370,7 +394,7 @@ jobs:
           set -e
           if [ -f e2e-summary.md ]; then
             {
-              echo "Scope: \`${{ needs.plan.outputs.mode }}\` — ${{ needs.plan.outputs.reason }}"
+              echo "Scope: \`$PLAN_MODE\` — $PLAN_REASON"
               echo ""
               cat e2e-summary.md
             } >> "$GITHUB_STEP_SUMMARY"
@@ -387,11 +411,14 @@ jobs:
       - name: Comment PR Summary
         if: always() && github.event_name == 'pull_request' && hashFiles('e2e-summary.md') != ''
         uses: actions/github-script@v7
+        env:
+          PLAN_MODE: ${{ needs.plan.outputs.mode }}
+          PLAN_REASON: ${{ needs.plan.outputs.reason }}
         with:
           script: |
             const fs = require("fs");
             const marker = "<!-- ripe-e2e-matrix-report -->";
-            const scope = "Scope: `${{ needs.plan.outputs.mode }}` — ${{ needs.plan.outputs.reason }}";
+            const scope = `Scope: \`${process.env.PLAN_MODE}\` — ${process.env.PLAN_REASON}`;
             const body = `${marker}\n${scope}\n\n${fs.readFileSync("e2e-summary.md", "utf8")}`;
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,

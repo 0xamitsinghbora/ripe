@@ -32,7 +32,11 @@ describe("geminiVisionCheck", () => {
 
   test("batches screenshots and parses structured JSON findings", async () => {
     const requests: string[] = [];
+    const urls: string[] = [];
+    const keyHeaders: string[] = [];
     const fetchMock: FetchLike = (url, init) => {
+      urls.push(url);
+      keyHeaders.push(String((init?.headers as Record<string, string> | undefined)?.["x-goog-api-key"]));
       requests.push(typeof init?.body === "string" ? init.body : url);
       return Promise.resolve({
         ok: true,
@@ -73,6 +77,8 @@ describe("geminiVisionCheck", () => {
       fetchImpl: fetchMock,
       sleepImpl: () => Promise.resolve(),
     });
+    assert.ok(urls.every((u) => !u.includes("test-key")), "API key must not be in the URL");
+    assert.ok(keyHeaders.every((k) => k === "test-key"));
 
     assert.equal(report.status, "completed");
     assert.equal(report.totalBatches, 2);

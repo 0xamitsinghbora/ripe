@@ -59,4 +59,14 @@ describe("selectFlowsForChanges", () => {
     assert.equal(result.flows.length, FLOW_MANIFEST.length);
     assert.equal(result.needsBootstrapOnboard, false);
   });
+
+  test("selects full suite when a shared Maestro subflow changes", () => {
+    const result = selectFlowsForChanges([".maestro/subflows/open-link.yaml"], REPO_ROOT);
+    assert.equal(result.mode, "full");
+  });
+
+  test("selects full suite when an asset changes", () => {
+    const result = selectFlowsForChanges(["assets/images/icon.png"], REPO_ROOT);
+    assert.equal(result.mode, "full");
+  });
 });

@@ -1,9 +1,10 @@
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { defaultMinTouchSize, parseWmDensity } from "./deviceMetrics";
 import { FLOW_MANIFEST } from "./flowManifest";
 import {
   buildIosCompositeFlowYaml,
@@ -31,7 +32,10 @@ type CliArgs = {
   bootstrapFlow: string;
   flows?: string[];
   outDir: string;
+  /** Minimum touch target in dp (Android) or pt (iOS). */
   minTouchSize: number;
+  /** Device pixels per dp; detected on Android, 1 on iOS (hierarchy is in points). */
+  pixelRatio: number;
 };
 
 function parseArgs(argv: string[]): CliArgs {
@@ -61,7 +65,7 @@ function parseArgs(argv: string[]): CliArgs {
         .filter(Boolean)
     : undefined;
   const outDir = path.resolve(map.get("out") ?? path.join("e2e-artifacts", deviceName));
-  const minTouchSize = Number(map.get("min-touch") ?? "40");
+  const minTouchSize = Number(map.get("min-touch") ?? defaultMinTouchSize(platformRaw));
 
   return {
     platform: platformRaw,
@@ -71,7 +75,8 @@ function parseArgs(argv: string[]): CliArgs {
     bootstrapFlow,
     flows,
     outDir,
-    minTouchSize: Number.isFinite(minTouchSize) ? minTouchSize : 40,
+    minTouchSize: Number.isFinite(minTouchSize) ? minTouchSize : defaultMinTouchSize(platformRaw),
+    pixelRatio: 1,
   };
 }
 
@@ -256,12 +261,16 @@ function buildScreenAuditEntry(params: {
   hierarchy: { filePath?: string; rawText?: string };
   outDir: string;
   minTouchSize: number;
+  pixelRatio: number;
 }): ScreenAuditEntry {
   let layout: LayoutCheckResult | undefined;
   if (params.hierarchy.rawText) {
     const tree = parseHierarchyInput(params.hierarchy.rawText);
     if (tree) {
-      layout = checkLayoutTree(tree, { minTouchSize: params.minTouchSize });
+      layout = checkLayoutTree(tree, {
+        minTouchSize: params.minTouchSize,
+        pixelRatio: params.pixelRatio,
+      });
     }
   }
 
@@ -279,15 +288,57 @@ function buildScreenAuditEntry(params: {
   };
 }
 
+/**
+ * Stream logcat to a file for the whole run. A one-off `logcat -d` at the end
+ * only sees what is still in the ring buffer, so early crashes can be lost.
+ */
+function startLogcatStream(deviceId: string | undefined, filePath: string): ChildProcess {
+  const out = fs.createWriteStream(filePath);
+  const child = spawn("adb", adbArgs(deviceId, ["logcat", "-v", "threadtime"]), {
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  child.stdout.pipe(out);
+  child.stderr.pipe(out);
+  return child;
+}
+
+function stopLogcatStream(child: ChildProcess): Promise<void> {
+  return new Promise((resolve) => {
+    if (child.exitCode !== null) {
+      resolve();
+      return;
+    }
+    child.once("close", () => {
+      resolve();
+    });
+    child.kill();
+  });
+}
+
+function detectAndroidPixelRatio(deviceId: string | undefined): number {
+  const res = runCommand("adb", adbArgs(deviceId, ["shell", "wm", "density"]));
+  const ratio = parseWmDensity(res.stdout);
+  if (ratio === null) {
+    console.warn("[e2e] Could not read display density; measuring touch targets in raw pixels.");
+    return 1;
+  }
+  console.log(`[e2e] Display density ratio ${ratio} (touch targets checked in dp).`);
+  return ratio;
+}
+
 function captureDeviceLogs(
   platform: "android" | "ios",
   deviceId: string | undefined,
   logsDir: string,
 ): { androidLogcat?: string; iosLogs?: string } {
   if (platform === "android") {
-    const res = runCommand("adb", adbArgs(deviceId, ["logcat", "-d", "-t", "3000"]));
+    const streamed = path.join(logsDir, "android-logcat.txt");
+    if (fs.existsSync(streamed) && fs.statSync(streamed).size > 0) {
+      return { androidLogcat: fs.readFileSync(streamed, "utf8") };
+    }
+    const res = runCommand("adb", adbArgs(deviceId, ["logcat", "-d"]));
     const logText = res.stdout || res.stderr;
-    fs.writeFileSync(path.join(logsDir, "android-logcat.txt"), logText, "utf8");
+    fs.writeFileSync(streamed, logText, "utf8");
     return { androidLogcat: logText };
   }
 
@@ -413,6 +464,7 @@ async function runIosCompositeSession(params: {
             hierarchy,
             outDir: args.outDir,
             minTouchSize: args.minTouchSize,
+            pixelRatio: args.pixelRatio,
           }),
         );
         console.log(`[e2e] Captured checkpoint ${name} on ${args.deviceName}.`);
@@ -543,6 +595,7 @@ async function runIosCompositeSession(params: {
             hierarchy,
             outDir: args.outDir,
             minTouchSize: args.minTouchSize,
+            pixelRatio: args.pixelRatio,
           }),
         );
         console.error(
@@ -569,12 +622,15 @@ async function main() {
   fs.mkdirSync(hierarchiesDir, { recursive: true });
   fs.mkdirSync(logsDir, { recursive: true });
 
+  let logcat: ChildProcess | undefined;
   if (args.platform === "android") {
     try {
       execFileSync("adb", adbArgs(args.deviceId, ["logcat", "-c"]));
     } catch {
       // Non-fatal if buffer clear is unsupported.
     }
+    logcat = startLogcatStream(args.deviceId, path.join(logsDir, "android-logcat.txt"));
+    args.pixelRatio = detectAndroidPixelRatio(args.deviceId);
   }
 
   const allFlowFiles = fs
@@ -650,6 +706,7 @@ async function main() {
           hierarchy,
           outDir: args.outDir,
           minTouchSize: args.minTouchSize,
+          pixelRatio: args.pixelRatio,
         }),
       );
 
@@ -662,6 +719,7 @@ async function main() {
     }
   }
 
+  if (logcat) await stopLogcatStream(logcat);
   const logs = captureDeviceLogs(args.platform, args.deviceId, logsDir);
   const redbox = checkRedboxLogs(logs);
 

@@ -39,6 +39,9 @@ export const GLOBAL_TRIGGER_PREFIXES = [
   "context/ThemeContext.tsx",
   "app.config.ts",
   "package.json",
+  // Fonts and images render on every screen; subflows are shared by most flows.
+  "assets/",
+  ".maestro/subflows/",
   "scripts/e2e/",
   ".github/workflows/e2e-ui-matrix.yml",
 ];
