@@ -354,8 +354,15 @@ function nodeLabel(node: UiNode): string {
   );
 }
 
+// The iOS keyboard is in the app's accessibility tree; its views
+// (e.g. "Padding-Left", 0x0) are not ours to check.
+const IOS_KEYBOARD_PREFIX = "UIKeyboard";
+
 function isSystemChrome(node: UiNode): boolean {
-  return SYSTEM_UI_PREFIXES.some((prefix) => node.resourceId.startsWith(prefix));
+  return (
+    SYSTEM_UI_PREFIXES.some((prefix) => node.resourceId.startsWith(prefix)) ||
+    node.accessibilityText.startsWith(IOS_KEYBOARD_PREFIX)
+  );
 }
 
 function isScrollContainer(node: UiNode): boolean {

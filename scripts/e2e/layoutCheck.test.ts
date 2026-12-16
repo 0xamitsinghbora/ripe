@@ -170,6 +170,21 @@ describe("parseHierarchyInput", () => {
 });
 
 describe("checkLayoutTree", () => {
+  test("ignores the iOS keyboard's own views", () => {
+    const zero = { x: 0, y: 583, width: 0, height: 0 };
+    const root = node({
+      children: [
+        node({
+          accessibilityText: "UIKeyboardLayoutStar Preview",
+          bounds: { x: 0, y: 500, width: 360, height: 140 },
+          children: [node({ accessibilityText: "Padding-Left", bounds: zero })],
+        }),
+      ],
+    });
+    const result = checkLayoutTree(root);
+    assert.deepEqual(result.issues, []);
+  });
+
   test("passes a clean layout within viewport bounds", () => {
     const tree = node({
       bounds: { x: 0, y: 0, width: 360, height: 640 },

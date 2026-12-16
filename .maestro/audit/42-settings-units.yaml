@@ -10,7 +10,7 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Measurement system"
     timeout: 15000
-- tapOn: "Imperial"
+- tapOn: "Imperial.*"  # iOS reads the row as one label: "Imperial, Pounds, ..."
 - tapOn: "Save"
 - extendedWaitUntil:
     visible: "Saved · Imperial.*"
