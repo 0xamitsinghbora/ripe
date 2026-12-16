@@ -1,4 +1,5 @@
 import type { CoachAskRequest, CoachContext } from "../../../shared/api";
+import type { ProductFacts, ProductVerdict, VerdictProfile } from "../../../shared/nutrition/productVerdict";
 import { KITCHEN_APPLIANCES, WORKOUT_INJURIES, type KitchenAppliance, type WeightUnit } from "../../../shared/domain";
 import { ALLERGENS, isDefaultKitchen, type KitchenToken, type RecipeDiet } from "../plans/recipes/recipeKey";
 
@@ -263,6 +264,38 @@ Rules:
 - If "at_calorie_floor" is true, briefly mention a diet break or extra daily steps (e.g. +2,000 steps) instead of cutting calories further.
 
 Respond with ONLY valid JSON matching {"narrative": "..."}:`;
+}
+
+/** Suggests better things to have instead of a packaged food, for one person, grounded in the verdict's reasons. */
+export function productSwapsPrompt(product: ProductFacts, verdict: ProductVerdict, profile: VerdictProfile): string {
+  const per = product.liquid ? "per 100 ml" : "per 100 g";
+  const allergies = (profile.allergies ?? []).filter((a) => a && a !== "none");
+  const person = [
+    profile.goal ? `Goal: ${profile.goal === "lose" ? "lose weight" : profile.goal === "gain" ? "gain weight/muscle" : "maintain weight"}.` : "",
+    profile.conditions?.length ? `Managing: ${profile.conditions.join(", ")}.` : "",
+    profile.diet && profile.diet !== "none" ? `Diet: STRICTLY ${profile.diet}.` : "",
+    allergies.length ? `STRICT ALLERGIES, never suggest anything containing: ${allergies.join(", ")}.` : "",
+  ].filter(Boolean);
+  return `You are Ripe's nutritionist for users in India. The user scanned a packaged ${product.liquid ? "drink" : "food"} and our rules say it is not a great pick for them.
+
+Product: ${JSON.stringify(product.name)}
+Nutrition ${per}: ${JSON.stringify(product.per100g)}
+${product.ingredientsText ? `Ingredients: ${JSON.stringify(product.ingredientsText.slice(0, 1200))}` : "Ingredients: not listed"}
+
+Why it is not a great pick (exact source of truth):
+${verdict.reasons.filter((r) => r.kind === "minus").map((r) => `- ${r.text}`).join("\n") || "- Low health score overall."}
+
+The person:
+${person.length ? person.join("\n") : "No special needs."}
+
+Suggest exactly 3 better things to have instead.
+Rules:
+- Fill the same need: a drink for a drink, a crunchy snack for a crunchy snack, a sweet for a sweet, a breakfast for a breakfast.
+- Each must fix the problems above, and fit the person's diet and allergies without exception.
+- Easy to buy in an Indian kirana or supermarket, or to make at home in 10 minutes. Describe the kind of product (e.g. "Unsweetened muesli with no added sugar"), never a brand name.
+- "name": at most 6 words. "why": one short sentence, plain English, saying what it fixes; quote no number you were not given.
+
+Respond with ONLY valid JSON matching {"swaps": [{"name": "...", "why": "..."}]}:`;
 }
 
 /** Parses unstructured meal/kitchen preferences into deterministic solver constraints. */
