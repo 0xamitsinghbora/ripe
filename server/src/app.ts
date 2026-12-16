@@ -1,4 +1,5 @@
-import { Hono } from "hono";
+import { getConnInfo } from "@hono/node-server/conninfo";
+import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { logger } from "hono/logger";
 import { z } from "zod";
@@ -47,6 +48,7 @@ import { createRateLimiter } from "./rateLimit";
 import type { LookupCache } from "./services/cache";
 import { suggestProductSwaps } from "./services/productSwaps";
 import { createRecipeService, type FetchRecipePage } from "./services/recipes";
+import { resolveClientIp, type TrustedProxy } from "./clientIp";
 import type { FoodService } from "./services/foods";
 import { MAX_PHOTO_BYTES, type PhotoStore } from "./services/photos";
 
@@ -63,6 +65,8 @@ type AppDeps = {
   logRequests?: boolean;
   /** Oldest app version allowed to run (semver); reported by /health. Empty: none. */
   minAppVersion?: string;
+  /** Who may tell us the client's IP for rate limits; default: nobody (the socket address). */
+  trustedProxy?: TrustedProxy;
   /** Reads recipe pages users link to; defaults to the SSRF-safe public fetcher. */
   fetchRecipePage?: FetchRecipePage;
 };
@@ -446,9 +450,15 @@ export function createApp(deps: AppDeps) {
   const planLimit = createRateLimiter({ limit: 60, windowMs: HOUR_MS });
   const foodRequestLimit = createRateLimiter({ limit: 30, windowMs: DAY_MS });
   const foodReportLimit = createRateLimiter({ limit: 50, windowMs: DAY_MS });
-  const requestIp = (c: { req: { header: (name: string) => string | undefined } }) =>
-    clientIp(c.req.header("x-forwarded-for"), c.req.header("cf-connecting-ip"));
-  const beforeAiCall = (c: { req: { header: (name: string) => string | undefined } }) => () => {
+  const trust = deps.trustedProxy ?? "none";
+  const requestIp = (c: Context) =>
+    resolveClientIp({
+      trust,
+      socketIp: socketAddress(c),
+      forwardedFor: c.req.header("x-forwarded-for"),
+      cfConnectingIp: c.req.header("cf-connecting-ip"),
+    });
+  const beforeAiCall = (c: Context) => () => {
     aiLimit(requestIp(c));
   };
 
@@ -831,8 +841,13 @@ function isSupportedImage(type: string): type is SupportedImageType {
   return (SUPPORTED_IMAGE_TYPES as readonly string[]).includes(type);
 }
 
-function clientIp(forwardedFor?: string, cloudflare?: string): string {
-  return cloudflare ?? forwardedFor?.split(",")[0]?.trim() ?? "unknown";
+/** The peer address when served by @hono/node-server; undefined under `app.request` in tests. */
+function socketAddress(c: Context): string | undefined {
+  try {
+    return getConnInfo(c).remote.address;
+  } catch {
+    return undefined;
+  }
 }
 
 const VALID_VOICE_SET_TYPES = new Set<string>(VOICE_WORKOUT_SET_TYPES);

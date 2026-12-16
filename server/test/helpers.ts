@@ -1,4 +1,5 @@
 import { mkdtemp } from "node:fs/promises";
+import type { TrustedProxy } from "../src/clientIp";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Ai } from "../src/ai/model";
@@ -36,6 +37,7 @@ export async function makeServer(
     /** A separate model for photos. */
     photoAi?: Ai;
     scalePortions?: boolean;
+    trustedProxy?: TrustedProxy;
   } = {}
 ) {
   const { db, close } = await openDb({ pgliteDir: "memory://" });
@@ -48,6 +50,7 @@ export async function makeServer(
     db,
     ai,
     minAppVersion: options.minAppVersion,
+    trustedProxy: options.trustedProxy,
     foods: createFoodService({ store, india, ai, photoAi: options.photoAi, scalePortions: options.scalePortions, cache }),
     cache,
     recipeLibrary: options.recipeLibrary,
@@ -57,9 +60,9 @@ export async function makeServer(
   async function call(
     method: string,
     url: string,
-    options: { body?: unknown } = {}
+    options: { body?: unknown; headers?: Record<string, string> } = {}
   ) {
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = { ...options.headers };
     let body: FormData | string | undefined;
     if (options.body instanceof FormData) {
       body = options.body;
