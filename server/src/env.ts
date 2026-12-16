@@ -1,6 +1,7 @@
 import path from "node:path";
 import { z } from "zod";
 import { MEDIA_RESOLUTIONS, THINKING_LEVELS } from "./ai/model";
+import { parseTrustedProxy } from "./clientIp";
 
 /** An optional setting where an empty value (`AI_MODEL=`) means unset. */
 const optional = <T extends z.ZodType<string>>(schema: T) =>
@@ -40,6 +41,22 @@ const EnvSchema = z.object({
     .string()
     .regex(/^(\d+\.\d+\.\d+)?$/, "MIN_APP_VERSION must look like 1.2.0")
     .default(""),
+  /**
+   * Who tells us the client's IP (for rate limits): "none" (the socket),
+   * "cloudflare" (CF-Connecting-IP) or the number of proxies that append to
+   * X-Forwarded-For. A wrong value lets clients pick their own IP.
+   */
+  TRUSTED_PROXY: z
+    .string()
+    .default("none")
+    .transform((value, ctx) => {
+      const parsed = parseTrustedProxy(value);
+      if (parsed === null) {
+        ctx.addIssue({ code: "custom", message: 'TRUSTED_PROXY must be "none", "cloudflare" or a hop count (1-10)' });
+        return z.NEVER;
+      }
+      return parsed;
+    }),
 });
 
 type Env = z.infer<typeof EnvSchema> & {

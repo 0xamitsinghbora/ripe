@@ -47,6 +47,7 @@ export async function createServer(
     db,
     ai,
     minAppVersion: env.MIN_APP_VERSION,
+    trustedProxy: env.TRUSTED_PROXY,
     foods: createFoodService({ store, india, ai, photoAi, scalePortions: env.PHOTO_SCALE_PORTIONS, cache }),
     cache,
     recipeLibrary,

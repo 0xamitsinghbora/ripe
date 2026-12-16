@@ -820,3 +820,33 @@ describe("ai features (unlocked without account)", () => {
     await offlineServer.close();
   });
 });
+
+describe("client IP for rate limits", () => {
+  const request = (server: Awaited<ReturnType<typeof makeServer>>, i: number, headers: Record<string, string>) =>
+    server.call("POST", "/v1/foods/requests", { body: { name: `food ${i}` }, headers });
+
+  test("by default, spoofed X-Forwarded-For / CF-Connecting-IP don't buy a fresh bucket", async () => {
+    const server = await makeServer();
+    const statuses: number[] = [];
+    for (let i = 0; i < 31; i++) {
+      const res = await request(server, i, { "x-forwarded-for": `1.1.1.${i}`, "cf-connecting-ip": `2.2.2.${i}` });
+      statuses.push(res.status);
+    }
+    assert.deepEqual(statuses.slice(0, 30), Array<number>(30).fill(204));
+    assert.equal(statuses[30], 429);
+    await server.close();
+  });
+
+  test("behind one trusted proxy, the address it appends is the client", async () => {
+    const server = await makeServer(fakeAi(), { trustedProxy: 1 });
+    // The same real client (198.51.100.7) sending a new fake left part each time stays one bucket.
+    for (let i = 0; i < 30; i++) {
+      const res = await request(server, i, { "x-forwarded-for": `9.9.9.${i}, 198.51.100.7` });
+      assert.equal(res.status, 204);
+    }
+    assert.equal((await request(server, 30, { "x-forwarded-for": "9.9.9.200, 198.51.100.7" })).status, 429);
+    // A different real client has its own bucket.
+    assert.equal((await request(server, 31, { "x-forwarded-for": "198.51.100.8" })).status, 204);
+    await server.close();
+  });
+});

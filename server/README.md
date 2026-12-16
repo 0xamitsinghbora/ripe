@@ -103,5 +103,8 @@ response types live in [`shared/api.ts`](../shared/api.ts).
 - Build from the repo root: `docker build -f server/Dockerfile -t ripe-server .`
   Mount a volume at `/app/server/data/photos` for meal photos, or set
   `PHOTO_STORAGE=db` to keep them in Postgres.
+- Set `TRUSTED_PROXY` to match what sits in front of the server (see
+  `.env.example`). Behind a load balancer the default `none` sees every user as
+  the balancer's IP, so all of them share one rate-limit bucket.
 - The rate limiter is in memory, which is fine for one instance. Move it to
   Postgres before running several.
