@@ -93,10 +93,13 @@ async function finalizeSession(params: {
   const session: StoredAuthSession = { token: params.token, user };
   writeAuthSession(storage, session);
 
+  const rcIdentified = await identifyPurchasesUser(session.user.id);
+  if (rcIdentified) {
+    await api.syncBillingEntitlement({ source: "revenuecat" }).catch(() => undefined);
+  }
   const syncResult = await syncOnSignIn().catch(() => "skipped" as const);
   const me = await api.getMe();
   writeCachedEntitlement(storage, { entitlement: me.entitlement, quota: me.quota });
-  void identifyPurchasesUser(session.user.id);
   return { session, me, syncResult };
 }
 

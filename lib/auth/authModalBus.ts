@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import type { SignInResult } from "./authClient";
 
 export type AuthSheetRequest = {
   open: boolean;
   reason?: string;
-  onSignedIn?: () => void;
+  onSignedIn?: (result: SignInResult) => void;
 };
 
 type Listener = (req: AuthSheetRequest) => void;
@@ -18,7 +19,9 @@ function emit(next: AuthSheetRequest): void {
   }
 }
 
-export function openAuthSheet(options: { reason?: string; onSignedIn?: () => void } = {}): void {
+export function openAuthSheet(
+  options: { reason?: string; onSignedIn?: (result: SignInResult) => void } = {},
+): void {
   emit({
     open: true,
     reason: options.reason,
