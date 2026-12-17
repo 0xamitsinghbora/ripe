@@ -95,7 +95,7 @@ describe("voice workout parser (deterministic & offline)", () => {
 });
 
 describe("POST /v1/workout/voice/parse", () => {
-  test("uses Gemini JSON output and resolves canonical exercise ids", async () => {
+  test("uses deterministic parser first and escalates ambiguous transcripts to Gemini", async () => {
     const ai = fakeAi([
       {
         workout_date: "2026-12-11",
@@ -125,9 +125,22 @@ describe("POST /v1/workout/voice/parse", () => {
 
     const server = await makeServer(ai);
 
+    // Clean transcript parses deterministically without calling the model.
+    const cleanRes = await server.call("POST", "/v1/workout/voice/parse", {
+      body: {
+        transcript: "2 sets of bench at 80kg for 5 reps",
+        preferred_unit: "kg",
+        workout_date: "2026-12-11",
+      },
+    });
+    assert.equal(cleanRes.status, 200, JSON.stringify(cleanRes.json));
+    assert.equal(cleanRes.json.generatedByModel, false);
+    assert.equal(ai.prompts.length, 0);
+
+    // Ambiguous transcript with unparsed exercise/slang escalates to Gemini.
     const res = await server.call("POST", "/v1/workout/voice/parse", {
       body: {
-        transcript: "Warmup incline DB 15 for 12 then working 25 for 10 RPE 8, left shoulder felt tight",
+        transcript: "Did some heavy chest press thing with two plates for ten",
         preferred_unit: "kg",
         workout_date: "2026-12-11",
       },
@@ -182,17 +195,18 @@ describe("POST /v1/workout/voice/parse", () => {
 
     const server = await makeServer(ai);
 
+    // When primary and alternatives are all garbled, escalates to Gemini with STT alternatives.
     const modelRes = await server.call("POST", "/v1/workout/voice/parse", {
       body: {
         transcript: "3 sides of bicycles of 12 labs",
-        alternatives: ["3 sets of bicep curls of 12 reps", "3 sets of bicycles of 12 reps"],
+        alternatives: ["3 sets of weird machines for 12 reps", "3 sets of bicycles of 12 reps"],
         preferred_unit: "kg",
         workout_date: "2026-12-11",
       },
     });
     assert.equal(modelRes.status, 200, JSON.stringify(modelRes.json));
     assert.equal(modelRes.json.generatedByModel, true);
-    assert.ok(ai.prompts[0].includes("3 sets of bicep curls of 12 reps"));
+    assert.ok(ai.prompts[0].includes("3 sets of weird machines for 12 reps"));
 
     // Fallback when model fails still benefits from STT alternatives.
     const fallbackServer = await makeServer(fakeAi());

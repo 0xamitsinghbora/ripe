@@ -5,6 +5,7 @@ import type { ApiErrorBody, ApiErrorCode } from "../../shared/api";
 
 const STATUS_BY_CODE: Record<ApiErrorCode, ContentfulStatusCode> = {
   bad_request: 400,
+  unauthorized: 401,
   forbidden: 403,
   not_found: 404,
   rate_limited: 429,

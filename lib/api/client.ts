@@ -1,5 +1,6 @@
 import type {
   AnalyzeCorrectionRequest,
+  AnalyzePhotoKeyRequest,
   BarcodeResponse,
   BatchPrepRequest,
   BatchPrepResponse,
@@ -8,6 +9,7 @@ import type {
   CoachAskRequest,
   CoachAskResponse,
   CheckInNarrateResponse,
+  MeResponse,
   MealAnalysis,
   MealPlanRequest,
   MealPlanResponse,
@@ -22,6 +24,8 @@ import type {
   ParsePlanConstraintsResponse,
   ParseWorkoutConstraintsRequest,
   ParseWorkoutConstraintsResponse,
+  PresignPhotoRequest,
+  PresignPhotoResponse,
   RecipeCatalogResponse,
   RecipeCravingRequest,
   RecipeImportUrlRequest,
@@ -32,6 +36,8 @@ import type {
   HealthResponse,
   PersonalContext,
   PhotoAnalysis,
+  SyncStatePayload,
+  SyncStateResponse,
   VoiceWorkoutParseRequest,
   VoiceWorkoutParseResponse,
   WorkoutPlanRequest,
@@ -39,6 +45,8 @@ import type {
 } from "@/shared/api";
 import type { BarcodeProduct } from "@/shared/barcode";
 import type { DietPlan, DietPlanMeal, WorkoutPlan } from "@/shared/plans";
+import { readAuthSession } from "../auth/sessionStore";
+import { storage } from "../storage/mmkv";
 import { apiConfig } from "./config";
 import { ApiRequestError, parseError } from "./errors";
 import { timeoutSignal } from "./timeout";
@@ -50,7 +58,7 @@ import { timeoutSignal } from "./timeout";
  */
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   form?: FormData;
   timeoutMs?: number;
@@ -58,6 +66,10 @@ type RequestOptions = {
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
+  const session = readAuthSession(storage);
+  if (session?.token) {
+    headers.Authorization = `Bearer ${session.token}`;
+  }
   let body: string | FormData | undefined;
   if (options.form) {
     body = options.form;
@@ -91,7 +103,52 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
 // --- Meals --------------------------------------------------------------------
 
-export function analyzePhoto(photoUri: string, personal?: PersonalContext, locale?: string): Promise<PhotoAnalysis> {
+export function presignPhoto(body: PresignPhotoRequest): Promise<PresignPhotoResponse> {
+  return request<PresignPhotoResponse>("/v1/photos/presign", { body });
+}
+
+export function analyzePhotoByKey(body: AnalyzePhotoKeyRequest): Promise<PhotoAnalysis> {
+  return request<PhotoAnalysis>("/v1/analyze/photo-key", {
+    body,
+    timeoutMs: apiConfig.uploadTimeoutMs,
+  });
+}
+
+async function uploadToPresignedUrl(uploadUrl: string, photoUri: string): Promise<void> {
+  const localRes = await fetch(photoUri);
+  const blob = await localRes.blob();
+  const putRes = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": "image/jpeg" },
+    body: blob,
+  });
+  if (!putRes.ok) {
+    throw new Error(`Presigned PUT failed (${putRes.status})`);
+  }
+}
+
+export async function analyzePhoto(
+  photoUri: string,
+  personal?: PersonalContext,
+  locale?: string,
+  bytes?: number
+): Promise<PhotoAnalysis> {
+  if (bytes && bytes > 0) {
+    try {
+      const presigned = await presignPhoto({ contentType: "image/jpeg", bytes });
+      await uploadToPresignedUrl(presigned.uploadUrl, photoUri);
+      return await analyzePhotoByKey({ photoId: presigned.photoId, personal, locale });
+    } catch (error) {
+      // Only fall back to multipart when S3 presigning/upload isn't available;
+      // auth/quota/validation errors from the API should surface immediately.
+      if (
+        error instanceof ApiRequestError &&
+        (error.code === "unauthorized" || error.code === "forbidden" || error.code === "rate_limited")
+      ) {
+        throw error;
+      }
+    }
+  }
   const form = new FormData();
   // React Native's FormData takes a file descriptor object instead of a Blob.
   form.append("photo", { uri: photoUri, type: "image/jpeg", name: "meal.jpg" } as unknown as Blob);
@@ -219,11 +276,27 @@ export async function generateWorkoutPlan(options: WorkoutPlanRequest): Promise<
   return plan;
 }
 
+// --- Account & Sync -----------------------------------------------------------
+
+export function getMe(): Promise<MeResponse> {
+  return request<MeResponse>("/v1/me");
+}
+
+export function getSyncState(): Promise<SyncStateResponse> {
+  return request<SyncStateResponse>("/v1/sync/state");
+}
+
+export function putSyncState(body: SyncStatePayload): Promise<SyncStateResponse> {
+  return request<SyncStateResponse>("/v1/sync/state", { method: "PUT", body });
+}
+
 // --- Photos -------------------------------------------------------------------
 
-/** An image source for a server-stored meal photo. */
-export function photoSource(photoId: string): { uri: string } {
+/** An image source for a server-stored meal photo (includes Bearer token when signed in). */
+export function photoSource(photoId: string): { uri: string; headers?: Record<string, string> } {
+  const session = readAuthSession(storage);
   return {
     uri: `${apiConfig.baseUrl}/v1/photos/${photoId}`,
+    ...(session?.token ? { headers: { Authorization: `Bearer ${session.token}` } } : {}),
   };
 }

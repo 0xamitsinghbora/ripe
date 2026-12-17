@@ -34,12 +34,12 @@ function readSwaps(raw: unknown, request: ProductSwapsRequest): ProductSwap[] {
 export async function suggestProductSwaps(
   ai: Ai,
   request: ProductSwapsRequest,
-  beforeModelCall: () => void
+  beforeModelCall: () => void | Promise<void>
 ): Promise<ProductSwapsResponse> {
   const verdict = productVerdict(request.product, request.profile);
   if (verdict.level === "good") return { swaps: [], generatedByModel: false };
   try {
-    beforeModelCall();
+    await beforeModelCall();
     const raw = await ai.json(productSwapsPrompt(request.product, verdict, request.profile), {
       schema: PRODUCT_SWAPS_SCHEMA,
     });

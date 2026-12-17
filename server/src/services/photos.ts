@@ -1,29 +1,75 @@
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { first, one, type Db } from "../db/client";
 import { photoBlobs, photos } from "../db/schema";
+import { ApiError } from "../http";
 
 const MAX_PHOTO_BYTES = 12 * 1024 * 1024;
+const PRESIGN_TTL_SECONDS = 300;
 
 export { MAX_PHOTO_BYTES };
 
+export type S3PhotoConfig = {
+  endpoint?: string;
+  /** Optional public URL used in presigned URLs returned to clients (defaults to `endpoint`). */
+  publicEndpoint?: string;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  forcePathStyle?: boolean;
+};
+
+function makeS3Client(config: S3PhotoConfig, endpointOverride?: string): S3Client {
+  return new S3Client({
+    region: config.region,
+    endpoint: endpointOverride ?? config.endpoint,
+    forcePathStyle: config.forcePathStyle ?? Boolean(config.endpoint),
+    credentials: {
+      accessKeyId: config.accessKeyId,
+      secretAccessKey: config.secretAccessKey,
+    },
+  });
+}
+
 /**
- * Meal photo storage. The `photos` row is always in the database; the bytes
- * go to local disk or, without a `directory`, into the `photo_blobs` table.
+ * Meal photo storage. Metadata lives in `photos`; bytes go to S3/R2
+ * (when `s3` is configured), local disk (`directory`), or `photo_blobs`.
  */
-export function createPhotoStore(deps: { db: Db; directory?: string }) {
-  const { db, directory } = deps;
+export function createPhotoStore(deps: { db: Db; directory?: string; s3?: S3PhotoConfig }) {
+  const { db, directory, s3 } = deps;
   const fileOf = (dir: string, photoId: string) => path.join(dir, `${photoId}.img`);
+  const s3Client = s3 ? makeS3Client(s3) : null;
+  const s3PresignClient = s3 ? makeS3Client(s3, s3.publicEndpoint ?? s3.endpoint) : null;
 
   return {
-    async save(bytes: Uint8Array, contentType: string): Promise<string> {
+    supportsPresign: Boolean(s3PresignClient && s3),
+
+    async save(bytes: Uint8Array, contentType: string, userId?: string): Promise<string> {
+      const storageKey = s3 ? `photos/${randomUUID()}.img` : null;
       const row = one(
         await db
           .insert(photos)
-          .values({ contentType, bytes: bytes.byteLength })
-          .returning({ id: photos.id })
+          .values({ userId: userId ?? null, storageKey, contentType, bytes: bytes.byteLength })
+          .returning({ id: photos.id }),
       );
+
+      if (s3 && s3Client && storageKey) {
+        await s3Client.send(
+          new PutObjectCommand({
+            Bucket: s3.bucket,
+            Key: storageKey,
+            Body: bytes,
+            ContentType: contentType,
+          }),
+        );
+        return row.id;
+      }
+
       if (directory) {
         await mkdir(directory, { recursive: true });
         await writeFile(fileOf(directory, row.id), bytes);
@@ -33,15 +79,57 @@ export function createPhotoStore(deps: { db: Db; directory?: string }) {
       return row.id;
     },
 
-    async load(photoId: string): Promise<{ bytes: Buffer; contentType: string } | null> {
+    async createPresignedUpload(
+      contentType: string,
+      bytes: number,
+      userId?: string,
+    ): Promise<{ photoId: string; uploadUrl: string; key: string; expiresInSeconds: number }> {
+      if (!s3 || !s3PresignClient) {
+        throw new ApiError("bad_request", "Direct S3 presigned uploads require PHOTO_STORAGE=s3");
+      }
+      const key = `photos/${userId ?? "anon"}/${randomUUID()}.img`;
+      const row = one(
+        await db
+          .insert(photos)
+          .values({ userId: userId ?? null, storageKey: key, contentType, bytes })
+          .returning({ id: photos.id }),
+      );
+      const command = new PutObjectCommand({
+        Bucket: s3.bucket,
+        Key: key,
+        ContentType: contentType,
+      });
+      const uploadUrl = await getSignedUrl(s3PresignClient, command, { expiresIn: PRESIGN_TTL_SECONDS });
+      return { photoId: row.id, uploadUrl, key, expiresInSeconds: PRESIGN_TTL_SECONDS };
+    },
+
+    async load(
+      photoId: string,
+      requesterUserId?: string,
+    ): Promise<{ bytes: Buffer; contentType: string } | null> {
       const row = first(
         await db
           .select()
           .from(photos)
           .where(eq(photos.id, photoId))
-          .limit(1)
+          .limit(1),
       );
       if (!row) return null;
+      if (row.userId && row.userId !== requesterUserId) {
+        throw new ApiError("forbidden", "You do not have access to this photo");
+      }
+
+      if (s3 && s3Client && row.storageKey) {
+        try {
+          const out = await s3Client.send(new GetObjectCommand({ Bucket: s3.bucket, Key: row.storageKey }));
+          if (!out.Body) return null;
+          const arr = await out.Body.transformToByteArray();
+          return { bytes: Buffer.from(arr), contentType: row.contentType };
+        } catch {
+          return null;
+        }
+      }
+
       if (!directory) {
         const blob = first(await db.select().from(photoBlobs).where(eq(photoBlobs.photoId, photoId)).limit(1));
         return blob ? { bytes: blob.data, contentType: row.contentType } : null;

@@ -9,6 +9,7 @@ import {
   replaceMealItems,
   updateMeal,
 } from "../db/repositories/mealRepository";
+import { compressMealPhoto } from "../image/compressMealPhoto";
 import persistMealImage from "../image/persistMealImage";
 import { lookupBarcodeWithCache } from "../nutrition/barcodeCache";
 import { storage } from "../storage/mmkv";
@@ -43,9 +44,15 @@ function isUnrecoverablePhotoError(error: unknown): boolean {
   return isNotFood(error) || (error instanceof ApiRequestError && error.code === "not_found");
 }
 
-async function runPhotoAnalysis(mealId: string, photoUri: string, tag: string, locale?: string): Promise<void> {
+async function runPhotoAnalysis(
+  mealId: string,
+  photoUri: string,
+  tag: string,
+  locale?: string,
+  bytes?: number
+): Promise<void> {
   try {
-    const result = await api.analyzePhoto(photoUri, personalContext(), locale);
+    const result = await api.analyzePhoto(photoUri, personalContext(), locale, bytes);
     replaceMealItems(mealId, result.items);
     updateMeal(mealId, {
       status: "done",
@@ -71,9 +78,10 @@ async function runPhotoAnalysis(mealId: string, photoUri: string, tag: string, l
 export async function analyzeMealPhoto(photoUri: string, locale?: string): Promise<string> {
   const meal = createMeal({ status: "processing" });
   try {
-    const persistedUri = await persistMealImage(photoUri, meal.id);
+    const compressed = await compressMealPhoto(photoUri);
+    const persistedUri = await persistMealImage(compressed.uri, meal.id);
     updateMeal(meal.id, { photoUri: persistedUri });
-    await runPhotoAnalysis(meal.id, persistedUri, "analyzeMealPhoto", locale);
+    await runPhotoAnalysis(meal.id, persistedUri, "analyzeMealPhoto", locale, compressed.bytes);
     return meal.id;
   } catch (error) {
     if (!isUnrecoverablePhotoError(error)) {

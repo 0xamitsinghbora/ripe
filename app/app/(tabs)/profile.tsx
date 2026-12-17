@@ -1,4 +1,5 @@
 import { useTabScreenBottomInset } from "@/components/tabs/constants";
+import ProfileAccountSection from "@/components/profile/ProfileAccountSection";
 import ProfileBodySummary from "@/components/profile/ProfileBodySummary";
 import ProfileDataSection from "@/components/profile/ProfileDataSection";
 import ProfileHeader from "@/components/profile/ProfileHeader";
@@ -62,6 +63,8 @@ export default function ProfileScreen() {
             }}
           />
         )}
+
+        <ProfileAccountSection region={data?.country ?? "IN"} />
 
         <ProfilePlanSection
           profile={profile}
