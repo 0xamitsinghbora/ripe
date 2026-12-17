@@ -286,9 +286,40 @@ describe("Stage 1 auth, quotas, billing webhooks, and cloud sync", () => {
       assert.equal(reregMe.status, 200);
       assert.equal(reregMe.json.quota.used, 2);
       assert.equal(reregMe.json.quota.remaining, 1);
+      assert.deepEqual(reregMe.json.linkedProviders, ["email"]);
 
       assert.equal((await server.call("POST", "/v1/coach/ask", coachBody, reregHeader)).status, 200);
       assert.equal((await server.call("POST", "/v1/coach/ask", coachBody, reregHeader)).status, 403);
+
+      // Link ticket mints a single-use OAuth link redirect for an authenticated user.
+      const ticketRes = await server.call(
+        "POST",
+        "/v1/auth/oauth/link-ticket",
+        { provider: "google" },
+        reregHeader,
+      );
+      assert.equal(ticketRes.status, 200);
+      assert.ok(ticketRes.json.ticket);
+      const linkStart = await server.call(
+        "GET",
+        `/v1/auth/oauth/start?provider=google&link_ticket=${encodeURIComponent(ticketRes.json.ticket)}&redirect_uri=ripe%3A%2F%2Fauth%2Fcallback`,
+      );
+      assert.equal(linkStart.status, 302);
+      assert.ok((linkStart.headers.get("location") ?? "").startsWith("https://accounts.google.com/o/oauth2/v2/auth"));
+
+      // OTP send is rate-limited per email (5/hour).
+      for (let i = 0; i < 5; i++) {
+        const otpRes = await server.call("POST", "/api/auth/email-otp/send-verification-otp", {
+          email: "ratelimit@example.com",
+          type: "sign-in",
+        });
+        assert.equal(otpRes.status, 200, `OTP ${i + 1} should pass`);
+      }
+      const blockedOtp = await server.call("POST", "/api/auth/email-otp/send-verification-otp", {
+        email: "ratelimit@example.com",
+        type: "sign-in",
+      });
+      assert.equal(blockedOtp.status, 429);
     } finally {
       await server.close();
     }

@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { Context, Hono } from "hono";
 import { z } from "zod";
 import type {
@@ -22,10 +22,16 @@ import {
   type RipeAuth,
 } from "../auth/auth";
 import type { Db } from "../db/client";
-import { user as userTable, userSyncState } from "../db/schema";
+import {
+  account as accountTable,
+  subscriptions as subscriptionsTable,
+  user as userTable,
+  userSyncState,
+} from "../db/schema";
 import { ApiError, readJson } from "../http";
 import {
   buildOfferingForCountry,
+  cancelStripeSubscription,
   createCheckoutSession,
   resolveFallbackExpiry,
   syncRevenueCatEntitlement,
@@ -102,11 +108,18 @@ const OAuthExchangeSchema = z.object({
   code: z.string().trim().min(16).max(128),
 });
 
+const OAuthLinkTicketSchema = z.object({
+  provider: z.enum(["google", "apple"]),
+});
+
 const OAUTH_HANDOFF_TTL_SEC = 120;
+const OAUTH_LINK_TTL_SEC = 120;
 
 type OAuthHandoffEntry = OAuthExchangeResponse & { expiresAt: number };
+type OAuthLinkEntry = { token: string; provider: "google" | "apple"; expiresAt: number };
 
 const localOAuthHandoffs = new Map<string, OAuthHandoffEntry>();
+const localOAuthLinks = new Map<string, OAuthLinkEntry>();
 
 function resolveOAuthRedirectUri(candidate: string | undefined): string {
   const fallback = "ripe://auth/callback";
@@ -173,6 +186,49 @@ async function consumeOAuthHandoff(
   return { token: entry.token, user: entry.user };
 }
 
+async function storeOAuthLinkTicket(
+  valkey: ValkeyClient | null | undefined,
+  ticket: string,
+  payload: { token: string; provider: "google" | "apple" },
+): Promise<void> {
+  if (valkey) {
+    try {
+      await valkey.set(`oauth:link:${ticket}`, JSON.stringify(payload), "EX", OAUTH_LINK_TTL_SEC);
+      return;
+    } catch {
+      // Fall back to in-memory store.
+    }
+  }
+  const now = Date.now();
+  for (const [k, v] of localOAuthLinks) {
+    if (v.expiresAt <= now) localOAuthLinks.delete(k);
+  }
+  localOAuthLinks.set(ticket, { ...payload, expiresAt: now + OAUTH_LINK_TTL_SEC * 1000 });
+}
+
+async function consumeOAuthLinkTicket(
+  valkey: ValkeyClient | null | undefined,
+  ticket: string,
+): Promise<{ token: string; provider: "google" | "apple" } | null> {
+  if (valkey) {
+    try {
+      const key = `oauth:link:${ticket}`;
+      const raw = await valkey.get(key);
+      if (raw) {
+        await valkey.del(key);
+        return JSON.parse(raw) as { token: string; provider: "google" | "apple" };
+      }
+    } catch {
+      // Fall through.
+    }
+  }
+  const entry = localOAuthLinks.get(ticket);
+  if (!entry) return null;
+  localOAuthLinks.delete(ticket);
+  if (entry.expiresAt <= Date.now()) return null;
+  return { token: entry.token, provider: entry.provider };
+}
+
 function safeEqual(a: string, b: string): boolean {
   const ab = Buffer.from(a);
   const bb = Buffer.from(b);
@@ -223,8 +279,23 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
     });
   });
 
+  app.post("/v1/auth/oauth/link-ticket", async (c) => {
+    const session = await getSessionWithToken(auth, c.req.raw.headers);
+    if (!session) throw new ApiError("unauthorized", "Sign in required");
+    const { provider } = await readJson(c, OAuthLinkTicketSchema);
+    const configured =
+      provider === "google" ? Boolean(authProviders?.googleOAuth) : Boolean(authProviders?.appleOAuth);
+    if (!configured) {
+      throw new ApiError("bad_request", `${provider} sign-in is not configured`);
+    }
+    const ticket = randomBytes(24).toString("hex");
+    await storeOAuthLinkTicket(valkey, ticket, { token: session.token, provider });
+    return c.json({ ticket });
+  });
+
   app.get("/v1/auth/oauth/start", async (c) => {
     const provider = c.req.query("provider");
+    const linkTicket = c.req.query("link_ticket")?.trim();
     const redirectUri = resolveOAuthRedirectUri(c.req.query("redirect_uri"));
     if (provider !== "google" && provider !== "apple") {
       return c.redirect(appendQueryParam(redirectUri, "error", "Unsupported sign-in provider"), 302);
@@ -238,11 +309,25 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
     const callbackURL = `/v1/auth/oauth/complete?redirect_uri=${encodeURIComponent(redirectUri)}`;
     let socialRes: Response;
     try {
-      socialRes = await auth.api.signInSocial({
-        body: { provider, callbackURL },
-        headers: c.req.raw.headers,
-        asResponse: true,
-      });
+      if (linkTicket) {
+        const link = await consumeOAuthLinkTicket(valkey, linkTicket);
+        if (link?.provider !== provider) {
+          return c.redirect(appendQueryParam(redirectUri, "error", "Invalid or expired account link ticket"), 302);
+        }
+        const linkHeaders = new Headers(c.req.raw.headers);
+        linkHeaders.set("Authorization", `Bearer ${link.token}`);
+        socialRes = await auth.api.linkSocialAccount({
+          body: { provider, callbackURL },
+          headers: linkHeaders,
+          asResponse: true,
+        });
+      } else {
+        socialRes = await auth.api.signInSocial({
+          body: { provider, callbackURL },
+          headers: c.req.raw.headers,
+          asResponse: true,
+        });
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not start OAuth flow";
       return c.redirect(appendQueryParam(redirectUri, "error", msg), 302);
@@ -300,8 +385,15 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
   app.get("/v1/me", async (c) => {
     const user = await resolveOptionalUser(c, auth);
     if (!user) throw new ApiError("unauthorized", "Sign in required");
-    const entitlement = await getUserEntitlement(db, valkey, user.id);
+    const [entitlement, accountRows] = await Promise.all([
+      getUserEntitlement(db, valkey, user.id),
+      db
+        .select({ providerId: accountTable.providerId })
+        .from(accountTable)
+        .where(eq(accountTable.userId, user.id)),
+    ]);
     const quota = await getQuotaSnapshot({ db, valkey, user, entitlement });
+    const linkedProviders = [...new Set(["email", ...accountRows.map((r) => r.providerId)])];
     return c.json<MeResponse>({
       user: {
         id: user.id,
@@ -310,6 +402,7 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
         region: user.region,
         createdAt: user.createdAt.toISOString(),
       },
+      linkedProviders,
       entitlement,
       quota,
     });
@@ -318,6 +411,27 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
   app.delete("/v1/me", async (c) => {
     const user = await resolveOptionalUser(c, auth);
     if (!user) throw new ApiError("unauthorized", "Sign in required");
+    if (billing?.stripeSecretKey) {
+      const activeStripeSubs = await db
+        .select({ externalId: subscriptionsTable.externalId })
+        .from(subscriptionsTable)
+        .where(
+          and(
+            eq(subscriptionsTable.userId, user.id),
+            eq(subscriptionsTable.source, "stripe"),
+            inArray(subscriptionsTable.status, ["active", "trialing", "grace"]),
+          ),
+        );
+      await Promise.all(
+        activeStripeSubs.map((sub) =>
+          cancelStripeSubscription({
+            externalId: sub.externalId,
+            stripeSecretKey: billing.stripeSecretKey,
+            fetchImpl: billingFetch,
+          }),
+        ),
+      );
+    }
     if (authSecret) {
       await recordQuotaTombstone({ db, valkey, secret: authSecret, user });
     }

@@ -1,5 +1,5 @@
 import { getConnInfo } from "@hono/node-server/conninfo";
-import { Hono, type Context } from "hono";
+import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { compress } from "hono/compress";
 import { logger } from "hono/logger";
@@ -616,6 +616,9 @@ export function createApp(deps: AppDeps) {
   const foodRequestLimit = createSharedRateLimiter({ limit: 30, windowMs: DAY_MS, prefix: "foodreq", valkey });
   const foodReportLimit = createSharedRateLimiter({ limit: 50, windowMs: DAY_MS, prefix: "foodrep", valkey });
   const recipeRateLimit = createSharedRateLimiter({ limit: 20, windowMs: DAY_MS, prefix: "reciperate", valkey });
+  const authOtpIpLimit = createSharedRateLimiter({ limit: 30, windowMs: HOUR_MS, prefix: "auth_otp_ip", valkey });
+  const authOtpEmailLimit = createSharedRateLimiter({ limit: 5, windowMs: HOUR_MS, prefix: "auth_otp_email", valkey });
+  const authAttemptLimit = createSharedRateLimiter({ limit: 30, windowMs: HOUR_MS, prefix: "auth_attempt", valkey });
   const trust = deps.trustedProxy ?? "none";
   const requestIp = (c: Context) =>
     resolveClientIp({
@@ -652,6 +655,26 @@ export function createApp(deps: AppDeps) {
     throw new ApiError("not_found", "No such endpoint");
   });
   if (deps.logRequests) app.use(logger());
+  const limitOtpSend: MiddlewareHandler = async (c, next) => {
+    await authOtpIpLimit(requestIp(c));
+    const parsed = (await c.req.raw
+      .clone()
+      .json()
+      .catch(() => null)) as { email?: unknown } | null;
+    if (typeof parsed?.email === "string" && parsed.email.trim()) {
+      await authOtpEmailLimit(parsed.email.trim().toLowerCase());
+    }
+    await next();
+  };
+  const limitAuthAttempt: MiddlewareHandler = async (c, next) => {
+    await authAttemptLimit(requestIp(c));
+    await next();
+  };
+  app.use("/api/auth/email-otp/send-verification-otp", limitOtpSend);
+  app.use("/api/auth/sign-in/*", limitAuthAttempt);
+  app.use("/api/auth/email-otp/*", limitAuthAttempt);
+  app.use("/v1/auth/oauth/exchange", limitAuthAttempt);
+  app.use("/v1/auth/oauth/link-ticket", limitAuthAttempt);
   if (deps.attestationVerifier) {
     const verifyAttestation = deps.attestationVerifier;
     app.use("/v1/*", async (c, next) => {
