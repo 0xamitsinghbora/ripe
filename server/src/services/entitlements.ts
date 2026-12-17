@@ -1,4 +1,5 @@
 import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { TIER3_COUNTRIES, TIER_QUOTAS } from "../../../shared/pricing/catalog";
 import type { AuthSessionUser } from "../auth/auth";
 import type { Db } from "../db/client";
 import { aiUsageLedger, quotaUsage, subscriptions } from "../db/schema";
@@ -22,11 +23,11 @@ export type QuotaSnapshot = {
 };
 
 const ENTITLEMENT_TTL_SEC = 300;
-const PAID_DAILY_AI_LIMIT = 10;
-const TIER1_LIFETIME_FREE_LIMIT = 3;
-const TIER3_DAILY_FREE_LIMIT = 1;
-const TIER3_HABIT_WINDOW_DAYS = 14;
-const TIER3_REGIONS = new Set(["IN", "PK", "BD", "LK", "NP", "ID", "PH", "NG", "KE", "EG"]);
+const PAID_DAILY_AI_LIMIT = TIER_QUOTAS.paidDailyAiLimit;
+const TIER1_LIFETIME_FREE_LIMIT = TIER_QUOTAS.tier1LifetimeFreeLimit;
+const TIER3_DAILY_FREE_LIMIT = TIER_QUOTAS.tier3DailyFreeLimit;
+const TIER3_HABIT_WINDOW_DAYS = TIER_QUOTAS.tier3HabitWindowDays;
+const TIER3_REGIONS = new Set(TIER3_COUNTRIES);
 const ACTIVE_SUB_STATUSES = ["active", "trialing", "grace"];
 
 function utcDayKey(now = new Date()): string {
@@ -95,6 +96,45 @@ export async function invalidateEntitlement(
 ): Promise<void> {
   if (!valkey) return;
   await valkey.del(`entitlement:${userId}`).catch(() => undefined);
+}
+
+export async function upsertSubscription(
+  db: Db,
+  valkey: ValkeyClient | null | undefined,
+  params: {
+    userId: string;
+    source: "revenuecat" | "stripe" | "razorpay" | "promo";
+    externalId?: string | null;
+    productId: string;
+    status: "trialing" | "active" | "grace" | "expired" | "canceled";
+    expiresAt?: Date | null;
+    rawPayload: unknown;
+  },
+): Promise<void> {
+  await db
+    .insert(subscriptions)
+    .values({
+      userId: params.userId,
+      source: params.source,
+      externalId: params.externalId ?? null,
+      productId: params.productId,
+      status: params.status,
+      expiresAt: params.expiresAt ?? null,
+      rawPayload: params.rawPayload,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: [subscriptions.userId, subscriptions.source],
+      set: {
+        externalId: params.externalId ?? null,
+        productId: params.productId,
+        status: params.status,
+        expiresAt: params.expiresAt ?? null,
+        rawPayload: params.rawPayload,
+        updatedAt: new Date(),
+      },
+    });
+  await invalidateEntitlement(valkey, params.userId);
 }
 
 async function incrementDurableQuota(db: Db, key: string, userId: string): Promise<number> {

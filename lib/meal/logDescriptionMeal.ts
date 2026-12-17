@@ -4,6 +4,7 @@ import { createMeal, deleteMeal, replaceMealItems, updateMeal } from "../db/repo
 import type { MealType } from "@/shared/domain";
 import logError from "../utils/logError";
 import { personalContext } from "../food/personal";
+import { recordLocalAiScan, refreshEntitlementFromServer } from "../pricing/entitlementStore";
 
 type DescriptionMealInput = {
   mealType?: MealType;
@@ -22,6 +23,8 @@ export async function logDescriptionMeal(input: DescriptionMealInput): Promise<s
 
   try {
     const result = await api.analyzeText(input.description, personalContext());
+    recordLocalAiScan();
+    void refreshEntitlementFromServer().catch(() => undefined);
     const mealItems = result.items;
 
     if (mealItems.length === 0) {

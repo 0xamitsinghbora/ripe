@@ -1,4 +1,5 @@
 import path from "node:path";
+import type { SkuId } from "../../shared/pricing/catalog";
 import { createGemini } from "./ai/gemini";
 import {
   DEFAULT_MODEL,
@@ -118,6 +119,17 @@ export async function createServer(
       stripe: env.STRIPE_WEBHOOK_SECRET,
       razorpay: env.RAZORPAY_WEBHOOK_SECRET,
     },
+    billing: {
+      revenuecatWebhookAuth: env.REVENUECAT_WEBHOOK_AUTH,
+      revenuecatApiKey: env.REVENUECAT_SECRET_API_KEY,
+      stripeSecretKey: env.STRIPE_SECRET_KEY,
+      stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
+      stripePriceMap: parseStripePriceMap(env.STRIPE_PRICE_MAP_JSON),
+      razorpayKeyId: env.RAZORPAY_KEY_ID,
+      razorpayKeySecret: env.RAZORPAY_KEY_SECRET,
+      razorpayWebhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+      returnUrl: env.BILLING_RETURN_URL,
+    },
     minAppVersion: env.MIN_APP_VERSION,
     trustedProxy: env.TRUSTED_PROXY,
     foods: createFoodService({
@@ -148,4 +160,21 @@ export async function createServer(
   }
 
   return { app, close, summary };
+}
+
+function parseStripePriceMap(raw: string | undefined): Partial<Record<SkuId, string>> | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+    const out: Partial<Record<SkuId, string>> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === "string" && v) {
+        out[k as SkuId] = v;
+      }
+    }
+    return out;
+  } catch {
+    return undefined;
+  }
 }

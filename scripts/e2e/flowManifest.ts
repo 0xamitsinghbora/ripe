@@ -250,4 +250,9 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     group: "product",
     routes: ["app/app/(add)/product.tsx"],
   },
+  {
+    id: "51-settings-pro",
+    group: "settings",
+    routes: ["app/app/(settings)/pro.tsx"],
+  },
 ];

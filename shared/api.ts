@@ -755,3 +755,54 @@ export type BodyRecalibrateResponse = {
   targets: Targets;
   notice?: Profile["planNotice"];
 };
+
+// --- Pricing, Billing & Storefront Config -----------------------------------
+
+export type BillingProvider = "revenuecat" | "stripe" | "razorpay";
+
+export type BillingConfigResponse = {
+  offering: import("./pricing/catalog").PaywallOffering;
+  providers: {
+    revenuecat: boolean;
+    stripe: boolean;
+    razorpay: boolean;
+  };
+  entitlement: MeResponse["entitlement"] | null;
+  quota: MeResponse["quota"] | null;
+};
+
+export type CreateCheckoutRequest = {
+  skuId: import("./pricing/catalog").SkuId;
+  countryCode?: string;
+  provider?: "stripe" | "razorpay";
+  successUrl?: string;
+  cancelUrl?: string;
+};
+
+export type CreateCheckoutResponse = {
+  provider: "stripe" | "razorpay";
+  checkoutUrl: string;
+  sessionId: string;
+  expiresAt?: string;
+};
+
+export type SyncEntitlementRequest = {
+  source?: "revenuecat" | "stripe" | "razorpay";
+  productId?: string;
+  rcAppUserId?: string;
+};
+
+export type SyncEntitlementResponse = {
+  entitlement: MeResponse["entitlement"];
+  quota: MeResponse["quota"];
+  syncedFrom: "revenuecat_api" | "database";
+};
+
+export type UpdateRegionRequest = {
+  region: string;
+};
+
+export type UpdateRegionResponse = {
+  region: string;
+  quota: MeResponse["quota"];
+};

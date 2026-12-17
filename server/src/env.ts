@@ -83,10 +83,16 @@ const EnvSchema = z.object({
   S3_ACCESS_KEY_ID: optional(z.string()),
   S3_SECRET_ACCESS_KEY: optional(z.string()),
   S3_FORCE_PATH_STYLE: optionalBool(false),
-  /** Billing webhook verification secrets. */
+  /** Billing webhook verification & checkout secrets. */
   REVENUECAT_WEBHOOK_AUTH: optional(z.string()),
+  REVENUECAT_SECRET_API_KEY: optional(z.string()),
+  STRIPE_SECRET_KEY: optional(z.string()),
   STRIPE_WEBHOOK_SECRET: optional(z.string()),
+  STRIPE_PRICE_MAP_JSON: optional(z.string()),
+  RAZORPAY_KEY_ID: optional(z.string()),
+  RAZORPAY_KEY_SECRET: optional(z.string()),
   RAZORPAY_WEBHOOK_SECRET: optional(z.string()),
+  BILLING_RETURN_URL: optional(z.string()),
   /**
    * The oldest app version (semver, "1.2.0") still allowed to run; older
    * builds show a "please update" screen. Empty: no minimum.

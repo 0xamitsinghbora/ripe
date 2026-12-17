@@ -5,6 +5,7 @@ import ProfileDataSection from "@/components/profile/ProfileDataSection";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfilePlanSection from "@/components/profile/ProfilePlanSection";
 import ProfilePreferencesSection from "@/components/profile/ProfilePreferencesSection";
+import { ProfileProSection } from "@/components/pricing/ProUpgradeBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import SafeArea from "@/components/ui/SafeArea";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
@@ -63,6 +64,8 @@ export default function ProfileScreen() {
             }}
           />
         )}
+
+        <ProfileProSection />
 
         <ProfileAccountSection region={data?.country ?? "IN"} />
 

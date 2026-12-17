@@ -7,6 +7,7 @@ import { LinkIcon, SparklesIcon, StarIcon } from "lucide-react-native";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
+import { ProUpgradeBanner } from "@/components/pricing/ProUpgradeBanner";
 import SafeArea from "@/components/ui/SafeArea";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Skeleton from "@/components/ui/Skeleton";
@@ -16,6 +17,7 @@ import { Toast } from "@/components/ui/Toast";
 import { generateCravingRecipe, importRecipeUrl, rateCatalogRecipe } from "@/lib/api/client";
 import { ApiRequestError } from "@/lib/api/errors";
 import { useProfile } from "@/lib/db/hooks";
+import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import { saveCatalogRecipe } from "@/lib/db/repositories/recipeRepository";
 import { haptic } from "@/lib/ui/haptics";
 import { gutter, radius, space, typeScale, minTouch } from "@/lib/ui/tokens";
@@ -250,7 +252,7 @@ export default function CravingRecipeScreen() {
   const importTextRef = useRef("");
   const targetKcalRef = useRef(params.kcal && Number(params.kcal) > 0 ? params.kcal : "450");
   const [loading, setLoading] = useState(false);
-  const [errorState, setErrorState] = useState<{ message: string } | null>(null);
+  const [errorState, setErrorState] = useState<{ message: string; upgradeRequired?: boolean } | null>(null);
   const [ratingError, setRatingError] = useState<{ stars: number; message: string } | null>(null);
   const [result, setResult] = useState<RecipeCatalogResponse["recipe"] | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -307,7 +309,16 @@ export default function CravingRecipeScreen() {
         setResult(res.recipe);
         haptic.success();
       } catch (error: unknown) {
-        if (
+        const gate = getPaywallGateReason(error);
+        if (gate) {
+          setErrorState({
+            message:
+              error instanceof ApiRequestError && error.message
+                ? error.message
+                : "Craving & URL recipe generation requires Ripe Pro.",
+            upgradeRequired: true,
+          });
+        } else if (
           error instanceof ApiRequestError &&
           (error.code === "ai_unavailable" || error.code === "rate_limited" || error.code === "upstream_failed")
         ) {
@@ -513,16 +524,24 @@ export default function CravingRecipeScreen() {
         </Surface>
 
         {errorState && !loading ? (
-          <ErrorBanner
-            message={errorState.message}
-            actionLabel="Try again"
-            onAction={() => {
-              void runAction();
-            }}
-            onDismiss={() => {
-              setErrorState(null);
-            }}
-          />
+          errorState.upgradeRequired ? (
+            <ProUpgradeBanner
+              message={errorState.message}
+              feature="craving"
+              reason="quota"
+            />
+          ) : (
+            <ErrorBanner
+              message={errorState.message}
+              actionLabel="Try again"
+              onAction={() => {
+                void runAction();
+              }}
+              onDismiss={() => {
+                setErrorState(null);
+              }}
+            />
+          )
         ) : null}
       </View>
     ),

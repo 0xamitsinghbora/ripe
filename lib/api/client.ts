@@ -5,6 +5,7 @@ import type {
   BatchPrepRequest,
   BatchPrepResponse,
   BatchPrepTimeline,
+  BillingConfigResponse,
   BodyRecalibrateRequest,
   BodyRecalibrateResponse,
   CheckInNarrateRequest,
@@ -13,6 +14,8 @@ import type {
   CoachAskRequest,
   CoachAskResponse,
   CheckInNarrateResponse,
+  CreateCheckoutRequest,
+  CreateCheckoutResponse,
   MeResponse,
   MealAnalysis,
   MealPlanRequest,
@@ -44,8 +47,11 @@ import type {
   PersonalContext,
   PhotoAnalysis,
   PhotoHashCheckResponse,
+  SyncEntitlementRequest,
+  SyncEntitlementResponse,
   SyncStatePayload,
   SyncStateResponse,
+  UpdateRegionResponse,
   VoiceWorkoutParseRequest,
   VoiceWorkoutParseResponse,
   WorkoutPlanRequest,
@@ -507,10 +513,27 @@ export function evaluateWorkoutProgression(body: WorkoutProgressionRequest): Pro
   });
 }
 
-// --- Account & Sync -----------------------------------------------------------
+// --- Account, Billing & Sync --------------------------------------------------
 
 export function getMe(): Promise<MeResponse> {
   return request<MeResponse>("/v1/me");
+}
+
+export function getBillingConfig(countryCode?: string): Promise<BillingConfigResponse> {
+  const qs = countryCode ? `?country=${encodeURIComponent(countryCode)}` : "";
+  return request<BillingConfigResponse>(`/v1/billing/config${qs}`);
+}
+
+export function createBillingCheckout(body: CreateCheckoutRequest): Promise<CreateCheckoutResponse> {
+  return request<CreateCheckoutResponse>("/v1/billing/checkout", { body });
+}
+
+export function syncBillingEntitlement(body: SyncEntitlementRequest = {}): Promise<SyncEntitlementResponse> {
+  return request<SyncEntitlementResponse>("/v1/billing/sync", { body });
+}
+
+export function updateUserRegion(region: string): Promise<UpdateRegionResponse> {
+  return request<UpdateRegionResponse>("/v1/me/region", { body: { region } });
 }
 
 export function getSyncState(): Promise<SyncStateResponse> {
