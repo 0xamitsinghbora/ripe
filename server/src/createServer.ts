@@ -1,8 +1,15 @@
 import path from "node:path";
 import { createGemini } from "./ai/gemini";
-import { DEFAULT_MODEL, photoModel, type Ai } from "./ai/model";
+import {
+  DEFAULT_MODEL,
+  DEFAULT_PHOTO_MEDIA_RESOLUTION,
+  DEFAULT_TEXT_THINKING,
+  photoModel,
+  type Ai,
+} from "./ai/model";
 import { createApp } from "./app";
 import { createAuth } from "./auth/auth";
+import { createHmacAttestationVerifier } from "./auth/attestation";
 import { openDb } from "./db/client";
 import type { ServerEnv } from "./env";
 import loadFoodStore from "./food/fdc/loadStore";
@@ -10,6 +17,7 @@ import { loadIndiaStore } from "./food/india/indiaStore";
 import { loadRecipeLibrary, RECIPE_LIBRARY_FILE } from "./plans/recipes/recipeLibrary";
 import { createLookupCache } from "./services/cache";
 import { createFoodService } from "./services/foods";
+import { startBackgroundMaintenance } from "./services/maintenance";
 import { createPhotoStore } from "./services/photos";
 import type { FetchRecipePage } from "./services/recipes";
 import { createValkeyClient } from "./services/valkey";
@@ -26,6 +34,8 @@ export async function createServer(
 ) {
   const { db, close: closeDb } = await openDb(env.DATABASE_URL ?? "", {
     runMigrations: env.RUN_MIGRATIONS_ON_BOOT,
+    max: env.DATABASE_POOL_MAX,
+    prepare: env.DATABASE_PREPARE,
   });
   const valkeyHandle = await createValkeyClient(env.VALKEY_URL);
   const valkey = valkeyHandle?.client ?? null;
@@ -37,14 +47,22 @@ export async function createServer(
   const aiModel = env.AI_MODEL ?? DEFAULT_MODEL;
   // Meal photos may use a stronger model than text.
   const aiPhotoModel = photoModel(env);
-  const ai = models?.ai ?? createGemini({ apiKey: env.GEMINI_API_KEY, model: aiModel });
+  const ai =
+    models?.ai ??
+    createGemini({
+      apiKey: env.GEMINI_API_KEY,
+      model: aiModel,
+      thinking: env.AI_THINKING ?? DEFAULT_TEXT_THINKING,
+      explicitCache: env.NODE_ENV === "production",
+    });
   const photoAi =
     models?.photoAi ??
     createGemini({
       apiKey: env.GEMINI_API_KEY,
       model: aiPhotoModel,
       thinking: env.AI_PHOTO_THINKING,
-      mediaResolution: env.AI_PHOTO_MEDIA_RESOLUTION,
+      mediaResolution: env.AI_PHOTO_MEDIA_RESOLUTION ?? DEFAULT_PHOTO_MEDIA_RESOLUTION,
+      explicitCache: env.NODE_ENV === "production",
     });
 
   const auth = createAuth({
@@ -77,12 +95,24 @@ export async function createServer(
       : undefined;
 
   const cache = createLookupCache(db, valkey);
+  const photoStore = createPhotoStore({
+    db,
+    directory: env.PHOTO_STORAGE === "disk" ? env.paths.photos : undefined,
+    s3: s3Config,
+  });
+  const maintenance =
+    env.NODE_ENV !== "test"
+      ? startBackgroundMaintenance({ db, valkey, photos: photoStore })
+      : null;
+
   const app = createApp({
     db,
     ai,
     auth,
     valkey,
     authRequired: env.AUTH_REQUIRED,
+    attestationVerifier: env.APP_ATTEST_SECRET ? createHmacAttestationVerifier(env.APP_ATTEST_SECRET) : undefined,
+    globalDailyAiLimit: env.AI_DAILY_GLOBAL_LIMIT,
     webhookSecrets: {
       revenuecat: env.REVENUECAT_WEBHOOK_AUTH,
       stripe: env.STRIPE_WEBHOOK_SECRET,
@@ -90,14 +120,18 @@ export async function createServer(
     },
     minAppVersion: env.MIN_APP_VERSION,
     trustedProxy: env.TRUSTED_PROXY,
-    foods: createFoodService({ store, india, ai, photoAi, scalePortions: env.PHOTO_SCALE_PORTIONS, cache }),
+    foods: createFoodService({
+      store,
+      india,
+      ai,
+      photoAi,
+      scalePortions: env.PHOTO_SCALE_PORTIONS,
+      twoPassPhotoResolution: !env.AI_PHOTO_MEDIA_RESOLUTION,
+      cache,
+    }),
     cache,
     recipeLibrary,
-    photos: createPhotoStore({
-      db,
-      directory: env.PHOTO_STORAGE === "disk" ? env.paths.photos : undefined,
-      s3: s3Config,
-    }),
+    photos: photoStore,
     logRequests: env.NODE_ENV !== "test",
     fetchRecipePage: outbound?.fetchRecipePage,
   });
@@ -108,6 +142,7 @@ export async function createServer(
   const summary = `${cacheLabel}, photos=${photoLabel}, ${store.foodCount} FDC + ${india.size} Indian foods, ${recipeLibrary.size} prebuilt recipes, model ${modelLabel}`;
 
   async function close() {
+    await maintenance?.stop();
     await valkeyHandle?.close();
     await closeDb();
   }

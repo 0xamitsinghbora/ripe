@@ -7,7 +7,7 @@ import { DAY_MS } from "@/shared/math";
 import { getAllMeals } from "@/lib/db/repositories/mealRepository";
 import { getProfile } from "@/lib/db/repositories/profileRepository";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
-import { wouldTapeHelp } from "@/lib/body/replan";
+import { readLastCheckInRecalibration } from "@/lib/api/client";
 import logError from "@/lib/utils/logError";
 import {
   DEFAULT_SETTINGS,
@@ -157,7 +157,7 @@ async function doReschedule(): Promise<void> {
       weekStartsOn: getFirstDayOfWeek(),
       planUpdatedAt: data && data.goalReachedAt === undefined ? profile.planUpdatedAt : undefined,
       phaseStartedAt: data?.phaseStartedAt,
-      wantsTape: !!data && !profile.hasDeclinedTape && wouldTapeHelp(data),
+      wantsTape: !!data && !profile.hasDeclinedTape && (readLastCheckInRecalibration()?.wantsTape ?? false),
       isCalibrating: !!data && data.weighedAt === undefined,
       prep: planPrep(data?.dietaryPreference, rollover),
       weekly: weekToSunday(profile.targets, rollover),

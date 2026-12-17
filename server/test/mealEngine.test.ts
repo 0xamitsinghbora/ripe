@@ -5,7 +5,7 @@ import { describe, test } from "node:test";
 import type { MealPlanRequest, MealSwapRequest } from "../../shared/api";
 import { INDIAN_REGIONS, type IndianRegion, type ProfileData } from "../../shared/domain";
 import type { DietaryPreference, DietPlan } from "../../shared/plans";
-import { CUISINES, type MealType } from "../../shared/planning/mealArchetypes";
+import { CUISINES, type MealType } from "../src/plans/engine/mealArchetypes";
 import {
   aminoAcidScore,
   FOOD_SODIUM_MAX_MG,
@@ -13,6 +13,7 @@ import {
   nutrientsOf,
   PLAN_NUTRIENT_KEYS,
 } from "../../shared/plans/nutrients";
+import { parsePlanConstraintNote } from "../../shared/planning";
 import { TOLERANCE,
   checkMealPlanFeasibility,
   dayVisibleFat,
@@ -28,7 +29,6 @@ import { TOLERANCE,
   MEAL_ENGINE_VERSION,
   normalizeMealRequest,
   nutrientTargetsFor,
-  parsePlanConstraintNote,
   pieceGrams,
   planMealDay,
   probioticPossible,
@@ -37,10 +37,11 @@ import { TOLERANCE,
   suggestRulesMealSwaps,
   type SolverFood,
   visibleFatLimit,
-} from "../../shared/planning/mealEngine";
+} from "../src/plans/engine/mealEngine";
 import { mulberry32, pickTopK } from "../../shared/planning/random";
-import { generateSeasonalDrops } from "../../shared/planning/seasonalDrops";
+import { generateSeasonalDrops } from "../src/plans/engine/seasonalDrops";
 import { getFoodDatabaseForCulinary, isFoodAllowed } from "../../shared/plans/regionalDatabases";
+import { profileForTravel } from "../../shared/plans/travel";
 import { mealMatrix } from "./planMatrix";
 import { canCook } from "../../shared/plans/kitchen";
 
@@ -1252,5 +1253,51 @@ describe("seasonal produce, vegan B12 note & learned preferences", () => {
     );
     assert.equal(autoW1.plan.adaptationWeek, 1);
     assert.equal(autoW1.plan.days[0].nutrition?.fiberTarget, n1.fiberTarget);
+  });
+
+  test("dining_out travel mode generates full days of meals instead of empty days", () => {
+    const homeProfile = {
+      goal: "lose",
+      workoutEquipment: ["barbell", "machine", "cable", "dumbbell", "bodyweight"],
+      workoutSessionMinutes: 75,
+      kitchenAppliances: ["gas_stove", "pressure_cooker", "mixer_grinder", "fridge"],
+      mealCooks: { dinner: "cook" },
+      pantryStaples: ["toor_dal", "mustard_oil", "white_rice"],
+      leftovers: true,
+    } as unknown as ProfileData;
+    const travelProfile = profileForTravel(homeProfile, {
+      active: true,
+      foodSetup: "dining_out",
+      workoutEquipment: ["bodyweight"],
+      workoutSessionMinutes: 30,
+    });
+    const deps = { newId: () => "id", now: () => 1_700_000_000_000 };
+    for (const dietaryPreference of ["none", "vegetarian", "vegan", "jain"] as const) {
+      const result = generateRulesMealPlan(
+        {
+          dietaryPreference,
+          allergies: [],
+          monthlyBudget: "moderate",
+          mealsPerDay: 4,
+          targetCalories: 2000,
+          targetMacros: { protein: 120, carbs: 200, fat: 60 },
+          profile: travelProfile,
+          locale: IN,
+        },
+        deps,
+      );
+      const day = result.plan.days[0];
+      assert.equal(day.meals.length, 4, dietaryPreference);
+      assert.ok(day.totalCalories > 1200, `${dietaryPreference}: ${day.totalCalories}`);
+      assert.ok(day.totalMacros.protein > 60, `${dietaryPreference}: ${day.totalMacros.protein}`);
+      for (const meal of day.meals) {
+        for (const food of meal.foods) {
+          assert.ok(
+            !/soya|sattu|sprouted|mustard oil|coconut oil|gingelly oil|groundnut oil/i.test(food.name),
+            `${dietaryPreference} dining_out should not include ${food.name}`,
+          );
+        }
+      }
+    }
   });
 });

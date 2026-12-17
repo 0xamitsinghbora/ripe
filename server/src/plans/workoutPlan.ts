@@ -1,10 +1,10 @@
 import type { WorkoutPlanRequest } from "../../../shared/api";
 import type { WorkoutPlan } from "../../../shared/plans";
-import { makeWorkoutPlan } from "../../../shared/planning";
+import { makeWorkoutPlan } from "./engine";
 
 /**
- * Generates a personalised weekly plan with the shared rules engine
- * (`shared/planning/workoutEngine.ts`), from the user's level, goal, focus,
+ * Generates a personalised weekly plan exclusively on the server
+ * (`src/plans/engine/workoutEngine.ts`), from the user's level, goal, focus,
  * training days, equipment and session length. No model call.
  */
 export function generateWorkoutPlan(options: WorkoutPlanRequest = {}): WorkoutPlan {

@@ -1,4 +1,7 @@
 import type { Meal } from "@/shared/domain";
+import { clampDayRolloverMinutes, dayOf } from "@/shared/math";
+
+export { clampDayRolloverMinutes, dayOf };
 
 /**
  * Logging streaks: runs of consecutive local days with at least one logged
@@ -22,26 +25,9 @@ export function isLogged(meal: Pick<Meal, "status">): boolean {
   return meal.status !== "deleted" && meal.status !== "error";
 }
 
-/** Default waking day starts at local midnight (`0` minutes). */
-const DEFAULT_DAY_ROLLOVER_MINUTES = 0;
-/** Shift-work day rollover supports up to noon (`12 * 60 = 720` minutes after midnight). */
-const MAX_DAY_ROLLOVER_MINUTES = 12 * 60;
-
-/** Clamps a day-rollover offset into `[0, 720]` integer minutes after midnight. */
-export function clampDayRolloverMinutes(minutes?: number): number {
-  if (typeof minutes !== "number" || !Number.isFinite(minutes)) return DEFAULT_DAY_ROLLOVER_MINUTES;
-  return Math.max(0, Math.min(MAX_DAY_ROLLOVER_MINUTES, Math.round(minutes)));
-}
-
 /** Whether the user runs a non-midnight waking-day rollover (shift-work schedule). */
 export function isNightShiftRollover(minutes?: number): boolean {
   return clampDayRolloverMinutes(minutes) > 0;
-}
-
-/** Local midnight of the waking day `ms` falls on (`rolloverMinutes` shifts midnight later, e.g. 360 = 06:00 AM). */
-export function dayOf(ms: number, rolloverMinutes = 0): number {
-  const offset = clampDayRolloverMinutes(rolloverMinutes);
-  return new Date(ms - offset * 60_000).setHours(0, 0, 0, 0);
 }
 
 /** Exact local timestamp when the waking day identified by `day` (local midnight) begins. */

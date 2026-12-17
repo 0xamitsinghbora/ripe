@@ -1,40 +1,15 @@
 /**
  * Deterministic Workout Double Progression & Automated Deload Engine.
- * Evaluates completed session history + RPE to recommend load/rep jumps or
- * trigger a recovery deload week (-40% sets, -10% load).
+ * Runs exclusively on the server; evaluates completed session history + RPE
+ * to recommend load/rep jumps or trigger a recovery deload week (-40% sets, -10% load).
  */
-import { WEEK_MS } from "../math";
-import type { Muscle } from "./exerciseLibrary";
-
-type ProgressionAction = "increase_weight" | "increase_reps" | "hold" | "trim_load";
-
-type ProgressionSetInput = {
-  weightKg: number;
-  reps: number;
-  rpe?: number;
-  completed?: boolean;
-};
+import type { DeloadEvaluation, DoubleProgressionRecommendation, WorkoutProgressionSet } from "../../../shared/api";
+import { WEEK_MS } from "../../../shared/math";
+import type { Muscle } from "../../../shared/planning/exerciseLibrary";
 
 type ProgressionSessionInput = {
   dateMs: number;
-  sets: readonly ProgressionSetInput[];
-};
-
-type DoubleProgressionRecommendation = {
-  action: ProgressionAction;
-  nextTargetWeightKg: number;
-  nextTargetReps: number;
-  deltaKg: number;
-  reason: string;
-};
-
-type DeloadEvaluation = {
-  deloadRecommended: boolean;
-  setScale: number;
-  loadScale: number;
-  sevenDayAvgRpe?: number;
-  stagnantPrimaryLifts: number;
-  reason?: string;
+  sets: readonly WorkoutProgressionSet[];
 };
 
 const LOWER_BODY_MUSCLES = new Set<Muscle>(["quads", "hamstrings", "glutes"]);
@@ -99,7 +74,7 @@ export function evaluateDoubleProgression(input: {
   const isLowerCompound = input.compound && input.primary.some((m) => LOWER_BODY_MUSCLES.has(m));
   const weightStep = input.compound ? (isLowerCompound ? 5 : 2.5) : 1.5;
 
-  const sessionStats = (sets: readonly ProgressionSetInput[]) => {
+  const sessionStats = (sets: readonly WorkoutProgressionSet[]) => {
     const rpes = sets.map((s) => s.rpe ?? 8);
     const avgRpe = rpes.reduce((a, b) => a + b, 0) / rpes.length;
     const hitMaxAll = sets.every((s) => s.reps >= rMax);
@@ -177,7 +152,7 @@ export function evaluateDeloadTrigger(input: {
     exercises: readonly {
       exerciseName: string;
       primaryCompound?: boolean;
-      sets: readonly ProgressionSetInput[];
+      sets: readonly WorkoutProgressionSet[];
     }[];
   }[];
 }): DeloadEvaluation {

@@ -6,7 +6,6 @@ import { profileForTravel } from "@/shared/plans/travel";
 import { mealPlanFor } from "./planSource";
 import { getUserLocaleInfo } from "../units/localization";
 import { currentBanditContext, currentFoodPreferences } from "../food/personal";
-import { seasonalDropFoodNames } from "@/shared/planning/seasonalDrops";
 import { getAllMeals, getLoggedFoodCounts } from "../db/repositories/mealRepository";
 import { getLoggedPlanMealIds } from "../db/repositories/planLogRepository";
 import { adaptationState } from "@/shared/plans/adaptation";
@@ -40,7 +39,7 @@ export async function generatePersonalizedMealPlan(options: MealPlanOptions): Pr
   const foodPreferences =
     effective.foodPreferences ?? currentFoodPreferences(getLoggedFoodCounts(getLoggedPlanMealIds()));
   const month = effective.month ?? new Date().getMonth() + 1;
-  const bandit = effective.bandit ?? currentBanditContext(seasonalDropFoodNames(month));
+  const bandit = effective.bandit ?? currentBanditContext();
   const startAt = effective.profile?.adaptationStartedAt ?? effective.profile?.phaseStartedAt;
   const adaptationWeek =
     effective.adaptationWeek ??

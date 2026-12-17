@@ -72,3 +72,35 @@ export function fnv1a32(input: string): number {
   }
   return hash >>> 0;
 }
+
+const M_PER_IN = 0.0254;
+export function inToM(inches: number): number {
+  return inches * M_PER_IN;
+}
+export function mToIn(meters: number): number {
+  return meters / M_PER_IN;
+}
+
+export function getAge(birthDate: Date, now = new Date()): number {
+  let age = now.getFullYear() - birthDate.getFullYear();
+  const month = now.getMonth() - birthDate.getMonth();
+  if (month < 0 || (month === 0 && now.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  return age;
+}
+
+const DEFAULT_DAY_ROLLOVER_MINUTES = 0;
+const MAX_DAY_ROLLOVER_MINUTES = 12 * 60;
+
+/** Clamps a day-rollover offset into `[0, 720]` integer minutes after midnight. */
+export function clampDayRolloverMinutes(minutes?: number): number {
+  if (typeof minutes !== "number" || !Number.isFinite(minutes)) return DEFAULT_DAY_ROLLOVER_MINUTES;
+  return Math.max(0, Math.min(MAX_DAY_ROLLOVER_MINUTES, Math.round(minutes)));
+}
+
+/** Local midnight of the waking day `ms` falls on (`rolloverMinutes` shifts midnight later, e.g. 360 = 06:00 AM). */
+export function dayOf(ms: number, rolloverMinutes = 0): number {
+  const offset = clampDayRolloverMinutes(rolloverMinutes);
+  return new Date(ms - offset * 60_000).setHours(0, 0, 0, 0);
+}

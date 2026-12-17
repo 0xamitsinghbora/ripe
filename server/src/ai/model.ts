@@ -24,9 +24,13 @@ export type MediaResolution = (typeof MEDIA_RESOLUTIONS)[number];
 
 type JsonOptions = {
   images?: ModelImage[];
+  /** Static instructions & reference lists, placed before `contents` for implicit prefix caching. */
+  systemInstruction?: string;
   timeoutMs?: number;
   schema?: JsonSchema;
   temperature?: number;
+  /** Caps output + thinking tokens to prevent runaway JSON loops. */
+  maxOutputTokens?: number;
   /** How hard the model thinks first; unset leaves the model's default. */
   thinking?: ThinkingLevel;
   /** How much detail of each image the model sees; unset leaves the model's default. */
@@ -35,15 +39,24 @@ type JsonOptions = {
 
 export const DEFAULT_TIMEOUT_MS = 60_000;
 
-/** The model Gemini uses when AI_MODEL is unset. */
-export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+/** The model Gemini uses for text endpoints when AI_MODEL is unset. */
+export const DEFAULT_MODEL = "gemini-2.5-flash-lite";
+
+/** Default thinking budget for JSON text endpoints (prevents output-billed reasoning tokens). */
+export const DEFAULT_TEXT_THINKING: ThinkingLevel = "minimal";
+
+/** The model Gemini uses for meal photos when AI_PHOTO_MODEL and AI_MODEL are unset. */
+export const DEFAULT_PHOTO_MODEL = "gemini-3.5-flash-lite";
+
+/** Balanced default detail for meal photos (~560 tokens/image) when AI_PHOTO_MEDIA_RESOLUTION is unset. */
+export const DEFAULT_PHOTO_MEDIA_RESOLUTION: MediaResolution = "medium";
 
 /**
  * The model for meal photos when AI_PHOTO_MODEL is unset: AI_MODEL, else the
- * default. Judging portions from a photo is where a cheap model is weakest,
- * so photos can use a stronger one than text; pick it with the
+ * photo default. Judging portions from a photo is where a cheap model is
+ * weakest, so photos can use a stronger one than text; pick it with the
  * weighed-plate eval.
  */
 export function photoModel(env: { AI_MODEL?: string; AI_PHOTO_MODEL?: string }): string {
-  return env.AI_PHOTO_MODEL ?? env.AI_MODEL ?? DEFAULT_MODEL;
+  return env.AI_PHOTO_MODEL ?? env.AI_MODEL ?? DEFAULT_PHOTO_MODEL;
 }

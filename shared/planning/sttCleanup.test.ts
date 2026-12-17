@@ -34,6 +34,7 @@ describe("Zero-ML Post-STT Cleanup & Biasing Pipeline", () => {
     assert.equal(levenshteinDistance("benc press", "bench press"), 1);
     const resolved = resolveCanonicalExercise("benc press");
     assert.equal(resolved.name, "Barbell Bench Press");
+    assert.equal(resolveCanonicalExercise("bulgarian split skwat").name, "Bulgarian Split Squat");
   });
 
   test("Stage 1-2 Diet cleanup handles Indian meals and units", () => {

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { updateFromLook, updateFromTape, wouldTapeHelp } from "@/lib/body/replan";
-import type { Profile, ProfileData } from "@/shared/domain";
-import buildNutritionInputs from "./buildNutritionInputs";
-import computeNutritionTargets from "./computeNutritionTargets";
+import { updateFromLook, updateFromTape, wouldTapeHelp } from "../src/nutrition/replan";
+import type { Profile, ProfileData } from "../../shared/domain";
+import buildNutritionInputs from "../../shared/nutrition/buildNutritionInputs";
+import computeNutritionTargets from "../../shared/nutrition/computeNutritionTargets";
 
 const now = new Date(2026, 5, 30).getTime();
 

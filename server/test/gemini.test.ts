@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createGemini } from "../src/ai/gemini";
-import { DEFAULT_MODEL, photoModel } from "../src/ai/model";
+import { DEFAULT_MODEL, DEFAULT_PHOTO_MODEL, photoModel } from "../src/ai/model";
+import { photoSystemPrompt, photoUserPrompt } from "../src/ai/prompts";
 import { PHOTO_SCHEMA } from "../src/ai/schemas";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -98,9 +99,77 @@ describe("Gemini AI adapter", () => {
     assert.equal(config(3).mediaResolution, undefined);
   });
 
-  test("photos use AI_PHOTO_MODEL, else AI_MODEL, else the default", () => {
-    assert.equal(photoModel({}), DEFAULT_MODEL);
+  test("places text before images and forwards systemInstruction and maxOutputTokens", async () => {
+    const requests: Record<string, unknown>[] = [];
+    const ai = createGemini({
+      apiKey: "k",
+      model: "m",
+      fetch: (_input, init) => {
+        requests.push(JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Record<string, unknown>);
+        return Promise.resolve(jsonResponse({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [{ text: "{}" }] } }] }));
+      },
+    });
+    const image = { data: new Uint8Array([1, 2, 3]), mediaType: "image/jpeg" as const };
+    await ai.json("user-msg", {
+      systemInstruction: "static-catalog",
+      images: [image],
+      maxOutputTokens: 2048,
+    });
+
+    const req = requests[0];
+    const generationConfig = req.generationConfig as Record<string, unknown>;
+    assert.equal(generationConfig.maxOutputTokens, 2048);
+    assert.ok(req.systemInstruction, "systemInstruction should be forwarded");
+    const contents = req.contents as { parts: Record<string, unknown>[] }[];
+    assert.equal(contents[0].parts[0].text, "user-msg", "text part must precede image bytes");
+    assert.ok(contents[0].parts[1].inlineData);
+  });
+
+  test("photoSystemPrompt keeps the catalog static while photoUserPrompt isolates per-request context", () => {
+    const sys = photoSystemPrompt("indb:ASC113 | Boiled rice");
+    const usr = photoUserPrompt({ containers: [{ name: "my ceramic bowl", ml: 220 }], review: "SECOND LOOK" });
+    assert.match(sys, /INDIAN FOOD LIST \(id \| name\):\nindb:ASC113 \| Boiled rice/);
+    assert.doesNotMatch(sys, /my ceramic bowl|SECOND LOOK/);
+    assert.match(usr, /"my ceramic bowl" \(220 ml\)/);
+    assert.match(usr, /SECOND LOOK/);
+  });
+
+  test("photos use AI_PHOTO_MODEL, else AI_MODEL, else the photo default", () => {
+    assert.equal(DEFAULT_MODEL, "gemini-2.5-flash-lite");
+    assert.equal(photoModel({}), DEFAULT_PHOTO_MODEL);
     assert.equal(photoModel({ AI_MODEL: "text-model" }), "text-model");
     assert.equal(photoModel({ AI_MODEL: "text-model", AI_PHOTO_MODEL: "photo-model" }), "photo-model");
+  });
+
+  test("explicitCache creates cachedContent once for repeated large system prompts and falls back cleanly on 400", async () => {
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    const bigSystem = "A".repeat(4000);
+    const ai = createGemini({
+      apiKey: "k",
+      model: "gemini-2.5-flash-lite",
+      explicitCache: true,
+      fetch: (input, init) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+        const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Record<string, unknown>;
+        calls.push({ url, body });
+        if (url.includes("/cachedContents")) {
+          return Promise.resolve(jsonResponse({ name: "cachedContents/test-prefix-1" }));
+        }
+        return Promise.resolve(
+          jsonResponse({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [{ text: "{}" }] } }] }),
+        );
+      },
+    });
+
+    await ai.json("first user turn", { systemInstruction: bigSystem });
+    await ai.json("second user turn", { systemInstruction: bigSystem });
+
+    const cacheCalls = calls.filter((c) => c.url.includes("/cachedContents"));
+    const genCalls = calls.filter((c) => !c.url.includes("/cachedContents"));
+    assert.equal(cacheCalls.length, 1);
+    assert.equal(genCalls.length, 2);
+    assert.equal(genCalls[0].body.cachedContent, "cachedContents/test-prefix-1");
+    assert.equal(genCalls[1].body.cachedContent, "cachedContents/test-prefix-1");
+    assert.equal(genCalls[0].body.systemInstruction, undefined);
   });
 });

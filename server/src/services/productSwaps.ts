@@ -1,12 +1,36 @@
-import type { ProductSwapsRequest, ProductSwapsResponse } from "../../../shared/api";
+import type { ProductCheckRequest, ProductCheckResponse, ProductSwapsRequest, ProductSwapsResponse } from "../../../shared/api";
+import { DAY_MS, fnv1a32, normalizeName } from "../../../shared/math";
 import { ingredientConflicts } from "../../../shared/nutrition/ingredientConflicts";
-import { fallbackSwaps, type ProductSwap } from "../../../shared/nutrition/productSwaps";
-import { productVerdict } from "../../../shared/nutrition/productVerdict";
+import type { ProductSwap } from "../../../shared/nutrition/productSwaps";
+import type { ProductVerdict } from "../../../shared/nutrition/productVerdict";
+import { fallbackSwaps } from "../nutrition/productSwaps";
+import { productVerdict } from "../nutrition/productVerdict";
 import type { Ai } from "../ai/model";
 import { productSwapsPrompt } from "../ai/prompts";
 import { PRODUCT_SWAPS_SCHEMA } from "../ai/schemas";
+import { coalesceLookup, type LookupCache } from "./cache";
 
 const MAX_SWAPS = 3;
+const SWAPS_CACHE_MS = 30 * DAY_MS;
+
+function swapsCacheKey(request: ProductSwapsRequest, verdict: ProductVerdict): string {
+  const { product, profile } = request;
+  const concerns = [...verdict.concerns].sort().join(",");
+  const allergies = [...(profile.allergies ?? [])].sort().join(",");
+  const conditions = [...(profile.conditions ?? [])].sort().join(",");
+  const fingerprint = [
+    normalizeName(product.name),
+    product.liquid ? "1" : "0",
+    normalizeName(product.ingredientsText ?? ""),
+    verdict.level,
+    concerns,
+    profile.goal ?? "",
+    profile.diet ?? "",
+    conditions,
+    allergies,
+  ].join("|");
+  return `product-swaps:v1:${fnv1a32(fingerprint)}`;
+}
 
 /** The model's swaps, cleaned: well-formed, short, and none the person can't have. */
 function readSwaps(raw: unknown, request: ProductSwapsRequest): ProductSwap[] {
@@ -34,19 +58,61 @@ function readSwaps(raw: unknown, request: ProductSwapsRequest): ProductSwap[] {
 export async function suggestProductSwaps(
   ai: Ai,
   request: ProductSwapsRequest,
-  beforeModelCall: () => void | Promise<void>
+  beforeModelCall: () => void | Promise<void>,
+  cache?: LookupCache
 ): Promise<ProductSwapsResponse> {
   const verdict = productVerdict(request.product, request.profile);
   if (verdict.level === "good") return { swaps: [], generatedByModel: false };
-  try {
+
+  const key = cache ? swapsCacheKey(request, verdict) : null;
+  const compute = async (): Promise<ProductSwap[]> => {
     await beforeModelCall();
     const raw = await ai.json(productSwapsPrompt(request.product, verdict, request.profile), {
       schema: PRODUCT_SWAPS_SCHEMA,
+      maxOutputTokens: 1024,
     });
-    const swaps = readSwaps(raw, request);
+    return readSwaps(raw, request);
+  };
+
+  try {
+    const swaps =
+      cache && key
+        ? await coalesceLookup(cache, key, SWAPS_CACHE_MS, compute, (list) => list.length > 0)
+        : await compute();
     if (swaps.length > 0) return { swaps, generatedByModel: true };
   } catch {
     // Rate limit or model outage: the fallback still answers.
   }
   return { swaps: fallbackSwaps(request.product, verdict, request.profile), generatedByModel: false };
+}
+
+/**
+ * Server-authoritative product evaluation + curated/AI swaps in a single call.
+ * When `includeAiSwaps` is false (e.g. barcode scans), returns deterministic
+ * curated swaps with zero Gemini calls.
+ */
+export async function checkProduct(
+  ai: Ai,
+  request: ProductCheckRequest,
+  beforeModelCall: () => void | Promise<void>,
+  cache?: LookupCache,
+): Promise<ProductCheckResponse> {
+  const verdict = productVerdict(request.product, request.profile);
+  if (verdict.level === "good") {
+    return { verdict, swaps: [], generatedByModel: false };
+  }
+  if (request.includeAiSwaps === false) {
+    return {
+      verdict,
+      swaps: fallbackSwaps(request.product, verdict, request.profile),
+      generatedByModel: false,
+    };
+  }
+  const swapsResult = await suggestProductSwaps(
+    ai,
+    { product: request.product, profile: request.profile },
+    beforeModelCall,
+    cache,
+  );
+  return { verdict, ...swapsResult };
 }

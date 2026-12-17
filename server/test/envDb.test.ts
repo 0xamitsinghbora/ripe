@@ -28,4 +28,17 @@ describe("database config", () => {
   test("openDb fails when databaseUrl is empty", async () => {
     await assert.rejects(() => openDb(""), /DATABASE_URL is required/);
   });
+
+  test("AUTH_REQUIRED defaults to true in production and false otherwise", () => {
+    const dbUrl = "postgres://ripe:ripe@localhost:5432/ripe";
+    assert.equal(loadEnv({ NODE_ENV: "development", DATABASE_URL: dbUrl }).AUTH_REQUIRED, false);
+    assert.equal(
+      loadEnv({
+        NODE_ENV: "production",
+        DATABASE_URL: dbUrl,
+        BETTER_AUTH_SECRET: "prod-secret-at-least-32-bytes-long!!",
+      }).AUTH_REQUIRED,
+      true,
+    );
+  });
 });

@@ -1,4 +1,4 @@
-import { type Meal, type Profile, type Targets, dayRollover } from "@/shared/domain";
+import { type Meal, type Profile, dayRollover } from "@/shared/domain";
 import { dayOf } from "@/lib/progress/streaks";
 import { DAY_MS, round1 } from "@/shared/math";
 import { adaptationState, type AdaptationWeek } from "@/shared/plans/adaptation";
@@ -77,49 +77,4 @@ export function getProfileAdaptation(
   if (!data) return undefined;
   const recent = recentIntakeAverages(meals, now, dayRollover(data));
   return computeNutritionTargetsDetail(buildNutritionInputs(data, now, recent));
-}
-
-type AdaptationStepUpdate = {
-  targets: Targets;
-  week: AdaptationWeek;
-};
-
-/**
- * Returns updated daily targets when the user crosses into a new adaptation
- * week (e.g. Week 1 -> Week 2 -> Week 3 -> Full) even during TDEE cold start
- * or without weigh-ins. Skipped if the user set a custom macro split.
- */
-export function getAdaptationStepUpdate(params: {
-  profile: Profile;
-  meals?: readonly Meal[];
-  now?: number;
-}): AdaptationStepUpdate | undefined {
-  const { profile, meals = [], now = Date.now() } = params;
-  const { data, targets: oldTargets, macroSplit } = profile;
-  if (!data || macroSplit || data.goalReachedAt !== undefined) return undefined;
-  const start = data.adaptationStartedAt ?? data.phaseStartedAt;
-  if (start === undefined) return undefined;
-
-  const detail = getProfileAdaptation(profile, meals, now);
-  if (!detail) return undefined;
-
-  // Keep existing calorie target if TDEE hasn't moved, or adopt the newly
-  // stepped protein/carb split at the exact calorie target.
-  const next = detail.targets;
-  if (
-    next.protein === oldTargets.protein &&
-    next.carbs === oldTargets.carbs &&
-    next.fat === oldTargets.fat &&
-    next.calories === oldTargets.calories
-  ) {
-    return undefined;
-  }
-
-  // Only step targets upward toward full targets when the ramp week advances
-  // (avoid jitter if calories didn't change and protein didn't move by >= 1 g).
-  if (Math.abs(next.protein - oldTargets.protein) < 1 && Math.abs(next.calories - oldTargets.calories) < 5) {
-    return undefined;
-  }
-
-  return { targets: next, week: detail.adaptation.week };
 }

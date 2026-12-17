@@ -1,4 +1,6 @@
+import { clearAllApiResponseCaches, clearLastCheckInRecalibrationKey } from "@/lib/api/responseCache";
 import { deleteCycleData } from "@/lib/body/cycleStore";
+import { storage } from "@/lib/storage/mmkv";
 import { resetWeighIns } from "@/lib/db/repositories/bodyweightRepository";
 import { deleteActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
 import { deleteActiveWorkoutPlan } from "@/lib/db/repositories/workoutPlanRepository";
@@ -32,6 +34,8 @@ export function scheduleAppDataReset(resetWorkoutSessions: () => void): void {
     resetFavouriteFoods();
     clearChecked();
     resetMealRecipes();
+    clearAllApiResponseCaches(storage);
+    clearLastCheckInRecalibrationKey(storage);
     // Saved katoris and remembered corrections.
     resetPersonal();
     // The period log.

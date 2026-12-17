@@ -23,12 +23,12 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { GoogleGenAI, JobState, type BatchJob, type InlinedResponse } from "@google/genai";
 import type { MealPlanRequest } from "../../../shared/api";
-import type { DietaryPreference, DietPlanMeal } from "../../../shared/plans";
+import { CULINARY_PREFERENCES, type CulinaryPreference, type DietaryPreference, type DietPlanMeal } from "../../../shared/plans";
 import { createGemini } from "../../src/ai/gemini";
 import { DEFAULT_MODEL } from "../../src/ai/model";
 import parseModelJson from "../../src/ai/parseModelJson";
 import { mealRecipePrompt } from "../../src/ai/prompts";
-import { generateRulesMealPlan, suggestRulesMealSwaps } from "../../../shared/planning/mealEngine";
+import { generateRulesMealPlan, suggestRulesMealSwaps } from "../../src/plans/engine/mealEngine";
 import {
   baseRecipeKey,
   DEFAULT_RECIPE_KITCHEN,
@@ -45,6 +45,7 @@ const { values: args } = parseArgs({
     "dry-run": { type: "boolean", default: false },
     live: { type: "boolean", default: false },
     variants: { type: "string", default: "3" },
+    cuisines: { type: "string", default: "indian" },
     limit: { type: "string" },
     model: { type: "string" },
   },
@@ -65,6 +66,12 @@ const CALORIES = [1400, 1800, 2200, 2600, 3200];
 
 type Meal = { key: string; name: string; mealType?: DietPlanMeal["mealType"]; foods: RecipeFood[]; diet: RecipeDiet; seen: number };
 
+const CUISINE_ARG = args.cuisines
+  .split(",")
+  .map((s) => s.trim())
+  .filter((s): s is CulinaryPreference => (CULINARY_PREFERENCES as readonly string[]).includes(s));
+const SELECTED_CUISINES: CulinaryPreference[] = CUISINE_ARG.length > 0 ? CUISINE_ARG : ["indian"];
+
 function collectMeals(): Meal[] {
   const meals = new Map<string, Meal>();
   const deps = { newId: randomUUID, now: Date.now };
@@ -79,23 +86,26 @@ function collectMeals(): Meal[] {
   };
 
   const variants = Number(args.variants);
-  for (const diet of DIETS)
-    for (const goal of GOALS)
-      for (const mealsPerDay of [3, 4, 5])
-        for (const monthlyBudget of BUDGETS)
-          for (const targetCalories of CALORIES)
-            for (let variant = 0; variant < variants; variant++) {
-              const request: MealPlanRequest = {
-                locale: { countryCode: "IN", currencySymbol: "₹", isIndianRegion: true },
-                dietaryPreference: diet,
-                culinaryPreference: "indian",
-                allergies: [],
-                monthlyBudget,
-                mealsPerDay,
-                targetCalories,
-                profile: { goal } as MealPlanRequest["profile"],
-                variant,
-              };
+  for (const cuisine of SELECTED_CUISINES)
+    for (const diet of DIETS)
+      for (const goal of GOALS)
+        for (const mealsPerDay of [3, 4, 5])
+          for (const monthlyBudget of BUDGETS)
+            for (const targetCalories of CALORIES)
+              for (let variant = 0; variant < variants; variant++) {
+                const request: MealPlanRequest = {
+                  locale: cuisine === "indian"
+                    ? { countryCode: "IN", currencySymbol: "₹", isIndianRegion: true }
+                    : { countryCode: "US", currencySymbol: "$", isIndianRegion: false },
+                  dietaryPreference: diet,
+                  culinaryPreference: cuisine,
+                  allergies: [],
+                  monthlyBudget,
+                  mealsPerDay,
+                  targetCalories,
+                  profile: { goal } as MealPlanRequest["profile"],
+                  variant,
+                };
               // A plan's vegetarian day, made to differ from the main one.
               const days: [MealPlanRequest, DietaryPreference][] = [[request, diet]];
               if (diet === "none" || diet === "eggetarian")

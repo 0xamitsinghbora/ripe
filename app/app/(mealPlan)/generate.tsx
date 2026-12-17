@@ -1,4 +1,4 @@
-import React, { startTransition, useDeferredValue, useMemo, useRef, useState } from "react";
+import React, { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Switch, View } from "react-native";
 import { useRouter } from "expo-router";
 import Animated from "react-native-reanimated";
@@ -23,11 +23,11 @@ import TextInput from "@/components/ui/TextInput";
 import Text from "@/components/ui/Text";
 import { useMealPlan, useProfile } from "@/lib/db/hooks";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
-import { getAdaptationStepUpdate } from "@/lib/nutrition/adaptation";
 import { saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
 import { dietIncludesMeat, generatePersonalizedMealPlan } from "@/lib/mealPlan/generateMealPlan";
-import { parsePlanConstraints } from "@/lib/api/client";
-import { checkMealPlanFeasibility, parsePlanConstraintNote } from "@/shared/planning";
+import type { MealFeasibilityResult, MealPlanRequest } from "@/shared/api";
+import { checkMealPlanFeasibility, parsePlanConstraints, readCachedMealPlanFeasibility } from "@/lib/api/client";
+import { parsePlanConstraintNote } from "@/shared/planning";
 import MeatDaysPicker from "@/components/mealPlan/MeatDaysPicker";
 import FoodDislikePicker from "@/components/mealPlan/FoodDislikePicker";
 import AppliancePicker from "@/components/mealPlan/AppliancePicker";
@@ -220,10 +220,7 @@ export default function GenerateMealPlanScreen() {
   const [constraintStatus, setConstraintStatus] = useState<string | null>(null);
   const [applyingConstraints, setApplyingConstraints] = useState(false);
 
-  const currentTargets = useMemo(
-    () => getAdaptationStepUpdate({ profile })?.targets ?? profile.targets,
-    [profile]
-  );
+  const currentTargets = profile.targets;
 
   const effectiveTargetMacros = useMemo(() => {
     const base = {
@@ -245,14 +242,12 @@ export default function GenerateMealPlanScreen() {
       ? `${localeInfo.currencySymbol}${deferredBudgetText.trim()}`
       : budgetTier;
 
-  const feasibility = useMemo(() => {
-    if (step !== BUDGET_STEP) {
-      return { feasible: true, dailyBudget: undefined, minimumDailyBudget: 0, reason: "", achievableProteinAtBudgetG: effectiveTargetMacros.protein };
-    }
+  const feasibilityRequest = useMemo<MealPlanRequest | null>(() => {
+    if (step !== BUDGET_STEP) return null;
     const activeAllergens = selectedAllergies.filter((a) => a !== "none");
     const extraAllergens = customAllergyRef.current.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
     const sp = parseStaplePrices(staplePricesRef.current);
-    return checkMealPlanFeasibility({
+    return {
       locale: {
         countryCode: localeInfo.countryCode,
         currencySymbol: localeInfo.currencySymbol,
@@ -275,7 +270,7 @@ export default function GenerateMealPlanScreen() {
             staplePrices: sp,
           }
         : undefined,
-    });
+    };
   }, [
     step,
     localeInfo,
@@ -293,16 +288,66 @@ export default function GenerateMealPlanScreen() {
     cityTier,
   ]);
 
+  const defaultFeasibility = useMemo<MealFeasibilityResult>(
+    () => ({
+      feasible: true,
+      targetProteinG: effectiveTargetMacros.protein,
+      achievableProteinAtBudgetG: effectiveTargetMacros.protein,
+      minimumDailyBudget: 0,
+      dailyBudget: undefined,
+      reason: "",
+      suggestedActions: [],
+    }),
+    [effectiveTargetMacros.protein],
+  );
+
+  const [feasibility, setFeasibility] = useState<MealFeasibilityResult>(() => {
+    const cached = feasibilityRequest ? readCachedMealPlanFeasibility(feasibilityRequest) : null;
+    return cached ?? defaultFeasibility;
+  });
+
+  useEffect(() => {
+    if (!feasibilityRequest) {
+      setFeasibility(defaultFeasibility);
+      return;
+    }
+    const cached = readCachedMealPlanFeasibility(feasibilityRequest);
+    if (cached) {
+      setFeasibility(cached);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(() => {
+      void checkMealPlanFeasibility(feasibilityRequest)
+        .then((res) => {
+          if (active) setFeasibility(res);
+        })
+        .catch(() => {
+          if (active) setFeasibility(defaultFeasibility);
+        });
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [defaultFeasibility, feasibilityRequest]);
+
   const applyConstraintNote = async () => {
     const trimmed = constraintNoteRef.current.trim();
     if (!trimmed || applyingConstraints) return;
     setApplyingConstraints(true);
     try {
       let parsed = parsePlanConstraintNote(trimmed, localeInfo.isIndianRegion);
-      try {
-        parsed = await parsePlanConstraints({ note: trimmed, isIndianRegion: localeInfo.isIndianRegion });
-      } catch {
-        // Offline / server down: keep deterministic parsed note.
+      const hasDeterministicMatch =
+        parsed.avoidFoods.length > 0 ||
+        (parsed.meatFreeWeekdays?.length ?? 0) > 0 ||
+        (parsed.kitchenAppliances?.length ?? 0) > 0;
+      if (!hasDeterministicMatch) {
+        try {
+          parsed = await parsePlanConstraints({ note: trimmed, isIndianRegion: localeInfo.isIndianRegion });
+        } catch {
+          // Offline / server down: keep deterministic parsed note.
+        }
       }
       if (parsed.avoidFoods.length > 0) {
         setDislikedFoods((prev) => Array.from(new Set([...prev, ...parsed.avoidFoods])));

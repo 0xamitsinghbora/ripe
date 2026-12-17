@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Meal, Profile, ProfileData } from "@/shared/domain";
+import type { Meal, ProfileData } from "@/shared/domain";
 import {
   adaptationState,
   rampedFiberBand,
@@ -9,9 +9,9 @@ import {
   rampProteinTarget,
 } from "@/shared/plans/adaptation";
 import { PREBIOTIC_MIN_G } from "@/shared/plans/nutrients";
-import { getAdaptationStepUpdate, recentIntakeAverages } from "./adaptation";
+import { recentIntakeAverages } from "./adaptation";
 import buildNutritionInputs from "./buildNutritionInputs";
-import computeNutritionTargets, { computeNutritionTargetsDetail } from "./computeNutritionTargets";
+import { computeNutritionTargetsDetail } from "./computeNutritionTargets";
 import { DAY_MS as DAY } from "@/shared/math";
 
 const now = new Date(2026, 6, 1, 10, 0, 0).getTime();
@@ -107,26 +107,4 @@ void test("sedentary maintenance and already-adapted habits do not ramp downward
   const recent = recentIntakeAverages(meals, now);
   assert.equal(recent.proteinG, 145);
   assert.equal(recent.fiberPer1000Kcal, 15);
-});
-
-void test("getAdaptationStepUpdate advances targets on Week 2+ and respects custom macroSplit", () => {
-  const start = now;
-  const w1Data: ProfileData = { ...baseProfileData, phaseStartedAt: start, adaptationStartedAt: start };
-  const w1Targets = computeNutritionTargets(buildNutritionInputs(w1Data, start));
-  const profile: Profile = {
-    data: w1Data,
-    targets: w1Targets,
-    hasCompletedOnboarding: true,
-  };
-
-  assert.equal(getAdaptationStepUpdate({ profile, now: start + 2 * DAY }), undefined);
-
-  const w2Step = getAdaptationStepUpdate({ profile, now: start + 7 * DAY });
-  assert.ok(w2Step !== undefined);
-  assert.equal(w2Step.week, 2);
-  assert.ok(w2Step.targets.protein > w1Targets.protein);
-
-  // User with explicit macroSplit keeps their custom ratios.
-  const customProfile: Profile = { ...profile, macroSplit: { protein: 30, fat: 25 } };
-  assert.equal(getAdaptationStepUpdate({ profile: customProfile, now: start + 7 * DAY }), undefined);
 });

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { fakeAi, makeServer } from "./helpers";
@@ -199,16 +200,38 @@ describe("per-item review, containers and remembered corrections", () => {
     await server.close();
   });
 
-  test("a guessed portion far outside a normal serving is clamped and flagged", async () => {
+  test("a guessed portion far outside a normal serving is clamped and flagged without a second look", async () => {
     const reply = { isFood: true, name: "chapati", items: [{ name: "chapati", grams: 450, confidence: 0.9 }], alternatives: [], confidence: 0.9 };
-    const ai = fakeAi([reply, reply]);
+    const ai = fakeAi([reply]);
     const server = await makeServer(ai);
     const res = await server.call("POST", "/v1/analyze/photo", { body: photoForm() });
     assert.equal(res.status, 200, JSON.stringify(res.json));
     const [item] = res.json.items as Item[];
     assert.ok(item.grams < 450, `clamped: ${String(item.grams)} g`);
     assert.equal(item.review, "portion");
-    assert.match(ai.prompts[1] ?? "", /outside a normal serving/, "the clamp asks for a second look");
+    assert.equal(ai.prompts.length, 1, "clamped portion stands without a second look");
+    await server.close();
+  });
+
+  test("a single unmatched side alongside resolved items skips the second look", async () => {
+    const ai = fakeAi([
+      {
+        isFood: true,
+        name: "breakfast",
+        items: [
+          { name: "white bread", grams: 60 },
+          { name: "egg", grams: 100 },
+          { name: "zzqx frobnicated wibble", grams: 40 },
+        ],
+        alternatives: [],
+        confidence: 0.9,
+      },
+    ]);
+    const server = await makeServer(ai);
+    const res = await server.call("POST", "/v1/analyze/photo", { body: photoForm() });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.equal(ai.prompts.length, 1, "minority unmatched item skips expensive second look");
+    assert.deepEqual(res.json.unmatched, ["zzqx frobnicated wibble"]);
     await server.close();
   });
 
@@ -621,6 +644,62 @@ describe("per-item review, containers and remembered corrections", () => {
     } finally {
       globalThis.fetch = realFetch;
     }
+    await server.close();
+  });
+
+  test("caches photo recognition by SHA-256 bytes while still applying personal renames/portions", async () => {
+    const ai = fakeAi([
+      {
+        isFood: true,
+        kind: "food",
+        name: "paneer curry",
+        items: [{ id: "indb:ASC215", name: "paneer curry", grams: 180, confidence: 0.9 }],
+        alternatives: [],
+        confidence: 0.9,
+      },
+    ]);
+    const server = await makeServer(ai);
+    const largeBytes = new Uint8Array(2048).fill(0xab);
+    largeBytes[0] = 0xff;
+    largeBytes[1] = 0xd8;
+
+    const makeLargeForm = (personal?: Record<string, unknown>) => {
+      const form = new FormData();
+      form.append("photo", new File([largeBytes], "meal.jpg", { type: "image/jpeg" }));
+      if (personal) form.append("personal", JSON.stringify(personal));
+      return form;
+    };
+
+    const first = await server.call("POST", "/v1/analyze/photo", { body: makeLargeForm() });
+    assert.equal(first.status, 200, JSON.stringify(first.json));
+    assert.equal(ai.prompts.length, 1);
+    assert.equal(first.json.items[0].grams, 180);
+
+    // Identical bytes + updated personal portions/renames should hit cache (0 extra AI calls).
+    const second = await server.call("POST", "/v1/analyze/photo", {
+      body: makeLargeForm({ renames: { "paneer curry": "tofu" }, portions: { tofu: 220 } }),
+    });
+    assert.equal(second.status, 200, JSON.stringify(second.json));
+    assert.equal(ai.prompts.length, 1, "second upload of identical bytes skips Gemini");
+    assert.match(second.json.items[0].name.toLowerCase(), /tofu/);
+    assert.equal(second.json.items[0].grams, 220);
+
+    // Client hash pre-check resolves without sending photo bytes at all.
+    const sha256 = createHash("sha256").update(largeBytes).digest("hex");
+    const precheck = await server.call("POST", "/v1/analyze/photo/check-hash", {
+      body: { sha256, personal: { renames: { "paneer curry": "tofu" }, portions: { tofu: 220 } } },
+    });
+    assert.equal(precheck.status, 200);
+    assert.equal(precheck.json.hit, true);
+    assert.equal(precheck.json.analysis.items[0].grams, 220);
+    assert.equal(ai.prompts.length, 1);
+
+    const missCheck = await server.call("POST", "/v1/analyze/photo/check-hash", {
+      body: { sha256: "f".repeat(64) },
+    });
+    assert.equal(missCheck.status, 200);
+    assert.equal(missCheck.json.hit, false);
+
     await server.close();
   });
 });

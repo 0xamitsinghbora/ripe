@@ -11,7 +11,6 @@ import {
   sharedBaseDiet,
 } from "@/shared/plans/household";
 import { activeWorkoutKit, profileForTravel } from "@/shared/plans/travel";
-import { generateRulesMealPlan } from "@/shared/planning/mealEngine";
 
 const totals = { totalCalories: 1800, totalMacros: { protein: 100, fat: 50, carbs: 220 } };
 const lunchMeal: DietPlanMeal = {
@@ -149,41 +148,4 @@ void test("activeWorkoutKit uses travel gear when active and returns home gym ki
   assert.equal(after.isTravel, false);
   assert.deepEqual(after.equipment, homeProfile.workoutEquipment);
   assert.equal(after.sessionMinutes, 75);
-});
-
-void test("dining_out travel mode generates full days of meals instead of empty days", () => {
-  const travelProfile = profileForTravel(homeProfile, {
-    active: true,
-    foodSetup: "dining_out",
-    workoutEquipment: ["bodyweight"],
-    workoutSessionMinutes: 30,
-  });
-  const deps = { newId: () => "id", now: () => 1_700_000_000_000 };
-  for (const dietaryPreference of ["none", "vegetarian", "vegan", "jain"] as const) {
-    const result = generateRulesMealPlan(
-      {
-        dietaryPreference,
-        allergies: [],
-        monthlyBudget: "moderate",
-        mealsPerDay: 4,
-        targetCalories: 2000,
-        targetMacros: { protein: 120, carbs: 200, fat: 60 },
-        profile: travelProfile,
-        locale: { countryCode: "IN", currencySymbol: "₹", isIndianRegion: true },
-      },
-      deps,
-    );
-    const day = result.plan.days[0];
-    assert.equal(day.meals.length, 4, dietaryPreference);
-    assert.ok(day.totalCalories > 1200, `${dietaryPreference}: ${day.totalCalories}`);
-    assert.ok(day.totalMacros.protein > 60, `${dietaryPreference}: ${day.totalMacros.protein}`);
-    for (const meal of day.meals) {
-      for (const food of meal.foods) {
-        assert.ok(
-          !/soya|sattu|sprouted|mustard oil|coconut oil|gingelly oil|groundnut oil/i.test(food.name),
-          `${dietaryPreference} dining_out should not include ${food.name}`,
-        );
-      }
-    }
-  }
 });

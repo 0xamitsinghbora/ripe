@@ -1,24 +1,29 @@
-import type { ProductSwapsRequest, ProductSwapsResponse } from "@/shared/api";
-import { fallbackSwaps, type ProductSwap } from "@/shared/nutrition/productSwaps";
-import type { ProductFacts, ProductVerdict, VerdictProfile } from "@/shared/nutrition/productVerdict";
+import type { ProductCheckRequest, ProductCheckResponse } from "@/shared/api";
+import type { ProductSwap } from "@/shared/nutrition/productSwaps";
+import { basicOfflineProductVerdict, type ProductFacts, type ProductVerdict, type VerdictProfile } from "@/shared/nutrition/productVerdict";
+
+export type EvaluatedProduct = {
+  verdict: ProductVerdict;
+  swaps: ProductSwap[];
+};
 
 /**
- * Swaps for a product: the server's (written by the model for this pack), or
- * the shared list when the server can't be reached. Never throws, so the
- * screen always has something to show.
+ * Evaluates a scanned product on the server (full Nutri-Score + swaps), falling
+ * back to a minimal diet/allergy safety check only when the server is unreachable.
  */
-export async function loadProductSwaps(
+export async function evaluateProductCheck(
   facts: ProductFacts,
-  verdict: ProductVerdict,
   profile: VerdictProfile,
-  fetchSwaps: (body: ProductSwapsRequest) => Promise<ProductSwapsResponse>
-): Promise<ProductSwap[]> {
-  if (verdict.level === "good") return [];
+  includeAiSwaps: boolean,
+  fetchCheck: (body: ProductCheckRequest) => Promise<ProductCheckResponse>,
+): Promise<EvaluatedProduct> {
   try {
-    const { swaps } = await fetchSwaps({ product: facts, profile });
-    if (swaps.length > 0) return swaps;
+    const res = await fetchCheck({ product: facts, profile, includeAiSwaps });
+    return { verdict: res.verdict, swaps: res.swaps };
   } catch {
-    // Offline or the server is down: the shared list below.
+    return {
+      verdict: basicOfflineProductVerdict(facts, profile),
+      swaps: [],
+    };
   }
-  return fallbackSwaps(facts, verdict, profile);
 }

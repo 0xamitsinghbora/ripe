@@ -1,11 +1,11 @@
 import { File } from "expo-file-system";
 import { manipulateImageToJpeg } from "./manipulateImage";
 
-const MAX_UPLOAD_WIDTH = 1024;
-const UPLOAD_JPEG_QUALITY = 0.78;
+const MAX_UPLOAD_WIDTH = 768;
+const UPLOAD_JPEG_QUALITY = 0.72;
 
 /**
- * Compresses a meal photo on-device to <=1024px wide JPEG (~150-250 KB)
+ * Compresses a meal photo on-device to <=768px wide JPEG (~80-140 KB)
  * before uploading to S3/R2 or the API server.
  */
 export async function compressMealPhoto(uri: string): Promise<{ uri: string; bytes: number }> {

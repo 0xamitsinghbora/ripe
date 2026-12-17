@@ -28,6 +28,10 @@ const EnvSchema = z.object({
       .string()
       .refine((u) => /^postgres(ql)?:\/\//i.test(u), "DATABASE_URL must be a postgres:// or postgresql:// URL"),
   ),
+  /** Max connections per API worker (tune down when using PgBouncer transaction pooling). */
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  /** Disable prepared statements (`false`) when running behind PgBouncer transaction poolers. */
+  DATABASE_PREPARE: optionalBool(true),
   RUN_MIGRATIONS_ON_BOOT: optionalBool(),
   VALKEY_URL: optional(
     z
@@ -37,8 +41,10 @@ const EnvSchema = z.object({
   /** Better Auth signing secret (>=32 chars in production). */
   BETTER_AUTH_SECRET: optional(z.string().min(16, "BETTER_AUTH_SECRET must be at least 16 characters")),
   BETTER_AUTH_URL: optional(z.url("BETTER_AUTH_URL must be a valid URL")),
-  /** Require authenticated user session on /v1/* routes (except /health and webhooks). */
-  AUTH_REQUIRED: optionalBool(false),
+  /** Require authenticated user session on /v1/* routes (defaults to true in production). */
+  AUTH_REQUIRED: optionalBool(),
+  /** Optional app-attestation HMAC/verifier secret guarding API & OTP routes against bots. */
+  APP_ATTEST_SECRET: optional(z.string().min(16, "APP_ATTEST_SECRET must be at least 16 characters")),
   APPLE_CLIENT_ID: optional(z.string()),
   APPLE_CLIENT_SECRET: optional(z.string()),
   GOOGLE_CLIENT_ID: optional(z.string()),
@@ -47,6 +53,10 @@ const EnvSchema = z.object({
   EMAIL_FROM: optional(z.string()),
   /** Empty means the default Gemini model (see ai/model.ts). */
   AI_MODEL: optional(z.string()),
+  /** Default thinking level for text calls (minimal, low, medium, high). */
+  AI_THINKING: optional(z.enum(THINKING_LEVELS)),
+  /** Global daily Gemini call budget across all users (circuit breaker against cost spikes). */
+  AI_DAILY_GLOBAL_LIMIT: z.union([z.literal(""), z.coerce.number().int().positive()]).optional().transform((v) => (typeof v === "number" ? v : undefined)),
   /** Model for meal photos. Empty means AI_MODEL. */
   AI_PHOTO_MODEL: optional(z.string()),
   /** How hard the photo model thinks (minimal, low, medium, high). Empty: the model's default. */
@@ -103,8 +113,12 @@ const EnvSchema = z.object({
     }),
 });
 
-export type ServerEnv = Omit<z.infer<typeof EnvSchema>, "RUN_MIGRATIONS_ON_BOOT" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL"> & {
+export type ServerEnv = Omit<
+  z.infer<typeof EnvSchema>,
+  "RUN_MIGRATIONS_ON_BOOT" | "AUTH_REQUIRED" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL"
+> & {
   RUN_MIGRATIONS_ON_BOOT: boolean;
+  AUTH_REQUIRED: boolean;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
   /** Absolute paths derived from DATA_DIR. */
@@ -120,12 +134,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
     throw new Error(`Invalid server environment:\n  ${issues.join("\n  ")}`);
   }
   const env = parsed.data;
+  const authRequired = env.AUTH_REQUIRED ?? env.NODE_ENV === "production";
   if (env.NODE_ENV !== "test" && !env.DATABASE_URL) {
     throw new Error(
       "DATABASE_URL is required (start Postgres with `docker compose up -d` and set DATABASE_URL in server/.env)",
     );
   }
-  if (env.NODE_ENV === "production" && env.AUTH_REQUIRED && !env.BETTER_AUTH_SECRET) {
+  if (env.NODE_ENV === "production" && authRequired && !env.BETTER_AUTH_SECRET) {
     throw new Error("BETTER_AUTH_SECRET is required in production when AUTH_REQUIRED=true");
   }
   if (env.PHOTO_STORAGE === "s3" && (!env.S3_BUCKET || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY)) {
@@ -134,6 +149,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
   const data = path.resolve(env.DATA_DIR);
   return {
     ...env,
+    AUTH_REQUIRED: authRequired,
     RUN_MIGRATIONS_ON_BOOT: env.RUN_MIGRATIONS_ON_BOOT ?? env.NODE_ENV !== "production",
     BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET ?? DEV_FALLBACK_AUTH_SECRET,
     BETTER_AUTH_URL: env.BETTER_AUTH_URL ?? `http://localhost:${env.PORT}`,

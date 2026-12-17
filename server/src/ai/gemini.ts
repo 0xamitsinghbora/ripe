@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   ApiError as GeminiApiError,
   FinishReason,
@@ -32,11 +33,21 @@ type GeminiOptions = {
   /** Defaults for every call; a call's own options win. Unset: the model's default. */
   thinking?: ThinkingLevel;
   mediaResolution?: MediaResolution;
+  /** Use explicit Gemini context caching (`ai.caches.create`) for repeated large system instructions. */
+  explicitCache?: boolean;
+  /** Minimum character length before creating an explicit cachedContent (~1024+ tokens). */
+  explicitCacheMinChars?: number;
+  /** Explicit cache TTL string (default: "3600s"). */
+  explicitCacheTtl?: string;
   /** Optional custom fetch transport (for tests). */
   fetch?: typeof fetch;
   /** Tokens each reply used, for cost reports (the photo eval). */
   onUsage?: (usage: TokenUsage) => void;
 };
+
+const DEFAULT_EXPLICIT_CACHE_MIN_CHARS = 3_600;
+const DEFAULT_EXPLICIT_CACHE_TTL = "3600s";
+const EXPLICIT_CACHE_REFRESH_MS = 50 * 60 * 1000;
 
 /** Tokens one model call used. Thinking tokens are billed as output. */
 export type TokenUsage = { inputTokens: number; outputTokens: number; thinkingTokens: number };
@@ -53,6 +64,8 @@ export function createGemini(options: GeminiOptions): Ai {
   // Created on first use, so the server still boots (and serves everything
   // that needs no model) without a key.
   let client: GoogleGenAI | null = null;
+  const cachedPrefixState = new Map<string, { name: string; expiresAt: number } | "unsupported">();
+  const cachedPrefixInFlight = new Map<string, Promise<string | undefined>>();
   const getClient = () => {
     if (!options.apiKey) throw new ApiError("ai_unavailable", "The model is not configured");
     return (client ??= new GoogleGenAI({
@@ -61,36 +74,85 @@ export function createGemini(options: GeminiOptions): Ai {
     }));
   };
 
+  async function resolveCachedContentName(systemInstruction?: string): Promise<string | undefined> {
+    if (!options.explicitCache || !systemInstruction) return undefined;
+    const minChars = options.explicitCacheMinChars ?? DEFAULT_EXPLICIT_CACHE_MIN_CHARS;
+    if (systemInstruction.length < minChars) return undefined;
+
+    const digest = createHash("sha256").update(`${options.model}\n${systemInstruction}`).digest("hex");
+    const known = cachedPrefixState.get(digest);
+    if (known === "unsupported") return undefined;
+    if (known && known.expiresAt > Date.now()) return known.name;
+
+    const existingFlight = cachedPrefixInFlight.get(digest);
+    if (existingFlight) return existingFlight;
+
+    const flight = (async () => {
+      try {
+        const created = await getClient().caches.create({
+          model: options.model,
+          config: {
+            systemInstruction,
+            ttl: options.explicitCacheTtl ?? DEFAULT_EXPLICIT_CACHE_TTL,
+          },
+        });
+        if (created.name) {
+          cachedPrefixState.set(digest, {
+            name: created.name,
+            expiresAt: Date.now() + EXPLICIT_CACHE_REFRESH_MS,
+          });
+          return created.name;
+        }
+      } catch (err) {
+        if (err instanceof GeminiApiError && err.status === 400) {
+          // Model/prefix too small or unsupported for explicit caching: remember so we don't retry per call.
+          cachedPrefixState.set(digest, "unsupported");
+        }
+      }
+      return undefined;
+    })().finally(() => {
+      cachedPrefixInFlight.delete(digest);
+    });
+    cachedPrefixInFlight.set(digest, flight);
+    return flight;
+  }
+
   return {
     async json(
       prompt,
       {
         images,
+        systemInstruction,
         timeoutMs = DEFAULT_TIMEOUT_MS,
         schema,
         temperature = DEFAULT_TEMPERATURE,
+        maxOutputTokens = MAX_OUTPUT_TOKENS,
         thinking = options.thinking,
         mediaResolution = options.mediaResolution,
       } = {}
     ) {
+      const cachedContentName = await resolveCachedContentName(systemInstruction);
+
+      // Static text precedes dynamic images so shared prefixes stay cache-aligned.
       const parts: Part[] = [
+        { text: prompt },
         ...(images ?? []).map(
           (image): Part => ({
             inlineData: { mimeType: image.mediaType, data: Buffer.from(image.data).toString("base64") },
           })
         ),
-        { text: prompt },
       ];
 
-      const generate = (withSchema: boolean) =>
+      const generate = (withSchema: boolean, cachedName = cachedContentName) =>
         getClient().models.generateContent({
           model: options.model,
           contents: [{ role: "user", parts }],
           config: {
+            ...(cachedName ? { cachedContent: cachedName } : systemInstruction ? { systemInstruction } : {}),
             temperature,
             responseMimeType: "application/json",
             ...(withSchema && schema ? { responseJsonSchema: schema } : {}),
-            maxOutputTokens: MAX_OUTPUT_TOKENS,
+            maxOutputTokens,
             ...(thinking ? { thinkingConfig: { thinkingLevel: THINKING[thinking] } } : {}),
             ...(mediaResolution && images?.length ? { mediaResolution: RESOLUTION[mediaResolution] } : {}),
             httpOptions: {
@@ -107,11 +169,18 @@ export function createGemini(options: GeminiOptions): Ai {
         try {
           response = await generate(true);
         } catch (error) {
-          // A schema the API won't take must not take the feature down with
-          // it: retry once with JSON mode alone (the prompt still gives the shape).
-          if (!(schema && error instanceof GeminiApiError && error.status === 400)) throw error;
-          console.error("[ai] Gemini rejected the response schema; retrying without it", error.message);
-          response = await generate(false);
+          if (cachedContentName && error instanceof GeminiApiError && (error.status === 400 || error.status === 404) && systemInstruction) {
+            const digest = createHash("sha256").update(`${options.model}\n${systemInstruction}`).digest("hex");
+            cachedPrefixState.delete(digest);
+            response = await generate(true, undefined);
+          } else if (schema && error instanceof GeminiApiError && error.status === 400) {
+            // A schema the API won't take must not take the feature down with
+            // it: retry once with JSON mode alone (the prompt still gives the shape).
+            console.error("[ai] Gemini rejected the response schema; retrying without it", error.message);
+            response = await generate(false);
+          } else {
+            throw error;
+          }
         }
         text = response.text;
         finishReason = response.candidates?.at(0)?.finishReason;

@@ -3,7 +3,6 @@ import SafeArea from "@/components/ui/SafeArea";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import LogWeightModal from "@/components/weight/LogWeightModal";
-import { wouldTapeHelp } from "@/lib/body/replan";
 import { useAllMeals, useProfile } from "@/lib/db/hooks";
 import {
   applyAdaptationTargets,
@@ -13,7 +12,7 @@ import {
   skipLook,
   snoozeWeighIn,
 } from "@/lib/db/repositories/profileRepository";
-import { narrateCheckIn } from "@/lib/api/client";
+import { narrateCheckIn, readCachedCheckInNarrative } from "@/lib/api/client";
 import { formatCheckInFallbackNarrative } from "@/lib/nutrition/checkIn";
 import useCheckIn from "@/lib/nutrition/useCheckIn";
 import { space } from "@/lib/ui/tokens";
@@ -55,7 +54,7 @@ export default function HomeCheckIn() {
   const profile = useProfile();
   const { planNotice: notice, data, hasDeclinedTape } = profile;
   const router = useRouter();
-  const { planUpdate, adaptationUpdate, insufficientCheckIn, askForWeight, calibrationLeft } = useCheckIn();
+  const { planUpdate, adaptationUpdate, insufficientCheckIn, askForWeight, calibrationLeft, wantsTape } = useCheckIn();
   const [isLogging, setIsLogging] = useState(false);
   const [narrated, setNarrated] = useState<{ key: string; text: string } | null>(null);
   const hasLogged = useAllMeals().some((m) => m.status === "done");
@@ -77,6 +76,12 @@ export default function HomeCheckIn() {
 
   useEffect(() => {
     if (!activeSummary || notice?.narrative || !noticeKey) return;
+    if (narrated?.key === noticeKey) return;
+    const cached = readCachedCheckInNarrative(activeSummary);
+    if (cached) {
+      setNarrated({ key: noticeKey, text: cached });
+      return;
+    }
     let active = true;
     void narrateCheckIn({ summary: activeSummary })
       .then((res) => {
@@ -86,7 +91,7 @@ export default function HomeCheckIn() {
     return () => {
       active = false;
     };
-  }, [activeSummary, notice?.narrative, noticeKey]);
+  }, [activeSummary, narrated?.key, notice?.narrative, noticeKey]);
 
   const logModal = <LogWeightModal visible={isLogging} setVisible={setIsLogging} />;
 
@@ -177,7 +182,7 @@ export default function HomeCheckIn() {
         : snoozeWeighIn,
       ...(needsWeight ? { onSkip: snoozeWeighIn } : {}),
     };
-  } else if (data && !hasDeclinedTape && wouldTapeHelp(data)) {
+  } else if (data && !hasDeclinedTape && wantsTape) {
     card = {
       title: "Make my plan more accurate",
       lines: ["Got a measuring tape? It takes a minute."],

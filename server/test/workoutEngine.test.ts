@@ -14,15 +14,15 @@ import {
   getExerciseSubstitutes,
   isExerciseSafeForInjuries,
 } from "../../shared/planning/exerciseLibrary";
-import { evaluateDeloadTrigger, evaluateDoubleProgression } from "../../shared/planning/progressionEngine";
+import { evaluateDeloadTrigger, evaluateDoubleProgression } from "../src/plans/progressionEngine";
 import { hash32, mulberry32, stableStringify, weightedPick } from "../../shared/planning/random";
+import { parseWorkoutConstraintNote } from "../../shared/planning";
 import {
   generateRulesWorkoutPlan,
   isPushPullBalanced,
   normalizeWorkoutRequest,
-  parseWorkoutConstraintNote,
   pushPullSets,
-} from "../../shared/planning/workoutEngine";
+} from "../src/plans/engine/workoutEngine";
 
 const byName = new Map(EXERCISE_LIBRARY.map((ex) => [ex.name, ex]));
 const exercisesOf = (request: WorkoutPlanRequest) =>

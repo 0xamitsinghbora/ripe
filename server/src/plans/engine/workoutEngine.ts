@@ -4,9 +4,10 @@
  * with no model. The same request (and variant) always gives the same plan.
  * See .scratch/deterministic-plans/spec.md §D3.
  */
-import { WORKOUT_INJURIES, type WorkoutInjury } from "../domain";
-import type { ParseWorkoutConstraintsResponse, WorkoutPlanRequest } from "../api";
-import type { WorkoutDay, WorkoutExercise, WorkoutPlan } from "../plans";
+import { WORKOUT_INJURIES, type WorkoutInjury } from "../../../../shared/domain";
+import type { WorkoutPlanRequest } from "../../../../shared/api";
+import type { WorkoutDay, WorkoutExercise, WorkoutPlan } from "../../../../shared/plans";
+import { INJURY_PATTERN_FALLBACK } from "../../../../shared/planning/constraintParsers";
 import {
   ALL_EQUIPMENT,
   EXERCISE_LIBRARY,
@@ -19,8 +20,8 @@ import {
   type Level,
   type Muscle,
   type Pattern,
-} from "./exerciseLibrary";
-import { hash32, mulberry32, stableStringify, weightedPick, type Rng } from "./random";
+} from "../../../../shared/planning/exerciseLibrary";
+import { hash32, mulberry32, stableStringify, weightedPick, type Rng } from "../../../../shared/planning/random";
 
 /** Bump whenever the output for the same input changes on purpose. */
 const WORKOUT_ENGINE_VERSION = 1;
@@ -286,16 +287,6 @@ function volumeFloor(level: Level, days: number): number {
 function isF3Hinge(ex: LibraryExercise): boolean {
   return ex.pattern === "hinge" && ex.fatigue === 3;
 }
-
-const INJURY_PATTERN_FALLBACK: Partial<Record<Pattern, Pattern[]>> = {
-  squat: ["iso_quads", "iso_glutes"],
-  lunge: ["iso_glutes", "iso_quads"],
-  hinge: ["iso_hams", "iso_glutes"],
-  v_push: ["iso_delt_side", "iso_delt_rear"],
-  h_push: ["iso_chest", "iso_triceps"],
-  v_pull: ["h_pull", "iso_delt_rear"],
-  h_pull: ["v_pull", "iso_delt_rear"],
-};
 
 function eligibleExercises(req: NormalizedWorkoutRequest, allowFirstStepsFallback = false): LibraryExercise[] {
   return EXERCISE_LIBRARY.filter(
@@ -736,75 +727,6 @@ function validateWorkoutDays(
     }
   });
   return problems;
-}
-
-/**
- * Deterministic offline parser for natural-language workout constraints
- * ("right shoulder pinches on overhead presses, only have 35 mins today").
- */
-export function parseWorkoutConstraintNote(
-  note: string,
-  currentExercise?: string,
-): ParseWorkoutConstraintsResponse {
-  const lower = note.toLowerCase();
-  const injuries: WorkoutInjury[] = [];
-  if (/\b(shoulder|rotator|impingement|overhead|delt)\b/i.test(lower)) injuries.push("shoulder_impingement");
-  if (/\b(knee|patella|acl|meniscus)\b/i.test(lower)) injuries.push("knee_pain");
-  if (/\b(back|lumbar|spine|disc|sciatica)\b/i.test(lower)) injuries.push("lower_back_injury");
-  if (/\b(wrist|elbow|forearm|tendon)\b/i.test(lower)) injuries.push("wrist_elbow_pain");
-
-  const minMatch = /\b(\d{2,3})\s*(?:min|mins|minutes?)\b/i.exec(lower);
-  const sessionMinutes = minMatch ? clampInt(Number(minMatch[1]), 20, 120, 45) : undefined;
-
-  const mentioned =
-    (currentExercise
-      ? EXERCISE_LIBRARY.find((e) => e.id === currentExercise || e.name.toLowerCase() === currentExercise.toLowerCase())
-      : undefined) ??
-    EXERCISE_LIBRARY.find((e) => lower.includes(e.name.toLowerCase())) ??
-    (/\boverhead\s+press/i.test(lower) ? EXERCISE_LIBRARY.find((e) => e.id === "ex-ohp") : undefined) ??
-    (/\bback\s+squat|\bsquat/i.test(lower) ? EXERCISE_LIBRARY.find((e) => e.id === "ex-squat") : undefined) ??
-    (/\bdeadlift/i.test(lower) ? EXERCISE_LIBRARY.find((e) => e.id === "ex-deadlift") : undefined) ??
-    (/\bbench\s+press/i.test(lower) ? EXERCISE_LIBRARY.find((e) => e.id === "ex-bench-press") : undefined);
-
-  const formCues: string[] = [];
-  let swapExercise: string | undefined;
-  if (mentioned) {
-    formCues.push(mentioned.cue);
-    if (injuries.length > 0 && !isExerciseSafeForInjuries(mentioned, injuries)) {
-      const safeSub = EXERCISE_LIBRARY.find(
-        (c) => c.id !== mentioned.id && c.pattern === mentioned.pattern && isExerciseSafeForInjuries(c, injuries),
-      );
-      if (safeSub) {
-        swapExercise = safeSub.name;
-        formCues.push(`Safe swap: ${safeSub.name} — ${safeSub.cue}`);
-      } else {
-        const fallbackPatterns = INJURY_PATTERN_FALLBACK[mentioned.pattern] ?? [];
-        const alt = EXERCISE_LIBRARY.find(
-          (c) => fallbackPatterns.includes(c.pattern) && isExerciseSafeForInjuries(c, injuries),
-        );
-        if (alt) {
-          swapExercise = alt.name;
-          formCues.push(`Safe swap: ${alt.name} — ${alt.cue}`);
-        }
-      }
-    }
-  }
-  if (formCues.length === 0) {
-    formCues.push("Keep 1-2 reps in reserve with controlled 2-second lowering; stop if sharp joint pain occurs.");
-  }
-
-  const summaryParts: string[] = [];
-  if (injuries.length > 0) summaryParts.push(`Joint filters: ${injuries.join(", ")}`);
-  if (sessionMinutes !== undefined) summaryParts.push(`Session cap: ${sessionMinutes} min`);
-  if (swapExercise) summaryParts.push(`Suggested swap: ${swapExercise}`);
-  return {
-    injuries,
-    ...(sessionMinutes !== undefined ? { sessionMinutes } : {}),
-    ...(swapExercise ? { swapExercise } : {}),
-    formCues,
-    summary: summaryParts.length > 0 ? summaryParts.join(" · ") : "No workout constraint changes detected.",
-    generatedByModel: false,
-  };
 }
 
 // --- Entry point ---------------------------------------------------------------

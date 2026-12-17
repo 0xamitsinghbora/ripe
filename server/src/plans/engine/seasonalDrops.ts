@@ -3,9 +3,9 @@
  * Curates 20–30 seasonal, regionally priced dishes grounded in the verified
  * Indian food catalog with valid `foodId`s and daily budget bounds.
  */
-import { round1 } from "../math";
-import macrosToKcal from "../nutrition/macrosToKcal";
-import { INDIAN_FOOD_DATABASE, type FoodTemplate, type IndianSeason, type MealTime } from "../plans/regionalDatabases";
+import { round1 } from "../../../../shared/math";
+import macrosToKcal from "../../../../shared/nutrition/macrosToKcal";
+import { INDIAN_FOOD_DATABASE, type FoodTemplate, type IndianSeason, type MealTime } from "../../../../shared/plans/regionalDatabases";
 import { indianSeasonForMonth } from "./mealEngine";
 
 export type SeasonalDropRecipe = {

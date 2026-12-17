@@ -3,8 +3,9 @@ import { describe, test } from "node:test";
 import type { DietPlan } from "../../shared/plans";
 import { baseRecipeKey, DEFAULT_RECIPE_KITCHEN, recipeFoods } from "../src/plans/recipes/recipeKey";
 import { recipeLibrary } from "../src/plans/recipes/recipeLibrary";
-import { makeMealPlan, makeMealSwaps, makeWorkoutPlan } from "../../shared/planning";
-import { TOLERANCE } from "../../shared/planning/mealEngine";
+import { generateMealPlan } from "../src/plans/mealPlan";
+import { makeMealSwaps, makeWorkoutPlan } from "../src/plans/engine";
+import { TOLERANCE } from "../src/plans/engine/mealEngine";
 import { fakeAi, makeServer } from "./helpers";
 import { mealMatrix, workoutMatrix } from "./planMatrix";
 
@@ -461,11 +462,12 @@ describe("plans", () => {
     await rules.close();
   });
 
-  test("the phone's engine makes the plan the server makes", async () => {
+  test("the server's meal and workout endpoints match the rules engine", async () => {
     // Ids and the timestamp differ by design; everything else must match.
     const content = (value: unknown): unknown =>
       JSON.parse(JSON.stringify(value, (key, v: unknown) => (key === "id" || key === "createdAt" ? undefined : v)));
     const device = { newId: () => "x", now: () => 0 };
+    const currentMonth = new Date().getMonth() + 1;
     const server = await makeServer(fakeAi());
 
     const meals = mealMatrix();
@@ -473,10 +475,13 @@ describe("plans", () => {
     for (const request of sample) {
       const res = await server.call("POST", "/v1/plans/meal", { body: request });
       assert.equal(res.status, 200, JSON.stringify(res.json));
-      assert.deepEqual(content(res.json.plan), content(makeMealPlan(request, device).plan));
+      assert.deepEqual(
+        content(res.json.plan),
+        content(generateMealPlan({ ...request, month: request.month ?? currentMonth }, device)),
+      );
     }
 
-    const plan = makeMealPlan(sample[0], device).plan;
+    const plan = generateMealPlan({ ...sample[0], month: sample[0].month ?? currentMonth }, device);
     const swap = { ...sample[0], meal: plan.days[0].meals[0], slotIndex: 0, mealsPerDay: plan.days[0].meals.length };
     const swaps = await server.call("POST", "/v1/plans/meal/swap", { body: swap });
     assert.equal(swaps.status, 200, JSON.stringify(swaps.json));
@@ -565,6 +570,11 @@ describe("ai features (unlocked without account)", () => {
     );
     assert.match(ai.prompts[0] ?? "", /High in sugar: 34 g per 100 g/);
     assert.match(ai.prompts[0] ?? "", /STRICTLY vegan/);
+    const cachedRes = await server.call("POST", "/v1/products/swaps", { body: { product, profile } });
+    assert.equal(cachedRes.status, 200);
+    assert.equal(cachedRes.json.generatedByModel, true);
+    assert.deepEqual(cachedRes.json.swaps, res.json.swaps);
+    assert.equal(ai.prompts.length, 1, "repeat swap request should hit cache without calling the model");
     await server.close();
 
     const offline = await makeServer(fakeAi());
@@ -593,9 +603,11 @@ describe("ai features (unlocked without account)", () => {
 
   test("coach answers everyone from the context the app sends, and keeps it in the prompt", async () => {
     const prompts: string[] = [];
+    const systemInstructions: string[] = [];
     const server = await makeServer({
-      json: (prompt: string) => {
+      json: (prompt: string, options) => {
         prompts.push(prompt);
+        systemInstructions.push(options?.systemInstruction ?? "");
         return Promise.resolve({ answer: "Have the dahi bowl at 4 PM: it closes most of your 40 g protein gap." });
       },
     });
@@ -638,8 +650,8 @@ describe("ai features (unlocked without account)", () => {
     assert.match(prompts[0], /Answering style \(Direct\)/);
     assert.match(prompts[0], /south_asian/);
     assert.match(prompts[0], /lunch=tiffin/);
-    assert.match(prompts[0], /skin or hair health/i);
-    assert.match(prompts[0], /politics, public figures/i);
+    assert.match(systemInstructions[0], /skin or hair health/i);
+    assert.match(systemInstructions[0], /politics, public figures/i);
 
     const bad = await server.call("POST", "/v1/coach/ask", {
       body: { ...body, question: "" },
@@ -822,6 +834,16 @@ describe("ai features (unlocked without account)", () => {
     assert.equal(aiCalls, 1);
     assert.equal(ambiguousRes.json.generatedByModel, true);
     assert.ok(ambiguousRes.json.formCues.includes("Brace core before descending"));
+
+    // Repeat ambiguous note hits server cache with zero additional model calls.
+    const cachedRes = await server.call("POST", "/v1/plans/workout/constraints/parse", {
+      body: {
+        note: "  feeling   fatigued after travel, keep things gentle today ",
+      },
+    });
+    assert.equal(cachedRes.status, 200);
+    assert.equal(aiCalls, 1);
+    assert.deepEqual(cachedRes.json, ambiguousRes.json);
     await server.close();
 
     const offlineServer = await makeServer(fakeAi());

@@ -207,6 +207,21 @@ describe("POST /v1/workout/voice/parse", () => {
     assert.equal(modelRes.status, 200, JSON.stringify(modelRes.json));
     assert.equal(modelRes.json.generatedByModel, true);
     assert.ok(ai.prompts[0].includes("3 sets of weird machines for 12 reps"));
+    assert.equal(ai.prompts.length, 1);
+
+    // Repeat transcript on another date hits cache (0 extra AI calls) and updates workout_date.
+    const cachedModelRes = await server.call("POST", "/v1/workout/voice/parse", {
+      body: {
+        transcript: "  3 sides of bicycles of 12 labs ",
+        alternatives: ["3 sets of weird machines for 12 reps", "3 sets of bicycles of 12 reps"],
+        preferred_unit: "kg",
+        workout_date: "2026-12-17",
+      },
+    });
+    assert.equal(cachedModelRes.status, 200);
+    assert.equal(ai.prompts.length, 1);
+    assert.equal(cachedModelRes.json.workout_date, "2026-12-17");
+    assert.equal(cachedModelRes.json.exercises[0].normalized_name, "Dumbbell Bicep Curl");
 
     // Fallback when model fails still benefits from STT alternatives.
     const fallbackServer = await makeServer(fakeAi());
