@@ -3,5 +3,5 @@ appId: com.ripe.app
 ---
 - runFlow: ../subflows/onboarding/welcome.yaml
 - extendedWaitUntil:
-    visible: "Pick the body you want"
+    visible: "Reach your goal."
     timeout: 15000
