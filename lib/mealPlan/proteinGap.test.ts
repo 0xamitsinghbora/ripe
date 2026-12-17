@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { microGapsForDay, proteinGap } from "./proteinGap";
+import { microGapsForDay, proteinGap, proteinGapNote } from "./proteinGap";
 
 void test("a real protein shortfall is reported; small misses are not", () => {
   assert.equal(proteinGap(84, 101), 17);
@@ -9,6 +9,25 @@ void test("a real protein shortfall is reported; small misses are not", () => {
   assert.equal(proteinGap(95, 101), null);
   assert.equal(proteinGap(120, 110), null);
   assert.equal(proteinGap(0, 0), null);
+});
+
+void test("proteinGapNote gives clear, diet- and travel-aware guidance without jargon", () => {
+  assert.equal(
+    proteinGapNote({ have: 95, target: 101, mealCount: 3, diet: "vegetarian" }),
+    undefined,
+  );
+  const travelVeg = proteinGapNote({
+    have: 84,
+    target: 101,
+    mealCount: 3,
+    diet: "vegetarian",
+    noKitchen: true,
+  });
+  assert.ok(travelVeg?.includes("84 g") && travelVeg.includes("101 g") && travelVeg.includes("17 g short"));
+  assert.ok(travelVeg && !/katori|dal|close the gap/i.test(travelVeg));
+
+  const emptyDay = proteinGapNote({ have: 0, target: 100, mealCount: 0, diet: "vegetarian" });
+  assert.ok(emptyDay?.includes("Regenerate plan"));
 });
 
 void test("flags iron and B12 shortfalls on tight-budget vegetarian plans", () => {

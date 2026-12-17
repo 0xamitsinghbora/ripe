@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { proteinGap } from "@/lib/mealPlan/proteinGap";
+import { proteinGapNote } from "@/lib/mealPlan/proteinGap";
 import { type Href, useRouter } from "expo-router";
 import { Share, StyleSheet, View } from "react-native";
 import { eatPlanMealWithFeedback } from "@/components/mealPlan/eatPlanMeal";
@@ -22,7 +22,6 @@ import {
   ChevronRightIcon,
   EllipsisIcon,
   MoonStarIcon,
-  PlaneIcon,
   RefreshCwIcon,
   ShoppingBasketIcon,
   UsersIcon,
@@ -31,11 +30,11 @@ import {
 import Popover, { type PopoverOption } from "@/components/ui/Popover";
 import PressableScale from "@/components/ui/PressableScale";
 import ListRow from "@/components/ui/ListRow";
-import TravelSheet from "@/components/travel/TravelSheet";
 import { buildHouseholdCookBrief, formatHouseholdCookText } from "@/shared/plans/household";
 import { DAYS_PER_MONTH } from "@/shared/math";
 import {
   dayKey,
+  dietOfDay,
   planDayRefFor,
   planMealKey,
   replacePlanMeal,
@@ -44,6 +43,7 @@ import {
   type PlanDayKind,
   type PlanDayRef,
 } from "@/lib/mealPlan/planDay";
+import { kitchenRestricts } from "@/shared/plans/kitchen";
 import { generateVratDay } from "@/lib/mealPlan/generateMealPlan";
 import usePlanDayNutrition from "@/lib/mealPlan/usePlanDayNutrition";
 import type { DietPlan, DietPlanMeal } from "@/shared/plans";
@@ -68,10 +68,10 @@ const SHOPPING = "/app/(mealPlan)/shopping" as Href;
 
 /**
  * An active meal plan: the day's title with the shopping list and a menu
- * (the week's plan, fasting, travel, the cook's brief, regenerate), the
+ * (the week's plan, fasting, the cook's brief, regenerate), the
  * day's totals (tap for the nutrients), chips for any mode that's on, and the
  * shown day's meals to tick off or swap. Prep reminders come from the coach;
- * household and travel setup also live in Profile. Shared by the Diet tab
+ * household and travel setup live in Profile. Shared by the Diet tab
  * and the meal-plan screen.
  */
 export default function DietPlanView({ plan, screenTitle }: Props) {
@@ -79,7 +79,6 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
   const router = useRouter();
   const profile = useProfile();
   const [swapTarget, setSwapTarget] = useState<SwapTarget | null>(null);
-  const [travelOpen, setTravelOpen] = useState(false);
   const [fastingOpen, setFastingOpen] = useState(false);
   const [weekOpen, setWeekOpen] = useState(false);
 
@@ -157,12 +156,18 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
     : undefined;
 
   // Said out loud when the day can't reach its protein (a vegan day with a soy allergy).
-  // A vrat day can't take dal or chana, so it suggests vrat foods instead.
-  const proteinShort = proteinGap(day.totalMacros.protein, targetMacros.protein);
-  const proteinNote =
-    proteinShort !== null
-      ? kind === "vrat" ? `This day gives about ${Math.round(day.totalMacros.protein)} g of protein, ${proteinShort} g under your ${Math.round(targetMacros.protein)} g. A little more vrat-friendly protein, like curd, paneer, peanuts or makhana, helps close the gap.` : `This day gives about ${Math.round(day.totalMacros.protein)} g of protein, ${proteinShort} g under your ${Math.round(targetMacros.protein)} g. An extra katori of dal or a handful of roasted chana helps close the gap.`
-      : undefined;
+  const travel = profile.data?.travel;
+  const noKitchen =
+    (travel?.active === true && travel.foodSetup !== "kitchen") ||
+    kitchenRestricts(profile.data?.kitchenAppliances);
+  const proteinNote = proteinGapNote({
+    have: day.totalMacros.protein,
+    target: targetMacros.protein,
+    mealCount: day.meals.length,
+    diet: dietOfDay(plan, kind),
+    isVrat: kind === "vrat",
+    noKitchen,
+  });
 
   const keys = day.meals.map((meal, index) => planMealKey(meal, index));
 
@@ -213,7 +218,6 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
       ? [{ Icon: CalendarDaysIcon, text: "This week's plan", onPress: () => { setWeekOpen(true); } }]
       : []),
     { Icon: MoonStarIcon, text: "Fasting (vrat)", onPress: () => { setFastingOpen(true); } },
-    { Icon: PlaneIcon, text: "Travel mode", onPress: () => { setTravelOpen(true); } },
     ...(partner
       ? [{
           Icon: UsersIcon,
@@ -236,7 +240,7 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
   // Modes that are on, as chips under the totals.
   const modes: {
     key: string;
-    Icon: typeof PlaneIcon;
+    Icon: typeof MoonStarIcon;
     label: string;
     a11y: string;
     removable?: boolean;
@@ -264,9 +268,6 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
           removable: true,
           onPress: () => { setShownWeekday(undefined); },
         }]
-      : []),
-    ...(profile.data?.travel?.active
-      ? [{ key: "travel", Icon: PlaneIcon, label: "Travel mode", a11y: "Travel mode", onPress: () => { setTravelOpen(true); } }]
       : []),
   ];
 
@@ -536,12 +537,6 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
           const kcal = swapTarget ? String(Math.round(swapTarget.meal.totalCalories)) : undefined;
           setSwapTarget(null);
           router.push({ pathname: "/app/(mealPlan)/craving", params: kcal ? { kcal } : {} });
-        }}
-      />
-      <TravelSheet
-        visible={travelOpen}
-        onClose={() => {
-          setTravelOpen(false);
         }}
       />
     </>

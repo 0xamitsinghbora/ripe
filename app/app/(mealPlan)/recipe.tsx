@@ -47,6 +47,7 @@ import {
   formatCookHouseholdUnit,
   formatCookModeCard,
 } from "@/lib/mealPlan/cookModeCard";
+import { diningOutTips } from "@/lib/mealPlan/diningOutTips";
 import { useMealRecipe } from "@/lib/mealPlan/mealRecipes";
 import {
   dayKey,
@@ -105,7 +106,7 @@ type RecipeRow =
       errorCode?: string;
     }
   | { key: string; kind: "steps-section"; steps: string[] }
-  | { key: string; kind: "tips"; tips: string[] };
+  | { key: string; kind: "tips"; title?: string; tips: string[] };
 
 const keyExtractor = (item: RecipeRow) => item.key;
 const getItemType = (item: RecipeRow) => item.kind;
@@ -470,13 +471,15 @@ const RecipeStepsRow = memo(function RecipeStepsRow({
 });
 
 const RecipeTipsRow = memo(function RecipeTipsRow({
+  title = "Tips",
   tips,
 }: {
+  title?: string;
   tips: string[];
 }) {
   return (
     <View style={styles.sectionTop}>
-      <Section title="Tips">
+      <Section title={title}>
         <Surface style={styles.tips}>
           {tips.map((tip, i) => (
             <Text key={i} variant="subhead" tone="textSecondary">
@@ -498,28 +501,38 @@ export default function PlanMealRecipeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ day?: string; index?: string }>();
   const plan = useMealPlan();
+  const profile = useProfile();
   const index = Number(params.index ?? 0);
   const day = plan ? planDayAt(plan, parsePlanDayRef(params.day)) : undefined;
   const kind: PlanDayKind = day?.kind ?? "main";
   const meals = day?.meals ?? [];
   const meal = meals.at(index);
+  const isDiningOut =
+    profile.data?.travel?.active === true &&
+    profile.data.travel.foodSetup === "dining_out";
 
   return (
     <SafeArea edges={["bottom"]} style={styles.screen}>
       <Stack.Screen
         options={{
-          headerRight: meal
-            ? () => (
-                <View style={styles.headerActions}>
-                  <StapleButton name={meal.name} />
-                  <SaveRecipeButton meal={meal} />
-                </View>
-              )
-            : undefined,
+          ...(isDiningOut ? { title: "Hotel & dining out" } : {}),
+          headerRight:
+            meal && !isDiningOut
+              ? () => (
+                  <View style={styles.headerActions}>
+                    <StapleButton name={meal.name} />
+                    <SaveRecipeButton meal={meal} />
+                  </View>
+                )
+              : undefined,
         }}
       />
       {plan && meal ? (
-        <Recipe plan={plan} meal={meal} kind={kind} index={index} />
+        isDiningOut ? (
+          <DiningOutGuide plan={plan} meal={meal} kind={kind} index={index} />
+        ) : (
+          <Recipe plan={plan} meal={meal} kind={kind} index={index} />
+        )
       ) : (
         <View style={styles.empty}>
           <EmptyState
@@ -618,6 +631,157 @@ function SaveRecipeButton({ meal }: { meal: DietPlanMeal }) {
         <BookmarkPlusIcon size={20} strokeWidth={1.75} color={color("text")} />
       )}
     </PressableScale>
+  );
+}
+
+function DiningOutGuide({
+  plan,
+  meal,
+  kind,
+  index,
+}: {
+  plan: DietPlan;
+  meal: DietPlanMeal;
+  kind: PlanDayKind;
+  index: number;
+}) {
+  const profile = useProfile();
+  const foodName = useFoodName();
+  const diet = dietOfDay(plan, kind);
+  const key = planMealKey(meal, index);
+  const rollover = dayRollover(profile.data);
+  const today = useMemo(() => dayKey(new Date()), []);
+  const status = usePlanDay(today)[key]?.status;
+  const slot = useMemo(
+    () => planMealLabel(meal, index, rollover),
+    [meal, index, rollover],
+  );
+  const macros = meal.totalMacros;
+  const guidance = useMemo(() => diningOutTips({ meal, diet }), [meal, diet]);
+
+  const eat = useCallback(() => {
+    eatPlanMealWithFeedback(key, meal);
+  }, [key, meal]);
+
+  const rows = useMemo<RecipeRow[]>(() => {
+    const out: RecipeRow[] = [
+      {
+        key: "hero",
+        kind: "hero",
+        slot,
+        mealName: meal.name,
+        totalCalories: meal.totalCalories,
+        protein: macros?.protein ?? 0,
+        carbs: macros?.carbs ?? 0,
+        fat: macros?.fat ?? 0,
+        prepMinutes: 0,
+        cookMinutes: 0,
+      },
+      {
+        key: "order-header",
+        kind: "section-header",
+        title: "What to order",
+      },
+    ];
+    meal.foods.forEach((food, i) => {
+      out.push({
+        key: `order-${food.name}-${i}`,
+        kind: "food-row",
+        name: foodName(food.name),
+        amount: formatCookHouseholdUnit(food.name, food.grams),
+        first: i === 0,
+        last: i === meal.foods.length - 1,
+      });
+    });
+    out.push({
+      key: "protein-tips",
+      kind: "tips",
+      title: "How to boost protein",
+      tips: guidance.proteinTips,
+    });
+    out.push({
+      key: "ordering-tips",
+      kind: "tips",
+      title: "Hotel & restaurant tips",
+      tips: guidance.orderingTips,
+    });
+    return out;
+  }, [
+    foodName,
+    guidance.orderingTips,
+    guidance.proteinTips,
+    macros?.carbs,
+    macros?.fat,
+    macros?.protein,
+    meal.foods,
+    meal.name,
+    meal.totalCalories,
+    slot,
+  ]);
+
+  const renderItem = useCallback(
+    ({ item }: LegendListRenderItemProps<RecipeRow>) => {
+      if (item.kind === "hero") {
+        return (
+          <RecipeHeroRow
+            slot={item.slot}
+            mealName={item.mealName}
+            totalCalories={item.totalCalories}
+            protein={item.protein}
+            carbs={item.carbs}
+            fat={item.fat}
+            prepMinutes={0}
+            cookMinutes={0}
+          />
+        );
+      }
+      if (item.kind === "section-header") {
+        return <RecipeSectionHeaderRow title={item.title} />;
+      }
+      if (item.kind === "food-row") {
+        return (
+          <RecipeFoodRow
+            name={item.name}
+            amount={item.amount}
+            first={item.first}
+            last={item.last}
+          />
+        );
+      }
+      if (item.kind === "tips") {
+        return <RecipeTipsRow title={item.title} tips={item.tips} />;
+      }
+      return null;
+    },
+    [],
+  );
+
+  return (
+    <>
+      <AnimatedLegendList
+        contentInsetAdjustmentBehavior="automatic"
+        data={rows}
+        keyExtractor={keyExtractor}
+        getItemType={getItemType}
+        itemLayoutAnimation={listLayout}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        renderItem={renderItem}
+      />
+      <View style={styles.footer}>
+        <Button
+          onPress={eat}
+          disabled={status !== undefined}
+          style={styles.flex}
+        >
+          {status === "eaten"
+            ? "Eaten"
+            : status === "skipped"
+              ? "Skipped"
+              : "Ate it"}
+        </Button>
+      </View>
+    </>
   );
 }
 
@@ -813,7 +977,7 @@ function Recipe({
       if (item.kind === "steps-section") {
         return <RecipeStepsRow steps={item.steps} />;
       }
-      return <RecipeTipsRow tips={item.tips} />;
+      return <RecipeTipsRow title={item.title} tips={item.tips} />;
     },
     [appliances, retry, saveKitchen],
   );

@@ -2,6 +2,7 @@ import type { MealPlanRequest } from "@/shared/api";
 import { type ProfileData, dayRollover } from "@/shared/domain";
 import type { CulinaryPreference, DietaryPreference, DietPlan, PlanDayMeals } from "@/shared/plans";
 import { applyTravelMealOptions } from "../travel/travelMode";
+import { profileForTravel } from "@/shared/plans/travel";
 import { mealPlanFor } from "./planSource";
 import { getUserLocaleInfo } from "../units/localization";
 import { currentBanditContext, currentFoodPreferences } from "../food/personal";
@@ -79,7 +80,7 @@ function vratDayRequest(plan: DietPlan, profile: ProfileData | undefined): MealP
         }
       : {}),
     avoidFoods: profile?.dislikedFoods?.length ? profile.dislikedFoods : undefined,
-    profile,
+    profile: profile?.travel?.active ? profileForTravel(profile, profile.travel) : profile,
     fast: "vrat",
     days: 1,
   };
