@@ -102,11 +102,6 @@ export default function ExerciseDemoSheet({
         </Text>
       </PressableScale>
 
-      {showFrames ? (
-        <Text variant="caption" tone="textSecondary" style={styles.credit}>
-          Photos: free-exercise-db (public domain)
-        </Text>
-      ) : null}
     </ModalSheet>
   );
 }

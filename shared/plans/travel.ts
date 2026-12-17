@@ -30,6 +30,7 @@ export function profileForTravel(
 
   return {
     ...baseProfile,
+    travel,
     kitchenAppliances: travelAppliances,
     leftovers: false,
     pantryStaples: undefined,

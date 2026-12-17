@@ -13,6 +13,48 @@ export function proteinGap(have: number, target: number): number | null {
   return Math.round(short);
 }
 
+/**
+ * Plain-language explanation and actionable next step when a planned day
+ * falls meaningfully short of its protein goal.
+ */
+export function proteinGapNote(options: {
+  have: number;
+  target: number;
+  mealCount: number;
+  diet?: DietaryPreference;
+  isVrat?: boolean;
+  noKitchen?: boolean;
+}): string | undefined {
+  const short = proteinGap(options.have, options.target);
+  if (short === null) return undefined;
+  if (options.mealCount === 0) {
+    return "No meals matched your current setup. Tap ⋯ → Regenerate plan to adjust your food settings.";
+  }
+
+  const { diet, isVrat, noKitchen } = options;
+  let action: string;
+  if (isVrat) {
+    action =
+      diet === "vegan"
+        ? "Add peanuts, makhana, or nuts, or swap a meal."
+        : "Add curd, paneer, or peanuts, or swap a meal.";
+  } else if (diet === "vegan") {
+    action = "Add roasted chana, soy nuts, or a plant protein shake, or swap a meal.";
+  } else if (noKitchen) {
+    action =
+      diet === "vegetarian" || diet === "jain"
+        ? "Add ready-to-eat protein like curd, paneer, roasted chana, or a protein shake."
+        : "Add easy protein like boiled eggs, curd, paneer, or a protein shake.";
+  } else {
+    action =
+      diet === "vegetarian" || diet === "jain"
+        ? "Add an extra serving of curd, paneer, or roasted chana, or swap a meal."
+        : "Add boiled eggs, grilled chicken, curd, or paneer, or swap a meal.";
+  }
+
+  return `Planned protein is ${Math.round(options.have)} g vs your ${Math.round(options.target)} g goal (${short} g short). ${action}`;
+}
+
 const PLANT_BASED_DIETS = new Set<DietaryPreference>(["vegetarian", "jain", "vegan"]);
 
 type MicroGapInfo = {

@@ -22,6 +22,7 @@ import { Toast } from "@/components/ui/Toast";
 import ExercisePickerModal from "@/components/workout/session/ExercisePickerModal";
 import type { CatalogExercise } from "@/lib/workout/workoutCatalog";
 import { saveVoiceExerciseAlias } from "@/lib/workout/voiceWorkoutStorage";
+import { fontFamilyFor } from "@/lib/ui/fonts";
 import { haptic } from "@/lib/ui/haptics";
 import { minTouch, radius, space, typeScale } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -506,16 +507,21 @@ const styles = StyleSheet.create({
     marginBottom: space.xs,
   },
   titleInput: {
-    ...typeScale.title2,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("text", 700),
+    fontSize: typeScale.title2.fontSize,
+    lineHeight: typeScale.title2.lineHeight,
     paddingVertical: 2,
+    includeFontPadding: false,
   },
   overallNotesInput: {
     borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
-    ...typeScale.subhead,
+    fontFamily: fontFamilyFor("text", 400),
+    fontSize: typeScale.subhead.fontSize,
+    lineHeight: typeScale.subhead.lineHeight,
     minHeight: 42,
+    includeFontPadding: false,
   },
   ambiguityCard: {
     gap: space.xs,
@@ -595,16 +601,24 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: radius.sm,
     textAlign: "center",
-    ...typeScale.subhead,
-    fontWeight: "600",
+    textAlignVertical: "center",
+    fontFamily: fontFamilyFor("text", 600),
+    fontSize: typeScale.subhead.fontSize,
+    fontVariant: ["tabular-nums"],
+    paddingVertical: 0,
+    includeFontPadding: false,
   },
   rpeInput: {
     width: 54,
     height: 38,
     borderRadius: radius.sm,
     textAlign: "center",
-    ...typeScale.subhead,
-    fontWeight: "600",
+    textAlignVertical: "center",
+    fontFamily: fontFamilyFor("text", 600),
+    fontSize: typeScale.subhead.fontSize,
+    fontVariant: ["tabular-nums"],
+    paddingVertical: 0,
+    includeFontPadding: false,
   },
   smallBtn: {
     padding: space.xs,
@@ -613,7 +627,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: space.sm,
     paddingVertical: 6,
-    ...typeScale.caption,
+    fontFamily: fontFamilyFor("text", 400),
+    fontSize: typeScale.caption.fontSize,
+    lineHeight: typeScale.caption.lineHeight,
+    includeFontPadding: false,
   },
   addSetBtn: {
     flexDirection: "row",

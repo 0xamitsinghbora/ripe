@@ -19,6 +19,7 @@ import {
   ScreenFooter,
   ScreenFooterButton,
 } from "@/components/ui/screen/ScreenFooter";
+import { fontFamilyFor } from "@/lib/ui/fonts";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space, typeScale } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -257,12 +258,14 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   heroInput: {
-    ...typeScale.display,
+    fontFamily: fontFamilyFor("display", 700),
     fontSize: typeScale.display.fontSize,
     lineHeight: 72,
+    letterSpacing: typeScale.display.letterSpacing,
     minWidth: 96,
     textAlign: "center",
     padding: 0,
+    includeFontPadding: false,
     fontVariant: ["tabular-nums"],
   },
   steps: {

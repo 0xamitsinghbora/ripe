@@ -69,7 +69,14 @@ export default function RestTimerBar() {
             }}
             style={[styles.chip, { backgroundColor: color("onAccent", 0.14) }]}
           >
-            <Text variant="subhead" tone="onAccent" numeric style={styles.semibold}>
+            <Text
+              variant="subhead"
+              tone="onAccent"
+              numeric
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.2}
+              style={styles.semibold}
+            >
               {label}
             </Text>
           </PressableScale>
@@ -111,6 +118,7 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
+    minWidth: 0,
   },
   chip: {
     height: 40,
@@ -119,6 +127,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
   skip: {
     minWidth: 40,

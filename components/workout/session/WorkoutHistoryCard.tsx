@@ -76,26 +76,26 @@ export default memo(function WorkoutHistoryCard({ session, onRepeat }: Props) {
 
       <View style={styles.stats}>
         <View style={styles.flex}>
-          <Text variant="overline" tone="textTertiary">
+          <Text variant="overline" tone="textTertiary" numberOfLines={1}>
             Duration
           </Text>
-          <Text variant="headline" numeric>
+          <Text variant="headline" numeric numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
             {formatElapsed(session.durationSeconds)}
           </Text>
         </View>
         <View style={styles.flex}>
-          <Text variant="overline" tone="textTertiary">
+          <Text variant="overline" tone="textTertiary" numberOfLines={1}>
             Volume
           </Text>
-          <Text variant="headline" numeric>
+          <Text variant="headline" numeric numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
             {`${toUnit(session.volumeKg).toLocaleString()} ${unit}`}
           </Text>
         </View>
         <View style={styles.flex}>
-          <Text variant="overline" tone="textTertiary">
+          <Text variant="overline" tone="textTertiary" numberOfLines={1}>
             Sets
           </Text>
-          <Text variant="headline" numeric>
+          <Text variant="headline" numeric numberOfLines={1}>
             {String(session.totalSets)}
           </Text>
         </View>

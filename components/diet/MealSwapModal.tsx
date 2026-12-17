@@ -18,6 +18,7 @@ import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import type { ProfileData } from "@/shared/domain";
+import { profileForTravel } from "@/shared/plans/travel";
 import type { CulinaryPreference, DietPlan, DietPlanMeal } from "@/shared/plans";
 import { dietOfDay, planDayAt, type PlanDayKind, type PlanDayRef } from "@/lib/mealPlan/planDay";
 import useFoodName from "@/lib/mealPlan/useFoodName";
@@ -119,7 +120,7 @@ function SwapChooser({
       culinaryPreference: (plan.culinaryPreference ?? profile?.culinaryPreference) as CulinaryPreference | undefined,
       allergies: (plan.allergies ?? []).filter((a) => a !== "none"),
       monthlyBudget: plan.monthlyBudget ?? "moderate",
-      profile,
+      profile: profile?.travel?.active ? profileForTravel(profile, profile.travel) : profile,
       meal: target.meal,
       slotIndex: target.index,
       mealsPerDay: target.mealsPerDay,

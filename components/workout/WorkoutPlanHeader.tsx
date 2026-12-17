@@ -5,12 +5,10 @@ import {
   ArrowLeftIcon,
   ArrowLeftRightIcon,
   EllipsisIcon,
-  PlaneIcon,
   RefreshCwIcon,
   SlidersHorizontalIcon,
 } from "lucide-react-native";
 
-import TravelSheet from "@/components/travel/TravelSheet";
 import Button from "@/components/ui/Button";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
@@ -31,8 +29,10 @@ import { useProfile } from "@/lib/db/hooks";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
 import { saveActiveWorkoutPlan } from "@/lib/db/repositories/workoutPlanRepository";
 import { activeWorkoutKit } from "@/lib/travel/travelMode";
+import { roundWeightInUnit } from "@/lib/units/conversions";
+import useWeightUnit from "@/lib/units/useWeightUnit";
 import { haptic } from "@/lib/ui/haptics";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { minTouch, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import usePlanRoutines from "@/lib/workout/usePlanRoutines";
 import { matchingPreset, normalizeEquipment } from "@/lib/workout/workoutEquipment";
@@ -43,12 +43,18 @@ import WorkoutSetupModal from "./WorkoutSetupModal";
 
 const GENERATE = "/app/(workout)/generate" as Href;
 
+const SPLIT_TITLE_LABELS: Record<keyof typeof FOCUS_COPY, string> = {
+  hypertrophy: "Muscle Building",
+  strength: "Strength & Power",
+  fitness: "General Fitness",
+};
+
 type SwapTarget = { dayIdx: number; exIdx: number; name: string };
 
 /**
  * The workout plan at the top of the Workout tab, laid out like the Diet
  * tab's plan: its name as the screen title with a ⋯ menu (adjust, settings,
- * travel, regenerate), one line on what it's built for, and notes that
+ * regenerate), one line on what it's built for, and notes that
  * change what to do now. Its days are the routine cards below.
  */
 export default function WorkoutPlanHeader() {
@@ -58,10 +64,10 @@ export default function WorkoutPlanHeader() {
   const data = profile.data;
   const { plan, deload, setsFor } = usePlanRoutines();
   const { workoutHistory } = useWorkoutSession();
+  const weightUnit = useWeightUnit();
 
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [travelOpen, setTravelOpen] = useState(false);
   const [swapTarget, setSwapTarget] = useState<SwapTarget | null>(null);
   const [constraintNote, setConstraintNote] = useState("");
   const [constraintFeedback, setConstraintFeedback] = useState<{ summary: string; cues: string[] } | null>(null);
@@ -159,7 +165,6 @@ export default function WorkoutPlanHeader() {
   const menu: PopoverOption[] = [
     { Icon: ArrowLeftRightIcon, text: "Adjust plan", onPress: () => { setAdjustOpen(true); } },
     { Icon: SlidersHorizontalIcon, text: "Workout settings", onPress: () => { setSettingsOpen(true); } },
-    { Icon: PlaneIcon, text: "Travel mode", onPress: () => { setTravelOpen(true); } },
     { Icon: RefreshCwIcon, text: "Regenerate workout", onPress: () => { router.push(GENERATE); } },
   ];
 
@@ -168,7 +173,7 @@ export default function WorkoutPlanHeader() {
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Text variant="title1" style={styles.flex} numberOfLines={2}>
-            {`${plan.days.length}-Day ${FOCUS_COPY[focus].label} Split`}
+            {`${plan.days.length}-Day ${SPLIT_TITLE_LABELS[focus]} Split`}
           </Text>
           <View style={styles.actions}>
             <Popover
@@ -187,7 +192,7 @@ export default function WorkoutPlanHeader() {
             />
           </View>
         </View>
-        <Text variant="subhead" tone="textSecondary" numberOfLines={1}>
+        <Text variant="subhead" tone="textSecondary" numberOfLines={2}>
           {details.join(" · ")}
         </Text>
         {/* Only what changes what to lift now. */}
@@ -200,25 +205,6 @@ export default function WorkoutPlanHeader() {
           <Text variant="subhead" tone="textSecondary">
             {constraintFeedback.summary}
           </Text>
-        ) : null}
-        {/* A mode that's on says so here, as the Diet tab's chips do. */}
-        {kit.isTravel ? (
-          <View style={styles.chips}>
-            <PressableScale
-              feedback="selection"
-              accessibilityRole="button"
-              accessibilityLabel="Travel mode"
-              onPress={() => {
-                setTravelOpen(true);
-              }}
-              style={[styles.chip, { backgroundColor: color("accent", 0.12) }]}
-            >
-              <PlaneIcon size={14} strokeWidth={2.25} color={color("accent")} />
-              <Text variant="subhead" weight="600" tone="accent" numberOfLines={1}>
-                Travel workout
-              </Text>
-            </PressableScale>
-          </View>
         ) : null}
       </View>
 
@@ -247,7 +233,7 @@ export default function WorkoutPlanHeader() {
                 <ArrowLeftIcon size={22} strokeWidth={1.75} color={color("text")} />
               </PressableScale>
               <Text variant="title2" style={styles.flex} numberOfLines={2}>
-                {`Safe alternatives for ${swapTarget.name}`}
+                {`Alternatives for ${swapTarget.name}`}
               </Text>
             </View>
             <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetBody}>
@@ -286,7 +272,9 @@ export default function WorkoutPlanHeader() {
                     const line = [
                       `${setsFor(ex.sets)} × ${ex.reps}`,
                       `${ex.restSeconds}s rest`,
-                      ...(next ? [`${next.nextTargetWeightKg} kg × ${next.nextTargetReps}`] : []),
+                      ...(next
+                        ? [`${roundWeightInUnit(next.nextTargetWeightKg, weightUnit)} ${weightUnit} × ${next.nextTargetReps}`]
+                        : []),
                     ].join(" · ");
                     return (
                       <ListRow
@@ -351,12 +339,6 @@ export default function WorkoutPlanHeader() {
           setSettingsOpen(false);
         }}
       />
-      <TravelSheet
-        visible={travelOpen}
-        onClose={() => {
-          setTravelOpen(false);
-        }}
-      />
     </>
   );
 }
@@ -389,20 +371,6 @@ const styles = StyleSheet.create({
     height: minTouch,
     alignItems: "center",
     justifyContent: "center",
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: space.sm,
-    marginTop: space.xs,
-  },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-    paddingHorizontal: space.md,
-    minHeight: 32,
-    borderRadius: radius.full,
   },
   sheet: {
     gap: space.md,

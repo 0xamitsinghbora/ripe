@@ -169,6 +169,8 @@ type NormalizedMealRequest = {
   time?: { weekday?: number; weekend?: number };
   /** Meals someone else makes; absent when the user makes them all. */
   cooks?: Partial<Record<CookedMeal, Exclude<MealCook, "self">>>;
+  /** Travel mode with hotel / dining out: restricts to menu-available foods without carry boxes. */
+  diningOut?: true;
   /** The kitchen has a pressure cooker: dal and rajma take a third of the time. */
   pressureCooker: boolean;
   /** Dinner cooked once and eaten again at the next weekday's lunch: week plans with a fridge. */
@@ -320,6 +322,9 @@ export function normalizeMealRequest(request: MealPlanRequest, now?: number): No
     ...(days === 7 && meatDays && meatDays.length < 7 && MEAT_DIETS.includes(diet) ? { meatDays } : {}),
     ...(time ? { time } : {}),
     ...(cooks ? { cooks } : {}),
+    ...(request.profile?.travel?.active === true && request.profile.travel.foodSetup === "dining_out"
+      ? { diningOut: true as const }
+      : {}),
     pressureCooker: owned.includes("pressure_cooker"),
     ...(days === 7 && owned.includes("fridge") && request.profile?.leftovers === true ? { leftovers: true as const } : {}),
     ...(season ? { season } : {}),
@@ -934,11 +939,43 @@ const isMessFood = (f: FoodTemplate) =>
 /** Home or gym foods a hostel mess or tiffin service doesn't make. */
 const NOT_MESS_FOOD = /\b(tofu|tikka|grilled|hung|chakka|overnight|oats|sattu|kanji|flax|egg white|soy nuts)\b/i;
 
+/** Home/hostel-only dishes or raw cooking oils not ordered individually at hotels or restaurants. */
+const NOT_DINING_OUT_FOOD =
+  /\b(soya|soy nuts|hung|chakka|overnight|oats|sattu|kanji|flax|sprouted|matki usal|poriyal|lauki|tori|sweet potato|dahi poha|khaman dhokla|methi thepla|kettle|mustard oil|groundnut oil|coconut oil|gingelly oil)\b/i;
+const isDiningOutFood = (f: FoodTemplate, diet: DietaryPreference) =>
+  f.regions?.length !== 0 &&
+  !NOT_DINING_OUT_FOOD.test(f.name) &&
+  (!f.noStoveOnly || /\b(bread|milk|moongphali)\b/i.test(f.name)) &&
+  (diet === "vegan" || !/\btofu\b/i.test(f.name));
+
 /** Taken from home to a mess meal: bought ready or a few minutes' work, and keeps for a few hours. */
 const isPortable = (f: FoodTemplate) => {
   const c = cookSpec(f);
   return c.active <= 5 && c.passive <= 12 && (c.keepsDays >= 1 || c.active === 0) && c.prep !== "marinate";
 };
+
+/** Whether any meal slot on the day is bought from a mess, canteen, tiffin, or restaurant. */
+function hasBoughtSlot(req: NormalizedMealRequest): boolean {
+  return daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode).some((s) =>
+    isBought(cookOf(req, s.mealType)),
+  );
+}
+
+/** Whether `f` can be used in `mealType` given `req.kitchen` and `req.cooks`. */
+function canUseInSlot(
+  f: FoodTemplate,
+  req: NormalizedMealRequest,
+  mealType: MealType,
+  role?: RoleSpec["role"],
+): boolean {
+  const bought = isBought(cookOf(req, mealType));
+  if (req.diningOut) {
+    if (!isDiningOutFood(f, req.diet)) return false;
+    return bought ? true : !req.kitchen || canCook(f, req.kitchen);
+  }
+  if (bought && role !== "carry") return isMessFood(f);
+  return !req.kitchen || canCook(f, req.kitchen);
+}
 
 /**
  * The fewest hands-on minutes each role still to fill can take: the time to
@@ -951,6 +988,7 @@ function minutesToKeep(roles: readonly RoleSpec[], mealType: MealType, ctx: Cont
     let least = Infinity;
     for (const f of ctx.pool) {
       if (!spec.categories.includes(f.category) || !f.meals.includes(mealType)) continue;
+      if (!canUseInSlot(f, ctx.req, mealType, spec.role)) continue;
       least = Math.min(least, foodMinutes(f, ctx.req.pressureCooker).active);
     }
     if (least !== Infinity) total += least;
@@ -1277,8 +1315,11 @@ function fillRoles(
   const dayFoods = ctx.pool.filter((f) => usedToday.has(f.name.toLowerCase()));
   const bought = isBought(cookOf(ctx.req, archetype.mealType));
   const budget = slotMinutes(ctx.req, archetype.mealType, ctx.weekday);
-  // A mess meal gets a protein from home beside it.
-  const roles = bought && archetype.mealType !== "snack" ? [...archetype.roles, CARRY_ROLE] : archetype.roles;
+  // A mess meal gets a protein from home beside it; dining-out orders from the menu.
+  const roles =
+    bought && !ctx.req.diningOut && archetype.mealType !== "snack"
+      ? [...archetype.roles, CARRY_ROLE]
+      : archetype.roles;
   // Last night's dal, at lunch: cooked once, eaten twice.
   const leftovers = archetype.mealType === "lunch" && !bought ? (ctx.leftovers ?? []) : [];
 
@@ -1295,9 +1336,9 @@ function fillRoles(
         f.macrosPer100g.protein >= (spec.minProtein ?? 0) &&
         !(spec.starchy && f.macrosPer100g.carbs < f.macrosPer100g.protein) &&
         !(spec.probiotic && !f.profile.gut.includes("probiotic")) &&
-        (spec.role === "carry"
-          ? isPortable(f) && (f.macrosPer100g.protein * 4) / Math.max(1, kcalPer100(f)) >= CARRY_PROTEIN_SHARE
-          : !bought || isMessFood(f))
+        canUseInSlot(f, ctx.req, archetype.mealType, spec.role) &&
+        (spec.role !== "carry" ||
+          (isPortable(f) && (f.macrosPer100g.protein * 4) / Math.max(1, kcalPer100(f)) >= CARRY_PROTEIN_SHARE))
     );
     if (spec.probiotic && coverageOf([...dayFoods, ...items.map((it) => it.food)]).probiotic) continue;
     const fitting = alternatives.filter((f) => fitsWith(f, items.map((it) => it.food)));
@@ -2117,14 +2158,26 @@ function validateMeals(
 const probioticCache = new Map<string, boolean>();
 const prebioticCache = new Map<string, boolean>();
 
+function cooksCacheKey(req: NormalizedMealRequest): string {
+  if (!req.cooks) return "";
+  return Object.entries(req.cooks)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([k, v]) => `${k}=${v}`)
+    .join(",");
+}
+
 /** Whether the day can have a food with prebiotic fibre (legumes, oats, onions) in any of its meals. */
 function prebioticPossible(req: NormalizedMealRequest): boolean {
   if (req.vrat) return false;
-  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}|${req.kitchen?.join(",") ?? ""}`;
+  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
   let possible = prebioticCache.get(key);
   if (possible === undefined) {
-    const mealTypes = new Set(daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode).map((s) => s.mealType));
-    possible = poolFor(req).some((f) => f.profile.gut.includes("prebiotic") && f.meals.some((m) => mealTypes.has(m)));
+    const mealTypes = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode).map((s) => s.mealType);
+    possible = poolFor(req).some(
+      (f) =>
+        f.profile.gut.includes("prebiotic") &&
+        mealTypes.some((m) => f.meals.includes(m) && canUseInSlot(f, req, m)),
+    );
     prebioticCache.set(key, possible);
   }
   return possible;
@@ -2136,15 +2189,15 @@ function prebioticPossible(req: NormalizedMealRequest): boolean {
  * main). Jain with a dairy allergy, for one, has none.
  */
 export function probioticPossible(req: NormalizedMealRequest): boolean {
-  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}|${req.vrat ? "vrat" : ""}|${req.kitchen?.join(",") ?? ""}`;
+  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}|${req.vrat ? "vrat" : ""}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
   let possible = probioticCache.get(key);
   if (possible === undefined) {
-    const mealTypes = new Set(daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode).map((s) => s.mealType));
+    const mealTypes = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode).map((s) => s.mealType);
     possible = poolFor(req).some(
       (f) =>
         f.profile.gut.includes("probiotic") &&
         (f.category === "veg" || f.category === "dairy") &&
-        f.meals.some((m) => mealTypes.has(m))
+        mealTypes.some((m) => f.meals.includes(m) && canUseInSlot(f, req, m)),
     );
     probioticCache.set(key, possible);
   }
@@ -2346,11 +2399,16 @@ function improveDay(day: DayResult, ctx: Context): DayResult {
 function poolFor(req: NormalizedMealRequest): FoodTemplate[] {
   const { database } = getFoodDatabaseForCulinary(req.cuisine);
   const { kitchen } = req;
+  const bought = hasBoughtSlot(req);
   return database
     .filter(
       (f) =>
         isFoodAllowed(f, req.diet, req.allergies) &&
-        (kitchen ? canCook(f, kitchen) : !f.noStoveOnly || (req.vrat && f.vrat)) &&
+        (req.diningOut
+          ? isDiningOutFood(f, req.diet)
+          : kitchen
+            ? canCook(f, kitchen) || (bought && isMessFood(f))
+            : !f.noStoveOnly || (req.vrat && f.vrat)) &&
         (req.vrat ? f.vrat === true : !f.vratOnly)
     )
     .sort((a, b) => (a.name < b.name ? -1 : 1));

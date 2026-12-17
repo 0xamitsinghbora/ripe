@@ -47,20 +47,28 @@ const COOK_BY_LABELS: Record<string, string> = {
 export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap, onRecipe }: Props) {
   const { color } = useColors();
   const foodName = useFoodName();
-  const rollover = dayRollover(useProfile().data);
+  const profileData = useProfile().data;
+  const rollover = dayRollover(profileData);
   const slot = planMealLabel(meal, index, rollover);
 
   const eaten = status === "eaten";
   const skipped = status === "skipped";
   const done = status !== undefined;
   const macros = meal.totalMacros;
+  const isDiningOut =
+    profileData?.travel?.active === true &&
+    profileData.travel.foodSetup === "dining_out";
   // Who makes it, or how long until it's ready; the
   // hands-on split is in the recipe.
   const timing = meal.cook
-    ? (COOK_BY_LABELS[meal.cook] ?? meal.cook)
-    : meal.minutes
-      ? `${Math.max(meal.minutes.total, meal.minutes.active)} min`
-      : undefined;
+    ? meal.cook === "mess" && isDiningOut
+      ? "Hotel / dining out"
+      : (COOK_BY_LABELS[meal.cook] ?? meal.cook)
+    : isDiningOut
+      ? "Hotel / dining out"
+      : meal.minutes
+        ? `${Math.max(meal.minutes.total, meal.minutes.active)} min`
+        : undefined;
   // Tonight's dinner, cooked extra for tomorrow's lunch box.
   const cookExtra = (meal.cookExtra ?? [])
     .map((x) => `Cook ${formatAmount(x.name, x.grams)} extra ${foodName(x.name)} for tomorrow's lunch`)
@@ -114,7 +122,7 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
           onPress={onRecipe}
           feedback="selection"
           accessibilityRole="button"
-          accessibilityLabel={`How to cook: ${meal.name}`}
+          accessibilityLabel={`${isDiningOut ? "Ordering guide" : "How to cook"}: ${meal.name}`}
           style={styles.foldedBody}
         >
           <View style={styles.flex}>
@@ -141,7 +149,7 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
         feedback="selection"
         scaleTo={0.99}
         accessibilityRole="button"
-        accessibilityLabel={`How to cook: ${slot}, ${meal.name}, ${formatMealSummary(meal.totalCalories, protein)}${timing ? `, ${timing}` : ""}`}
+        accessibilityLabel={`${isDiningOut ? "Ordering guide" : "How to cook"}: ${slot}, ${meal.name}, ${formatMealSummary(meal.totalCalories, protein)}${timing ? `, ${timing}` : ""}`}
         style={styles.body}
       >
         <Text variant="overline" tone="accent" numberOfLines={1}>

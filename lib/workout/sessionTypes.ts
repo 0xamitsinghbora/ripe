@@ -97,3 +97,25 @@ export function isSetLogged(set: WorkoutSet): boolean {
 export function hasLoggedSets(session: Pick<WorkoutSession, "exercises">): boolean {
   return session.exercises.some((ex) => ex.sets.some(isSetLogged));
 }
+
+/**
+ * Updates a target set and propagates weight edits downward to uncompleted sets
+ * below it, leaving earlier sets and already-completed sets untouched.
+ */
+export function applySetUpdates(
+  sets: WorkoutSet[],
+  setId: string,
+  updates: Partial<WorkoutSet>,
+): WorkoutSet[] {
+  const targetIdx = sets.findIndex((s) => s.id === setId);
+  if (targetIdx < 0) return sets;
+
+  const nextWeight = updates.weight;
+  return sets.map((s, idx) => {
+    if (idx === targetIdx) return { ...s, ...updates };
+    if (nextWeight !== undefined && idx > targetIdx && !s.completed) {
+      return { ...s, weight: nextWeight };
+    }
+    return s;
+  });
+}

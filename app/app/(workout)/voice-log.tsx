@@ -35,6 +35,7 @@ import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import { parseVoiceWorkout } from "@/lib/api/client";
 import { isOfflineError } from "@/lib/api/errors";
 import { dayKey } from "@/lib/mealPlan/planDay";
+import { fontFamilyFor } from "@/lib/ui/fonts";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space, typeScale } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -518,7 +519,10 @@ const styles = StyleSheet.create({
     minHeight: 120,
     borderRadius: radius.md,
     padding: space.md,
-    ...typeScale.body,
+    fontFamily: fontFamilyFor("text", 400),
+    fontSize: typeScale.body.fontSize,
+    lineHeight: typeScale.body.lineHeight,
+    includeFontPadding: false,
   },
   samples: {
     gap: space.xs,

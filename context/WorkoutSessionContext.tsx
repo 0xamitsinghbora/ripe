@@ -19,7 +19,7 @@ import type {
   RestTimerState,
   PersonalRecord,
 } from "@/lib/workout/sessionTypes";
-import { DEFAULT_REST_SECONDS, hasLoggedSets } from "@/lib/workout/sessionTypes";
+import { DEFAULT_REST_SECONDS, applySetUpdates, hasLoggedSets } from "@/lib/workout/sessionTypes";
 import type { CatalogExercise } from "@/lib/workout/workoutCatalog";
 import type { VoiceWorkoutParseResponse } from "@/shared/api";
 import type { LiveShorthandResult } from "@/shared/planning";
@@ -602,7 +602,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
             if (ex.instanceId !== instanceId) return ex;
             return {
               ...ex,
-              sets: ex.sets.map((s) => (s.id === setId ? { ...s, ...updates } : s)),
+              sets: applySetUpdates(ex.sets, setId, updates),
             };
           }),
         };
