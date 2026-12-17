@@ -1,0 +1,315 @@
+import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import type { AuthSessionUser } from "../auth/auth";
+import type { Db } from "../db/client";
+import { aiUsageLedger, quotaUsage, subscriptions } from "../db/schema";
+import { ApiError } from "../http";
+import type { ValkeyClient } from "./valkey";
+
+export type UserEntitlement = {
+  isPaid: boolean;
+  plan: string | null;
+  source: string | null;
+  status: string;
+  expiresAt: string | null;
+};
+
+export type QuotaSnapshot = {
+  tier: "paid" | "tier3_free" | "tier1_free";
+  used: number;
+  limit: number;
+  remaining: number;
+  window: "daily" | "lifetime";
+};
+
+const ENTITLEMENT_TTL_SEC = 300;
+const PAID_DAILY_AI_LIMIT = 10;
+const TIER1_LIFETIME_FREE_LIMIT = 3;
+const TIER3_DAILY_FREE_LIMIT = 1;
+const TIER3_HABIT_WINDOW_DAYS = 14;
+const TIER3_REGIONS = new Set(["IN", "PK", "BD", "LK", "NP", "ID", "PH", "NG", "KE", "EG"]);
+const ACTIVE_SUB_STATUSES = ["active", "trialing", "grace"];
+
+function utcDayKey(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+export function isTier3Region(region: string): boolean {
+  return TIER3_REGIONS.has(region.trim().toUpperCase());
+}
+
+export async function getUserEntitlement(
+  db: Db,
+  valkey: ValkeyClient | null | undefined,
+  userId: string,
+): Promise<UserEntitlement> {
+  const cacheKey = `entitlement:${userId}`;
+  if (valkey) {
+    try {
+      const cached = await valkey.get(cacheKey);
+      if (cached) return JSON.parse(cached) as UserEntitlement;
+    } catch {
+      // Cache read failure falls through to Postgres.
+    }
+  }
+
+  const now = new Date();
+  const rows = await db
+    .select()
+    .from(subscriptions)
+    .where(
+      and(
+        eq(subscriptions.userId, userId),
+        inArray(subscriptions.status, ACTIVE_SUB_STATUSES),
+        or(isNull(subscriptions.expiresAt), gt(subscriptions.expiresAt, now)),
+      ),
+    )
+    .orderBy(desc(subscriptions.updatedAt))
+    .limit(1);
+
+  const sub = rows.at(0);
+  const entitlement: UserEntitlement = sub
+    ? {
+        isPaid: true,
+        plan: sub.productId,
+        source: sub.source,
+        status: sub.status,
+        expiresAt: sub.expiresAt ? sub.expiresAt.toISOString() : null,
+      }
+    : {
+        isPaid: false,
+        plan: null,
+        source: null,
+        status: "free",
+        expiresAt: null,
+      };
+
+  if (valkey) {
+    await valkey.set(cacheKey, JSON.stringify(entitlement), "EX", ENTITLEMENT_TTL_SEC).catch(() => undefined);
+  }
+  return entitlement;
+}
+
+export async function invalidateEntitlement(
+  valkey: ValkeyClient | null | undefined,
+  userId: string,
+): Promise<void> {
+  if (!valkey) return;
+  await valkey.del(`entitlement:${userId}`).catch(() => undefined);
+}
+
+async function incrementDurableQuota(db: Db, key: string, userId: string): Promise<number> {
+  const rows = await db
+    .insert(quotaUsage)
+    .values({ key, userId, count: 1 })
+    .onConflictDoUpdate({
+      target: quotaUsage.key,
+      set: {
+        count: sql`${quotaUsage.count} + 1`,
+        updatedAt: new Date(),
+      },
+    })
+    .returning({ count: quotaUsage.count });
+  const row = rows.at(0);
+  return row ? row.count : 1;
+}
+
+async function readDurableQuota(db: Db, key: string): Promise<number> {
+  const rows = await db
+    .select({ count: quotaUsage.count })
+    .from(quotaUsage)
+    .where(eq(quotaUsage.key, key))
+    .limit(1);
+  const row = rows.at(0);
+  return row ? row.count : 0;
+}
+
+async function incrementDailyCounter(
+  db: Db,
+  valkey: ValkeyClient | null | undefined,
+  key: string,
+  userId: string,
+): Promise<number> {
+  if (valkey) {
+    try {
+      const next = await valkey.incr(key);
+      if (next === 1) await valkey.expire(key, 86_400);
+      return next;
+    } catch {
+      // Fall back to Postgres if Valkey is unreachable.
+    }
+  }
+  return incrementDurableQuota(db, key, userId);
+}
+
+async function readDailyCounter(
+  db: Db,
+  valkey: ValkeyClient | null | undefined,
+  key: string,
+): Promise<number> {
+  if (valkey) {
+    try {
+      const raw = await valkey.get(key);
+      if (raw !== null) return Number.parseInt(raw, 10) || 0;
+    } catch {
+      // Fall through.
+    }
+  }
+  return readDurableQuota(db, key);
+}
+
+export async function getQuotaSnapshot(params: {
+  db: Db;
+  valkey?: ValkeyClient | null;
+  user: AuthSessionUser;
+  entitlement?: UserEntitlement;
+  now?: Date;
+}): Promise<QuotaSnapshot> {
+  const { db, valkey, user } = params;
+  const now = params.now ?? new Date();
+  const entitlement = params.entitlement ?? (await getUserEntitlement(db, valkey, user.id));
+
+  if (entitlement.isPaid) {
+    const key = `quota:paid:${user.id}:${utcDayKey(now)}`;
+    const used = await readDailyCounter(db, valkey, key);
+    return {
+      tier: "paid",
+      used,
+      limit: PAID_DAILY_AI_LIMIT,
+      remaining: Math.max(0, PAID_DAILY_AI_LIMIT - used),
+      window: "daily",
+    };
+  }
+
+  if (isTier3Region(user.region)) {
+    const ageDays = Math.floor((now.getTime() - user.createdAt.getTime()) / 86_400_000);
+    const limit = ageDays < TIER3_HABIT_WINDOW_DAYS ? TIER3_DAILY_FREE_LIMIT : 0;
+    const key = `quota:tier3:${user.id}:${utcDayKey(now)}`;
+    const used = limit > 0 ? await readDailyCounter(db, valkey, key) : 0;
+    return {
+      tier: "tier3_free",
+      used,
+      limit,
+      remaining: Math.max(0, limit - used),
+      window: "daily",
+    };
+  }
+
+  const key = `quota:lifetime:${user.id}`;
+  const used = await readDurableQuota(db, key);
+  return {
+    tier: "tier1_free",
+    used,
+    limit: TIER1_LIFETIME_FREE_LIMIT,
+    remaining: Math.max(0, TIER1_LIFETIME_FREE_LIMIT - used),
+    window: "lifetime",
+  };
+}
+
+/**
+ * Enforces Stage 1 per-user tier quotas (01_production_architecture_and_scaling.md §2.C.6):
+ * - Paid subscriber: 10 AI calls/day
+ * - Tier-3 / India free: 1 AI call/day for Days 1–14, then 0
+ * - Tier-1 free: 3 lifetime AI scans
+ */
+export async function checkAndConsumeAiQuota(params: {
+  db: Db;
+  valkey?: ValkeyClient | null;
+  user: AuthSessionUser;
+  now?: Date;
+}): Promise<{ entitlement: UserEntitlement; quota: QuotaSnapshot }> {
+  const { db, valkey, user } = params;
+  const now = params.now ?? new Date();
+  const entitlement = await getUserEntitlement(db, valkey, user.id);
+
+  if (entitlement.isPaid) {
+    const key = `quota:paid:${user.id}:${utcDayKey(now)}`;
+    const used = await incrementDailyCounter(db, valkey, key, user.id);
+    if (used > PAID_DAILY_AI_LIMIT) {
+      throw new ApiError("rate_limited", "Daily AI limit reached (10/day). Resets tomorrow.");
+    }
+    return {
+      entitlement,
+      quota: {
+        tier: "paid",
+        used,
+        limit: PAID_DAILY_AI_LIMIT,
+        remaining: Math.max(0, PAID_DAILY_AI_LIMIT - used),
+        window: "daily",
+      },
+    };
+  }
+
+  if (isTier3Region(user.region)) {
+    const ageDays = Math.floor((now.getTime() - user.createdAt.getTime()) / 86_400_000);
+    if (ageDays >= TIER3_HABIT_WINDOW_DAYS) {
+      throw new ApiError(
+        "forbidden",
+        "Your 14-day free AI trial has ended. Upgrade to continue using AI logging.",
+      );
+    }
+    const key = `quota:tier3:${user.id}:${utcDayKey(now)}`;
+    const used = await incrementDailyCounter(db, valkey, key, user.id);
+    if (used > TIER3_DAILY_FREE_LIMIT) {
+      throw new ApiError(
+        "rate_limited",
+        "You used today's free AI scan. Upgrade for up to 10 AI logs/day.",
+      );
+    }
+    return {
+      entitlement,
+      quota: {
+        tier: "tier3_free",
+        used,
+        limit: TIER3_DAILY_FREE_LIMIT,
+        remaining: Math.max(0, TIER3_DAILY_FREE_LIMIT - used),
+        window: "daily",
+      },
+    };
+  }
+
+  const key = `quota:lifetime:${user.id}`;
+  const used = await incrementDurableQuota(db, key, user.id);
+  if (used > TIER1_LIFETIME_FREE_LIMIT) {
+    throw new ApiError(
+      "forbidden",
+      "You've used all 3 lifetime free AI scans. Start your free trial to unlock more.",
+    );
+  }
+  if (valkey) {
+    await valkey.set(key, String(used)).catch(() => undefined);
+  }
+  return {
+    entitlement,
+    quota: {
+      tier: "tier1_free",
+      used,
+      limit: TIER1_LIFETIME_FREE_LIMIT,
+      remaining: Math.max(0, TIER1_LIFETIME_FREE_LIMIT - used),
+      window: "lifetime",
+    },
+  };
+}
+
+export async function recordAiUsage(params: {
+  db: Db;
+  userId?: string;
+  endpoint: string;
+  model: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  thinkingTokens?: number;
+}): Promise<void> {
+  await params.db
+    .insert(aiUsageLedger)
+    .values({
+      userId: params.userId ?? null,
+      endpoint: params.endpoint,
+      model: params.model,
+      inputTokens: params.inputTokens ?? 0,
+      outputTokens: params.outputTokens ?? 0,
+      thinkingTokens: params.thinkingTokens ?? 0,
+    })
+    .catch((err: unknown) => {
+      console.error("[ai_usage_ledger] insert failed", err);
+    });
+}

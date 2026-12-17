@@ -2,8 +2,9 @@ import path from "node:path";
 import { createGemini } from "./ai/gemini";
 import { DEFAULT_MODEL, photoModel, type Ai } from "./ai/model";
 import { createApp } from "./app";
+import { createAuth } from "./auth/auth";
 import { openDb } from "./db/client";
-import type { loadEnv } from "./env";
+import type { ServerEnv } from "./env";
 import loadFoodStore from "./food/fdc/loadStore";
 import { loadIndiaStore } from "./food/india/indiaStore";
 import { loadRecipeLibrary, RECIPE_LIBRARY_FILE } from "./plans/recipes/recipeLibrary";
@@ -11,8 +12,7 @@ import { createLookupCache } from "./services/cache";
 import { createFoodService } from "./services/foods";
 import { createPhotoStore } from "./services/photos";
 import type { FetchRecipePage } from "./services/recipes";
-
-type Env = ReturnType<typeof loadEnv>;
+import { createValkeyClient } from "./services/valkey";
 
 /**
  * Loads the data and builds the API app. `models` replaces Gemini (the e2e
@@ -20,11 +20,16 @@ type Env = ReturnType<typeof loadEnv>;
  * `outbound` replaces network reads that don't go through global fetch.
  */
 export async function createServer(
-  env: Env,
+  env: ServerEnv,
   models?: { ai: Ai; photoAi: Ai; label: string },
   outbound?: { fetchRecipePage?: FetchRecipePage },
 ) {
-  const { db, close } = await openDb(env.DATABASE_URL ?? "");
+  const { db, close: closeDb } = await openDb(env.DATABASE_URL ?? "", {
+    runMigrations: env.RUN_MIGRATIONS_ON_BOOT,
+  });
+  const valkeyHandle = await createValkeyClient(env.VALKEY_URL);
+  const valkey = valkeyHandle?.client ?? null;
+
   const { store } = await loadFoodStore(env.paths.food);
   const india = await loadIndiaStore(env.paths.food);
   const recipeLibrary = await loadRecipeLibrary(path.join(env.paths.recipes, RECIPE_LIBRARY_FILE));
@@ -42,21 +47,70 @@ export async function createServer(
       mediaResolution: env.AI_PHOTO_MEDIA_RESOLUTION,
     });
 
-  const cache = createLookupCache(db);
+  const auth = createAuth({
+    db,
+    secret: env.BETTER_AUTH_SECRET,
+    baseURL: env.BETTER_AUTH_URL,
+    resendApiKey: env.RESEND_API_KEY,
+    emailFrom: env.EMAIL_FROM,
+    apple:
+      env.APPLE_CLIENT_ID && env.APPLE_CLIENT_SECRET
+        ? { clientId: env.APPLE_CLIENT_ID, clientSecret: env.APPLE_CLIENT_SECRET }
+        : undefined,
+    google:
+      env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+        ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
+        : undefined,
+  });
+
+  const s3Config =
+    env.PHOTO_STORAGE === "s3" && env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY
+      ? {
+          endpoint: env.S3_ENDPOINT,
+          publicEndpoint: env.S3_PUBLIC_ENDPOINT,
+          region: env.S3_REGION ?? "auto",
+          bucket: env.S3_BUCKET,
+          accessKeyId: env.S3_ACCESS_KEY_ID,
+          secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+          forcePathStyle: env.S3_FORCE_PATH_STYLE ?? Boolean(env.S3_ENDPOINT),
+        }
+      : undefined;
+
+  const cache = createLookupCache(db, valkey);
   const app = createApp({
     db,
     ai,
+    auth,
+    valkey,
+    authRequired: env.AUTH_REQUIRED,
+    webhookSecrets: {
+      revenuecat: env.REVENUECAT_WEBHOOK_AUTH,
+      stripe: env.STRIPE_WEBHOOK_SECRET,
+      razorpay: env.RAZORPAY_WEBHOOK_SECRET,
+    },
     minAppVersion: env.MIN_APP_VERSION,
     trustedProxy: env.TRUSTED_PROXY,
     foods: createFoodService({ store, india, ai, photoAi, scalePortions: env.PHOTO_SCALE_PORTIONS, cache }),
     cache,
     recipeLibrary,
-    photos: createPhotoStore({ db, directory: env.PHOTO_STORAGE === "disk" ? env.paths.photos : undefined }),
+    photos: createPhotoStore({
+      db,
+      directory: env.PHOTO_STORAGE === "disk" ? env.paths.photos : undefined,
+      s3: s3Config,
+    }),
     logRequests: env.NODE_ENV !== "test",
     fetchRecipePage: outbound?.fetchRecipePage,
   });
 
   const modelLabel = models?.label ?? `gemini/${aiModel}, photos gemini/${aiPhotoModel}`;
-  const summary = `postgres, ${store.foodCount} FDC + ${india.size} Indian foods, ${recipeLibrary.size} prebuilt recipes, model ${modelLabel}`;
+  const cacheLabel = valkeyHandle ? "valkey+postgres" : "postgres";
+  const photoLabel = env.PHOTO_STORAGE;
+  const summary = `${cacheLabel}, photos=${photoLabel}, ${store.foodCount} FDC + ${india.size} Indian foods, ${recipeLibrary.size} prebuilt recipes, model ${modelLabel}`;
+
+  async function close() {
+    await valkeyHandle?.close();
+    await closeDb();
+  }
+
   return { app, close, summary };
 }

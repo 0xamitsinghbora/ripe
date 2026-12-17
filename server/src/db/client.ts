@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -9,23 +11,49 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 export type DbHandle = { db: Db; close: () => Promise<void> };
 
-/** The migrations drizzle-kit writes into `drizzle/`, applied on boot. */
-export const MIGRATIONS_DIR = fileURLToPath(new URL("../../drizzle", import.meta.url));
+function resolveMigrationsDir(): string {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.resolve(here, "../../drizzle"),
+    path.resolve(here, "../drizzle"),
+    path.resolve(process.cwd(), "drizzle"),
+  ];
+  return candidates.find((dir) => existsSync(dir)) ?? candidates[0];
+}
+
+/** The migrations drizzle-kit writes into `drizzle/`. */
+export const MIGRATIONS_DIR = resolveMigrationsDir();
 
 /**
- * Opens a PostgreSQL connection pool and applies pending migrations (`drizzle/`).
- * Fails immediately if `databaseUrl` is missing.
+ * Opens a PostgreSQL connection pool. Only applies pending migrations when
+ * `runMigrations` is true (default false so production multi-instance boots
+ * never race on DDL; run `npm run db:migrate` / `node dist/migrate.js` first).
  */
-export async function openDb(databaseUrl: string): Promise<DbHandle> {
+export async function openDb(
+  databaseUrl: string,
+  options: { runMigrations?: boolean; max?: number } = {},
+): Promise<DbHandle> {
   if (!databaseUrl) {
     throw new Error(
       "DATABASE_URL is required (start Docker Postgres with `docker compose up -d` and set DATABASE_URL)",
     );
   }
-  const client = postgres(databaseUrl, { max: 10 });
+  const client = postgres(databaseUrl, {
+    max: options.max ?? 10,
+    idle_timeout: 20,
+    connect_timeout: 10,
+  });
   const db = drizzle(client, { schema });
-  await migrate(db, { migrationsFolder: MIGRATIONS_DIR });
+  if (options.runMigrations) {
+    await migrate(db, { migrationsFolder: MIGRATIONS_DIR });
+  }
   return { db: db as unknown as Db, close: () => client.end() };
+}
+
+/** Applies pending Drizzle SQL migrations and closes the connection. */
+export async function runMigrations(databaseUrl: string): Promise<void> {
+  const handle = await openDb(databaseUrl, { runMigrations: true, max: 1 });
+  await handle.close();
 }
 
 /** The first row, or undefined when the query matched nothing. */

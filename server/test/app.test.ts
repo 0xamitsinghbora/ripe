@@ -674,10 +674,21 @@ describe("ai features (unlocked without account)", () => {
         });
       },
     });
-    const note = "no onion/garlic on Tuesdays, only have a kettle";
+    // Deterministic-first handles unambiguous dietary/appliance notes at $0;
+    // ambiguous notes escalate to the model and fall back cleanly offline.
+    const cleanNote = "no onion/garlic, only have a kettle";
+    const cleanRes = await server.call("POST", "/v1/plans/constraints/parse", {
+      body: { note: cleanNote, isIndianRegion: true },
+    });
+    assert.equal(cleanRes.status, 200);
+    assert.equal(cleanRes.json.generatedByModel, false);
+    assert.equal(aiCalls, 0);
+    assert.ok(cleanRes.json.avoidFoods.includes("onion"));
+    assert.deepEqual(cleanRes.json.kitchenAppliances, ["kettle"]);
 
+    const ambiguousNote = "fasting every Ekadashi and avoid nightshades";
     const res = await server.call("POST", "/v1/plans/constraints/parse", {
-      body: { note, isIndianRegion: true },
+      body: { note: ambiguousNote, isIndianRegion: true },
     });
     assert.equal(res.status, 200);
     assert.equal(res.json.generatedByModel, true);
@@ -687,7 +698,7 @@ describe("ai features (unlocked without account)", () => {
 
     const offlineServer = await makeServer(fakeAi());
     const fallbackRes = await offlineServer.call("POST", "/v1/plans/constraints/parse", {
-      body: { note, isIndianRegion: true },
+      body: { note: cleanNote, isIndianRegion: true },
     });
     assert.equal(fallbackRes.status, 200);
     assert.equal(fallbackRes.json.generatedByModel, false);
@@ -775,7 +786,7 @@ describe("ai features (unlocked without account)", () => {
     await server.close();
   });
 
-  test("/v1/plans/workout/constraints/parse uses model and falls back deterministically", async () => {
+  test("/v1/plans/workout/constraints/parse runs deterministic-first and escalates ambiguous notes to model", async () => {
     let aiCalls = 0;
     const server = await makeServer({
       json: () => {
@@ -790,18 +801,27 @@ describe("ai features (unlocked without account)", () => {
       },
     });
 
-    const res = await server.call("POST", "/v1/plans/workout/constraints/parse", {
+    const deterministicRes = await server.call("POST", "/v1/plans/workout/constraints/parse", {
       body: {
         note: "My knee hurts, keep it to 35 mins and swap squat",
         currentExercise: "Barbell Back Squat",
       },
     });
-    assert.equal(res.status, 200);
+    assert.equal(deterministicRes.status, 200);
+    assert.equal(aiCalls, 0);
+    assert.equal(deterministicRes.json.generatedByModel, false);
+    assert.deepEqual(deterministicRes.json.injuries, ["knee_pain"]);
+    assert.equal(deterministicRes.json.sessionMinutes, 35);
+
+    const ambiguousRes = await server.call("POST", "/v1/plans/workout/constraints/parse", {
+      body: {
+        note: "Feeling fatigued after travel, keep things gentle today",
+      },
+    });
+    assert.equal(ambiguousRes.status, 200);
     assert.equal(aiCalls, 1);
-    assert.equal(res.json.generatedByModel, true);
-    assert.deepEqual(res.json.injuries, ["knee_pain"]);
-    assert.equal(res.json.sessionMinutes, 35);
-    assert.ok(res.json.formCues.includes("Brace core before descending"));
+    assert.equal(ambiguousRes.json.generatedByModel, true);
+    assert.ok(ambiguousRes.json.formCues.includes("Brace core before descending"));
     await server.close();
 
     const offlineServer = await makeServer(fakeAi());

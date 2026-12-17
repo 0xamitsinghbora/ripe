@@ -1,7 +1,8 @@
 import { ApiError } from "./http";
+import type { ValkeyClient } from "./services/valkey";
 
 /**
- * Fixed-window in-memory rate limiter.
+ * Fixed-window in-memory rate limiter (used in tests or when Valkey is unset).
  */
 export function createRateLimiter(options: { limit: number; windowMs: number }) {
   const windows = new Map<string, { start: number; count: number }>();
@@ -23,6 +24,40 @@ export function createRateLimiter(options: { limit: number; windowMs: number }) 
     current.count++;
     if (current.count > options.limit) {
       throw new ApiError("rate_limited", "Too many requests. Slow down a little.");
+    }
+  };
+}
+
+/**
+ * Distributed fixed-window rate limiter backed by Valkey (`INCR` + `PEXPIRE`).
+ * Falls back to the local in-memory limiter if Valkey is unconfigured or errors.
+ */
+export function createSharedRateLimiter(options: {
+  limit: number;
+  windowMs: number;
+  prefix: string;
+  valkey?: ValkeyClient | null;
+}) {
+  const localFallback = createRateLimiter({ limit: options.limit, windowMs: options.windowMs });
+
+  return async function hitShared(key: string): Promise<void> {
+    const valkey = options.valkey;
+    if (!valkey) {
+      localFallback(key);
+      return;
+    }
+    const bucket = `rl:${options.prefix}:${key}`;
+    try {
+      const count = await valkey.incr(bucket);
+      if (count === 1) {
+        await valkey.pexpire(bucket, options.windowMs);
+      }
+      if (count > options.limit) {
+        throw new ApiError("rate_limited", "Too many requests. Slow down a little.");
+      }
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      localFallback(key);
     }
   };
 }

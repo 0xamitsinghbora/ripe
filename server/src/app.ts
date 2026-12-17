@@ -38,25 +38,37 @@ import { checkInNarrativePrompt, coachPrompt, planConstraintsPrompt, voiceWorkou
 import { CHECK_IN_NARRATIVE_SCHEMA, COACH_ANSWER_SCHEMA, PLAN_CONSTRAINTS_SCHEMA, VOICE_WORKOUT_SCHEMA, WORKOUT_CONSTRAINTS_SCHEMA } from "./ai/schemas";
 import { parsePlanConstraintNote, parseVoiceWorkoutTranscript, parseWorkoutConstraintNote, resolveCanonicalExercise } from "../../shared/planning";
 import { EXERCISE_LIBRARY } from "../../shared/planning/exerciseLibrary";
+import { createAuth, type RipeAuth } from "./auth/auth";
 import type { Db } from "./db/client";
 import { foodReports, foodRequests, lookupCache, mealCorrections } from "./db/schema";
 import { ApiError, errorHandler, readJson } from "./http";
 import { generateMealPlan, suggestMealSwaps } from "./plans/mealPlan";
 import type { RecipeLibrary } from "./plans/recipes/recipeLibrary";
 import { generateWorkoutPlan } from "./plans/workoutPlan";
-import { createRateLimiter } from "./rateLimit";
+import { createSharedRateLimiter } from "./rateLimit";
+import { registerAuthAndSyncRoutes, resolveOptionalUser } from "./routes/authAndSync";
 import type { LookupCache } from "./services/cache";
+import { checkAndConsumeAiQuota, getUserEntitlement, recordAiUsage } from "./services/entitlements";
 import { suggestProductSwaps } from "./services/productSwaps";
 import { createRecipeService, type FetchRecipePage } from "./services/recipes";
 import { resolveClientIp, type TrustedProxy } from "./clientIp";
 import type { FoodService } from "./services/foods";
 import { MAX_PHOTO_BYTES, type PhotoStore } from "./services/photos";
+import type { ValkeyClient } from "./services/valkey";
 
 type AppDeps = {
   db: Db;
   ai: Ai;
   foods: FoodService;
   photos: PhotoStore;
+  auth?: RipeAuth;
+  valkey?: ValkeyClient | null;
+  authRequired?: boolean;
+  webhookSecrets?: {
+    revenuecat?: string;
+    stripe?: string;
+    razorpay?: string;
+  };
   /** Shared key-value cache; recipes are kept here so a meal is written once for everyone. */
   cache: LookupCache;
   /** Recipes written ahead of time for the plan engine's meals; checked before the cache. */
@@ -108,6 +120,11 @@ const CorrectionSchema = z.object({
   personal: PersonalSchema,
 });
 const LabelSchema = z.object({ label: z.string().trim().min(1).max(200), personal: PersonalSchema });
+const AnalyzePhotoKeySchema = z.object({
+  photoId: z.uuid(),
+  personal: PersonalSchema,
+  locale: z.string().regex(/^[a-z]{2}(?:-[A-Z]{2})?$/i).optional(),
+});
 
 const MacrosSchema = z.object({ protein: z.number(), fat: z.number(), carbs: z.number() });
 const AllergiesSchema = z.array(z.string().max(60)).max(30);
@@ -435,7 +452,14 @@ const RecipeRateSchema = z.object({
 // --- App ------------------------------------------------------------------------
 
 export function createApp(deps: AppDeps) {
-  const { foods, photos, ai, db, cache } = deps;
+  const { foods, photos, ai, db, cache, valkey } = deps;
+  const auth =
+    deps.auth ??
+    createAuth({
+      db,
+      secret: "ripe-test-secret-for-unit-tests-only-32bytes",
+      baseURL: "http://localhost:8000",
+    });
   const recipes = createRecipeService({
     ai,
     cache,
@@ -445,12 +469,12 @@ export function createApp(deps: AppDeps) {
     fetchPage: deps.fetchRecipePage,
   });
 
-  // Per-IP abuse limits.
-  const aiLimit = createRateLimiter({ limit: 30, windowMs: HOUR_MS });
-  const planLimit = createRateLimiter({ limit: 60, windowMs: HOUR_MS });
-  const foodRequestLimit = createRateLimiter({ limit: 30, windowMs: DAY_MS });
-  const foodReportLimit = createRateLimiter({ limit: 50, windowMs: DAY_MS });
-  const recipeRateLimit = createRateLimiter({ limit: 20, windowMs: DAY_MS });
+  // Shared Valkey-backed (or in-memory fallback) abuse limits.
+  const aiLimit = createSharedRateLimiter({ limit: 30, windowMs: HOUR_MS, prefix: "ai", valkey });
+  const planLimit = createSharedRateLimiter({ limit: 60, windowMs: HOUR_MS, prefix: "plan", valkey });
+  const foodRequestLimit = createSharedRateLimiter({ limit: 30, windowMs: DAY_MS, prefix: "foodreq", valkey });
+  const foodReportLimit = createSharedRateLimiter({ limit: 50, windowMs: DAY_MS, prefix: "foodrep", valkey });
+  const recipeRateLimit = createSharedRateLimiter({ limit: 20, windowMs: DAY_MS, prefix: "reciperate", valkey });
   const trust = deps.trustedProxy ?? "none";
   const requestIp = (c: Context) =>
     resolveClientIp({
@@ -459,8 +483,16 @@ export function createApp(deps: AppDeps) {
       forwardedFor: c.req.header("x-forwarded-for"),
       cfConnectingIp: c.req.header("cf-connecting-ip"),
     });
-  const beforeAiCall = (c: Context) => () => {
-    aiLimit(requestIp(c));
+  const beforeAiCall = (c: Context, endpoint = c.req.path) => async () => {
+    const user = await resolveOptionalUser(c, auth);
+    if (deps.authRequired && !user) {
+      throw new ApiError("unauthorized", "Sign in required");
+    }
+    await aiLimit(requestIp(c));
+    if (user) {
+      await checkAndConsumeAiQuota({ db, valkey, user });
+    }
+    void recordAiUsage({ db, userId: user?.id, endpoint, model: "gemini" });
   };
 
   const app = new Hono();
@@ -469,6 +501,15 @@ export function createApp(deps: AppDeps) {
     throw new ApiError("not_found", "No such endpoint");
   });
   if (deps.logRequests) app.use(logger());
+
+  registerAuthAndSyncRoutes(app, {
+    auth,
+    db,
+    valkey,
+    photos,
+    authRequired: deps.authRequired,
+    webhookSecrets: deps.webhookSecrets,
+  });
 
   // Checks the database too, so an uptime monitor sees a broken one.
   // `minAppVersion` tells old builds to update (lib/updates/minVersion.ts).
@@ -487,7 +528,8 @@ export function createApp(deps: AppDeps) {
     "/v1/analyze/photo",
     bodyLimit({ maxSize: MAX_PHOTO_BYTES + 64 * 1024 }),
     async (c) => {
-      aiLimit(requestIp(c));
+      const user = await resolveOptionalUser(c, auth);
+      await beforeAiCall(c, "/v1/analyze/photo")();
       const form = await c.req.formData().catch(() => {
         throw new ApiError("bad_request", "Expected multipart form data");
       });
@@ -503,10 +545,27 @@ export function createApp(deps: AppDeps) {
         ? rawLocale.trim()
         : undefined;
       const analysis = await foods.analyzePhoto({ data: bytes, mediaType }, personal, { locale });
-      const photoId = await photos.save(bytes, mediaType);
+      const photoId = await photos.save(bytes, mediaType, user?.id);
       return c.json<PhotoAnalysis>({ ...analysis, photoId });
     }
   );
+
+  app.post("/v1/analyze/photo-key", async (c) => {
+    const user = await resolveOptionalUser(c, auth);
+    if (deps.authRequired && !user) throw new ApiError("unauthorized", "Sign in required");
+    const { photoId, personal, locale } = await readJson(c, AnalyzePhotoKeySchema);
+    const stored = await photos.load(photoId, user?.id);
+    if (!stored || !isSupportedImage(stored.contentType)) {
+      throw new ApiError("not_found", "Uploaded photo not found");
+    }
+    await beforeAiCall(c, "/v1/analyze/photo-key")();
+    const analysis = await foods.analyzePhoto(
+      { data: new Uint8Array(stored.bytes), mediaType: stored.contentType },
+      personal,
+      { locale },
+    );
+    return c.json<PhotoAnalysis>({ ...analysis, photoId });
+  });
 
   app.post("/v1/analyze/text", async (c) => {
     const { description, personal } = await readJson(c, TextSchema);
@@ -519,8 +578,9 @@ export function createApp(deps: AppDeps) {
   });
 
   app.post("/v1/analyze/correct", async (c) => {
+    const user = await resolveOptionalUser(c, auth);
     const { items, correction, photoId } = await readJson(c, CorrectionSchema);
-    const stored = photoId ? await photos.load(photoId) : null;
+    const stored = photoId ? await photos.load(photoId, user?.id) : null;
     const image =
       stored && isSupportedImage(stored.contentType)
         ? { data: new Uint8Array(stored.bytes), mediaType: stored.contentType }
@@ -553,14 +613,14 @@ export function createApp(deps: AppDeps) {
 
   app.post("/v1/foods/requests", async (c) => {
     const { name, note } = await readJson(c, FoodRequestSchema);
-    foodRequestLimit(requestIp(c));
+    await foodRequestLimit(requestIp(c));
     await db.insert(foodRequests).values({ name, note: note || null });
     return c.body(null, 204);
   });
 
   app.post("/v1/foods/reports", async (c) => {
     const { food, issue, note } = await readJson(c, FoodReportSchema);
-    foodReportLimit(requestIp(c));
+    await foodReportLimit(requestIp(c));
     await db.insert(foodReports).values({
       foodSource: food.source,
       foodId: String(food.id),
@@ -579,7 +639,7 @@ export function createApp(deps: AppDeps) {
   // --- Plans ----------------------------------------------------------------
 
   app.post("/v1/plans/meal", async (c) => {
-    planLimit(requestIp(c));
+    await planLimit(requestIp(c));
     const options = await readJson(c, MealPlanSchema);
     const plan = generateMealPlan(options);
     return c.json<MealPlanResponse>({ plan });
@@ -629,17 +689,24 @@ export function createApp(deps: AppDeps) {
   app.post("/v1/recipes/rate", async (c) => {
     const request = await readJson(c, RecipeRateSchema);
     const ip = requestIp(c);
-    recipeRateLimit(ip);
+    await recipeRateLimit(ip);
     const result = await recipes.rateRecipe(request, { clientIp: ip });
     return c.json<RecipeRateResponse>(result);
   });
 
-  // Parses unstructured dietary/kitchen preference notes into solver constraints.
+  // Parses unstructured dietary/kitchen preference notes into solver constraints (deterministic-first).
   app.post("/v1/plans/constraints/parse", async (c) => {
     const { note, isIndianRegion = true } = await readJson(c, ParsePlanConstraintsSchema);
     const deterministic = parsePlanConstraintNote(note, isIndianRegion);
+    const hasDeterministicMatch =
+      deterministic.avoidFoods.length > 0 ||
+      (deterministic.meatFreeWeekdays?.length ?? 0) > 0 ||
+      (deterministic.kitchenAppliances?.length ?? 0) > 0;
+    if (hasDeterministicMatch) {
+      return c.json<ParsePlanConstraintsResponse>(deterministic);
+    }
     try {
-      beforeAiCall(c)();
+      await beforeAiCall(c)();
       const parsed = await ai.json(planConstraintsPrompt(note), {
         schema: PLAN_CONSTRAINTS_SCHEMA,
       });
@@ -672,18 +739,25 @@ export function createApp(deps: AppDeps) {
   });
 
   app.post("/v1/plans/workout", async (c) => {
-    planLimit(requestIp(c));
+    await planLimit(requestIp(c));
     const options = await readJson(c, WorkoutPlanSchema);
     const plan = generateWorkoutPlan(options);
     return c.json<WorkoutPlanResponse>({ plan });
   });
 
-  // Parses unstructured workout pain/time notes into swap/injury triggers & form cues.
+  // Parses unstructured workout pain/time notes into swap/injury triggers & form cues (deterministic-first).
   app.post("/v1/plans/workout/constraints/parse", async (c) => {
     const { note, currentExercise } = await readJson(c, ParseWorkoutConstraintsSchema);
     const deterministic = parseWorkoutConstraintNote(note, currentExercise);
+    const hasDeterministicMatch =
+      deterministic.injuries.length > 0 ||
+      deterministic.sessionMinutes !== undefined ||
+      deterministic.swapExercise !== undefined;
+    if (hasDeterministicMatch) {
+      return c.json<ParseWorkoutConstraintsResponse>(deterministic);
+    }
     try {
-      beforeAiCall(c)();
+      await beforeAiCall(c)();
       const parsed = await ai.json(workoutConstraintsPrompt(note, currentExercise), {
         schema: WORKOUT_CONSTRAINTS_SCHEMA,
       });
@@ -723,17 +797,20 @@ export function createApp(deps: AppDeps) {
     return c.json<ParseWorkoutConstraintsResponse>(deterministic);
   });
 
-  /** Voice-first Gym Logger: parses messy brain-dump speech into structured workout JSON. */
+  /** Voice-first Gym Logger: deterministic-first, escalates to Gemini only when unparsed or ambiguous. */
   app.post("/v1/workout/voice/parse", async (c) => {
     const requestBody = await readJson(c, VoiceWorkoutParseSchema);
     const deterministic = parseVoiceWorkoutTranscript(requestBody);
+    if (deterministic.exercises.length > 0 && deterministic.ambiguities.length === 0) {
+      return c.json<VoiceWorkoutParseResponse>(deterministic);
+    }
 
     const workoutDate = requestBody.workout_date ?? deterministic.workout_date;
     const recentExercises = requestBody.recent_exercises ?? [];
     const exerciseAliases = requestBody.exercise_aliases ?? {};
 
     try {
-      beforeAiCall(c)();
+      await beforeAiCall(c)();
       const parsed = await ai.json(
         voiceWorkoutParsePrompt({
           transcript: requestBody.transcript,
@@ -772,7 +849,7 @@ export function createApp(deps: AppDeps) {
    */
   app.post("/v1/coach/ask", async (c) => {
     const { question, history, persona, context } = await readJson(c, CoachAskSchema);
-    beforeAiCall(c)();
+    await beforeAiCall(c)();
     const raw = await ai.json(coachPrompt({ question, history, persona, context }), {
       schema: COACH_ANSWER_SCHEMA,
     });
@@ -782,11 +859,19 @@ export function createApp(deps: AppDeps) {
     return c.json<CoachAskResponse>({ answer });
   });
 
-  /** Explains deterministic weekly check-in numbers without altering targets. */
+  /** Explains deterministic weekly check-in numbers; free users get deterministic narrative, paid users get AI narration. */
   app.post("/v1/nutrition/checkin/narrate", async (c) => {
     const { summary } = await readJson(c, CheckInNarrateSchema);
+    const user = await resolveOptionalUser(c, auth);
+    const entitlement = user ? await getUserEntitlement(db, valkey, user.id) : null;
+    if (user && !entitlement?.isPaid) {
+      return c.json<CheckInNarrateResponse>({
+        narrative: formatCheckInFallbackNarrative(summary),
+        generatedByModel: false,
+      });
+    }
     try {
-      beforeAiCall(c)();
+      await beforeAiCall(c)();
       const raw = await ai.json(checkInNarrativePrompt(summary), {
         schema: CHECK_IN_NARRATIVE_SCHEMA,
       });
@@ -815,7 +900,8 @@ export function createApp(deps: AppDeps) {
   // --- Photos ---------------------------------------------------------------
 
   app.get("/v1/photos/:id", async (c) => {
-    const photo = await photos.load(c.req.param("id"));
+    const user = await resolveOptionalUser(c, auth);
+    const photo = await photos.load(c.req.param("id"), user?.id);
     if (!photo) throw new ApiError("not_found", "No such photo");
     return c.body(new Uint8Array(photo.bytes), 200, {
       "Content-Type": photo.contentType,

@@ -19,6 +19,9 @@
     "check:quick": "npm run typecheck && npm run lint && npm test",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
+    "stack:up": "docker compose up -d postgres valkey s3 s3-init",
+    "stack:down": "docker compose down",
+    "stack:full": "docker compose --profile full up -d --build",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {

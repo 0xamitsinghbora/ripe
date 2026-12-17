@@ -7,6 +7,17 @@ import { parseTrustedProxy } from "./clientIp";
 const optional = <T extends z.ZodType<string>>(schema: T) =>
   z.union([z.literal(""), schema]).optional().transform((value) => (value === "" ? undefined : value));
 
+const optionalBool = (defaultVal?: boolean) =>
+  z
+    .union([z.literal(""), z.enum(["true", "false", "1", "0"])])
+    .optional()
+    .transform((v) => {
+      if (v === undefined || v === "") return defaultVal;
+      return v === "true" || v === "1";
+    });
+
+const DEV_FALLBACK_AUTH_SECRET = "ripe-local-dev-auth-secret-change-in-production-32bytes";
+
 const EnvSchema = z.object({
   NODE_ENV: z
     .enum(["development", "production", "test"])
@@ -17,13 +28,30 @@ const EnvSchema = z.object({
       .string()
       .refine((u) => /^postgres(ql)?:\/\//i.test(u), "DATABASE_URL must be a postgres:// or postgresql:// URL"),
   ),
+  RUN_MIGRATIONS_ON_BOOT: optionalBool(),
+  VALKEY_URL: optional(
+    z
+      .string()
+      .refine((u) => /^(redis|rediss|valkey|valkeys):\/\//i.test(u), "VALKEY_URL must be a redis:// or valkey:// URL"),
+  ),
+  /** Better Auth signing secret (>=32 chars in production). */
+  BETTER_AUTH_SECRET: optional(z.string().min(16, "BETTER_AUTH_SECRET must be at least 16 characters")),
+  BETTER_AUTH_URL: optional(z.url("BETTER_AUTH_URL must be a valid URL")),
+  /** Require authenticated user session on /v1/* routes (except /health and webhooks). */
+  AUTH_REQUIRED: optionalBool(false),
+  APPLE_CLIENT_ID: optional(z.string()),
+  APPLE_CLIENT_SECRET: optional(z.string()),
+  GOOGLE_CLIENT_ID: optional(z.string()),
+  GOOGLE_CLIENT_SECRET: optional(z.string()),
+  RESEND_API_KEY: optional(z.string()),
+  EMAIL_FROM: optional(z.string()),
   /** Empty means the default Gemini model (see ai/model.ts). */
   AI_MODEL: optional(z.string()),
   /** Model for meal photos. Empty means AI_MODEL. */
   AI_PHOTO_MODEL: optional(z.string()),
   /** How hard the photo model thinks (minimal, low, medium, high). Empty: the model's default. */
   AI_PHOTO_THINKING: optional(z.enum(THINKING_LEVELS)),
-  /** Image detail the photo model sees (low, medium, high). Empty: the model's default. */
+  /** Image detail the photo model sees (low, medium, high). Empty: model's default. */
   AI_PHOTO_MEDIA_RESOLUTION: optional(z.enum(MEDIA_RESOLUTIONS)),
   /** Blend photo portions with a size measured against the plate or katori. Off until the weighed-plate eval shows it helps. */
   PHOTO_SCALE_PORTIONS: z
@@ -33,10 +61,22 @@ const EnvSchema = z.object({
   GEMINI_API_KEY: z.string().optional(),
   DATA_DIR: z.string().default("./data"),
   /**
-   * Where meal photo bytes go: "disk" (DATA_DIR/photos) or "db" (Postgres),
-   * for hosts whose disk is wiped on restart.
+   * Where meal photo bytes go: "disk" (DATA_DIR/photos), "db" (Postgres),
+   * or "s3" (Cloudflare R2 / RustFS / MinIO).
    */
-  PHOTO_STORAGE: z.enum(["disk", "db"]).default("disk"),
+  PHOTO_STORAGE: z.enum(["disk", "db", "s3"]).default("disk"),
+  S3_ENDPOINT: optional(z.url("S3_ENDPOINT must be a valid URL")),
+  /** Public base URL used in presigned PUT URLs sent to mobile clients (defaults to S3_ENDPOINT). */
+  S3_PUBLIC_ENDPOINT: optional(z.url("S3_PUBLIC_ENDPOINT must be a valid URL")),
+  S3_REGION: optional(z.string()),
+  S3_BUCKET: optional(z.string()),
+  S3_ACCESS_KEY_ID: optional(z.string()),
+  S3_SECRET_ACCESS_KEY: optional(z.string()),
+  S3_FORCE_PATH_STYLE: optionalBool(false),
+  /** Billing webhook verification secrets. */
+  REVENUECAT_WEBHOOK_AUTH: optional(z.string()),
+  STRIPE_WEBHOOK_SECRET: optional(z.string()),
+  RAZORPAY_WEBHOOK_SECRET: optional(z.string()),
   /**
    * The oldest app version (semver, "1.2.0") still allowed to run; older
    * builds show a "please update" screen. Empty: no minimum.
@@ -63,12 +103,15 @@ const EnvSchema = z.object({
     }),
 });
 
-type Env = z.infer<typeof EnvSchema> & {
+export type ServerEnv = Omit<z.infer<typeof EnvSchema>, "RUN_MIGRATIONS_ON_BOOT" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL"> & {
+  RUN_MIGRATIONS_ON_BOOT: boolean;
+  BETTER_AUTH_SECRET: string;
+  BETTER_AUTH_URL: string;
   /** Absolute paths derived from DATA_DIR. */
   paths: { data: string; food: string; recipes: string; photos: string };
 };
 
-export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
   const parsed = EnvSchema.safeParse(source);
   if (!parsed.success) {
     const issues = parsed.error.issues.map(
@@ -82,9 +125,18 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       "DATABASE_URL is required (start Postgres with `docker compose up -d` and set DATABASE_URL in server/.env)",
     );
   }
+  if (env.NODE_ENV === "production" && env.AUTH_REQUIRED && !env.BETTER_AUTH_SECRET) {
+    throw new Error("BETTER_AUTH_SECRET is required in production when AUTH_REQUIRED=true");
+  }
+  if (env.PHOTO_STORAGE === "s3" && (!env.S3_BUCKET || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY)) {
+    throw new Error("PHOTO_STORAGE=s3 requires S3_BUCKET, S3_ACCESS_KEY_ID, and S3_SECRET_ACCESS_KEY");
+  }
   const data = path.resolve(env.DATA_DIR);
   return {
     ...env,
+    RUN_MIGRATIONS_ON_BOOT: env.RUN_MIGRATIONS_ON_BOOT ?? env.NODE_ENV !== "production",
+    BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET ?? DEV_FALLBACK_AUTH_SECRET,
+    BETTER_AUTH_URL: env.BETTER_AUTH_URL ?? `http://localhost:${env.PORT}`,
     paths: {
       data,
       food: path.join(data, "food"),

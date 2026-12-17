@@ -1,10 +1,10 @@
 /**
  * The whole schema in one file, as Drizzle tables. Change it, then
- * `npm run db:generate` writes a migration into `drizzle/` that the server
- * applies on boot (src/db/client.ts) - new or changed tables can only be
- * created that way.
+ * `npm run db:generate` writes a migration into `drizzle/` applied by
+ * `npm run db:migrate` (or in dev on boot when RUN_MIGRATIONS_ON_BOOT=true).
  */
 import {
+  boolean,
   customType,
   index,
   integer,
@@ -12,8 +12,143 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+
+// --- Better Auth core tables -------------------------------------------------
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  region: text("region").notNull().default("IN"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (t) => [index("session_user_id_idx").on(t.userId)],
+);
+
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("account_user_id_idx").on(t.userId)],
+);
+
+export const verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("verification_identifier_idx").on(t.identifier)],
+);
+
+// --- Subscriptions, Sync & AI Quotas ----------------------------------------
+
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    source: text("source").notNull(), // "revenuecat" | "stripe" | "razorpay" | "promo"
+    externalId: text("external_id"),
+    productId: text("product_id").notNull(),
+    status: text("status").notNull(), // "trialing" | "active" | "grace" | "expired" | "canceled"
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    rawPayload: jsonb("raw_payload"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("subscriptions_user_source_uidx").on(t.userId, t.source),
+    index("subscriptions_status_expires_idx").on(t.status, t.expiresAt),
+  ],
+);
+
+export const userSyncState = pgTable("user_sync_state", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  profile: jsonb("profile"),
+  mealLogs: jsonb("meal_logs"),
+  workoutLogs: jsonb("workout_logs"),
+  bodyweightLogs: jsonb("bodyweight_logs"),
+  mealPlan: jsonb("meal_plan"),
+  workoutPlan: jsonb("workout_plan"),
+  settings: jsonb("settings"),
+  schemaVersion: integer("schema_version").notNull().default(1),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const aiUsageLedger = pgTable(
+  "ai_usage_ledger",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    endpoint: text("endpoint").notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    thinkingTokens: integer("thinking_tokens").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("ai_usage_user_created_idx").on(t.userId, t.createdAt)],
+);
+
+export const quotaUsage = pgTable(
+  "quota_usage",
+  {
+    key: text("key").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    count: integer("count").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("quota_usage_user_idx").on(t.userId)],
+);
+
+// --- Shared Food & Photo Tables ---------------------------------------------
 
 /** Shared lookups (barcodes, food estimates, text decompositions) so every device benefits. */
 export const lookupCache = pgTable("lookup_cache", {
@@ -33,22 +168,28 @@ export const foodRequests = pgTable(
     note: text("note"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("food_requests_created_idx").on(t.createdAt)]
+  (t) => [index("food_requests_created_idx").on(t.createdAt)],
 );
 
-export const photos = pgTable("photos", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  contentType: text("content_type").notNull(),
-  bytes: integer("bytes").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const photos = pgTable(
+  "photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    storageKey: text("storage_key"),
+    contentType: text("content_type").notNull(),
+    bytes: integer("bytes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("photos_user_idx").on(t.userId)],
+);
 
 const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
   dataType: () => "bytea",
   fromDriver: (value) => Buffer.from(value),
 });
 
-/** Photo bytes, when PHOTO_STORAGE=db (otherwise they live on disk). */
+/** Photo bytes, when PHOTO_STORAGE=db (otherwise they live on disk or S3/R2). */
 export const photoBlobs = pgTable("photo_blobs", {
   photoId: uuid("photo_id")
     .primaryKey()
@@ -72,7 +213,7 @@ export const mealCorrections = pgTable(
     method: text("method").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("meal_corrections_created_idx").on(t.createdAt)]
+  (t) => [index("meal_corrections_created_idx").on(t.createdAt)],
 );
 
 /** A food entry a user says is wrong (Food details > Report a problem). */
@@ -87,6 +228,5 @@ export const foodReports = pgTable(
     note: text("note"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("food_reports_created_idx").on(t.createdAt)]
+  (t) => [index("food_reports_created_idx").on(t.createdAt)],
 );
-
