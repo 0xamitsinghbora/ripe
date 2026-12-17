@@ -125,13 +125,15 @@ export default function useProductCheck(source: ProductSource): ProductCheck {
   useEffect(() => {
     if (!found || !verdict) return;
     let cancelled = false;
-    void loadProductSwaps(found.facts, verdict, profile, api.suggestProductSwaps).then((list) => {
+    // Barcode scans stay completely off Gemini: verdict and swaps run deterministically on-device.
+    const fetchSwaps = barcode ? undefined : api.suggestProductSwaps;
+    void loadProductSwaps(found.facts, verdict, profile, fetchSwaps).then((list) => {
       if (!cancelled) setSwaps(list);
     });
     return () => {
       cancelled = true;
     };
-  }, [found, verdict, profile]);
+  }, [barcode, found, verdict, profile]);
 
   if (failure) return { status: "failed", failure };
   if (!found || !verdict) return { status: "loading" };

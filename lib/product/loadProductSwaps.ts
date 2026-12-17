@@ -11,14 +11,16 @@ export async function loadProductSwaps(
   facts: ProductFacts,
   verdict: ProductVerdict,
   profile: VerdictProfile,
-  fetchSwaps: (body: ProductSwapsRequest) => Promise<ProductSwapsResponse>
+  fetchSwaps?: (body: ProductSwapsRequest) => Promise<ProductSwapsResponse>
 ): Promise<ProductSwap[]> {
   if (verdict.level === "good") return [];
-  try {
-    const { swaps } = await fetchSwaps({ product: facts, profile });
-    if (swaps.length > 0) return swaps;
-  } catch {
-    // Offline or the server is down: the shared list below.
+  if (fetchSwaps) {
+    try {
+      const { swaps } = await fetchSwaps({ product: facts, profile });
+      if (swaps.length > 0) return swaps;
+    } catch {
+      // Offline or the server is down: the shared list below.
+    }
   }
   return fallbackSwaps(facts, verdict, profile);
 }

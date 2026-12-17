@@ -41,3 +41,10 @@ void test("a good pick asks the server for nothing", async () => {
   assert.deepEqual(swaps, []);
   assert.equal(calls, 0);
 });
+
+void test("when fetchSwaps is omitted (barcode scans), swaps resolve locally without calling the server", async () => {
+  const verdict = productVerdict(cola, {});
+  const local = await loadProductSwaps(cola, verdict, {});
+  assert.ok(local.length > 0);
+  assert.ok(local.some((s) => /nimbu/i.test(s.name)));
+});
