@@ -307,6 +307,21 @@ describe("Stage 1 auth, quotas, billing webhooks, and cloud sync", () => {
       assert.equal(linkStart.status, 302);
       assert.ok((linkStart.headers.get("location") ?? "").startsWith("https://accounts.google.com/o/oauth2/v2/auth"));
 
+      // Link completion redirects with linked=1 even when the system browser has no session cookie.
+      const linkComplete = await server.call(
+        "GET",
+        "/v1/auth/oauth/complete?mode=link&redirect_uri=ripe%3A%2F%2Fauth%2Fcallback",
+      );
+      assert.equal(linkComplete.status, 302);
+      assert.equal(linkComplete.headers.get("location"), "ripe://auth/callback?linked=1");
+
+      const linkErr = await server.call(
+        "GET",
+        "/v1/auth/oauth/complete?mode=link&error=access_denied&redirect_uri=ripe%3A%2F%2Fauth%2Fcallback",
+      );
+      assert.equal(linkErr.status, 302);
+      assert.equal(linkErr.headers.get("location"), "ripe://auth/callback?error=access_denied");
+
       // OTP send is rate-limited per email (5/hour).
       for (let i = 0; i < 5; i++) {
         const otpRes = await server.call("POST", "/api/auth/email-otp/send-verification-otp", {

@@ -306,7 +306,9 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
       return c.redirect(appendQueryParam(redirectUri, "error", `${provider} sign-in is not configured`), 302);
     }
 
-    const callbackURL = `/v1/auth/oauth/complete?redirect_uri=${encodeURIComponent(redirectUri)}`;
+    const callbackURL = linkTicket
+      ? `/v1/auth/oauth/complete?mode=link&redirect_uri=${encodeURIComponent(redirectUri)}`
+      : `/v1/auth/oauth/complete?redirect_uri=${encodeURIComponent(redirectUri)}`;
     let socialRes: Response;
     try {
       if (linkTicket) {
@@ -353,6 +355,10 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
     const oauthError = c.req.query("error_description") ?? c.req.query("error");
     if (oauthError) {
       return c.redirect(appendQueryParam(redirectUri, "error", oauthError), 302);
+    }
+
+    if (c.req.query("mode") === "link") {
+      return c.redirect(appendQueryParam(redirectUri, "linked", "1"), 302);
     }
 
     const session = await getSessionWithToken(auth, c.req.raw.headers);
