@@ -12,10 +12,10 @@ export default function AuthPromptHost() {
       region={region}
       subtitle={req.reason}
       onClose={closeAuthSheet}
-      onSignedIn={() => {
+      onSignedIn={(res) => {
         const cb = req.onSignedIn;
         closeAuthSheet();
-        cb?.();
+        cb?.(res);
       }}
     />
   );
