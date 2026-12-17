@@ -80,6 +80,7 @@ import { generateWorkoutPlan } from "./plans/workoutPlan";
 import { createSharedRateLimiter } from "./rateLimit";
 import { registerAuthAndSyncRoutes, resolveOptionalUser } from "./routes/authAndSync";
 import { coalesceLookup, type LookupCache } from "./services/cache";
+import type { BillingProviderConfig } from "./services/billing";
 import { checkAndConsumeAiQuota, checkGlobalDailyAiBudget, getUserEntitlement, recordAiUsage } from "./services/entitlements";
 import { checkProduct, suggestProductSwaps } from "./services/productSwaps";
 import { createRecipeService, type FetchRecipePage } from "./services/recipes";
@@ -103,6 +104,8 @@ type AppDeps = {
     stripe?: string;
     razorpay?: string;
   };
+  billing?: BillingProviderConfig;
+  billingFetch?: typeof fetch;
   /** Shared key-value cache; recipes are kept here so a meal is written once for everyone. */
   cache: LookupCache;
   /** Recipes written ahead of time for the plan engine's meals; checked before the cache. */
@@ -668,6 +671,8 @@ export function createApp(deps: AppDeps) {
     photos,
     authRequired: deps.authRequired,
     webhookSecrets: deps.webhookSecrets,
+    billing: deps.billing,
+    billingFetch: deps.billingFetch,
   });
 
   // Checks the database too, so an uptime monitor sees a broken one.
