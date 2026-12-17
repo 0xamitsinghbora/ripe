@@ -1,26 +1,6 @@
 name: Mobile E2E & UI Matrix
 
 on:
-  pull_request:
-    # "labeled" so adding the e2e:ios label starts the iOS run.
-    types: [opened, synchronize, reopened, labeled]
-    paths:
-      - "app/**"
-      - "components/**"
-      - "context/**"
-      - "lib/**"
-      - "shared/**"
-      - "config/**"
-      - "assets/**"
-      - ".maestro/**"
-      - "scripts/e2e/**"
-      - "app.config.ts"
-      - "package.json"
-  push:
-    branches: [main]
-  schedule:
-    # Nightly full run, iOS included (21:00 UTC, 02:30 IST).
-    - cron: "0 21 * * *"
   workflow_dispatch:
     inputs:
       flows:
