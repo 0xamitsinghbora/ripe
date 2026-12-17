@@ -11,12 +11,20 @@ type Props = {
    * thumb reaches; the question stays at the top. For lists of options.
    */
   inputLow?: boolean;
+  /** Bound height to the viewport (when `scrollView` is false and a child scrolls). */
+  fill?: boolean;
 };
 
 /** One onboarding question: big title, grey subtitle, then the input. */
-export default function OnboardingStep({ children, title, description, inputLow = false }: Props) {
+export default function OnboardingStep({
+  children,
+  title,
+  description,
+  inputLow = false,
+  fill = false,
+}: Props) {
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, fill && styles.fill]}>
       <View style={styles.heading}>
         <Text variant="title1">{title}</Text>
         {description ? (
@@ -25,7 +33,7 @@ export default function OnboardingStep({ children, title, description, inputLow 
           </Text>
         ) : null}
       </View>
-      <View style={[styles.content, inputLow && styles.low]}>{children}</View>
+      <View style={[styles.content, fill && styles.fill, inputLow && styles.low]}>{children}</View>
     </View>
   );
 }
@@ -33,7 +41,10 @@ export default function OnboardingStep({ children, title, description, inputLow 
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    gap: space.xl,
+    gap: space.md,
+  },
+  fill: {
+    flex: 1,
   },
   heading: {
     gap: space.sm,

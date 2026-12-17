@@ -100,7 +100,7 @@ export default function OnboardingPlan() {
     if (!(data.motivations ?? []).includes("event") || data.eventDate === undefined || data.eventDate <= now) return undefined;
     const weight = weightOnDate(data, now, data.eventDate);
     if (weight === undefined || totalWeeks === undefined) return undefined;
-    const date = formatLocalDate(data.eventDate, { month: "short", year: "numeric" });
+    const date = formatLocalDate(data.eventDate, { day: "numeric", month: "short", year: "numeric" });
     const isThere = data.eventDate >= now + totalWeeks * WEEK_MS;
     return isThere
       ? `By your big day (${date}): at your goal`

@@ -1,33 +1,49 @@
-import Button from "@/components/ui/Button";
-import WheelPicker, { WHEEL_ROW_HEIGHT, useFittedWheelRows } from "@/components/ui/WheelPicker";
-import { useOnboardingContext } from "@/context/OnboardingContext";
-import { space } from "@/lib/ui/tokens";
-import { upcomingMonths } from "@/lib/nutrition/planTime";
-import { formatLocalDate } from "@/lib/units/temporal";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { CalendarIcon } from "lucide-react-native";
+import Select from "@/components/ui/Select";
+import Surface from "@/components/ui/Surface";
+import Text from "@/components/ui/Text";
+import WheelPicker, {
+  WHEEL_ROW_HEIGHT,
+  useFittedWheelRows,
+} from "@/components/ui/WheelPicker";
+import { useOnboardingContext } from "@/context/OnboardingContext";
+import {
+  clampEventDate,
+  datePartsToTimestamp,
+  defaultEventDate,
+  timestampToDateParts,
+  validEventDays,
+  validEventMonths,
+  validEventYears,
+} from "@/lib/onboarding/eventDate";
+import { space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
+import { formatLocalDate } from "@/lib/units/temporal";
 import { useAdvanceAfterPick } from "../../OnboardingAdvance";
 import OnboardingStep from "../../OnboardingStep";
 
-/** Where the wheel starts: three months from now, as this month is the first row. */
-const START_MONTH = 4;
+const NO_DATE = "no_fixed_date";
 
 /**
- * Asked only after "A big day": which month it is, so the plan can say where
- * they'll be by then. A month is enough, and most people know it. Optional:
- * "No fixed date yet" clears it and moves on.
+ * Asked only after "A big day": pre-made WheelPicker columns for Date / Month / Year
+ * showing only future dates, sized dynamically so both the picker and
+ * "No fixed date yet" stay visible on every screen.
  */
 export default function OnboardingEventDate() {
   const { data, setData, picked, markPicked } = useOnboardingContext();
+  const { color } = useColors();
   const advance = useAdvanceAfterPick();
-  const [months] = useState(() => upcomingMonths(Date.now()));
-  const label = (month: number) => formatLocalDate(month, { month: "long", year: "numeric" });
-  const labels = months.map(label);
+  const [now] = useState(() => new Date());
 
-  const saved = data.eventDate !== undefined ? months.find((m) => m === data.eventDate) : undefined;
-  const shown = saved ?? months[START_MONTH - 1];
+  const initialParts = defaultEventDate(now);
+  const parts =
+    data.eventDate !== undefined
+      ? clampEventDate(timestampToDateParts(data.eventDate), now)
+      : initialParts;
 
-  // Save the centered month once, on first arrival, so Next accepts what is
+  // Save the default date once, on first arrival, so Next accepts what is
   // shown. Not again on Back, which would overwrite "No fixed date yet".
   const savedOnArrival = useRef(false);
   useEffect(() => {
@@ -35,42 +51,124 @@ export default function OnboardingEventDate() {
     savedOnArrival.current = true;
     if (picked.eventDate) return;
     markPicked("eventDate");
-    if (saved !== undefined) return;
-    setData((prev) => ({ ...prev, eventDate: shown }));
-  }, [saved, shown, setData, picked.eventDate, markPicked]);
+    if (data.eventDate !== undefined) return;
+    setData((prev) => ({ ...prev, eventDate: datePartsToTimestamp(initialParts) }));
+  }, [data.eventDate, initialParts, setData, picked.eventDate, markPicked]);
 
-  // Room left for the "no date" button and its gap.
-  const wheelFit = useFittedWheelRows(72);
+  const years = validEventYears(now).map(String);
+  const monthNumbers = validEventMonths(parts.year, now);
+  const monthLabels = monthNumbers.map((m) =>
+    formatLocalDate(new Date(2000, m, 1).getTime(), { month: "short" }),
+  );
+  const dayNumbers = validEventDays(parts.year, parts.month, now);
+  const dayLabels = dayNumbers.map(String);
+
+  const isNoDate = picked.eventDate === true && data.eventDate === undefined;
+
+  const updateParts = (candidate: { year: number; month: number; day: number }) => {
+    const clamped = clampEventDate(candidate, now);
+    setData((prev) => ({ ...prev, eventDate: datePartsToTimestamp(clamped) }));
+  };
+
+  // Reserve room for column labels, card padding, "No fixed date yet", and gaps.
+  const wheelFit = useFittedWheelRows(144, 5);
+  const currentMonthLabel = formatLocalDate(new Date(2000, parts.month, 1).getTime(), {
+    month: "short",
+  });
 
   return (
-    <OnboardingStep title="When is your big day?" description="The month is enough. We'll show where you'll be by then.">
+    <OnboardingStep
+      title="When is your big day?"
+      description="Pick the date. We'll show where you'll be by then."
+      inputLow
+      fill
+    >
       <View style={styles.container} onLayout={wheelFit.onLayout}>
         {wheelFit.rows === null ? null : (
-          <View style={{ height: WHEEL_ROW_HEIGHT * wheelFit.rows }}>
-            <WheelPicker
-              data={labels}
-              initialValue={label(shown)}
-              visibleRows={wheelFit.rows}
-              accessibilityLabel="When is your big day?"
-              onValueChange={(text) => {
-                const month = months.at(labels.indexOf(text));
-                if (month === undefined) return;
-                setData((prev) => ({ ...prev, eventDate: month }));
-              }}
-            />
-          </View>
+          <Surface
+            tone="default"
+            padding="md"
+            style={[
+              styles.card,
+              { borderColor: color("border") },
+              isNoDate && styles.mutedCard,
+            ]}
+          >
+            <View style={styles.columns}>
+              <View style={styles.column}>
+                <Text variant="overline" tone="textSecondary" style={styles.label}>
+                  Date
+                </Text>
+                <View style={{ height: WHEEL_ROW_HEIGHT * wheelFit.rows }}>
+                  <WheelPicker
+                    key={`day-${dayLabels[0]}-${dayLabels.length}`}
+                    data={dayLabels}
+                    initialValue={String(parts.day)}
+                    visibleRows={wheelFit.rows}
+                    accessibilityLabel="Event date"
+                    onValueChange={(val) => {
+                      const day = parseInt(val, 10);
+                      if (!Number.isFinite(day)) return;
+                      updateParts({ ...parts, day });
+                    }}
+                  />
+                </View>
+              </View>
+              <View style={styles.column}>
+                <Text variant="overline" tone="textSecondary" style={styles.label}>
+                  Month
+                </Text>
+                <View style={{ height: WHEEL_ROW_HEIGHT * wheelFit.rows }}>
+                  <WheelPicker
+                    key={`month-${monthNumbers[0]}-${monthNumbers.length}`}
+                    data={monthLabels}
+                    initialValue={currentMonthLabel}
+                    visibleRows={wheelFit.rows}
+                    accessibilityLabel="Event month"
+                    onValueChange={(val) => {
+                      const idx = monthLabels.indexOf(val);
+                      const month = monthNumbers.at(idx);
+                      if (month === undefined) return;
+                      updateParts({ ...parts, month });
+                    }}
+                  />
+                </View>
+              </View>
+              <View style={styles.column}>
+                <Text variant="overline" tone="textSecondary" style={styles.label}>
+                  Year
+                </Text>
+                <View style={{ height: WHEEL_ROW_HEIGHT * wheelFit.rows }}>
+                  <WheelPicker
+                    data={years}
+                    initialValue={String(parts.year)}
+                    visibleRows={wheelFit.rows}
+                    accessibilityLabel="Event year"
+                    onValueChange={(val) => {
+                      const year = parseInt(val, 10);
+                      if (!Number.isFinite(year)) return;
+                      updateParts({ ...parts, year });
+                    }}
+                  />
+                </View>
+              </View>
+            </View>
+          </Surface>
         )}
-        <Button
-          variant="secondary"
-          size="md"
-          style={styles.skip}
-          onPress={() => {
+        <Select
+          options={[
+            {
+              name: NO_DATE,
+              label: "No fixed date yet",
+              Icon: CalendarIcon,
+            },
+          ]}
+          selectedOptions={isNoDate ? [NO_DATE] : []}
+          onSelectOption={() => {
             setData((prev) => ({ ...prev, eventDate: undefined }));
             advance();
           }}
-        >
-          No fixed date yet
-        </Button>
+        />
       </View>
     </OnboardingStep>
   );
@@ -79,10 +177,25 @@ export default function OnboardingEventDate() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "center",
-    gap: space.lg,
+    justifyContent: "flex-end",
+    gap: space.md,
+    paddingBottom: space.md,
   },
-  skip: {
-    alignSelf: "center",
+  card: {
+    borderWidth: 1.5,
+  },
+  mutedCard: {
+    opacity: 0.68,
+  },
+  columns: {
+    flexDirection: "row",
+    gap: space.sm,
+  },
+  column: {
+    flex: 1,
+    gap: space.xs,
+  },
+  label: {
+    textAlign: "center",
   },
 });

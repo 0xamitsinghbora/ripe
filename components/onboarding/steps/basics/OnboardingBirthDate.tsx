@@ -1,75 +1,63 @@
-import Text from "@/components/ui/Text";
-import WheelPicker, { WHEEL_ROW_HEIGHT, useFittedWheelRows } from "@/components/ui/WheelPicker";
+import { useCallback, useEffect } from "react";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { birthDateForYear, birthYearRange } from "@/lib/body/birthYear";
-import { space } from "@/lib/ui/tokens";
-import { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { useAdvanceAfterPick } from "../../OnboardingAdvance";
+import { OnboardingNumberInput } from "../../OnboardingNumberInput";
 import OnboardingStep from "../../OnboardingStep";
 
 /**
- * Birth year only: age is all the plan needs, and one wheel is quicker than
- * three. The wheel opens on a typical year and that year is saved straight
- * away, so Next is enabled and accepts exactly what is centered.
+ * Birth year only: age is all the plan needs. Opens on a typical year (saved
+ * straight away) in the thumb zone so the user can tap to type a 4-digit year
+ * or tap − / + to adjust.
  */
 export default function OnboardingBirthDate() {
-  const { data, setData, picked, markPicked } = useOnboardingContext();
+  const { data, setData, picked, markPicked, setHasInvalidInput } = useOnboardingContext();
+  const advance = useAdvanceAfterPick();
   const { years, start } = birthYearRange();
-  const labels = years.map(String);
+  const earliest = years[0];
+  const latest = years[years.length - 1];
 
   const savedYear = new Date(data.birthDate).getFullYear();
   const shownYear = picked.birthYear && years.includes(savedYear) ? savedYear : start;
 
-  // Save the centered year, so the wheel and the Next button agree.
+  // Save the starting year on arrival so Next accepts what is shown.
   useEffect(() => {
     if (picked.birthYear && years.includes(savedYear)) return;
     setData((prev) => ({ ...prev, birthDate: birthDateForYear(start) }));
     markPicked("birthYear");
   }, [picked.birthYear, savedYear, years, start, setData, markPicked]);
 
-  // As many rows as fit above the two-line note: seven ran into the
-  // description and the note on a small phone.
-  const wheelFit = useFittedWheelRows(72);
+  const handleValidityChange = useCallback(
+    (valid: boolean) => {
+      setHasInvalidInput(!valid);
+    },
+    [setHasInvalidInput],
+  );
 
   return (
     <OnboardingStep
       title="What year were you born?"
       description="Your age changes how many calories you burn."
+      inputLow
     >
-      <View style={styles.container} onLayout={wheelFit.onLayout}>
-        {wheelFit.rows === null ? null : (
-          <View style={{ height: WHEEL_ROW_HEIGHT * wheelFit.rows }}>
-            <WheelPicker
-              data={labels}
-              initialValue={String(shownYear)}
-              visibleRows={wheelFit.rows}
-              accessibilityLabel="What year were you born?"
-              onValueChange={(value) => {
-                const year = parseInt(value, 10);
-                if (!years.includes(year)) return;
-                setData((prev) => ({ ...prev, birthDate: birthDateForYear(year) }));
-                markPicked("birthYear");
-              }}
-            />
-          </View>
-        )}
-        <Text variant="subhead" tone="textSecondary" style={styles.note}>
-          Scroll to your birth year, or tap it.
-          {"\n"}
-          Ripe is for adults, 18 and over.
-        </Text>
-      </View>
+      <OnboardingNumberInput
+        value={shownYear}
+        min={earliest}
+        max={latest}
+        maxLength={4}
+        accessibilityLabel="What year were you born?"
+        stepDownLabel="Previous birth year"
+        stepUpLabel="Next birth year"
+        errorMessage={`Enter a year from ${earliest} to ${latest}. Ripe is for adults, 18 and over.`}
+        hintText="Tap year to type, or use − / + · 18 and over"
+        onChangeValue={(year) => {
+          if (!years.includes(year)) return;
+          setData((prev) => ({ ...prev, birthDate: birthDateForYear(year) }));
+          markPicked("birthYear");
+        }}
+        onValidityChange={handleValidityChange}
+        onSubmitValid={advance}
+      />
     </OnboardingStep>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    gap: space.lg,
-  },
-  note: {
-    textAlign: "center",
-  },
-});

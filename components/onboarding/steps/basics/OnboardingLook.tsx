@@ -13,7 +13,7 @@ export default function OnboardingLook() {
   const advance = useAdvanceAfterPick();
 
   return (
-    <OnboardingStep title="Which body looks most like yours?" description="Tap the closest one." inputLow>
+    <OnboardingStep title="Which body looks most like yours?" description="Tap the closest one." fill>
       <LookGrid
         data={data}
         selected={getCurrentLook(data)}

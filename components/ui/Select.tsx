@@ -4,7 +4,6 @@ import useColors from "@/lib/ui/useColors";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import { StyleSheet, View } from "react-native";
-import { SquareCheckIcon, SquareIcon } from "lucide-react-native";
 import React, { ComponentType, useEffect } from "react";
 import Animated, {
   Easing,
@@ -80,13 +79,23 @@ function OptionItem({
   // Read at render so a theme change applies immediately (worklets copy these).
   const idleBg = color("surface");
   const activeBg = color("accent");
+  const idleBorder = color("border");
+  const activeBorder = color("accent");
+  const idleIconBg = color("fill");
+  const activeIconBg = color("onAccent", 0.2);
   const idleText = color("text");
   const activeText = color("onAccent");
   const idleSub = color("textSecondary");
-  const activeSub = color("onAccent", 0.7);
+  const activeSub = color("onAccent", 0.78);
 
   const animatedContainerStyle = useAnimatedStyle(() => {
     const backgroundColor = interpolateColor(progress.value, [0, 1], [idleBg, activeBg]);
+    const borderColor = interpolateColor(progress.value, [0, 1], [idleBorder, activeBorder]);
+    return { backgroundColor, borderColor };
+  });
+
+  const animatedIconBgStyle = useAnimatedStyle(() => {
+    const backgroundColor = interpolateColor(progress.value, [0, 1], [idleIconBg, activeIconBg]);
     return { backgroundColor };
   });
 
@@ -126,18 +135,19 @@ function OptionItem({
           onPress?.();
         }}
       >
-        <View style={[styles.iconContainer, { backgroundColor: color("fill") }]}>
+        <Animated.View style={[styles.iconContainer, animatedIconBgStyle]}>
           {React.isValidElement(Icon)
             ? Icon
             : React.createElement(Icon, {
-                color: color("text"),
+                color: isSelected ? activeText : idleText,
               })}
-        </View>
+        </Animated.View>
 
         <View style={styles.labelContainer}>
-          <AnimatedText variant="body"
+          <AnimatedText
+            variant="headline"
             style={[
-              { fontWeight: description ? 600 : 500 },
+              { fontWeight: "600" },
               animatedLabelStyle,
             ]}
           >
@@ -149,16 +159,6 @@ function OptionItem({
             </AnimatedText>
           )}
         </View>
-
-        {/* Pick-several lists get a checkbox, so they read differently from
-            the single-choice cards that move on by themselves. */}
-        {multiple ? (
-          isSelected ? (
-            <SquareCheckIcon size={24} strokeWidth={2} color={activeText} />
-          ) : (
-            <SquareIcon size={24} strokeWidth={2} color={idleSub} />
-          )
-        ) : null}
       </Button>
     </Animated.View>
   );
@@ -189,8 +189,9 @@ export default function Select({
   animationDelay = 0,
   multiple = false,
 }: Props) {
+  const compact = options.length >= 5;
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, compact && styles.compactContainer]}>
       {options.map(({ name, label, description, Icon }, index) => (
         <OptionItem
           key={`option-${label}-${index}`}
@@ -213,26 +214,33 @@ const styles = StyleSheet.create({
   container: {
     gap: space.md,
   },
+  compactContainer: {
+    gap: space.sm,
+  },
   optionWrapper: {
     width: "100%",
   },
   optionButton: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 68,
+    minHeight: 62,
     height: "auto",
     width: "100%",
     borderRadius: radius.lg,
+    borderCurve: "continuous",
+    borderWidth: 1.5,
     paddingHorizontal: space.lg,
-    paddingVertical: space.md,
+    paddingVertical: 10,
     gap: space.md,
   },
   iconContainer: {
-    height: 44,
-    width: 44,
-    borderRadius: radius.full,
+    height: 42,
+    width: 42,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
   labelContainer: {
     flex: 1,

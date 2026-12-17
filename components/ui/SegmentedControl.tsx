@@ -19,13 +19,16 @@ type Props = {
   options: string[];
   selectedOption: string;
   onChange: (option: string) => void;
+  size?: "sm" | "md";
 };
 
 export default function SegmentedControl({
   options,
   selectedOption,
   onChange: onChangeProp,
+  size = "sm",
 }: Props) {
+  const isMd = size === "md";
   const onChange = (option: string) => {
     if (option !== selectedOption) haptic.selection();
     onChangeProp(option);
@@ -33,7 +36,7 @@ export default function SegmentedControl({
   const [optionsWidths, setOptionsWidths] = useState<number[]>(
     options.map(() => 0)
   );
-  const [containerHeight, setContainerHeight] = useState(40);
+  const [containerHeight, setContainerHeight] = useState(isMd ? 48 : 40);
 
   const { color } = useColors();
   const indicatorInitializedRef = useRef(false);
@@ -94,7 +97,11 @@ export default function SegmentedControl({
   return (
     <View style={styles.container}>
       <View
-        style={[styles.buttonsContainer, { backgroundColor: color("fill") }]}
+        style={[
+          styles.buttonsContainer,
+          isMd && styles.buttonsContainerMd,
+          { backgroundColor: color("fill") },
+        ]}
         onLayout={(e) => {
           const h = Math.round(e.nativeEvent.layout.height);
           if (h > 0 && h !== containerHeight) setContainerHeight(h);
@@ -102,14 +109,19 @@ export default function SegmentedControl({
       >
         <Animated.View
           pointerEvents="none"
-          style={[styles.indicator, { backgroundColor: color("surface"), boxShadow: shadows.card }, indicatorStyle]}
+          style={[
+            styles.indicator,
+            isMd && styles.indicatorMd,
+            { backgroundColor: color("surface"), boxShadow: shadows.card },
+            indicatorStyle,
+          ]}
         />
         {options.map((option, index) => (
           <Button
             key={`option-${option}-${index}`}
-            size="sm"
+            size={isMd ? "md" : "sm"}
             variant="ghost"
-            style={styles.segmentButton}
+            style={[styles.segmentButton, isMd && styles.segmentButtonMd]}
             onLayout={(event) => {
               onOptionLayout(event, index);
             }}
@@ -123,6 +135,7 @@ export default function SegmentedControl({
               selectedIndexSV={selectedIndexSV}
               idleColor={color("textSecondary")}
               activeColor={color("text")}
+              isMd={isMd}
             />
           </Button>
         ))}
@@ -139,9 +152,10 @@ type OptionLabelProps = {
   selectedIndexSV: SharedValue<number>;
   idleColor: string;
   activeColor: string;
+  isMd: boolean;
 };
 
-function OptionLabel({ label, index, selectedIndexSV, idleColor, activeColor }: OptionLabelProps) {
+function OptionLabel({ label, index, selectedIndexSV, idleColor, activeColor, isMd }: OptionLabelProps) {
   const progress = useDerivedValue(() =>
     withTiming(selectedIndexSV.value === index ? 1 : 0, { duration: 180 })
   );
@@ -157,7 +171,7 @@ function OptionLabel({ label, index, selectedIndexSV, idleColor, activeColor }: 
 
   return (
     <AnimatedText
-      variant="subhead"
+      variant={isMd ? "body" : "subhead"}
       numberOfLines={1}
       maxFontSizeMultiplier={1.15}
       adjustsFontSizeToFit
@@ -184,15 +198,26 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderCurve: "continuous",
   },
+  buttonsContainerMd: {
+    minHeight: 48,
+    borderRadius: radius.lg,
+  },
   segmentButton: {
     flex: 1,
     paddingHorizontal: 6,
+  },
+  segmentButtonMd: {
+    minHeight: 48,
+    paddingVertical: 10,
   },
   indicator: {
     top: 0,
     position: "absolute",
     borderRadius: radius.md,
     borderCurve: "continuous",
+  },
+  indicatorMd: {
+    borderRadius: radius.lg,
   },
   optionText: {
     fontWeight: 600,
