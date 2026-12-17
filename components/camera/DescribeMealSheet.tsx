@@ -10,6 +10,8 @@ import VoicePermissionBanner from "@/components/ui/VoicePermissionBanner";
 import VoiceInputButton from "@/components/meal/VoiceInputButton";
 import { useRouter } from "expo-router";
 import { isOfflineError } from "@/lib/api/errors";
+import { isAuthRequiredError } from "@/lib/auth/authHelpers";
+import { openAuthSheet } from "@/lib/auth/authModalBus";
 import { useFrequentFoods, useProfile } from "@/lib/db/hooks";
 import { logDescriptionMeal } from "@/lib/meal/logDescriptionMeal";
 import { mealTypeForTime } from "@/lib/meal/mealTypes";
@@ -84,6 +86,11 @@ export default function DescribeMealSheet({ visible, onClose, onLogged }: Props)
       onLogged(mealId);
     } catch (error) {
       logError("Describe meal sheet error", error);
+      if (isAuthRequiredError(error)) {
+        onClose();
+        openAuthSheet({ reason: "Sign in to log meals with AI descriptions." });
+        return;
+      }
       if (getPaywallGateReason(error)) {
         Toast.show({
           text: error instanceof Error ? error.message : "Free AI limit reached.",
