@@ -27,11 +27,16 @@ export function buildOAuthStartUrl(params: {
   return `${base}/v1/auth/oauth/start?${qs.toString()}`;
 }
 
-export function parseOAuthCallbackUrl(url: string): { code?: string; error?: string } {
+export function parseOAuthCallbackUrl(url: string): {
+  code?: string;
+  linked?: boolean;
+  error?: string;
+} {
   try {
     const parsed = new URL(url);
     const error = parsed.searchParams.get("error")?.trim();
     if (error) return { error };
+    if (parsed.searchParams.get("linked") === "1") return { linked: true };
     const code = parsed.searchParams.get("code")?.trim();
     if (code) return { code };
     return { error: "Missing sign-in confirmation code" };

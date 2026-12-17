@@ -353,6 +353,9 @@ async function linkSocialViaBrowser(provider: "google" | "apple"): Promise<boole
   }
   const parsed = parseOAuthCallbackUrl(result.url);
   if (parsed.error) throw new Error(parsed.error);
+  if (!parsed.linked && !parsed.code) {
+    throw new Error(`Could not confirm ${provider} account link`);
+  }
   return true;
 }
 
@@ -394,6 +397,18 @@ export async function linkGoogleAccount(): Promise<MeResponse | null> {
   return linked ? api.getMe() : null;
 }
 
+async function signOutNativeGoogle(): Promise<void> {
+  const webClientId = getGoogleWebClientId();
+  if (!webClientId || (Platform.OS !== "ios" && Platform.OS !== "android")) return;
+  try {
+    const mod = await import("@react-native-google-signin/google-signin");
+    mod.GoogleSignin.configure({ webClientId });
+    await mod.GoogleSignin.signOut();
+  } catch {
+    // Non-fatal if native Google Sign-In wasn't initialized or isn't linked in binary.
+  }
+}
+
 export async function signOut(): Promise<void> {
   const session = readAuthSession(storage);
   if (session?.token) {
@@ -402,6 +417,7 @@ export async function signOut(): Promise<void> {
   clearCachedEntitlement(storage);
   storage.delete(SYNC_SECTION_HASHES_KEY);
   void resetPurchasesUser();
+  void signOutNativeGoogle();
   clearAuthSession(storage);
 }
 
@@ -410,6 +426,7 @@ export async function deleteAccount(): Promise<void> {
   clearCachedEntitlement(storage);
   storage.delete(SYNC_SECTION_HASHES_KEY);
   void resetPurchasesUser();
+  void signOutNativeGoogle();
   clearAuthSession(storage);
 }
 

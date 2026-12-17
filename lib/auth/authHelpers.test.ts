@@ -37,6 +37,7 @@ describe("auth helpers", () => {
     assert.ok(linked.includes("link_ticket=tkt_123"));
 
     assert.deepEqual(parseOAuthCallbackUrl("ripe://auth/callback?code=abc123"), { code: "abc123" });
+    assert.deepEqual(parseOAuthCallbackUrl("ripe://auth/callback?linked=1"), { linked: true });
     assert.deepEqual(parseOAuthCallbackUrl("ripe://auth/callback?error=access_denied"), {
       error: "access_denied",
     });
