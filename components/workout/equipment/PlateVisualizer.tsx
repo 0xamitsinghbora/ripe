@@ -53,6 +53,7 @@ export default function PlateVisualizer({ platesPerSide }: Props) {
                   variant="caption"
                   numeric
                   numberOfLines={1}
+                  maxFontSizeMultiplier={1}
                   style={[styles.plateLabel, { color: fg }]}
                 >
                   {p.weight}

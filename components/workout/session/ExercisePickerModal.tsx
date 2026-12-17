@@ -81,7 +81,9 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
 
         {/* Search Input */}
         <View style={styles.searchWrapper}>
-          <SearchIcon size={18} color={color("textSecondary")} style={styles.searchIcon} />
+          <View pointerEvents="none" style={styles.searchIconWrap}>
+            <SearchIcon size={18} color={color("textSecondary")} />
+          </View>
           <TextInput
             placeholder="Search exercises"
             value={search}
@@ -102,7 +104,12 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
                   style={[styles.filterChip, active && styles.filterChipActive]}
                   onPress={() => { setSelectedMuscle(mg); }}
                 >
-                  <Text variant="subhead" weight={active ? "600" : "400"} color={active ? color("bg") : color("text")}>
+                  <Text
+                    variant="subhead"
+                    weight={active ? "600" : "400"}
+                    numberOfLines={1}
+                    color={active ? color("bg") : color("text")}
+                  >
                     {mg}
                   </Text>
                 </PressableScale>
@@ -123,7 +130,12 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
                   style={[styles.filterChip, active && styles.filterChipActiveSecondary]}
                   onPress={() => { setSelectedEquipment(eq); }}
                 >
-                  <Text variant="subhead" weight={active ? "600" : "400"} color={active ? color("bg") : color("textSecondary")}>
+                  <Text
+                    variant="subhead"
+                    weight={active ? "600" : "400"}
+                    numberOfLines={1}
+                    color={active ? color("bg") : color("textSecondary")}
+                  >
                     {eq}
                   </Text>
                 </PressableScale>
@@ -137,7 +149,10 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
           data={filteredExercises}
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.listContainer}
+          contentContainerStyle={[
+            styles.listContainer,
+            { paddingBottom: Math.max(40, insets.bottom + space.lg) },
+          ]}
           // One grouped list, rows tint on press: a card per exercise was a wall of boxes.
           ItemSeparatorComponent={() => (
             <View style={styles.separatorWrap}>
@@ -196,14 +211,16 @@ const makeStyles = (color: ColorFn) =>
     marginBottom: space.md,
     position: "relative",
   },
-  searchIcon: {
+  searchIconWrap: {
     position: "absolute",
     left: gutter + space.lg,
-    top: 15,
+    top: 0,
+    bottom: 0,
+    justifyContent: "center",
     zIndex: 1,
   },
   searchInput: {
-    paddingLeft: 38,
+    paddingLeft: 32,
   },
   filterSection: {
     marginBottom: space.sm,
@@ -213,8 +230,9 @@ const makeStyles = (color: ColorFn) =>
     gap: space.sm,
   },
   filterChip: {
-    height: 36,
+    minHeight: 36,
     justifyContent: "center",
+    paddingVertical: space.xs,
     paddingHorizontal: space.md,
     borderRadius: radius.full,
     backgroundColor: color("fill"),
@@ -227,7 +245,6 @@ const makeStyles = (color: ColorFn) =>
   },
   listContainer: {
     paddingHorizontal: gutter,
-    paddingBottom: 40,
     paddingTop: space.sm,
   },
   exerciseItem: {
@@ -256,6 +273,7 @@ const makeStyles = (color: ColorFn) =>
   },
   exerciseInfo: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   });

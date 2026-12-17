@@ -352,7 +352,11 @@ export default function WorkoutScreen() {
         }}
         destructive
         title="Replace current workout?"
-        description={`${activeSession?.title ?? ""} is still running. Starting ${pendingStart?.title ?? pendingStart?.routine.title ?? ""} discards the sets you logged in it.`}
+        description={
+          activeSession?.title
+            ? `"${activeSession.title}" is still running. Starting ${pendingStart?.title ?? pendingStart?.routine.title ?? "a new workout"} discards the sets you logged in it.`
+            : `Your current workout is still running. Starting ${pendingStart?.title ?? pendingStart?.routine.title ?? "a new workout"} discards the sets you logged in it.`
+        }
         confirmText="Start new"
         cancelText="Keep current"
         onConfirm={() => {
@@ -380,7 +384,7 @@ const styles = StyleSheet.create({
     paddingBottom: space["2xl"],
   },
   headerBlock: {
-    gap: space.lg,
+    gap: space.md,
     marginBottom: space.md,
   },
   itemGap: {
@@ -404,8 +408,8 @@ const styles = StyleSheet.create({
   },
   newRoutineBtn: {
     alignSelf: "flex-start",
-    paddingHorizontal: space.sm,
-    marginVertical: -space.sm,
+    paddingHorizontal: space.xs,
+    marginStart: -space.xs,
   },
   empty: {
     paddingHorizontal: 0,

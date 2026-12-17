@@ -124,8 +124,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   presetCard: {
+    flex: 1,
     minHeight: minTouch,
     alignItems: "center",
+    justifyContent: "center",
     gap: 6,
     paddingVertical: space.md,
     paddingHorizontal: space.xs,

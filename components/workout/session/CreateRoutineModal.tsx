@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { Modal, ScrollView, StyleSheet, TextInput as RNTextInput, View } from "react-native";
+import { Modal, Platform, ScrollView, StyleSheet, TextInput as RNTextInput, View } from "react-native";
 import { CheckIcon, DumbbellIcon, MinusIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react-native";
 import Animated from "react-native-reanimated";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -9,6 +10,7 @@ import PressableScale from "@/components/ui/PressableScale";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import type { ColorName } from "@/lib/ui/getColor";
+import { fontFamilyFor } from "@/lib/ui/fonts";
 import { haptic } from "@/lib/ui/haptics";
 import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
 import { gutter, minTouch, radius, routineColors, space, typeScale } from "@/lib/ui/tokens";
@@ -96,14 +98,16 @@ export default function CreateRoutineModal({ visible, onClose, onSave }: Props) 
     setPickerVisible(true);
   };
 
+  const topPad = Platform.OS === "android" ? insets.top + space.sm : space.lg;
+
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={[styles.container, { paddingTop: topPad }]}>
         <View style={styles.header}>
           <PressableScale hitSlop={4} onPress={onClose} accessibilityLabel="Close" style={styles.headerBtn}>
             <XIcon size={22} color={color("text")} />
           </PressableScale>
-          <Text variant="headline" style={styles.headerTitle}>
+          <Text variant="headline" numberOfLines={1} style={styles.headerTitle}>
             New routine
           </Text>
           <Button size="sm" onPress={save} disabled={!!missing} haptics={false} style={styles.saveBtn}>
@@ -111,7 +115,14 @@ export default function CreateRoutineModal({ visible, onClose, onSave }: Props) 
           </Button>
         </View>
 
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <KeyboardAvoidingView behavior="padding" style={styles.keyboardAvoid}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: Math.max(space["3xl"], insets.bottom + space.xl) },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
           <Surface style={styles.details}>
             <RNTextInput
               style={styles.titleInput}
@@ -183,7 +194,7 @@ export default function CreateRoutineModal({ visible, onClose, onSave }: Props) 
                     <Text variant="headline" numberOfLines={1}>
                       {template.exerciseName}
                     </Text>
-                    <Text variant="caption" tone="textSecondary">
+                    <Text variant="caption" tone="textSecondary" numberOfLines={1}>
                       {template.muscleGroup} · {template.equipment}
                     </Text>
                   </View>
@@ -283,6 +294,7 @@ export default function CreateRoutineModal({ visible, onClose, onSave }: Props) 
             </Text>
           ) : null}
         </ScrollView>
+        </KeyboardAvoidingView>
 
         <ExercisePickerModal
           visible={pickerVisible}
@@ -302,6 +314,9 @@ const makeStyles = (color: ColorFn) =>
       flex: 1,
       backgroundColor: color("bg"),
     },
+    keyboardAvoid: {
+      flex: 1,
+    },
     header: {
       flexDirection: "row",
       alignItems: "center",
@@ -319,30 +334,37 @@ const makeStyles = (color: ColorFn) =>
     },
     headerTitle: {
       flex: 1,
+      minWidth: 0,
       textAlign: "center",
     },
     saveBtn: {
       paddingHorizontal: space.lg,
+      flexShrink: 0,
     },
     content: {
       padding: gutter,
-      paddingBottom: space["3xl"],
       gap: space.md,
     },
     details: {
       gap: space.md,
     },
     titleInput: {
-      ...typeScale.title2,
+      fontFamily: fontFamilyFor("text", 600),
+      fontSize: typeScale.title2.fontSize,
+      lineHeight: typeScale.title2.lineHeight,
       color: color("text"),
       paddingVertical: space.xs,
+      includeFontPadding: false,
     },
     notesInput: {
-      ...typeScale.body,
+      fontFamily: fontFamilyFor("text", 400),
+      fontSize: typeScale.body.fontSize,
+      lineHeight: typeScale.body.lineHeight,
       color: color("text"),
       minHeight: 44,
       textAlignVertical: "top",
       paddingVertical: space.xs,
+      includeFontPadding: false,
     },
     colorRow: {
       flexDirection: "row",
@@ -377,6 +399,7 @@ const makeStyles = (color: ColorFn) =>
     },
     flex: {
       flex: 1,
+      minWidth: 0,
     },
     iconBtn: {
       width: 32,
@@ -413,13 +436,18 @@ const makeStyles = (color: ColorFn) =>
       minWidth: 20,
     },
     smallInput: {
-      ...typeScale.headline,
+      fontFamily: fontFamilyFor("text", 600),
+      fontSize: typeScale.headline.fontSize,
+      fontVariant: ["tabular-nums"],
       height: 36,
       borderRadius: radius.sm,
       backgroundColor: color("fill"),
       color: color("text"),
       textAlign: "center",
+      textAlignVertical: "center",
       paddingVertical: 0,
+      paddingHorizontal: space.xs,
+      includeFontPadding: false,
     },
     hint: {
       textAlign: "center",

@@ -246,6 +246,7 @@ const makeStyles = (color: ReturnType<typeof useColors>["color"]) =>
     },
     titleWrapper: {
       flex: 1,
+      minWidth: 0,
       gap: 2,
     },
     closeButton: {
@@ -283,6 +284,7 @@ const makeStyles = (color: ReturnType<typeof useColors>["color"]) =>
     },
     optionText: {
       flex: 1,
+      minWidth: 0,
     },
     optionDesc: {
       marginTop: 2,

@@ -79,7 +79,7 @@ export default function ActiveWorkoutMiniBar() {
             </Text>
           </View>
           {!stale && (
-            <Text variant="headline" numeric style={styles.clock}>
+            <Text variant="headline" numeric numberOfLines={1} style={styles.clock}>
               {formatElapsed(activeSession.durationSeconds)}
             </Text>
           )}
@@ -115,10 +115,12 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   clock: {
     fontWeight: "600",
+    flexShrink: 0,
   },
   // Inset so it needs no clipping (clipping would cut the shadow).
   track: {

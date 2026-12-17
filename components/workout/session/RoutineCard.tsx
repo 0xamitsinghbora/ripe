@@ -38,7 +38,7 @@ export default memo(function RoutineCard({ routine, onStart, onDelete, tag }: Pr
       ) : null}
       <View style={styles.topRow}>
         {routine.color ? <View style={[styles.dot, { backgroundColor: routine.color }]} /> : null}
-        <Text variant="headline" style={styles.title} numberOfLines={1} ellipsizeMode="tail">
+        <Text variant="headline" style={styles.title} numberOfLines={2} ellipsizeMode="tail">
           {routine.title}
         </Text>
         {onDelete ? (

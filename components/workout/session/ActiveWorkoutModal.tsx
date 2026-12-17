@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { Modal, ScrollView, StyleSheet, TextInput as RNTextInput, View } from "react-native";
-import { ChevronDownIcon, DumbbellIcon, MicIcon, PencilIcon, PlusIcon, SquareIcon, Trash2Icon } from "lucide-react-native";
+import { ArrowUpIcon, ChevronDownIcon, DumbbellIcon, MicIcon, PencilIcon, PlusIcon, SquareIcon, Trash2Icon } from "lucide-react-native";
 import { PortalHost } from "@rn-primitives/portal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AlertDialog from "@/components/ui/AlertDialog";
@@ -10,6 +10,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import PressableScale from "@/components/ui/PressableScale";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import Text from "@/components/ui/Text";
+import { fontFamilyFor } from "@/lib/ui/fonts";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space, typeScale } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -83,9 +84,12 @@ export default function ActiveWorkoutModal() {
       if (res) {
         haptic.success();
         setShorthandText("");
-        setWhisperFeedback(
-          `Logged ${res.exerciseName}: ${res.weightDisplay} ${res.unit} × ${res.reps} · ${res.restSeconds}s rest started · ${res.nextTargetText ?? ""}`,
-        );
+        const parts = [
+          `Logged ${res.exerciseName}: ${res.weightDisplay} ${res.unit} × ${res.reps}`,
+          `${res.restSeconds}s rest started`,
+          ...(res.nextTargetText ? [res.nextTargetText] : []),
+        ];
+        setWhisperFeedback(parts.join(" · "));
       }
     },
     [activeEx?.exerciseName, activeLastWeightInUnit, logVoiceShorthandSet, unit],
@@ -176,7 +180,7 @@ export default function ActiveWorkoutModal() {
                 <Text variant="headline" numberOfLines={1} style={styles.flexShrink}>
                   {activeSession.title}
                 </Text>
-                <PencilIcon size={13} color={color("textTertiary")} />
+                <PencilIcon size={13} color={color("textTertiary")} style={styles.noShrink} />
               </PressableScale>
             )}
           </View>
@@ -195,64 +199,106 @@ export default function ActiveWorkoutModal() {
 
         <View style={[styles.stats, { borderColor: color("border") }]}>
           <View style={styles.stat}>
-            <Text variant="caption" tone="textSecondary">
+            <Text variant="caption" tone="textSecondary" numberOfLines={1}>
               Duration
             </Text>
-            <Text variant="headline" numeric>
+            <Text variant="headline" numeric numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
               {timerFormatted}
             </Text>
           </View>
           <View style={styles.stat}>
-            <Text variant="caption" tone="textSecondary">
+            <Text variant="caption" tone="textSecondary" numberOfLines={1}>
               Volume
             </Text>
-            <AnimatedNumber variant="headline" value={liveVolume} suffix={` ${unit}`} />
+            <AnimatedNumber
+              variant="headline"
+              value={liveVolume}
+              suffix={` ${unit}`}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            />
           </View>
           <View style={styles.stat}>
-            <Text variant="caption" tone="textSecondary">
+            <Text variant="caption" tone="textSecondary" numberOfLines={1}>
               Sets
             </Text>
-            <AnimatedNumber variant="headline" value={liveCompletedSets} />
+            <AnimatedNumber variant="headline" value={liveCompletedSets} numberOfLines={1} />
           </View>
         </View>
 
         {/* Say or type a set ("incline, 25 kg, 10"): only useful once there is an exercise to log into. */}
         {hasExercises ? (
-        <View style={[styles.shorthandBar, { borderColor: color("border") }]}>
-          <PressableScale
-            feedback="selection"
-            onPress={() => {
-              void shorthandVoice.toggle("");
-            }}
-            style={[
-              styles.shorthandMicBtn,
-              { backgroundColor: shorthandVoice.isListening ? color("danger") : color("fill") },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Voice set"
-          >
-            {shorthandVoice.isListening ? (
-              <SquareIcon size={14} color={color("onColor")} fill={color("onColor")} />
-            ) : (
-              <MicIcon size={15} color={color("text")} />
-            )}
-            <Text variant="caption" weight="600" color={shorthandVoice.isListening ? color("onColor") : color("text")}>
-              {shorthandVoice.isListening ? "Listening…" : "Voice set"}
-            </Text>
-          </PressableScale>
+          <View style={[styles.shorthandBar, { borderColor: color("border") }]}>
+            <View
+              style={[
+                styles.shorthandField,
+                {
+                  backgroundColor: color("fill"),
+                  borderColor: shorthandVoice.isListening ? color("danger", 0.45) : "transparent",
+                },
+              ]}
+            >
+              <RNTextInput
+                value={shorthandText}
+                onChangeText={setShorthandText}
+                onSubmitEditing={() => {
+                  if (shorthandText.trim()) handleShorthandTranscript(shorthandText);
+                }}
+                returnKeyType="done"
+                placeholder={
+                  shorthandVoice.isListening
+                    ? "Listening… speak your set"
+                    : `Say or type: incline, 25 ${unit}, 10, RPE 8`
+                }
+                placeholderTextColor={
+                  shorthandVoice.isListening ? color("danger") : color("textTertiary")
+                }
+                accessibilityLabel="Quick log set"
+                style={[styles.shorthandInput, { color: color("text") }]}
+              />
 
-          <RNTextInput
-            value={shorthandText}
-            onChangeText={setShorthandText}
-            onSubmitEditing={() => {
-              if (shorthandText.trim()) handleShorthandTranscript(shorthandText);
-            }}
-            returnKeyType="done"
-            placeholder={`Say or type: incline, 25 ${unit}, 10, RPE 8`}
-            placeholderTextColor={color("textTertiary")}
-            style={[styles.shorthandInput, { color: color("text"), backgroundColor: color("fill") }]}
-          />
-        </View>
+              {shorthandText.trim().length > 0 && !shorthandVoice.isListening ? (
+                <PressableScale
+                  feedback="selection"
+                  hitSlop={7}
+                  onPress={() => {
+                    handleShorthandTranscript(shorthandText);
+                  }}
+                  style={[styles.shorthandActionBtn, { backgroundColor: color("accent") }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Log set"
+                >
+                  <ArrowUpIcon size={16} strokeWidth={2.5} color={color("onAccent")} />
+                </PressableScale>
+              ) : null}
+
+              <PressableScale
+                feedback="selection"
+                hitSlop={7}
+                onPress={() => {
+                  void shorthandVoice.toggle("");
+                }}
+                style={[
+                  styles.shorthandActionBtn,
+                  {
+                    backgroundColor: shorthandVoice.isListening
+                      ? color("danger")
+                      : color("surfaceRaised"),
+                  },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={shorthandVoice.isListening ? "Stop voice set" : "Voice set"}
+                accessibilityState={{ selected: shorthandVoice.isListening }}
+              >
+                {shorthandVoice.isListening ? (
+                  <SquareIcon size={13} color={color("onColor")} fill={color("onColor")} />
+                ) : (
+                  <MicIcon size={17} color={color("text")} />
+                )}
+              </PressableScale>
+            </View>
+          </View>
         ) : null}
 
         {whisperFeedback ? (
@@ -263,10 +309,16 @@ export default function ActiveWorkoutModal() {
           </View>
         ) : null}
 
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          {activeSession.exercises.map((exercise, idx) => (
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(140, insets.bottom + 112) },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          {activeSession.exercises.map((exercise) => (
             <Animated.View key={exercise.instanceId} entering={listEntering} exiting={listExiting} layout={listLayout}>
-              <ExerciseCard exercise={exercise} index={idx} />
+              <ExerciseCard exercise={exercise} />
             </Animated.View>
           ))}
 
@@ -281,7 +333,7 @@ export default function ActiveWorkoutModal() {
           {/* The one big action until there's an exercise; after that, logging sets is. */}
           <Button
             variant={hasExercises ? "secondary" : "primary"}
-            icon={<PlusIcon size={20} color={hasExercises ? color("text") : color("bg")} />}
+            icon={<PlusIcon size={20} color={hasExercises ? color("text") : color("onAccent")} />}
             onPress={() => {
               setPickerVisible(true);
             }}
@@ -293,6 +345,7 @@ export default function ActiveWorkoutModal() {
             variant="ghost"
             size="sm"
             icon={<Trash2Icon size={16} color={color("danger")} />}
+            textProps={{ color: color("danger") }}
             onPress={() => {
               setConfirmDiscard(true);
             }}
@@ -366,61 +419,81 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     flex: 1,
+    minWidth: 0,
   },
   titleTouch: {
     flexDirection: "row",
     alignItems: "center",
     gap: space.xs,
+    flexShrink: 1,
+    minWidth: 0,
   },
   flexShrink: {
     flexShrink: 1,
   },
+  noShrink: {
+    flexShrink: 0,
+  },
   titleInput: {
+    fontFamily: fontFamilyFor("text", 600),
     fontSize: typeScale.headline.fontSize,
-    fontWeight: "600",
     borderBottomWidth: 1,
-    paddingVertical: 2,
+    paddingVertical: 4,
+    includeFontPadding: false,
   },
   finishBtn: {
     paddingHorizontal: space.lg,
+    flexShrink: 0,
   },
   stats: {
     flexDirection: "row",
+    gap: space.md,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   stat: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   scrollContent: {
     padding: space.lg,
-    paddingBottom: 140,
     gap: space.md,
   },
   shorthandBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  shorthandMicBtn: {
+  shorthandField: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
+    gap: space.xs,
+    minHeight: 42,
     borderRadius: radius.full,
+    borderWidth: 1,
+    paddingStart: space.lg,
+    paddingEnd: space.xs,
+    paddingVertical: 3,
   },
   shorthandInput: {
     flex: 1,
+    minWidth: 0,
     height: 36,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    ...typeScale.caption,
+    paddingVertical: 0,
+    fontFamily: fontFamilyFor("text", 400),
+    fontSize: typeScale.subhead.fontSize,
+    includeFontPadding: false,
+    textAlignVertical: "center",
+  },
+  shorthandActionBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
   whisperBanner: {
     paddingHorizontal: space.lg,
