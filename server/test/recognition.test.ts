@@ -199,16 +199,38 @@ describe("per-item review, containers and remembered corrections", () => {
     await server.close();
   });
 
-  test("a guessed portion far outside a normal serving is clamped and flagged", async () => {
+  test("a guessed portion far outside a normal serving is clamped and flagged without a second look", async () => {
     const reply = { isFood: true, name: "chapati", items: [{ name: "chapati", grams: 450, confidence: 0.9 }], alternatives: [], confidence: 0.9 };
-    const ai = fakeAi([reply, reply]);
+    const ai = fakeAi([reply]);
     const server = await makeServer(ai);
     const res = await server.call("POST", "/v1/analyze/photo", { body: photoForm() });
     assert.equal(res.status, 200, JSON.stringify(res.json));
     const [item] = res.json.items as Item[];
     assert.ok(item.grams < 450, `clamped: ${String(item.grams)} g`);
     assert.equal(item.review, "portion");
-    assert.match(ai.prompts[1] ?? "", /outside a normal serving/, "the clamp asks for a second look");
+    assert.equal(ai.prompts.length, 1, "clamped portion stands without a second look");
+    await server.close();
+  });
+
+  test("a single unmatched side alongside resolved items skips the second look", async () => {
+    const ai = fakeAi([
+      {
+        isFood: true,
+        name: "breakfast",
+        items: [
+          { name: "white bread", grams: 60 },
+          { name: "egg", grams: 100 },
+          { name: "zzqx frobnicated wibble", grams: 40 },
+        ],
+        alternatives: [],
+        confidence: 0.9,
+      },
+    ]);
+    const server = await makeServer(ai);
+    const res = await server.call("POST", "/v1/analyze/photo", { body: photoForm() });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.equal(ai.prompts.length, 1, "minority unmatched item skips expensive second look");
+    assert.deepEqual(res.json.unmatched, ["zzqx frobnicated wibble"]);
     await server.close();
   });
 

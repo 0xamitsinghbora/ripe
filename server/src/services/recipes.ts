@@ -147,7 +147,7 @@ export function createRecipeService(deps: {
         kitchen: meal.kitchen,
         allergies: meal.allergies,
       }),
-      { timeoutMs: 45_000, schema: RECIPE_SCHEMA }
+      { timeoutMs: 45_000, schema: RECIPE_SCHEMA, maxOutputTokens: 4096 }
     );
     const recipe = normalizeRecipeReply(reply, meal.foods.length);
     if (!recipe) throw new ApiError("ai_unavailable", "Couldn't write a recipe for this meal");
@@ -255,7 +255,7 @@ export function createRecipeService(deps: {
           diet: normalized.diet,
           kitchen: normalized.kitchen,
         }),
-        { timeoutMs: 45_000, schema: BATCH_PREP_SCHEMA }
+        { timeoutMs: 45_000, schema: BATCH_PREP_SCHEMA, maxOutputTokens: 4096 }
       );
       const timeline = normalizeBatchPrepReply(reply);
       if (!timeline) throw new ApiError("ai_unavailable", "Couldn't synthesize a Sunday batch-prep timeline");
@@ -294,7 +294,7 @@ export function createRecipeService(deps: {
               kitchen,
               allergies,
             }),
-            { timeoutMs: 45_000, schema: CRAVING_OR_IMPORT_RECIPE_SCHEMA },
+            { timeoutMs: 45_000, schema: CRAVING_OR_IMPORT_RECIPE_SCHEMA, maxOutputTokens: 4096 },
           ),
       });
     },
@@ -338,7 +338,7 @@ export function createRecipeService(deps: {
               diet,
               allergies,
             }),
-            { timeoutMs: 45_000, schema: CRAVING_OR_IMPORT_RECIPE_SCHEMA },
+            { timeoutMs: 45_000, schema: CRAVING_OR_IMPORT_RECIPE_SCHEMA, maxOutputTokens: 4096 },
           ),
       });
     },

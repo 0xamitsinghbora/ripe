@@ -57,8 +57,8 @@ export function fakeAi(replies: unknown[] = []): Ai & { prompts: string[] } {
   const prompts: string[] = [];
   return {
     prompts,
-    json(prompt) {
-      prompts.push(prompt);
+    json(prompt, options) {
+      prompts.push(options?.systemInstruction ? `${options.systemInstruction}\n\n${prompt}` : prompt);
       if (replies.length === 0) return Promise.reject(new ApiError("ai_unavailable", "fake model is down"));
       return Promise.resolve(replies.shift());
     },

@@ -11,7 +11,7 @@ import { DAY_MS, normalizeName, round1, titleCase } from "../../../shared/math";
 import { nutrientsOf } from "../../../shared/plans/nutrients";
 import { findPlanFoodByName, INDIAN_FOOD_DATABASE, type FoodTemplate } from "../../../shared/plans/regionalDatabases";
 import type { Ai, ModelImage } from "../ai/model";
-import { correctionPrompt, photoPrompt, photoReviewNote, textDecomposePrompt } from "../ai/prompts";
+import { correctionPrompt, photoReviewNote, photoSystemPrompt, photoUserPrompt, textDecomposePrompt } from "../ai/prompts";
 import { CORRECTION_SCHEMA, PHOTO_SCHEMA, PREPARATIONS, TEXT_DECOMPOSE_SCHEMA } from "../ai/schemas";
 import { FOOD_CATALOG, type CatalogEntry } from "../food/catalog/foodCatalog";
 import type { FoodStore } from "../food/fdc/foodStore";
@@ -45,6 +45,8 @@ import type { LookupCache } from "./cache";
 
 const LOOKUP_MAX_AGE_MS = 30 * DAY_MS;
 const PHOTO_TIMEOUT_MS = 120_000;
+const PHOTO_MAX_OUTPUT_TOKENS = 3072;
+const SMALL_JSON_MAX_OUTPUT_TOKENS = 1024;
 const MAX_ALTERNATIVES = 4;
 const UNIDENTIFIED_MEAL_NAME = "Untitled meal";
 const MAX_ITEM_GRAMS = 1500;
@@ -133,11 +135,9 @@ export function createFoodService(deps: {
     FOOD_CATALOG.map((entry) => [normalizeName(entry.label), entry])
   );
   const PHOTO_CATALOG = photoCatalog(india.photoCandidates());
-  const PHOTO_PROMPT = photoPrompt(PHOTO_CATALOG);
-  const promptFor = (personal: PersonalContext | undefined, review?: string) => {
-    const containers = personal?.containers ?? [];
-    return containers.length === 0 && !review ? PHOTO_PROMPT : photoPrompt(PHOTO_CATALOG, { review, containers });
-  };
+  const PHOTO_SYSTEM_PROMPT = photoSystemPrompt(PHOTO_CATALOG);
+  const promptFor = (personal: PersonalContext | undefined, review?: string) =>
+    photoUserPrompt({ review, containers: personal?.containers ?? [] });
 
   /** `searched`: found only by the loose FDC text search, the least sure way. */
   type Resolved = { food: Food; india?: IndiaFood; searched?: boolean; tier?: 1 | 2 };
@@ -465,6 +465,7 @@ export function createFoodService(deps: {
       images: options.image ? [options.image] : undefined,
       timeoutMs: PHOTO_TIMEOUT_MS,
       schema: CORRECTION_SCHEMA,
+      maxOutputTokens: SMALL_JSON_MAX_OUTPUT_TOKENS,
     })) as Record<string, unknown> | null;
     const ops = Array.isArray(reply?.ops) ? reply.ops : [];
 
@@ -560,6 +561,7 @@ export function createFoodService(deps: {
           const raw = await ai.json(textDecomposePrompt(description), {
             timeoutMs: 25_000,
             schema: TEXT_DECOMPOSE_SCHEMA,
+            maxOutputTokens: SMALL_JSON_MAX_OUTPUT_TOKENS,
           });
           if (raw && typeof raw === "object" && Array.isArray((raw as Record<string, unknown>).items)) {
             const r = raw as Record<string, unknown>;
@@ -660,7 +662,13 @@ export function createFoodService(deps: {
       options: { locale?: string } = {}
     ): Promise<MealAnalysis> {
       const first = readPhotoReply(
-        await photoAi.json(promptFor(personal), { images: [image], timeoutMs: PHOTO_TIMEOUT_MS, schema: PHOTO_SCHEMA }),
+        await photoAi.json(promptFor(personal), {
+          systemInstruction: PHOTO_SYSTEM_PROMPT,
+          images: [image],
+          timeoutMs: PHOTO_TIMEOUT_MS,
+          schema: PHOTO_SCHEMA,
+          maxOutputTokens: PHOTO_MAX_OUTPUT_TOKENS,
+        }),
         personal
       );
       if (!first.isFood) throw new ApiError("not_food", "There's no food in this photo. Try another one.");
@@ -730,7 +738,13 @@ export function createFoodService(deps: {
         );
         try {
           const second = readPhotoReply(
-            await photoAi.json(promptFor(personal, note), { images: [image], timeoutMs: PHOTO_TIMEOUT_MS, schema: PHOTO_SCHEMA }),
+            await photoAi.json(promptFor(personal, note), {
+              systemInstruction: PHOTO_SYSTEM_PROMPT,
+              images: [image],
+              timeoutMs: PHOTO_TIMEOUT_MS,
+              schema: PHOTO_SCHEMA,
+              maxOutputTokens: PHOTO_MAX_OUTPUT_TOKENS,
+            }),
             personal
           );
           const reviewed = second.isFood ? resolvePhoto(second, personal) : null;
@@ -949,10 +963,12 @@ function photoProblems(
   }
   const kcal = items.reduce((sum, item) => sum + itemKcal(item), 0);
   if (kcal > PHOTO_CHECKS.mealKcal) problems.push(`the meal comes to about ${Math.round(kcal)} kcal`);
-  if (unmatched.length > 0) problems.push(`${unmatched.join(", ")} matched no food in the tables (use a more common name)`);
+  // Only re-run the full vision call when half or more of the meal failed to match;
+  // single unmatched sides and clamped portions stand with their UI review flags.
+  if (unmatched.length > 0 && (items.length === 0 || unmatched.length >= items.length)) {
+    problems.push(`${unmatched.join(", ")} matched no food in the tables (use a more common name)`);
+  }
   if (confidence < PHOTO_CHECKS.confidence) problems.push(`the first look was unsure (confidence ${confidence.toFixed(2)})`);
-  const clamped = items.filter((item) => item.review === "portion");
-  if (clamped.length > 0) problems.push(`the portion of ${clamped.map((item) => item.name).join(", ")} was outside a normal serving`);
   return problems;
 }
 

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { createGemini } from "./ai/gemini";
-import { DEFAULT_MODEL, photoModel, type Ai } from "./ai/model";
+import { DEFAULT_MODEL, DEFAULT_PHOTO_MEDIA_RESOLUTION, photoModel, type Ai } from "./ai/model";
 import { createApp } from "./app";
 import { createAuth } from "./auth/auth";
 import { openDb } from "./db/client";
@@ -44,7 +44,7 @@ export async function createServer(
       apiKey: env.GEMINI_API_KEY,
       model: aiPhotoModel,
       thinking: env.AI_PHOTO_THINKING,
-      mediaResolution: env.AI_PHOTO_MEDIA_RESOLUTION,
+      mediaResolution: env.AI_PHOTO_MEDIA_RESOLUTION ?? DEFAULT_PHOTO_MEDIA_RESOLUTION,
     });
 
   const auth = createAuth({

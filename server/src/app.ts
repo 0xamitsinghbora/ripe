@@ -709,6 +709,7 @@ export function createApp(deps: AppDeps) {
       await beforeAiCall(c)();
       const parsed = await ai.json(planConstraintsPrompt(note), {
         schema: PLAN_CONSTRAINTS_SCHEMA,
+        maxOutputTokens: 1024,
       });
       if (parsed && typeof parsed === "object") {
         const rec = parsed as Record<string, unknown>;
@@ -760,6 +761,7 @@ export function createApp(deps: AppDeps) {
       await beforeAiCall(c)();
       const parsed = await ai.json(workoutConstraintsPrompt(note, currentExercise), {
         schema: WORKOUT_CONSTRAINTS_SCHEMA,
+        maxOutputTokens: 1024,
       });
       if (parsed && typeof parsed === "object") {
         const rec = parsed as Record<string, unknown>;
@@ -821,7 +823,7 @@ export function createApp(deps: AppDeps) {
           exerciseAliases,
           canonicalNames: EXERCISE_LIBRARY.map((e) => e.name),
         }),
-        { schema: VOICE_WORKOUT_SCHEMA },
+        { schema: VOICE_WORKOUT_SCHEMA, maxOutputTokens: 2048 },
       );
 
       const normalized = normalizeModelVoiceWorkout(parsed, {
@@ -852,6 +854,7 @@ export function createApp(deps: AppDeps) {
     await beforeAiCall(c)();
     const raw = await ai.json(coachPrompt({ question, history, persona, context }), {
       schema: COACH_ANSWER_SCHEMA,
+      maxOutputTokens: 2048,
     });
     const answer =
       raw && typeof raw === "object" && "answer" in raw && typeof raw.answer === "string" ? raw.answer.trim() : "";
@@ -874,6 +877,7 @@ export function createApp(deps: AppDeps) {
       await beforeAiCall(c)();
       const raw = await ai.json(checkInNarrativePrompt(summary), {
         schema: CHECK_IN_NARRATIVE_SCHEMA,
+        maxOutputTokens: 1024,
       });
       const text =
         raw && typeof raw === "object" && "narrative" in raw && typeof raw.narrative === "string"
@@ -894,7 +898,7 @@ export function createApp(deps: AppDeps) {
   /** Better picks than a scanned pack, for this person. The verdict itself is worked out on the phone. */
   app.post("/v1/products/swaps", async (c) => {
     const body = await readJson(c, ProductSwapsSchema);
-    return c.json<ProductSwapsResponse>(await suggestProductSwaps(ai, body, beforeAiCall(c)));
+    return c.json<ProductSwapsResponse>(await suggestProductSwaps(ai, body, beforeAiCall(c), cache));
   });
 
   // --- Photos ---------------------------------------------------------------

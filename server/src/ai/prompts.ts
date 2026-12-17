@@ -4,19 +4,11 @@ import { KITCHEN_APPLIANCES, WORKOUT_INJURIES, type KitchenAppliance, type Weigh
 import { ALLERGENS, isDefaultKitchen, type KitchenToken, type RecipeDiet } from "../plans/recipes/recipeKey";
 
 /**
- * The photo prompt. The model identifies foods and estimates their weight,
- * nothing else: nutrients come from food composition tables. For Indian food
- * it picks from `catalog` (IFCT 2017 foods and INDB recipes, "id | name"
- * lines), so the food is the table's own entry, not a name to search for.
- *
- * `review` turns it into the second look: the first answer and what looked
- * wrong about it, to confirm or fix with the photo in view.
+ * Static photo system instructions + Indian food catalog, kept identical across
+ * every user and photo so Gemini's implicit prefix cache hits on the ~23k-token
+ * catalog instead of re-billing it every call.
  */
-export function photoPrompt(
-  catalog: string,
-  options: { review?: string; containers?: { name: string; ml: number }[] } = {}
-): string {
-  const { review, containers = [] } = options;
+export function photoSystemPrompt(catalog: string): string {
   return `You are a food identification expert for an Indian nutrition app. Look at this photo and automatically detect what it shows.
 
 First decide if the photo shows food, drink, a nutrition label, or a food product barcode at all. If it doesn't (a person, a pet, a screen, a room, an unrelated document), set "isFood" to false and leave everything else empty.
@@ -53,13 +45,7 @@ Classify the photo into one "kind":
    - In "food" mode, do not estimate calories or nutrients.
 
 For each item also give "confidence", between 0.0 and 1.0: how sure you are of that food and its amount. Give it low for a food that is hidden, blurry, ambiguous (two curries that look alike) or mixed into others.
-${containers.length > 0 ? `
-THE USER'S OWN CONTAINERS. They eat from these every day:
-${containers.map((c) => `- "${c.name}" (${String(c.ml)} ml)`).join("\n")}
-When a food is served in one of them, give "container" with its name exactly as written and "fill": how full it is, from 0.1 to 1.0 (heaped: up to 1.2). Still give your gram estimate too.
-` : ""}${review ? `
-${review}
-` : ""}
+
 Respond with ONLY a valid JSON object, no other text:
 {
   "isFood": true,
@@ -75,6 +61,34 @@ If there is no food, nutrition label, or food barcode in the photo, return {"isF
 
 INDIAN FOOD LIST (id | name):
 ${catalog}`;
+}
+
+/** Dynamic per-request portion of the photo prompt (user containers and optional second-look note). */
+export function photoUserPrompt(
+  options: { review?: string; containers?: { name: string; ml: number }[] } = {}
+): string {
+  const { review, containers = [] } = options;
+  const sections: string[] = [];
+  if (containers.length > 0) {
+    sections.push(`THE USER'S OWN CONTAINERS. They eat from these every day:
+${containers.map((c) => `- "${c.name}" (${String(c.ml)} ml)`).join("\n")}
+When a food is served in one of them, give "container" with its name exactly as written and "fill": how full it is, from 0.1 to 1.0 (heaped: up to 1.2). Still give your gram estimate too.`);
+  }
+  if (review) sections.push(review);
+  sections.push("Identify the photo and respond with ONLY a valid JSON object.");
+  return sections.join("\n\n");
+}
+
+/**
+ * The photo prompt (combined static + dynamic form). The model identifies foods
+ * and estimates their weight, nothing else: nutrients come from food
+ * composition tables.
+ */
+export function photoPrompt(
+  catalog: string,
+  options: { review?: string; containers?: { name: string; ml: number }[] } = {}
+): string {
+  return `${photoSystemPrompt(catalog)}\n\n${photoUserPrompt(options)}`;
 }
 
 /** The second look's instructions: the first answer and the checks it failed. */

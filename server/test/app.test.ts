@@ -565,6 +565,11 @@ describe("ai features (unlocked without account)", () => {
     );
     assert.match(ai.prompts[0] ?? "", /High in sugar: 34 g per 100 g/);
     assert.match(ai.prompts[0] ?? "", /STRICTLY vegan/);
+    const cachedRes = await server.call("POST", "/v1/products/swaps", { body: { product, profile } });
+    assert.equal(cachedRes.status, 200);
+    assert.equal(cachedRes.json.generatedByModel, true);
+    assert.deepEqual(cachedRes.json.swaps, res.json.swaps);
+    assert.equal(ai.prompts.length, 1, "repeat swap request should hit cache without calling the model");
     await server.close();
 
     const offline = await makeServer(fakeAi());

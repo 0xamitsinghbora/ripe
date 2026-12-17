@@ -66,20 +66,23 @@ export function createGemini(options: GeminiOptions): Ai {
       prompt,
       {
         images,
+        systemInstruction,
         timeoutMs = DEFAULT_TIMEOUT_MS,
         schema,
         temperature = DEFAULT_TEMPERATURE,
+        maxOutputTokens = MAX_OUTPUT_TOKENS,
         thinking = options.thinking,
         mediaResolution = options.mediaResolution,
       } = {}
     ) {
+      // Static text precedes dynamic images so shared prefixes stay cache-aligned.
       const parts: Part[] = [
+        { text: prompt },
         ...(images ?? []).map(
           (image): Part => ({
             inlineData: { mimeType: image.mediaType, data: Buffer.from(image.data).toString("base64") },
           })
         ),
-        { text: prompt },
       ];
 
       const generate = (withSchema: boolean) =>
@@ -87,10 +90,11 @@ export function createGemini(options: GeminiOptions): Ai {
           model: options.model,
           contents: [{ role: "user", parts }],
           config: {
+            ...(systemInstruction ? { systemInstruction } : {}),
             temperature,
             responseMimeType: "application/json",
             ...(withSchema && schema ? { responseJsonSchema: schema } : {}),
-            maxOutputTokens: MAX_OUTPUT_TOKENS,
+            maxOutputTokens,
             ...(thinking ? { thinkingConfig: { thinkingLevel: THINKING[thinking] } } : {}),
             ...(mediaResolution && images?.length ? { mediaResolution: RESOLUTION[mediaResolution] } : {}),
             httpOptions: {
