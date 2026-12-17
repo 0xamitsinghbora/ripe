@@ -15,8 +15,9 @@ describe("parseTrustedProxy", () => {
     for (const bad of ["true", "-1", "1.5", "11", "all"]) assert.equal(parseTrustedProxy(bad), null, bad);
   });
   test("env refuses a bad value instead of guessing", () => {
-    assert.throws(() => loadEnv({ TRUSTED_PROXY: "yes" }), /TRUSTED_PROXY/);
-    assert.equal(loadEnv({}).TRUSTED_PROXY, "none");
+    const dbUrl = "postgres://ripe:ripe@localhost:5432/ripe";
+    assert.throws(() => loadEnv({ DATABASE_URL: dbUrl, TRUSTED_PROXY: "yes" }), /TRUSTED_PROXY/);
+    assert.equal(loadEnv({ DATABASE_URL: dbUrl }).TRUSTED_PROXY, "none");
   });
 });
 

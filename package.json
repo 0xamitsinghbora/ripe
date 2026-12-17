@@ -17,6 +17,8 @@
     "e2e:baselines": "tsx scripts/e2e/visualDiffCli.ts promote",
     "check": "npm run typecheck && npm run lint && npm test && npm --prefix server test",
     "check:quick": "npm run typecheck && npm run lint && npm test",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {

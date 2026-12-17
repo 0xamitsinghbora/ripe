@@ -7,14 +7,15 @@ Postgres via [Drizzle](https://orm.drizzle.team).
 ## Run it locally
 
 ```bash
+docker compose up -d      # start PostgreSQL in Docker
 cd server
 npm install
-cp .env.example .env      # defaults work for development
+cp .env.example .env      # DATABASE_URL points at Docker PostgreSQL
 npm run dev               # http://localhost:8000
 ```
 
-Nothing else is required. Without `DATABASE_URL`, the server uses embedded
-PGlite (real Postgres compiled to WASM) and stores it in `data/pglite/`.
+`DATABASE_URL` is required in development and production (PostgreSQL via Docker locally).
+The server applies pending Drizzle migrations automatically on startup.
 
 Tables are defined once, in `src/db/schema.ts`. After changing it, run
 `npm run db:generate`: drizzle-kit writes a migration into `drizzle/`, and the
@@ -50,8 +51,8 @@ before building or starting the app.
 | ----------------------- | ----------------------------------------------------------------------------- |
 | `npm run dev`           | Start with reload on change                                                   |
 | `npm start`             | Start once                                                                    |
-| `npm test`              | Integration tests: in-memory PGlite, the real food DB, a fake model           |
-| `npm run e2e`           | Start the API for app e2e runs: scripted model, stubbed Open Food Facts, in-memory DB, no network or secrets (`src/e2e/`) |
+| `npm test`              | Integration tests: PostgreSQL (disposable per-process DB), the real food DB, a fake model |
+| `npm run e2e`           | Start the API for app e2e runs: scripted model, stubbed Open Food Facts, disposable `ripe_e2e` PostgreSQL DB, no outbound network or AI secrets (`src/e2e/`) |
 | `npm run tsc`           | Type-check the server, its scripts and `../shared`                            |
 | `npm run food-db:build` | Rebuild `data/food/` from USDA FDC releases (see `scripts/food-db/README.md`) |
 | `npm run recipes:prebuild` | Write recipes for the engine's Indian meals ahead of time into `data/recipes/` (`-- --dry-run` to count) |
@@ -87,7 +88,7 @@ response types live in [`shared/api.ts`](../shared/api.ts).
 | POST         | `/v1/analyze/correct`     | Apply "it's tofu, not chicken" to existing items                   |
 | POST         | `/v1/analyze/label`       | Re-resolve the meal as one of its alternatives                     |
 | GET          | `/v1/foods/barcode/:code` | Open Food Facts product (cached for every user)                    |
-| POST         | `/v1/plans/meal`          | Generate a meal plan (2 to 5 meals a day; `fast: "vrat"` for a fast) |
+| POST         | `/v1/plans/meal`          | Generate a meal plan (2 to 5 meals a day; `fast: "fasting"` for fasting) |
 | POST         | `/v1/plans/meal/swap`     | Other meals for one slot of a plan: same diet, about the same kcal |
 | POST         | `/v1/plans/meal/recipe`   | How to cook a plan meal for the user's kitchen and language        |
 | POST         | `/v1/plans/workout`       | Generate a workout plan                                            |

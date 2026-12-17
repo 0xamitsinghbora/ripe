@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
     "start": "tsx --env-file-if-exists=.env src/index.ts",
-    "e2e": "tsx src/e2e/main.ts",
+    "e2e": "tsx --env-file-if-exists=.env src/e2e/main.ts",
     "tsc": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
     "eval:photos": "tsx --env-file-if-exists=.env scripts/eval-photos/run.ts",
     "db:generate": "drizzle-kit generate",
+    "db:up": "docker compose -f ../docker-compose.yml up -d postgres",
+    "db:down": "docker compose -f ../docker-compose.yml down",
     "food-db:build": "tsx scripts/food-db/build.ts",
     "plan-nutrients:build": "tsx scripts/plan-nutrients/build.ts",
     "food-db:inspect": "tsx scripts/food-db/inspect.ts",
@@ -20,7 +22,6 @@
     "recipes:prebuild": "tsx --env-file-if-exists=.env scripts/recipes/prebuild.ts"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.3.16",
     "@google/genai": "^3.6.1",
     "@hono/node-server": "^1.19.19",
     "drizzle-orm": "^0.44.7",

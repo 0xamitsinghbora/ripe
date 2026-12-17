@@ -24,7 +24,7 @@ export async function createServer(
   models?: { ai: Ai; photoAi: Ai; label: string },
   outbound?: { fetchRecipePage?: FetchRecipePage },
 ) {
-  const { db, close } = await openDb({ databaseUrl: env.DATABASE_URL, pgliteDir: env.paths.pglite });
+  const { db, close } = await openDb(env.DATABASE_URL ?? "");
   const { store } = await loadFoodStore(env.paths.food);
   const india = await loadIndiaStore(env.paths.food);
   const recipeLibrary = await loadRecipeLibrary(path.join(env.paths.recipes, RECIPE_LIBRARY_FILE));
@@ -57,6 +57,6 @@ export async function createServer(
   });
 
   const modelLabel = models?.label ?? `gemini/${aiModel}, photos gemini/${aiPhotoModel}`;
-  const summary = `${env.DATABASE_URL ? "postgres" : "pglite"}, ${store.foodCount} FDC + ${india.size} Indian foods, ${recipeLibrary.size} prebuilt recipes, model ${modelLabel}`;
+  const summary = `postgres, ${store.foodCount} FDC + ${india.size} Indian foods, ${recipeLibrary.size} prebuilt recipes, model ${modelLabel}`;
   return { app, close, summary };
 }

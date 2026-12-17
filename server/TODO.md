@@ -105,7 +105,7 @@ Files over the ~400-line rule in `AGENTS.md`:
 
 - [ ] **P1 — Run server tests in CI** on every PR (they exist — `npm test` — but confirm the workflow runs them, not only `npm ci` for e2e).
 - [ ] **P1 — Security tests** for SSRF bypasses, spoofed `X-Forwarded-For`, oversized bodies, bad image bytes.
-- [ ] **P1 — Test against real Postgres** in CI too (service container), not only PGlite, at least for migrations.
+- [x] **P1 — Test against real Postgres** (Docker locally, service container in CI).
 - [ ] **P2 — Speed up the suite** (~2 min): share one loaded food store across test files, run files in parallel
   (`--test-concurrency`).
 - [ ] **P2 — Contract test** that every route's response matches the types in `shared/api.ts` (zod schemas in `shared/` for responses).

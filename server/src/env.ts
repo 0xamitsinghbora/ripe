@@ -12,7 +12,11 @@ const EnvSchema = z.object({
     .enum(["development", "production", "test"])
     .default("development"),
   PORT: z.coerce.number().int().positive().default(8000),
-  DATABASE_URL: z.string().optional(),
+  DATABASE_URL: optional(
+    z
+      .string()
+      .refine((u) => /^postgres(ql)?:\/\//i.test(u), "DATABASE_URL must be a postgres:// or postgresql:// URL"),
+  ),
   /** Empty means the default Gemini model (see ai/model.ts). */
   AI_MODEL: optional(z.string()),
   /** Model for meal photos. Empty means AI_MODEL. */
@@ -61,7 +65,7 @@ const EnvSchema = z.object({
 
 type Env = z.infer<typeof EnvSchema> & {
   /** Absolute paths derived from DATA_DIR. */
-  paths: { data: string; food: string; recipes: string; photos: string; pglite: string };
+  paths: { data: string; food: string; recipes: string; photos: string };
 };
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
@@ -73,8 +77,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(`Invalid server environment:\n  ${issues.join("\n  ")}`);
   }
   const env = parsed.data;
-  if (env.NODE_ENV === "production" && !env.DATABASE_URL) {
-    throw new Error("DATABASE_URL is required in production");
+  if (env.NODE_ENV !== "test" && !env.DATABASE_URL) {
+    throw new Error(
+      "DATABASE_URL is required (start Postgres with `docker compose up -d` and set DATABASE_URL in server/.env)",
+    );
   }
   const data = path.resolve(env.DATA_DIR);
   return {
@@ -84,7 +90,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       food: path.join(data, "food"),
       recipes: path.join(data, "recipes"),
       photos: path.join(data, "photos"),
-      pglite: path.join(data, "pglite"),
     },
   };
 }

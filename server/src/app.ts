@@ -139,7 +139,7 @@ const MealPlanSchema = PlanPreferencesSchema.extend({
   variant: z.number().int().min(0).max(1_000_000).optional(),
   mainDiet: PlanPreferencesSchema.shape.dietaryPreference.optional(),
   avoidFoods: z.array(z.string().trim().min(1).max(200)).max(100).optional(),
-  fast: z.literal("vrat").optional(),
+  fast: z.literal("fasting").optional(),
   days: z.union([z.literal(1), z.literal(7)]).optional(),
   month: z.number().int().min(1).max(12).optional(),
   foodPreferences: z.record(z.string(), z.number().min(-1).max(1)).optional(),
@@ -168,7 +168,7 @@ const MealSwapSchema = PlanPreferencesSchema.extend({
   mealsPerDay: z.number().int().min(1).max(8),
   avoidFoods: z.array(z.string().max(200)).max(100).optional(),
   dayFoods: z.array(z.string().max(300)).max(60).optional(),
-  fast: z.literal("vrat").optional(),
+  fast: z.literal("fasting").optional(),
   weekday: z.number().int().min(0).max(6).optional(),
 });
 

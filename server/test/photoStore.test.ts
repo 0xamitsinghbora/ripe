@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openDb } from "../src/db/client";
+import { openTestDb } from "./helpers";
 import { createPhotoStore } from "../src/services/photos";
 
 test("photo bytes round-trip through the database store", async () => {
-  const { db, close } = await openDb({ pgliteDir: "memory://" });
+  const { db, close } = await openTestDb();
   try {
     const store = createPhotoStore({ db });
     const bytes = new Uint8Array([0xff, 0xd8, 0x00, 0x01, 0x02]);
