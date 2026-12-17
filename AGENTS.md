@@ -1,22 +1,22 @@
 # Ripe
 
-Nutrition + training app for Android. Expo (SDK 54) / React Native 0.81 / expo-router app, with a
+Nutrition + training app for Android and iOS. Expo (SDK 54) / React Native 0.81 / expo-router app, with a
 Node API server in `server/` (Hono + Drizzle/Postgres + Gemini). The two share code only via `shared/`.
 
 ## Map — where things live
 
-| Path | What | Rule |
-|---|---|---|
-| `app/` | expo-router screens. Real screens are under `app/app/(group)/`; `app/onboarding/` is the first-run flow | Screens stay thin: compose components + hooks, no business logic |
-| `components/<feature>/` | UI per feature (`meal`, `mealPlan`, `workout`, `onboarding`, …) | Generic primitives go in `components/ui/` — check there before writing a new Button/Sheet/Row |
-| `lib/<feature>/` | App logic, hooks, stores per feature. Pure functions get a sibling `*.test.ts` | No JSX here |
-| `lib/db/repositories/` | Local persistence (MMKV, `lib/storage/mmkv.ts`) | All reads/writes go through a repository |
-| `lib/api/client.ts` | The only HTTP client to the server | |
-| `lib/ui/` | Theme tokens, colors, fonts, motion, haptics | Use tokens, never hard-coded colors |
-| `context/` | React contexts (onboarding, theme, workout session) | |
-| `shared/` | Pure TS used by **both** app and server: domain types, `api.ts` (HTTP contract), planning engines, nutrition math | No React, no React Native, no Node APIs. See `shared/AGENTS.md` |
-| `server/` | API server, separate npm project (own `node_modules`, own tsconfig). See `server/AGENTS.md` | Metro blocks it; the app must never import from `server/` |
-| `.maestro/` | E2E flows | |
+| Path                    | What                                                                                                              | Rule                                                                                          |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `app/`                  | expo-router screens. Real screens are under `app/app/(group)/`; `app/onboarding/` is the first-run flow           | Screens stay thin: compose components + hooks, no business logic                              |
+| `components/<feature>/` | UI per feature (`meal`, `mealPlan`, `workout`, `onboarding`, …)                                                   | Generic primitives go in `components/ui/` — check there before writing a new Button/Sheet/Row |
+| `lib/<feature>/`        | App logic, hooks, stores per feature. Pure functions get a sibling `*.test.ts`                                    | No JSX here                                                                                   |
+| `lib/db/repositories/`  | Local persistence (MMKV, `lib/storage/mmkv.ts`)                                                                   | All reads/writes go through a repository                                                      |
+| `lib/api/client.ts`     | The only HTTP client to the server                                                                                |                                                                                               |
+| `lib/ui/`               | Theme tokens, colors, fonts, motion, haptics                                                                      | Use tokens, never hard-coded colors                                                           |
+| `context/`              | React contexts (onboarding, theme, workout session)                                                               |                                                                                               |
+| `shared/`               | Pure TS used by **both** app and server: domain types, `api.ts` (HTTP contract), planning engines, nutrition math | No React, no React Native, no Node APIs. See `shared/AGENTS.md`                               |
+| `server/`               | API server, separate npm project (own `node_modules`, own tsconfig). See `server/AGENTS.md`                       | Metro blocks it; the app must never import from `server/`                                     |
+| `.maestro/`             | E2E flows                                                                                                         |                                                                                               |
 
 Import alias: `@/` = repo root (e.g. `@/lib/meal/mealTypes`, `@/shared/api`).
 
