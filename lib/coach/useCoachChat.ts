@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { askCoach } from "@/lib/api/client";
 import { ApiRequestError } from "@/lib/api/errors";
+import { isAuthRequiredError } from "@/lib/auth/authHelpers";
+import { openAuthSheet } from "@/lib/auth/authModalBus";
 import { useProfile } from "@/lib/db/hooks";
 import { useNotificationSettings } from "@/lib/notifications/notifications";
 import {
@@ -68,22 +70,27 @@ export default function useCoachChat() {
       save([...asked, { role: "coach", text: answer, at: Date.now() }]);
     } catch (e) {
       const code = e instanceof ApiRequestError ? e.code : undefined;
-      const gate = getPaywallGateReason(e);
-      if (gate) {
-        setUpgradeRequired(true);
-        setError(
-          e instanceof ApiRequestError && e.message
-            ? e.message
-            : "You've reached your free AI limit. Upgrade to Ripe Pro to keep chatting.",
-        );
+      if (isAuthRequiredError(e)) {
+        openAuthSheet({ reason: "Sign in to ask your AI coach." });
+        setError("Sign in to ask your coach.");
       } else {
-        setError(
-          code === "offline" || code === "timeout"
-            ? "You're offline. Ask again when you're connected."
-            : code === "rate_limited"
-              ? "That's a lot of questions for now. Try again in a while."
-              : "I couldn't answer that just now."
-        );
+        const gate = getPaywallGateReason(e);
+        if (gate) {
+          setUpgradeRequired(true);
+          setError(
+            e instanceof ApiRequestError && e.message
+              ? e.message
+              : "You've reached your free AI limit. Upgrade to Ripe Pro to keep chatting.",
+          );
+        } else {
+          setError(
+            code === "offline" || code === "timeout"
+              ? "You're offline. Ask again when you're connected."
+              : code === "rate_limited"
+                ? "That's a lot of questions for now. Try again in a while."
+                : "I couldn't answer that just now."
+          );
+        }
       }
     } finally {
       setPending(false);

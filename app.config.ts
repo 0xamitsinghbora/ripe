@@ -28,6 +28,7 @@ export default (): ExpoConfig => ({
   ios: {
     bundleIdentifier: "com.ripe.app",
     supportsTablet: false,
+    usesAppleSignIn: true,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
     },
@@ -54,6 +55,9 @@ export default (): ExpoConfig => ({
     "expo-localization",
     "expo-asset",
     "expo-updates",
+    "expo-apple-authentication",
+    "expo-secure-store",
+    "expo-web-browser",
     [
       "expo-notifications",
       {

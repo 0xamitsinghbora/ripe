@@ -1,6 +1,7 @@
 import type {
   AnalyzeCorrectionRequest,
   AnalyzePhotoKeyRequest,
+  AuthProvidersResponse,
   BarcodeResponse,
   BatchPrepRequest,
   BatchPrepResponse,
@@ -16,6 +17,7 @@ import type {
   CheckInNarrateResponse,
   CreateCheckoutRequest,
   CreateCheckoutResponse,
+  DeleteAccountResponse,
   MeResponse,
   MealAnalysis,
   MealPlanRequest,
@@ -25,6 +27,8 @@ import type {
   MealRecipeResponse,
   MealSwapRequest,
   MealSwapResponse,
+  OAuthExchangeRequest,
+  OAuthExchangeResponse,
   ParsePlanConstraintsRequest,
   ProductCheckRequest,
   ProductCheckResponse,
@@ -61,7 +65,9 @@ import type {
 } from "@/shared/api";
 import type { BarcodeProduct } from "@/shared/barcode";
 import type { DietPlan, DietPlanMeal, WorkoutPlan } from "@/shared/plans";
-import { readAuthSession } from "../auth/sessionStore";
+import "../auth/secureTokenStorage";
+import { clearAuthSession, readAuthSession } from "../auth/sessionStore";
+import { clearCachedEntitlement } from "../pricing/entitlementLogic";
 import { storage } from "../storage/mmkv";
 import { apiConfig } from "./config";
 import { ApiRequestError, parseError } from "./errors";
@@ -139,7 +145,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     timeout.clear();
   }
 
-  if (!response.ok) throw await parseError(response);
+  if (!response.ok) {
+    if (response.status === 401 && session?.token) {
+      clearCachedEntitlement(storage);
+      clearAuthSession(storage);
+    }
+    throw await parseError(response);
+  }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
@@ -515,8 +527,20 @@ export function evaluateWorkoutProgression(body: WorkoutProgressionRequest): Pro
 
 // --- Account, Billing & Sync --------------------------------------------------
 
+export function getAuthProviders(): Promise<AuthProvidersResponse> {
+  return request<AuthProvidersResponse>("/v1/auth/providers");
+}
+
+export function exchangeOAuthCode(body: OAuthExchangeRequest): Promise<OAuthExchangeResponse> {
+  return request<OAuthExchangeResponse>("/v1/auth/oauth/exchange", { body });
+}
+
 export function getMe(): Promise<MeResponse> {
   return request<MeResponse>("/v1/me");
+}
+
+export function deleteAccount(): Promise<DeleteAccountResponse> {
+  return request<DeleteAccountResponse>("/v1/me", { method: "DELETE" });
 }
 
 export function getBillingConfig(countryCode?: string): Promise<BillingConfigResponse> {
