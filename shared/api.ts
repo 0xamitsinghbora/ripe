@@ -580,6 +580,7 @@ export type MeResponse = {
     region: string;
     createdAt: string;
   };
+  linkedProviders?: string[];
   entitlement: {
     isPaid: boolean;
     plan: string | null;
