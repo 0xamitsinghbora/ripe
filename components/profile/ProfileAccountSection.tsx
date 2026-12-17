@@ -1,27 +1,45 @@
 import { useEffect, useState } from "react";
+import { Platform } from "react-native";
 import SignInSheet from "@/components/auth/SignInSheet";
 import AlertDialog from "@/components/ui/AlertDialog";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
 import { Toast } from "@/components/ui/Toast";
 import * as api from "@/lib/api/client";
-import { deleteAccount, signOut, useAuthSession } from "@/lib/auth/authClient";
+import {
+  deleteAccount,
+  fetchAuthProviders,
+  linkAppleAccount,
+  linkGoogleAccount,
+  signOut,
+  useAuthSession,
+} from "@/lib/auth/authClient";
 import { pullCloudSync, pushCloudSync } from "@/lib/sync/cloudSync";
-import type { MeResponse } from "@/shared/api";
+import type { AuthProvidersResponse, MeResponse } from "@/shared/api";
 
 type Props = {
   region?: string;
 };
 
+function formatProviderLabel(id: string): string {
+  if (id === "apple") return "Apple";
+  if (id === "google") return "Google";
+  if (id === "email" || id === "email-otp") return "Email";
+  return id;
+}
+
 /**
- * Account sign-in (Apple, Google, Email OTP), tier/quota readout, cloud backup, and account deletion.
+ * Account sign-in (Apple, Google, Email OTP), linked methods, tier/quota readout,
+ * cloud backup, and account deletion.
  */
-export default function ProfileAccountSection({ region = "IN" }: Props) {
+export default function ProfileAccountSection({ region }: Props) {
   const session = useAuthSession();
   const [me, setMe] = useState<MeResponse | null>(null);
+  const [providers, setProviders] = useState<AuthProvidersResponse | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [linking, setLinking] = useState<"apple" | "google" | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
@@ -30,14 +48,16 @@ export default function ProfileAccountSection({ region = "IN" }: Props) {
       return;
     }
     let active = true;
-    api
-      .getMe()
-      .then((res) => {
+    void Promise.all([
+      api.getMe().then((res) => {
         if (active) setMe(res);
-      })
-      .catch(() => {
-        // Keep cached session display if offline.
-      });
+      }),
+      fetchAuthProviders().then((p) => {
+        if (active) setProviders(p);
+      }),
+    ]).catch(() => {
+      // Keep cached session display if offline.
+    });
     return () => {
       active = false;
     };
@@ -70,6 +90,28 @@ export default function ProfileAccountSection({ region = "IN" }: Props) {
     }
   };
 
+  const handleLink = async (provider: "apple" | "google") => {
+    if (linking || syncing || deleting) return;
+    setLinking(provider);
+    try {
+      const updated = provider === "apple" ? await linkAppleAccount() : await linkGoogleAccount();
+      if (updated) {
+        setMe(updated);
+        Toast.show({
+          text: `${formatProviderLabel(provider)} linked to your account.`,
+          variant: "success",
+        });
+      }
+    } catch (err) {
+      Toast.show({
+        text: err instanceof Error ? err.message : `Could not link ${formatProviderLabel(provider)}.`,
+        variant: "error",
+      });
+    } finally {
+      setLinking(null);
+    }
+  };
+
   const handleSignOut = async () => {
     await signOut();
     setMe(null);
@@ -98,6 +140,21 @@ export default function ProfileAccountSection({ region = "IN" }: Props) {
       ? "Signed in"
       : "Not signed in";
 
+  const linkedSet = new Set(me?.linkedProviders ?? []);
+  const linkedSummary = me?.linkedProviders?.length
+    ? me.linkedProviders.map(formatProviderLabel).join(" · ")
+    : "Email";
+  const canLinkApple = !linkedSet.has("apple") && (Platform.OS === "ios" || Boolean(providers?.apple));
+  const canLinkGoogle = !linkedSet.has("google") && Boolean(providers?.google);
+  const busy = syncing || deleting || linking !== null;
+
+  const deleteWarning =
+    me?.entitlement.isPaid && me.entitlement.source === "revenuecat"
+      ? "This permanently deletes your Ripe account, cloud backup, and uploaded photos. Active App Store or Google Play subscriptions must still be cancelled in your store settings."
+      : me?.entitlement.isPaid && me.entitlement.source === "stripe"
+        ? "This permanently deletes your Ripe account, cloud backup, and uploaded photos, and cancels your active Stripe subscription."
+        : "This permanently deletes your Ripe account, cloud backup, and uploaded photos. Your on-device logs stay until you reset data.";
+
   return (
     <>
       <ListSection title="Account & Backup">
@@ -109,24 +166,39 @@ export default function ProfileAccountSection({ region = "IN" }: Props) {
               value={quotaLabel}
               chevron={false}
             />
+            {me ? (
+              <ListRow title="Sign-in methods" value={linkedSummary} chevron={false} />
+            ) : null}
+            {canLinkApple ? (
+              <ListRow
+                title={linking === "apple" ? "Linking Apple…" : "Link Apple ID"}
+                onPress={busy ? undefined : () => void handleLink("apple")}
+              />
+            ) : null}
+            {canLinkGoogle ? (
+              <ListRow
+                title={linking === "google" ? "Linking Google…" : "Link Google account"}
+                onPress={busy ? undefined : () => void handleLink("google")}
+              />
+            ) : null}
             <ListRow
               title={syncing ? "Syncing…" : "Back up to cloud"}
-              onPress={syncing || deleting ? undefined : () => void handleBackup()}
+              onPress={busy ? undefined : () => void handleBackup()}
             />
             <ListRow
               title="Restore from cloud"
-              onPress={syncing || deleting ? undefined : () => void handleRestore()}
+              onPress={busy ? undefined : () => void handleRestore()}
             />
             <ListRow
               title="Sign out"
-              onPress={syncing || deleting ? undefined : () => void handleSignOut()}
+              onPress={busy ? undefined : () => void handleSignOut()}
             />
             <ListRow
               title={deleting ? "Deleting account…" : "Delete account"}
               destructive
               chevron={false}
               onPress={
-                syncing || deleting
+                busy
                   ? undefined
                   : () => {
                       setDeleteDialogOpen(true);
@@ -161,7 +233,7 @@ export default function ProfileAccountSection({ region = "IN" }: Props) {
         onOpenChange={setDeleteDialogOpen}
         destructive
         title="Delete account?"
-        description="This permanently deletes your Ripe account, cloud backup, and uploaded photos. Your on-device logs stay until you reset data."
+        description={deleteWarning}
         confirmText="Delete account"
         onConfirm={() => {
           void handleDeleteAccount();

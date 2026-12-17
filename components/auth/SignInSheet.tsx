@@ -43,7 +43,7 @@ function GoogleMark({ fill }: { fill: string }) {
 export default function SignInSheet({
   visible,
   onClose,
-  region = "IN",
+  region,
   subtitle,
   onSignedIn,
 }: Props) {

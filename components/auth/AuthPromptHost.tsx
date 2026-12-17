@@ -4,7 +4,7 @@ import SignInSheet from "./SignInSheet";
 
 export default function AuthPromptHost() {
   const req = useAuthSheetRequest();
-  const region = useProfile().data?.country ?? "IN";
+  const region = useProfile().data?.country;
 
   return (
     <SignInSheet
