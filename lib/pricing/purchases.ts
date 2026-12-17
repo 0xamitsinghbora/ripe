@@ -1,13 +1,14 @@
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import { Platform } from "react-native";
-import type { PurchasesOffering, PurchasesPackage } from "react-native-purchases";
+import type { CustomerInfo, PurchasesOffering, PurchasesPackage } from "react-native-purchases";
 import * as api from "@/lib/api/client";
 import { readAuthSession } from "@/lib/auth/sessionStore";
 import { storage } from "@/lib/storage/mmkv";
 import type { BillingConfigResponse } from "@/shared/api";
 import {
   PRO_ENTITLEMENT_ID,
+  TIER_QUOTAS,
   getPaywallOffering,
   type PaywallOffering,
   type PricingPlan,
@@ -75,15 +76,42 @@ export async function configurePurchases(appUserId?: string): Promise<boolean> {
   }
 }
 
-export async function identifyPurchasesUser(userId: string): Promise<void> {
+function cacheLocalRevenueCatEntitlement(customerInfo: CustomerInfo): void {
+  const activeMap = customerInfo.entitlements.active as Record<
+    string,
+    CustomerInfo["entitlements"]["active"][string] | undefined
+  >;
+  const active = activeMap[PRO_ENTITLEMENT_ID];
+  if (!active) return;
+  writeCachedEntitlement(storage, {
+    entitlement: {
+      isPaid: true,
+      plan: active.productIdentifier || null,
+      source: "revenuecat",
+      status: active.periodType === "TRIAL" ? "trialing" : "active",
+      expiresAt: active.expirationDate ?? null,
+    },
+    quota: {
+      tier: "paid",
+      used: 0,
+      limit: TIER_QUOTAS.paidDailyAiLimit,
+      remaining: TIER_QUOTAS.paidDailyAiLimit,
+      window: "daily",
+    },
+  });
+}
+
+export async function identifyPurchasesUser(userId: string): Promise<boolean> {
   const ready = await configurePurchases(userId);
-  if (!ready) return;
+  if (!ready) return false;
   const Purchases = await loadPurchasesSdk();
-  if (!Purchases) return;
+  if (!Purchases) return false;
   try {
     await Purchases.logIn(userId);
+    return true;
   } catch {
     // Non-fatal in dev builds without Play/StoreKit setup.
+    return false;
   }
 }
 
@@ -208,6 +236,8 @@ export async function purchasePaywallPlan(params: {
             entitlement: synced.entitlement,
             quota: synced.quota,
           });
+        } else if (hasPro) {
+          cacheLocalRevenueCatEntitlement(result.customerInfo);
         }
         return { status: "purchased" };
       } catch (err) {
@@ -249,11 +279,13 @@ export async function restorePaywallPurchases(): Promise<{
   isPaid: boolean;
 }> {
   let restoredViaRc = false;
+  let restoredCustomerInfo: CustomerInfo | null = null;
   if (await configurePurchases()) {
     const Purchases = await loadPurchasesSdk();
     if (Purchases) {
       try {
         const info = await Purchases.restorePurchases();
+        restoredCustomerInfo = info;
         restoredViaRc = Boolean(info.entitlements.active[PRO_ENTITLEMENT_ID]);
       } catch {
         // Fall through to server sync.
@@ -271,5 +303,8 @@ export async function restorePaywallPurchases(): Promise<{
     return { restored: synced.entitlement.isPaid || restoredViaRc, isPaid: synced.entitlement.isPaid };
   }
 
+  if (restoredViaRc && restoredCustomerInfo) {
+    cacheLocalRevenueCatEntitlement(restoredCustomerInfo);
+  }
   return { restored: restoredViaRc, isPaid: restoredViaRc };
 }

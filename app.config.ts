@@ -28,6 +28,7 @@ export default (): ExpoConfig => ({
   ios: {
     bundleIdentifier: "com.ripe.app",
     supportsTablet: false,
+    usesAppleSignIn: true,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
     },
@@ -54,6 +55,9 @@ export default (): ExpoConfig => ({
     "expo-localization",
     "expo-asset",
     "expo-updates",
+    "expo-apple-authentication",
+    "expo-secure-store",
+    "expo-web-browser",
     [
       "expo-notifications",
       {
@@ -138,6 +142,14 @@ export default (): ExpoConfig => ({
           "Ripe needs access to your photos to let you import food images for calorie analysis.",
       },
     ],
+    ...(process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME
+      ? [
+          [
+            "@react-native-google-signin/google-signin",
+            { iosUrlScheme: process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME },
+          ] as [string, { iosUrlScheme: string }],
+        ]
+      : []),
   ],
 
   experiments: {
@@ -152,6 +164,11 @@ export default (): ExpoConfig => ({
     revenuecat: {
       iosApiKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY,
       androidApiKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY,
+    },
+    // Optional native Google Sign-In public client configuration.
+    google: {
+      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+      iosUrlScheme: process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME,
     },
     // Test-only routes (app/e2e/) work only in builds made with RIPE_E2E=1.
     e2e: process.env.RIPE_E2E === "1",

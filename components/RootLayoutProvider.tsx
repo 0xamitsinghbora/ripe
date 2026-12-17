@@ -27,6 +27,7 @@ import { pruneExpiredMealPhotos } from "@/lib/meal/pruneExpiredMealPhotos";
 import { refreshEntitlementFromServer } from "@/lib/pricing/entitlementStore";
 import { configurePurchases } from "@/lib/pricing/purchases";
 import AppErrorBoundary from "./errors/AppErrorBoundary";
+import AuthPromptHost from "./auth/AuthPromptHost";
 import UpdateRequiredGate from "./errors/UpdateRequiredGate";
 
 type Props = {
@@ -70,6 +71,7 @@ export default function RootLayoutProvider({ children }: Props) {
                     </AppErrorBoundary>
                     <ActiveWorkoutModal />
                     <WorkoutCompletedModal />
+                    <AuthPromptHost />
                     <ToastProvider />
                     <PortalHost />
                   </SplashScreenController>

@@ -16,6 +16,8 @@ import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
 import { generateCravingRecipe, importRecipeUrl, rateCatalogRecipe } from "@/lib/api/client";
 import { ApiRequestError } from "@/lib/api/errors";
+import { isAuthRequiredError } from "@/lib/auth/authHelpers";
+import { openAuthSheet } from "@/lib/auth/authModalBus";
 import { useProfile } from "@/lib/db/hooks";
 import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import { saveCatalogRecipe } from "@/lib/db/repositories/recipeRepository";
@@ -309,6 +311,11 @@ export default function CravingRecipeScreen() {
         setResult(res.recipe);
         haptic.success();
       } catch (error: unknown) {
+        if (isAuthRequiredError(error)) {
+          openAuthSheet({ reason: "Sign in to generate or import AI recipes." });
+          setErrorState({ message: "Sign in to continue." });
+          return;
+        }
         const gate = getPaywallGateReason(error);
         if (gate) {
           setErrorState({

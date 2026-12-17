@@ -14,6 +14,8 @@ import Skeleton from "@/components/ui/Skeleton";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { getBatchPrepTimeline } from "@/lib/api/client";
+import { isAuthRequiredError } from "@/lib/auth/authHelpers";
+import { openAuthSheet } from "@/lib/auth/authModalBus";
 import { useMealPlan, useProfile } from "@/lib/db/hooks";
 import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import {
@@ -107,6 +109,11 @@ export default function PrepListScreen() {
       writeCachedBatchPrep(cacheKey, next);
       setTimeline(next);
     } catch (error) {
+      if (isAuthRequiredError(error)) {
+        openAuthSheet({ reason: "Sign in to view Ripe Pro batch prep timelines." });
+        setBatchError({ message: "Sign in to load your batch prep timeline." });
+        return;
+      }
       const gate = getPaywallGateReason(error);
       setBatchError(
         gate

@@ -21,6 +21,7 @@ import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
 import * as api from "@/lib/api/client";
 import { useAuthSession } from "@/lib/auth/authClient";
+import { openAuthSheet } from "@/lib/auth/authModalBus";
 import { useProfile } from "@/lib/db/hooks";
 import { useEntitlementState } from "@/lib/pricing/entitlementStore";
 import {
@@ -154,7 +155,14 @@ export default function PaywallScreen({ reason, feature, checkoutStatus }: Props
         safeGoBack(router, "/app/(tabs)/profile");
       } else if (result.status === "opened_web_checkout") {
         Toast.show({ text: "Complete checkout in your browser, then return to Ripe.", variant: "default" });
-      } else if (result.status === "auth_required" || result.status === "unavailable") {
+      } else if (result.status === "auth_required") {
+        openAuthSheet({
+          reason: result.message,
+          onSignedIn: () => {
+            void entitlement.refresh();
+          },
+        });
+      } else if (result.status === "unavailable") {
         setError(result.message);
       }
     } catch (err) {

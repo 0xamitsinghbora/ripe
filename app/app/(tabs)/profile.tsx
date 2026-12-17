@@ -67,7 +67,7 @@ export default function ProfileScreen() {
 
         <ProfileProSection />
 
-        <ProfileAccountSection region={data?.country ?? "IN"} />
+        <ProfileAccountSection region={data?.country} />
 
         <ProfilePlanSection
           profile={profile}

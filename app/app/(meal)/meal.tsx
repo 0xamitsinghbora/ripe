@@ -10,6 +10,8 @@ import cropImageToAspect from "@/lib/image/cropImageToAspect";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import { useMealWithItems } from "@/lib/db/hooks";
 import { ApiRequestError } from "@/lib/api/errors";
+import { isAuthRequiredError } from "@/lib/auth/authHelpers";
+import { openAuthSheet } from "@/lib/auth/authModalBus";
 import { analyzeMealPhoto, analyzeMealBarcode, isNotFood, NoNutritionError } from "@/lib/meal/analyzeMeal";
 import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import { hasOilChoice, oilLevelOf } from "@/lib/food/oilLevel";
@@ -81,6 +83,11 @@ export default function MealScreen() {
       }
       if (e instanceof ApiRequestError && e.code === "not_found") {
         Toast.show({ text: e.message, variant: "error" });
+        router.replace("/app");
+        return;
+      }
+      if (isAuthRequiredError(e)) {
+        openAuthSheet({ reason: "Sign in to analyze meal photos and save your scans." });
         router.replace("/app");
         return;
       }

@@ -1,6 +1,7 @@
 import type {
   AnalyzeCorrectionRequest,
   AnalyzePhotoKeyRequest,
+  AuthProvidersResponse,
   BarcodeResponse,
   BatchPrepRequest,
   BatchPrepResponse,
@@ -16,6 +17,7 @@ import type {
   CheckInNarrateResponse,
   CreateCheckoutRequest,
   CreateCheckoutResponse,
+  DeleteAccountResponse,
   MeResponse,
   MealAnalysis,
   MealPlanRequest,
@@ -25,6 +27,8 @@ import type {
   MealRecipeResponse,
   MealSwapRequest,
   MealSwapResponse,
+  OAuthExchangeRequest,
+  OAuthExchangeResponse,
   ParsePlanConstraintsRequest,
   ProductCheckRequest,
   ProductCheckResponse,
@@ -61,7 +65,9 @@ import type {
 } from "@/shared/api";
 import type { BarcodeProduct } from "@/shared/barcode";
 import type { DietPlan, DietPlanMeal, WorkoutPlan } from "@/shared/plans";
-import { readAuthSession } from "../auth/sessionStore";
+import "../auth/secureTokenStorage";
+import { clearAuthSession, readAuthSession } from "../auth/sessionStore";
+import { clearCachedEntitlement } from "../pricing/entitlementLogic";
 import { storage } from "../storage/mmkv";
 import { apiConfig } from "./config";
 import { ApiRequestError, parseError } from "./errors";
@@ -107,8 +113,31 @@ type RequestOptions = {
   timeoutMs?: number;
 };
 
+export type AttestationHeaderProvider = (
+  path: string,
+) => Promise<Record<string, string>> | Record<string, string>;
+
+let attestationHeaderProvider: AttestationHeaderProvider | null = null;
+
+/** Registers a native Play Integrity / Apple App Attest header provider for API & auth calls. */
+export function setAttestationHeaderProvider(provider: AttestationHeaderProvider | null): void {
+  attestationHeaderProvider = provider;
+}
+
+export async function getAttestationHeaders(path: string): Promise<Record<string, string>> {
+  if (!attestationHeaderProvider) return {};
+  try {
+    return await attestationHeaderProvider(path);
+  } catch {
+    return {};
+  }
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    ...(await getAttestationHeaders(path)),
+  };
   const session = readAuthSession(storage);
   if (session?.token) {
     headers.Authorization = `Bearer ${session.token}`;
@@ -139,7 +168,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     timeout.clear();
   }
 
-  if (!response.ok) throw await parseError(response);
+  if (!response.ok) {
+    if (response.status === 401 && session?.token) {
+      clearCachedEntitlement(storage);
+      clearAuthSession(storage);
+    }
+    throw await parseError(response);
+  }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
@@ -515,8 +550,24 @@ export function evaluateWorkoutProgression(body: WorkoutProgressionRequest): Pro
 
 // --- Account, Billing & Sync --------------------------------------------------
 
+export function getAuthProviders(): Promise<AuthProvidersResponse> {
+  return request<AuthProvidersResponse>("/v1/auth/providers");
+}
+
+export function exchangeOAuthCode(body: OAuthExchangeRequest): Promise<OAuthExchangeResponse> {
+  return request<OAuthExchangeResponse>("/v1/auth/oauth/exchange", { body });
+}
+
+export function createOAuthLinkTicket(provider: "google" | "apple"): Promise<{ ticket: string }> {
+  return request<{ ticket: string }>("/v1/auth/oauth/link-ticket", { body: { provider } });
+}
+
 export function getMe(): Promise<MeResponse> {
   return request<MeResponse>("/v1/me");
+}
+
+export function deleteAccount(): Promise<DeleteAccountResponse> {
+  return request<DeleteAccountResponse>("/v1/me", { method: "DELETE" });
 }
 
 export function getBillingConfig(countryCode?: string): Promise<BillingConfigResponse> {

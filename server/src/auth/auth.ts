@@ -3,14 +3,17 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer, emailOTP } from "better-auth/plugins";
 import type { Db } from "../db/client";
 import { account, session, user, verification } from "../db/schema";
+import { restoreQuotaFromTombstone } from "../services/entitlements";
+import type { ValkeyClient } from "../services/valkey";
 
 export type AuthConfig = {
   db: Db;
+  valkey?: ValkeyClient | null;
   secret: string;
   baseURL: string;
   resendApiKey?: string;
   emailFrom?: string;
-  apple?: { clientId: string; clientSecret: string };
+  apple?: { clientId: string; clientSecret?: string; appBundleIdentifier?: string };
   google?: { clientId: string; clientSecret: string };
   /** In local dev/tests when Resend is unconfigured, captures or logs OTPs. */
   onLocalOtp?: (email: string, otp: string, type: string) => void;
@@ -58,12 +61,28 @@ async function sendOtpEmail(
 }
 
 export function createAuth(config: AuthConfig) {
-  const socialProviders: Record<string, { clientId: string; clientSecret: string }> = {};
-  if (config.apple?.clientId && config.apple.clientSecret) {
-    socialProviders.apple = config.apple;
+  const socialProviders: Record<
+    string,
+    { clientId: string; clientSecret?: string; appBundleIdentifier?: string }
+  > = {};
+  if (config.apple && (config.apple.clientId || config.apple.appBundleIdentifier)) {
+    socialProviders.apple = {
+      clientId: config.apple.clientId || config.apple.appBundleIdentifier || "com.ripe.app",
+      ...(config.apple.clientSecret ? { clientSecret: config.apple.clientSecret } : {}),
+      ...(config.apple.appBundleIdentifier
+        ? { appBundleIdentifier: config.apple.appBundleIdentifier }
+        : {}),
+    };
   }
   if (config.google?.clientId && config.google.clientSecret) {
     socialProviders.google = config.google;
+  }
+
+  let baseOrigin: string | undefined;
+  try {
+    baseOrigin = new URL(config.baseURL).origin;
+  } catch {
+    baseOrigin = undefined;
   }
 
   return betterAuth({
@@ -74,11 +93,18 @@ export function createAuth(config: AuthConfig) {
       provider: "pg",
       schema: { user, session, account, verification },
     }),
-    trustedOrigins: ["ripe://", "http://localhost:8000", "http://localhost:8081", "exp://"],
+    trustedOrigins: [
+      "ripe://",
+      "http://localhost:8000",
+      "http://localhost:8081",
+      "exp://",
+      ...(baseOrigin ? [baseOrigin] : []),
+    ],
     advanced: {
       // Mobile native HTTP clients (iOS NSURLSession / Android OkHttp) omit Origin headers;
       // Ripe authenticates API calls via Bearer tokens rather than browser cookies.
       disableOriginCheck: true,
+      disableCSRFCheck: true,
     },
     user: {
       additionalFields: {
@@ -86,6 +112,29 @@ export function createAuth(config: AuthConfig) {
           type: "string",
           required: false,
           defaultValue: "IN",
+        },
+      },
+    },
+    account: {
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["google", "apple", "email-otp"],
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (created) => {
+            await restoreQuotaFromTombstone({
+              db: config.db,
+              valkey: config.valkey,
+              secret: config.secret,
+              userId: created.id,
+              email: created.email,
+            }).catch((err: unknown) => {
+              console.error("[auth] quota tombstone restore failed", err);
+            });
+          },
         },
       },
     },
@@ -105,19 +154,30 @@ export function createAuth(config: AuthConfig) {
 
 export type RipeAuth = ReturnType<typeof createAuth>;
 
-export async function getSessionUser(auth: RipeAuth, headers: Headers): Promise<AuthSessionUser | null> {
+export async function getSessionWithToken(
+  auth: RipeAuth,
+  headers: Headers,
+): Promise<{ user: AuthSessionUser; token: string } | null> {
   try {
     const result = await auth.api.getSession({ headers });
-    if (!result?.user) return null;
+    if (!result?.user || !result.session.token) return null;
     const u = result.user as typeof result.user & { region?: string };
     return {
-      id: u.id,
-      email: u.email,
-      name: u.name,
-      region: typeof u.region === "string" && u.region ? u.region : "IN",
-      createdAt: u.createdAt instanceof Date ? u.createdAt : new Date(u.createdAt),
+      token: result.session.token,
+      user: {
+        id: u.id,
+        email: u.email,
+        name: u.name,
+        region: typeof u.region === "string" && u.region ? u.region : "IN",
+        createdAt: u.createdAt instanceof Date ? u.createdAt : new Date(u.createdAt),
+      },
     };
   } catch {
     return null;
   }
+}
+
+export async function getSessionUser(auth: RipeAuth, headers: Headers): Promise<AuthSessionUser | null> {
+  const sessionResult = await getSessionWithToken(auth, headers);
+  return sessionResult?.user ?? null;
 }

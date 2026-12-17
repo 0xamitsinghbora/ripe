@@ -15,6 +15,13 @@
       "when": 1797519705393,
       "tag": "0001_needy_landau",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797544914577,
+      "tag": "0002_oval_tombstone",
+      "breakpoints": true
     }
   ]
 }

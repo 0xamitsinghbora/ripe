@@ -324,4 +324,68 @@ describe("Billing config, web checkout, sync, and webhooks", () => {
       await server.close();
     }
   });
+
+  test("DELETE /v1/me cancels active Stripe subscription before deleting user", async () => {
+    const stripeCalls: { method: string; url: string }[] = [];
+    const mockFetch: typeof fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const method = init?.method ?? "GET";
+      stripeCalls.push({ method, url });
+      if (method === "GET" && url.includes("/v1/checkout/sessions/cs_active_1")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ id: "cs_active_1", subscription: "sub_active_99" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }
+      if (method === "DELETE" && url.includes("/v1/subscriptions/sub_active_99")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ id: "sub_active_99", status: "canceled" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }
+      return Promise.resolve(new Response("{}", { status: 404 }));
+    };
+
+    const server = await makeBillingServer({ billingFetch: mockFetch });
+    try {
+      const stripeUser = await server.signIn("delstripe@example.com", "US");
+      const stripePayload = JSON.stringify({
+        id: "evt_stripe_del",
+        type: "checkout.session.completed",
+        data: {
+          object: {
+            id: "cs_active_1",
+            mode: "subscription",
+            payment_status: "paid",
+            client_reference_id: stripeUser.userId,
+            metadata: { userId: stripeUser.userId, productId: SKU_IDS.proAnnual },
+          },
+        },
+      });
+      const ts = String(Math.floor(Date.now() / 1000));
+      const v1 = createHmac("sha256", server.secrets.stripeSecret)
+        .update(`${ts}.${stripePayload}`)
+        .digest("hex");
+      const hook = await server.call("POST", "/v1/webhooks/stripe", stripePayload, {
+        "Content-Type": "application/json",
+        "stripe-signature": `t=${ts},v1=${v1}`,
+      });
+      assert.equal(hook.status, 200);
+
+      const del = await server.call("DELETE", "/v1/me", undefined, {
+        Authorization: `Bearer ${stripeUser.token}`,
+      });
+      assert.equal(del.status, 200);
+      assert.deepEqual(stripeCalls, [
+        { method: "GET", url: "https://api.stripe.com/v1/checkout/sessions/cs_active_1" },
+        { method: "DELETE", url: "https://api.stripe.com/v1/subscriptions/sub_active_99" },
+      ]);
+    } finally {
+      await server.close();
+    }
+  });
 });

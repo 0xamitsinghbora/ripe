@@ -1,36 +1,46 @@
-import Button from "@/components/ui/Button";
-import ErrorBanner from "@/components/ui/ErrorBanner";
+import { useEffect, useState } from "react";
+import { Platform } from "react-native";
+import SignInSheet from "@/components/auth/SignInSheet";
+import AlertDialog from "@/components/ui/AlertDialog";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
-import ModalSheet from "@/components/ui/ModalSheet";
-import Text from "@/components/ui/Text";
-import TextInput from "@/components/ui/TextInput";
 import { Toast } from "@/components/ui/Toast";
 import * as api from "@/lib/api/client";
-import { sendEmailOtp, signOut, useAuthSession, verifyEmailOtp } from "@/lib/auth/authClient";
+import {
+  deleteAccount,
+  fetchAuthProviders,
+  linkAppleAccount,
+  linkGoogleAccount,
+  signOut,
+  useAuthSession,
+} from "@/lib/auth/authClient";
 import { pullCloudSync, pushCloudSync } from "@/lib/sync/cloudSync";
-import { space } from "@/lib/ui/tokens";
-import type { MeResponse } from "@/shared/api";
-import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import type { AuthProvidersResponse, MeResponse } from "@/shared/api";
 
 type Props = {
   region?: string;
 };
 
+function formatProviderLabel(id: string): string {
+  if (id === "apple") return "Apple";
+  if (id === "google") return "Google";
+  if (id === "email" || id === "email-otp") return "Email";
+  return id;
+}
+
 /**
- * Account sign-in (Better Auth Email OTP), tier/quota readout, and cloud backup/restore.
+ * Account sign-in (Apple, Google, Email OTP), linked methods, tier/quota readout,
+ * cloud backup, and account deletion.
  */
-export default function ProfileAccountSection({ region = "IN" }: Props) {
+export default function ProfileAccountSection({ region }: Props) {
   const session = useAuthSession();
   const [me, setMe] = useState<MeResponse | null>(null);
+  const [providers, setProviders] = useState<AuthProvidersResponse | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [step, setStep] = useState<"email" | "otp">("email");
-  const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [linking, setLinking] = useState<"apple" | "google" | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!session) {
@@ -38,63 +48,20 @@ export default function ProfileAccountSection({ region = "IN" }: Props) {
       return;
     }
     let active = true;
-    api
-      .getMe()
-      .then((res) => {
+    void Promise.all([
+      api.getMe().then((res) => {
         if (active) setMe(res);
-      })
-      .catch(() => {
-        // Keep cached session display if offline.
-      });
+      }),
+      fetchAuthProviders().then((p) => {
+        if (active) setProviders(p);
+      }),
+    ]).catch(() => {
+      // Keep cached session display if offline.
+    });
     return () => {
       active = false;
     };
   }, [session]);
-
-  const handleSendOtp = async () => {
-    if (!email.trim().includes("@")) {
-      setError("Enter a valid email address.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await sendEmailOtp(email);
-      setStep("otp");
-      Toast.show({ text: "Verification code sent (check server console locally).", variant: "success" });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send code.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    if (otp.trim().length < 6) {
-      setError("Enter the 6-digit verification code.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await verifyEmailOtp(email, otp, region);
-      setMe(res.me);
-      setSheetOpen(false);
-      setOtp("");
-      setStep("email");
-      Toast.show({
-        text:
-          res.syncResult === "restored"
-            ? "Signed in and restored your cloud backup."
-            : "Signed in and backed up your data.",
-        variant: "success",
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Invalid or expired code.");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const handleBackup = async () => {
     setSyncing(true);
@@ -123,10 +90,46 @@ export default function ProfileAccountSection({ region = "IN" }: Props) {
     }
   };
 
+  const handleLink = async (provider: "apple" | "google") => {
+    if (linking || syncing || deleting) return;
+    setLinking(provider);
+    try {
+      const updated = provider === "apple" ? await linkAppleAccount() : await linkGoogleAccount();
+      if (updated) {
+        setMe(updated);
+        Toast.show({
+          text: `${formatProviderLabel(provider)} linked to your account.`,
+          variant: "success",
+        });
+      }
+    } catch (err) {
+      Toast.show({
+        text: err instanceof Error ? err.message : `Could not link ${formatProviderLabel(provider)}.`,
+        variant: "error",
+      });
+    } finally {
+      setLinking(null);
+    }
+  };
+
   const handleSignOut = async () => {
     await signOut();
     setMe(null);
     Toast.show({ text: "Signed out.", variant: "default" });
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await deleteAccount();
+      setMe(null);
+      Toast.show({ text: "Account permanently deleted.", variant: "default" });
+    } catch {
+      Toast.show({ text: "Could not delete account right now.", variant: "error" });
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const quotaLabel = me
@@ -137,114 +140,105 @@ export default function ProfileAccountSection({ region = "IN" }: Props) {
       ? "Signed in"
       : "Not signed in";
 
+  const linkedSet = new Set(me?.linkedProviders ?? []);
+  const linkedSummary = me?.linkedProviders?.length
+    ? me.linkedProviders.map(formatProviderLabel).join(" · ")
+    : "Email";
+  const canLinkApple = !linkedSet.has("apple") && (Platform.OS === "ios" || Boolean(providers?.apple));
+  const canLinkGoogle = !linkedSet.has("google") && Boolean(providers?.google);
+  const busy = syncing || deleting || linking !== null;
+
+  const deleteWarning =
+    me?.entitlement.isPaid && me.entitlement.source === "revenuecat"
+      ? "This permanently deletes your Ripe account, cloud backup, and uploaded photos. Active App Store or Google Play subscriptions must still be cancelled in your store settings."
+      : me?.entitlement.isPaid && me.entitlement.source === "stripe"
+        ? "This permanently deletes your Ripe account, cloud backup, and uploaded photos, and cancels your active Stripe subscription."
+        : "This permanently deletes your Ripe account, cloud backup, and uploaded photos. Your on-device logs stay until you reset data.";
+
   return (
     <>
       <ListSection title="Account & Backup">
         {session ? (
           <>
-            <ListRow title={session.user.email} value={quotaLabel} chevron={false} />
+            <ListRow
+              title={session.user.name || session.user.email}
+              subtitle={session.user.name ? session.user.email : undefined}
+              value={quotaLabel}
+              chevron={false}
+            />
+            {me ? (
+              <ListRow title="Sign-in methods" value={linkedSummary} chevron={false} />
+            ) : null}
+            {canLinkApple ? (
+              <ListRow
+                title={linking === "apple" ? "Linking Apple…" : "Link Apple ID"}
+                onPress={busy ? undefined : () => void handleLink("apple")}
+              />
+            ) : null}
+            {canLinkGoogle ? (
+              <ListRow
+                title={linking === "google" ? "Linking Google…" : "Link Google account"}
+                onPress={busy ? undefined : () => void handleLink("google")}
+              />
+            ) : null}
             <ListRow
               title={syncing ? "Syncing…" : "Back up to cloud"}
-              onPress={syncing ? undefined : () => void handleBackup()}
+              onPress={busy ? undefined : () => void handleBackup()}
             />
             <ListRow
               title="Restore from cloud"
-              onPress={syncing ? undefined : () => void handleRestore()}
+              onPress={busy ? undefined : () => void handleRestore()}
             />
-            <ListRow title="Sign out" onPress={() => void handleSignOut()} />
+            <ListRow
+              title="Sign out"
+              onPress={busy ? undefined : () => void handleSignOut()}
+            />
+            <ListRow
+              title={deleting ? "Deleting account…" : "Delete account"}
+              destructive
+              chevron={false}
+              onPress={
+                busy
+                  ? undefined
+                  : () => {
+                      setDeleteDialogOpen(true);
+                    }
+              }
+            />
           </>
         ) : (
           <ListRow
             title="Sign in & cloud backup"
             value="Off"
             onPress={() => {
-              setError(null);
-              setStep("email");
               setSheetOpen(true);
             }}
           />
         )}
       </ListSection>
 
-      <ModalSheet
+      <SignInSheet
         visible={sheetOpen}
+        region={region}
         onClose={() => {
           setSheetOpen(false);
         }}
-        style={styles.sheet}
-      >
-        <Text variant="title2">
-          {step === "email" ? "Sign in to Ripe" : "Enter verification code"}
-        </Text>
-        <Text variant="subhead" tone="textSecondary">
-          {step === "email"
-            ? "Back up your meals, workouts, and plan across devices."
-            : `Enter the 6-digit code sent to ${email.trim().toLowerCase()}.`}
-        </Text>
+        onSignedIn={(res) => {
+          setMe(res.me);
+        }}
+      />
 
-        {step === "email" ? (
-          <TextInput
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoComplete="email"
-          />
-        ) : (
-          <TextInput
-            label="6-digit code"
-            value={otp}
-            onChangeText={setOtp}
-            placeholder="123456"
-            keyboardType="number-pad"
-            maxLength={6}
-          />
-        )}
-
-        {error ? (
-          <ErrorBanner
-            message={error}
-            onDismiss={() => {
-              setError(null);
-            }}
-          />
-        ) : null}
-
-        <View style={styles.actions}>
-          {step === "email" ? (
-            <Button disabled={busy} onPress={() => void handleSendOtp()}>
-              {busy ? "Sending…" : "Send sign-in code"}
-            </Button>
-          ) : (
-            <>
-              <Button disabled={busy} onPress={() => void handleVerifyOtp()}>
-                {busy ? "Verifying…" : "Verify & sign in"}
-              </Button>
-              <Button
-                variant="ghost"
-                disabled={busy}
-                onPress={() => {
-                  setStep("email");
-                  setError(null);
-                }}
-              >
-                Use another email
-              </Button>
-            </>
-          )}
-        </View>
-      </ModalSheet>
+      <AlertDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        destructive
+        title="Delete account?"
+        description={deleteWarning}
+        confirmText="Delete account"
+        onConfirm={() => {
+          void handleDeleteAccount();
+        }}
+      />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  sheet: {
-    gap: space.md,
-  },
-  actions: {
-    gap: space.sm,
-  },
-});

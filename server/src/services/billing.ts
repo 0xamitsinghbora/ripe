@@ -321,3 +321,50 @@ export function buildOfferingForCountry(countryCode?: string | null) {
 export function resolveFallbackExpiry(productId: string, now = Date.now()): Date {
   return new Date(now + getSkuDurationDays(productId) * 86_400_000);
 }
+
+/**
+ * Best-effort cancellation of a user's active Stripe subscription during account deletion.
+ * Accepts either a `sub_...` ID or a `cs_...` Checkout Session ID.
+ */
+export async function cancelStripeSubscription(params: {
+  externalId: string | null | undefined;
+  stripeSecretKey?: string;
+  fetchImpl?: typeof fetch;
+}): Promise<boolean> {
+  const { externalId, stripeSecretKey } = params;
+  if (!externalId || !stripeSecretKey) return false;
+  const fetchFn = params.fetchImpl ?? fetch;
+
+  let subscriptionId = externalId.startsWith("sub_") ? externalId : null;
+  if (!subscriptionId && externalId.startsWith("cs_")) {
+    const sessionRes = await fetchFn(
+      `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(externalId)}`,
+      {
+        method: "GET",
+        headers: { Authorization: `Bearer ${stripeSecretKey}` },
+      },
+    ).catch(() => null);
+    if (sessionRes?.ok) {
+      const data = (await sessionRes.json().catch(() => null)) as {
+        subscription?: string | { id?: string } | null;
+      } | null;
+      if (typeof data?.subscription === "string") {
+        subscriptionId = data.subscription;
+      } else if (data?.subscription && typeof data.subscription === "object" && data.subscription.id) {
+        subscriptionId = data.subscription.id;
+      }
+    }
+  }
+
+  if (!subscriptionId) return false;
+
+  const delRes = await fetchFn(
+    `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${stripeSecretKey}` },
+    },
+  ).catch(() => null);
+
+  return Boolean(delRes && (delRes.ok || delRes.status === 404));
+}
