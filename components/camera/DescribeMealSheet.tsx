@@ -8,11 +8,13 @@ import TextInput from "@/components/ui/TextInput";
 import { Toast } from "@/components/ui/Toast";
 import VoicePermissionBanner from "@/components/ui/VoicePermissionBanner";
 import VoiceInputButton from "@/components/meal/VoiceInputButton";
+import { useRouter } from "expo-router";
 import { isOfflineError } from "@/lib/api/errors";
 import { useFrequentFoods, useProfile } from "@/lib/db/hooks";
 import { logDescriptionMeal } from "@/lib/meal/logDescriptionMeal";
 import { mealTypeForTime } from "@/lib/meal/mealTypes";
 import { useVoiceInput } from "@/lib/meal/useVoiceInput";
+import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
 import logError from "@/lib/utils/logError";
@@ -29,6 +31,7 @@ type Props = {
  * in a text area or by speaking via the mic, then logs it straight to the meal screen.
  */
 export default function DescribeMealSheet({ visible, onClose, onLogged }: Props) {
+  const router = useRouter();
   const [description, setDescription] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
@@ -81,6 +84,15 @@ export default function DescribeMealSheet({ visible, onClose, onLogged }: Props)
       onLogged(mealId);
     } catch (error) {
       logError("Describe meal sheet error", error);
+      if (getPaywallGateReason(error)) {
+        Toast.show({
+          text: error instanceof Error ? error.message : "Free AI limit reached.",
+          variant: "error",
+        });
+        onClose();
+        router.push({ pathname: "/app/(settings)/pro", params: { reason: "quota" } });
+        return;
+      }
       const unreachable = isOfflineError(error);
       Toast.show({
         text: unreachable

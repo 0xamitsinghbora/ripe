@@ -68,7 +68,7 @@ export default function CoachScreen() {
     hour: new Date().getHours(),
   });
   const { nudges, dismiss } = useCoachNudges();
-  const { thread, pending, error, ask, retry, clear } = useCoachChat();
+  const { thread, pending, error, upgradeRequired, ask, retry, clear } = useCoachChat();
   const [draft, setDraft] = useState("");
   const scroll = useRef<ScrollView>(null);
 
@@ -252,7 +252,19 @@ export default function CoachScreen() {
             </Animated.View>
           ) : null}
 
-          {error ? <ErrorBanner message={error} actionLabel="Try again" onAction={retry} /> : null}
+          {error ? (
+            <ErrorBanner
+              message={error}
+              actionLabel={upgradeRequired ? "Unlock Ripe Pro" : "Try again"}
+              onAction={() => {
+                if (upgradeRequired) {
+                  router.push({ pathname: "/app/(settings)/pro", params: { reason: "quota", feature: "coach" } });
+                } else {
+                  retry();
+                }
+              }}
+            />
+          ) : null}
 
           {thread.length === 0 && !pending ? (
             <View style={styles.suggestions}>

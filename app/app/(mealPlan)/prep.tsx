@@ -8,12 +8,14 @@ import { MEAL_TYPE_LABELS, WEEKDAY_NAMES } from "@/components/mealPlan/planOptio
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
+import { ProUpgradeBanner } from "@/components/pricing/ProUpgradeBanner";
 import SafeArea from "@/components/ui/SafeArea";
 import Skeleton from "@/components/ui/Skeleton";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { getBatchPrepTimeline } from "@/lib/api/client";
 import { useMealPlan, useProfile } from "@/lib/db/hooks";
+import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import {
   batchPrepClientKey,
   extractWeeklyCookedMeals,
@@ -89,6 +91,7 @@ export default function PrepListScreen() {
   const [loadingBatch, setLoadingBatch] = useState(false);
   const [batchError, setBatchError] = useState<{
     message: string;
+    upgradeRequired?: boolean;
   } | null>(null);
   const aiAllowed = batchRequest !== null;
   const activeTimeline =
@@ -103,8 +106,19 @@ export default function PrepListScreen() {
       const next = await getBatchPrepTimeline(batchRequest);
       writeCachedBatchPrep(cacheKey, next);
       setTimeline(next);
-    } catch {
-      setBatchError({ message: "Connect to synthesize an AI Sunday timeline; your offline prep checklist below stays ready." });
+    } catch (error) {
+      const gate = getPaywallGateReason(error);
+      setBatchError(
+        gate
+          ? {
+              message: "Sunday batch prep timelines unlock with Ripe Pro.",
+              upgradeRequired: true,
+            }
+          : {
+              message:
+                "Connect to synthesize an AI Sunday timeline; your offline prep checklist below stays ready.",
+            },
+      );
     } finally {
       setLoadingBatch(false);
     }
@@ -288,16 +302,24 @@ export default function PrepListScreen() {
                   ) : null}
 
                   {batchError ? (
-                    <ErrorBanner
-                      message={batchError.message}
-                      actionLabel="Try again"
-                      onAction={() => {
-                        void generateSundayTimeline();
-                      }}
-                      onDismiss={() => {
-                        setBatchError(null);
-                      }}
-                    />
+                    batchError.upgradeRequired ? (
+                      <ProUpgradeBanner
+                        message={batchError.message}
+                        feature="batch_prep"
+                        reason="pro"
+                      />
+                    ) : (
+                      <ErrorBanner
+                        message={batchError.message}
+                        actionLabel="Try again"
+                        onAction={() => {
+                          void generateSundayTimeline();
+                        }}
+                        onDismiss={() => {
+                          setBatchError(null);
+                        }}
+                      />
+                    )
                   ) : null}
                 </Surface>
               ) : null}

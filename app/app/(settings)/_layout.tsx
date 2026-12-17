@@ -17,6 +17,7 @@ export default function SettingsLayout() {
       {/* The screen's own big question is its title; the bar just holds Back. */}
       <Stack.Screen name="look" options={{ title: "" }} />
       <Stack.Screen name="notifications" options={{ title: "Notifications" }} />
+      <Stack.Screen name="pro" options={{ title: "Ripe Pro" }} />
       <Stack.Screen name="tape" options={{ title: "Make my plan more accurate" }} />
       <Stack.Screen name="theme" options={{ title: "Appearance" }} />
       <Stack.Screen name="units" options={{ title: "Units & schedule" }} />

@@ -11,6 +11,7 @@ import { getUserLocaleInfo } from "@/lib/units/localization";
 import { useMealWithItems } from "@/lib/db/hooks";
 import { ApiRequestError } from "@/lib/api/errors";
 import { analyzeMealPhoto, analyzeMealBarcode, isNotFood, NoNutritionError } from "@/lib/meal/analyzeMeal";
+import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import { hasOilChoice, oilLevelOf } from "@/lib/food/oilLevel";
 
 export default function MealScreen() {
@@ -81,6 +82,11 @@ export default function MealScreen() {
       if (e instanceof ApiRequestError && e.code === "not_found") {
         Toast.show({ text: e.message, variant: "error" });
         router.replace("/app");
+        return;
+      }
+      if (getPaywallGateReason(e)) {
+        Toast.show({ text: e instanceof Error ? e.message : "Free AI scan limit reached.", variant: "error" });
+        router.replace({ pathname: "/app/(settings)/pro", params: { reason: "quota" } });
         return;
       }
       logError("Start meal error", e);

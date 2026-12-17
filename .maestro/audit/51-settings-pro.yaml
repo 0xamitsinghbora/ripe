@@ -1,0 +1,13 @@
+# Settings: Ripe Pro paywall and regional pricing switcher.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/pro"
+      SCREEN: "screen-settings-pro"
+- extendedWaitUntil:
+    visible: "Everything in Ripe Pro"
+    timeout: 15000
+- assertVisible: "Restore purchases"
