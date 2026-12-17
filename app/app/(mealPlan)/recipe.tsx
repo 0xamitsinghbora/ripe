@@ -495,7 +495,7 @@ const RecipeTipsRow = memo(function RecipeTipsRow({
 /**
  * How to cook one of today's planned meals: the planned portion, then
  * ingredients, steps and tips written for the user's kitchen, diet and
- * language. Opened from a meal in the plan with `day` (a weekday or "vrat") and `index`.
+ * language. Opened from a meal in the plan with `day` (a weekday or "fasting") and `index`.
  */
 export default function PlanMealRecipeScreen() {
   const router = useRouter();

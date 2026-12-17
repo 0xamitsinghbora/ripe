@@ -39,12 +39,12 @@ import {
   planMealKey,
   replacePlanMeal,
   withNavratriMode,
-  withVratDate,
+  withFastingDate,
   type PlanDayKind,
   type PlanDayRef,
 } from "@/lib/mealPlan/planDay";
 import { kitchenRestricts } from "@/shared/plans/kitchen";
-import { generateVratDay } from "@/lib/mealPlan/generateMealPlan";
+import { generateFastingDay } from "@/lib/mealPlan/generateMealPlan";
 import usePlanDayNutrition from "@/lib/mealPlan/usePlanDayNutrition";
 import type { DietPlan, DietPlanMeal } from "@/shared/plans";
 import { haptic } from "@/lib/ui/haptics";
@@ -97,47 +97,47 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
   // Any day of the week can be shown, to read, cook or swap ahead, picked
   // from the menu's week list; today is the default. A fast shows only itself.
   const todayRef = planDayRefFor(plan, today);
-  const fasting = todayRef === "vrat";
+  const fasting = todayRef === "fasting";
   const [shownWeekday, setShownWeekday] = useState<number>();
-  const ref: PlanDayRef = fasting ? "vrat" : (shownWeekday ?? today.getDay());
+  const ref: PlanDayRef = fasting ? "fasting" : (shownWeekday ?? today.getDay());
   const isToday = ref === todayRef;
   const { day, targetMacros } = usePlanDayNutrition(plan, today, ref);
   const kind = day.kind;
   const kindLabels: Record<PlanDayKind, string> = {
     main: "Non-veg day",
     veg: "Vegetarian day",
-    vrat: "Vrat day",
+    fasting: "Fasting day",
   };
   const hasVegDays = plan.days.some((d) => d.veg);
   const isWeek = plan.days.length === 7;
-  const [makingVrat, setMakingVrat] = useState(false);
-  const [vratError, setVratError] = useState<{ message: string; kind: "vrat" | "navratri" } | null>(null);
-  const updateVratPlan = async (
-    kind: "vrat" | "navratri",
+  const [makingFasting, setMakingFasting] = useState(false);
+  const [fastingError, setFastingError] = useState<{ message: string; kind: "fasting" | "navratri" } | null>(null);
+  const updateFastingPlan = async (
+    kind: "fasting" | "navratri",
     on: boolean,
     apply: (p: DietPlan, d: Date, v: boolean) => DietPlan
   ) => {
-    setVratError(null);
-    if (!on || plan.vratDay) {
+    setFastingError(null);
+    if (!on || plan.fastingDay) {
       saveActiveMealPlan(apply(plan, today, on));
       haptic.selection();
       return;
     }
-    // The vrat day is made the first time it's needed, then kept with the plan.
-    setMakingVrat(true);
+    // The fasting day is made the first time it's needed, then kept with the plan.
+    setMakingFasting(true);
     try {
-      const vratDay = await generateVratDay(plan, profile.data);
-      saveActiveMealPlan(apply({ ...plan, vratDay }, today, true));
+      const fastingDay = await generateFastingDay(plan, profile.data);
+      saveActiveMealPlan(apply({ ...plan, fastingDay }, today, true));
       haptic.success();
     } catch (error) {
       logError(`${kind} generation failed`, error);
-      setVratError({ message: "Couldn't make vrat meals. Check your connection and try again.", kind });
+      setFastingError({ message: "Couldn't make fasting meals. Check your connection and try again.", kind });
     } finally {
-      setMakingVrat(false);
+      setMakingFasting(false);
     }
   };
-  const setFasting = (on: boolean) => updateVratPlan("vrat", on, withVratDate);
-  const setNavratri = (on: boolean) => updateVratPlan("navratri", on, withNavratriMode);
+  const setFasting = (on: boolean) => updateFastingPlan("fasting", on, withFastingDate);
+  const setNavratri = (on: boolean) => updateFastingPlan("navratri", on, withNavratriMode);
   const planTargets = {
     calories: Math.round(macrosToKcal(targetMacros)),
     protein: targetMacros.protein,
@@ -165,7 +165,7 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
     target: targetMacros.protein,
     mealCount: day.meals.length,
     diet: dietOfDay(plan, kind),
-    isVrat: kind === "vrat",
+    isFasting: kind === "fasting",
     noKitchen,
   });
 
@@ -217,7 +217,7 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
     ...(isWeek && !fasting
       ? [{ Icon: CalendarDaysIcon, text: "This week's plan", onPress: () => { setWeekOpen(true); } }]
       : []),
-    { Icon: MoonStarIcon, text: "Fasting (vrat)", onPress: () => { setFastingOpen(true); } },
+    { Icon: MoonStarIcon, text: "Fasting", onPress: () => { setFastingOpen(true); } },
     ...(partner
       ? [{
           Icon: UsersIcon,
@@ -247,10 +247,10 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
     onPress: () => void;
   }[] = [
     ...(plan.navratriActive
-      ? [{ key: "navratri", Icon: MoonStarIcon, label: "Navratri vrat", a11y: "9-day Navratri Vrat mode", onPress: () => { setFastingOpen(true); } }]
+      ? [{ key: "navratri", Icon: MoonStarIcon, label: "Navratri fasting", a11y: "9-day Navratri fasting mode", onPress: () => { setFastingOpen(true); } }]
       : fasting
         ? [{
-            key: "vrat",
+            key: "fasting",
             Icon: MoonStarIcon,
             label: "Fasting today",
             a11y: "End today's fast",
@@ -263,7 +263,7 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
       ? [{
           key: "day",
           Icon: CalendarDaysIcon,
-          label: WEEKDAY_NAMES[ref === "vrat" ? 0 : ref],
+          label: WEEKDAY_NAMES[ref === "fasting" ? 0 : ref],
           a11y: "Back to today",
           removable: true,
           onPress: () => { setShownWeekday(undefined); },
@@ -280,7 +280,7 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
             <Text variant={screenTitle ? "title1" : "title2"} style={styles.flex} numberOfLines={1}>
               {isToday
                 ? "Today's meals"
-                : `${WEEKDAY_NAMES[ref === "vrat" ? 0 : ref]}'s meals`}
+                : `${WEEKDAY_NAMES[ref === "fasting" ? 0 : ref]}'s meals`}
             </Text>
             <View style={styles.actions}>
               <PressableScale
@@ -420,15 +420,15 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
         </ListSection>
       </View>
 
-      {vratError && !fastingOpen ? (
+      {fastingError && !fastingOpen ? (
         <ErrorBanner
-          message={vratError.message}
+          message={fastingError.message}
           actionLabel="Try again"
           onAction={() => {
-            void (vratError.kind === "navratri" ? setNavratri(true) : setFasting(true));
+            void (fastingError.kind === "navratri" ? setNavratri(true) : setFasting(true));
           }}
           onDismiss={() => {
-            setVratError(null);
+            setFastingError(null);
           }}
         />
       ) : null}
@@ -476,50 +476,50 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
         }}
         style={styles.sheet}
       >
-        <Text variant="title2">Fasting (vrat)</Text>
+        <Text variant="title2">Fasting</Text>
         <ListSection>
           <ListRow
-            title="Fasting today (vrat)"
-            subtitle={makingVrat ? "Making your vrat meals…" : "Vrat foods only: no grains, pulses, onion or garlic"}
+            title="Fasting today"
+            subtitle={makingFasting ? "Making your fasting meals…" : "Fasting foods only: no grains, pulses, onion or garlic"}
             trailing={
-              makingVrat ? (
-                <Skeleton style={styles.vratSkeleton} />
+              makingFasting ? (
+                <Skeleton style={styles.fastingSkeleton} />
               ) : (
                 <Switch
                   value={fasting}
-                  disabled={makingVrat}
+                  disabled={makingFasting}
                   onValueChange={(on) => void setFasting(on)}
-                  accessibilityLabel="Fasting today (vrat)"
+                  accessibilityLabel="Fasting today"
                 />
               )
             }
           />
           <ListRow
-            title="9-day Navratri Vrat mode"
-            subtitle="Serve vrat-safe meals across 9 continuous days, then restore your regular diet automatically."
+            title="9-day Navratri fasting mode"
+            subtitle="Serve fasting-safe meals across 9 continuous days, then restore your regular diet automatically."
             trailing={
-              makingVrat ? (
-                <Skeleton style={styles.vratSkeleton} />
+              makingFasting ? (
+                <Skeleton style={styles.fastingSkeleton} />
               ) : (
                 <Switch
                   value={plan.navratriActive === true}
-                  disabled={makingVrat}
+                  disabled={makingFasting}
                   onValueChange={(on) => void setNavratri(on)}
-                  accessibilityLabel="9-day Navratri Vrat mode"
+                  accessibilityLabel="9-day Navratri fasting mode"
                 />
               )
             }
           />
         </ListSection>
-        {vratError ? (
+        {fastingError ? (
           <ErrorBanner
-            message={vratError.message}
+            message={fastingError.message}
             actionLabel="Try again"
             onAction={() => {
-              void (vratError.kind === "navratri" ? setNavratri(true) : setFasting(true));
+              void (fastingError.kind === "navratri" ? setNavratri(true) : setFasting(true));
             }}
             onDismiss={() => {
-              setVratError(null);
+              setFastingError(null);
             }}
           />
         ) : null}
@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
   sheet: {
     gap: space.md,
   },
-  vratSkeleton: {
+  fastingSkeleton: {
     width: 48,
     height: 28,
     borderRadius: radius.full,

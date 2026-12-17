@@ -166,11 +166,11 @@ export type MealPlanRequest = {
    */
   avoidFoods?: string[];
   /**
-   * A vrat (fast) day: vegetarian, from vrat foods only (no grains, pulses,
+   * A fasting day: vegetarian, from fasting foods only (no grains, pulses,
    * onion or garlic). The app asks for it alongside the main plan.
    */
-  fast?: "vrat";
-  /** 7 (the default): a week, each day different. 1: a single day; a vrat day is always one. */
+  fast?: "fasting";
+  /** 7 (the default): a week, each day different. 1: a single day; a fasting day is always one. */
   days?: 1 | 7;
   /** Calendar month 1-12 for seasonal Indian produce preference. */
   month?: number;

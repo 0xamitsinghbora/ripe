@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DietPlan, DietPlanMeal, PlanWeekDay } from "@/shared/plans";
-import { dayKey, dietOfDay, parsePlanDayRef, planDayAt, planDayFor, replacePlanMeal, withVratDate } from "./planDay";
+import { dayKey, dietOfDay, parsePlanDayRef, planDayAt, planDayFor, replacePlanMeal, withFastingDate } from "./planDay";
 import { AISLE_ORDER, aisleOf, buildShoppingList } from "./shoppingList";
 
 const meal = (id: string, name: string, grams: number, protein = 20): DietPlanMeal => ({
@@ -48,43 +48,43 @@ void test("each date gets its own weekday's meals", () => {
 });
 
 void test("a route param comes back as the same day", () => {
-  assert.equal(parsePlanDayRef("vrat"), "vrat");
+  assert.equal(parsePlanDayRef("fasting"), "fasting");
   assert.equal(parsePlanDayRef("3"), 3);
   assert.equal(typeof parsePlanDayRef("9"), "number");
   assert.equal(planDayAt(plan, 6).kind, "veg");
 });
 
-const vratDay = {
-  meals: [meal("fb", "Sabudana Khichdi (Vrat)", 200), meal("fd", "Vrat Aloo Jeera (Sendha Namak)", 250)],
+const fastingDay = {
+  meals: [meal("fb", "Sabudana Khichdi (Fasting)", 200), meal("fd", "Fasting Aloo Jeera (Sendha Namak)", 250)],
   totalCalories: 900,
   totalMacros: { protein: 30, fat: 30, carbs: 120 },
 };
 
-void test("a day marked as a fast gets the vrat day, whatever the week says", () => {
-  const fasting = withVratDate({ ...plan, vratDay }, monday, true);
-  assert.equal(planDayFor(fasting, monday).kind, "vrat");
-  assert.equal(planDayFor(fasting, monday).meals[0].name, "Sabudana Khichdi (Vrat)");
+void test("a day marked as fasting gets the fasting day, whatever the week says", () => {
+  const fasting = withFastingDate({ ...plan, fastingDay }, monday, true);
+  assert.equal(planDayFor(fasting, monday).kind, "fasting");
+  assert.equal(planDayFor(fasting, monday).meals[0].name, "Sabudana Khichdi (Fasting)");
   // Only that date: Sunday is still the vegetarian day.
   assert.equal(planDayFor(fasting, sunday).kind, "veg");
   // Unmarking brings the usual day back, and marking twice keeps one entry.
-  assert.equal(planDayFor(withVratDate(fasting, monday, false), monday).kind, "main");
-  assert.deepEqual(withVratDate(fasting, monday, true).vratDates, [dayKey(monday)]);
-  // A date marked before the vrat day exists serves the usual day.
-  assert.equal(planDayFor(withVratDate(plan, monday, true), monday).kind, "main");
-  assert.equal(planDayFor(withVratDate(plan, monday, true), monday).meals[0].id, "b1");
+  assert.equal(planDayFor(withFastingDate(fasting, monday, false), monday).kind, "main");
+  assert.deepEqual(withFastingDate(fasting, monday, true).fastingDates, [dayKey(monday)]);
+  // A date marked before the fasting day exists serves the usual day.
+  assert.equal(planDayFor(withFastingDate(plan, monday, true), monday).kind, "main");
+  assert.equal(planDayFor(withFastingDate(plan, monday, true), monday).meals[0].id, "b1");
 });
 
-void test("swapping on a fast changes the vrat day only", () => {
-  const fasting = { ...plan, vratDay };
-  const next = replacePlanMeal(fasting, "vrat", 0, meal("new", "Makhana", 60, 6));
-  assert.equal(next.vratDay?.meals[0].name, "Makhana");
+void test("swapping on a fast changes the fasting day only", () => {
+  const fasting = { ...plan, fastingDay };
+  const next = replacePlanMeal(fasting, "fasting", 0, meal("new", "Makhana", 60, 6));
+  assert.equal(next.fastingDay?.meals[0].name, "Makhana");
   assert.equal(next.days, plan.days);
 });
 
 void test("a fast is vegetarian, but a vegan or Jain plan stays so", () => {
-  assert.equal(dietOfDay({ ...plan, dietaryPreference: "none" }, "vrat"), "vegetarian");
-  assert.equal(dietOfDay({ ...plan, dietaryPreference: "vegan" }, "vrat"), "vegan");
-  assert.equal(dietOfDay({ ...plan, dietaryPreference: "jain" }, "vrat"), "jain");
+  assert.equal(dietOfDay({ ...plan, dietaryPreference: "none" }, "fasting"), "vegetarian");
+  assert.equal(dietOfDay({ ...plan, dietaryPreference: "vegan" }, "fasting"), "vegan");
+  assert.equal(dietOfDay({ ...plan, dietaryPreference: "jain" }, "fasting"), "jain");
   assert.equal(dietOfDay({ ...plan, dietaryPreference: "vegan" }, "veg"), "vegetarian");
   assert.equal(dietOfDay({ ...plan, dietaryPreference: "eggetarian" }, "main"), "eggetarian");
 });

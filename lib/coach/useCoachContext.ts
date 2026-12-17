@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { useMealPlan, useMealsOfDay, usePlanDay, useProfile } from "@/lib/db/hooks";
 import { formatPrepTask, prepTasksForEvening } from "@/lib/mealPlan/prep";
-import { dayKey, donePlanMeals, isVratDate, planDayFor, planMealKey } from "@/lib/mealPlan/planDay";
+import { dayKey, donePlanMeals, isFastingDate, planDayFor, planMealKey } from "@/lib/mealPlan/planDay";
 import planMealLabel from "@/lib/mealPlan/planMealLabel";
 import useFoodName from "@/lib/mealPlan/useFoodName";
 import { useNotificationSettings } from "@/lib/notifications/notifications";
@@ -40,7 +40,7 @@ export default function useCoachContext(): CoachContext {
   let fasting = false;
   if (plan) {
     const day = planDayFor(plan, todayDate);
-    fasting = isVratDate(plan, todayDate);
+    fasting = isFastingDate(plan, todayDate);
     const done = donePlanMeals(day.meals, planLog, meals);
     planMeals = day.meals.map((meal, index) => {
       const key = planMealKey(meal, index);

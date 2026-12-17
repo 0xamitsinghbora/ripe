@@ -64,8 +64,8 @@ export async function generatePersonalizedMealPlan(options: MealPlanOptions): Pr
   });
 }
 
-/** The request for a plan's vrat (fast) day: the plan's own diet, budget, meal count and targets, with vrat foods only. */
-function vratDayRequest(plan: DietPlan, profile: ProfileData | undefined): MealPlanOptions {
+/** The request for a plan's fasting day: the plan's own diet, budget, meal count and targets, with fasting foods only. */
+function fastingDayRequest(plan: DietPlan, profile: ProfileData | undefined): MealPlanOptions {
   const macros = plan.targetMacros;
   return {
     dietaryPreference: plan.dietaryPreference ?? "vegetarian",
@@ -81,21 +81,21 @@ function vratDayRequest(plan: DietPlan, profile: ProfileData | undefined): MealP
       : {}),
     avoidFoods: profile?.dislikedFoods?.length ? profile.dislikedFoods : undefined,
     profile: profile?.travel?.active ? profileForTravel(profile, profile.travel) : profile,
-    fast: "vrat",
+    fast: "fasting",
     days: 1,
   };
 }
 
 /**
- * Makes the plan's vrat day, the first time a day is marked as a fast
- *, on the server or, offline, on the phone.
+ * Makes the plan's fasting day, the first time a day is marked as a fast,
+ * on the server or, offline, on the phone.
  */
-export async function generateVratDay(plan: DietPlan, profile: ProfileData | undefined): Promise<PlanDayMeals> {
-  const options = vratDayRequest(plan, profile);
+export async function generateFastingDay(plan: DietPlan, profile: ProfileData | undefined): Promise<PlanDayMeals> {
+  const options = fastingDayRequest(plan, profile);
   const day = await mealPlanFor({
     ...options,
     locale: requestLocale(),
   });
-  const [vrat] = day.days;
-  return { meals: vrat.meals, totalCalories: vrat.totalCalories, totalMacros: vrat.totalMacros };
+  const [fasting] = day.days;
+  return { meals: fasting.meals, totalCalories: fasting.totalCalories, totalMacros: fasting.totalMacros };
 }

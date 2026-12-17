@@ -82,7 +82,7 @@ type FlavorFirstFilter = {
   allergies?: readonly string[];
   avoid?: readonly string[];
   diet?: string;
-  vrat?: boolean;
+  fasting?: boolean;
 };
 
 const MODIFIER_BLOCKERS: { when: (f: FlavorFirstFilter) => boolean; pattern: RegExp }[] = [
@@ -100,7 +100,7 @@ const MODIFIER_BLOCKERS: { when: (f: FlavorFirstFilter) => boolean; pattern: Reg
   { when: (f) => f.allergies?.some((a) => /mustard/i.test(a)) ?? false, pattern: /\bmustard\b/i },
   { when: (f) => f.allergies?.some((a) => /coconut/i.test(a)) ?? false, pattern: /\bcoconut\b/i },
   {
-    when: (f) => f.diet === "jain" || f.vrat === true,
+    when: (f) => f.diet === "jain" || f.fasting === true,
     pattern: /\b(garlic|onion|hing|chana|tortilla)\b/i,
   },
 ];

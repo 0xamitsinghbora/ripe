@@ -403,7 +403,7 @@ describe("foods the user doesn't want", () => {
     const db = getFoodDatabaseForCulinary("indian").database;
     const labels = (term: string) => db.filter((f) => isAvoided(f, [term])).map((f) => f.label).sort();
     assert.deepEqual(labels("egg"), ["Boiled Eggs", "Egg Bhurji", "Egg White Bhurji"]);
-    assert.deepEqual(labels("paneer"), ["Palak Paneer", "Paneer", "Paneer Bhurji", "Paneer Tikka", "Vrat Paneer Bhurji"]);
+    assert.deepEqual(labels("paneer"), ["Fasting Paneer Bhurji", "Palak Paneer", "Paneer", "Paneer Bhurji", "Paneer Tikka"]);
     assert.deepEqual(labels("brown rice"), ["Brown Rice"]);
     // Not part of another word: "egg" is not "veggie" or "ghee".
     assert.ok(!db.some((f) => /veggie|ghee/i.test(f.name) && isAvoided(f, ["egg"])));
@@ -903,29 +903,29 @@ describe("kitchen", () => {
 describe("fasting days", () => {
   const indian = (more: Partial<MealPlanRequest> = {}): MealPlanRequest =>
     request({ locale: IN, culinaryPreference: "indian", targetCalories: 1800, ...more });
-  const vratNames = new Set(
-    getFoodDatabaseForCulinary("indian").database.filter((f) => f.vrat).map((f) => f.name),
+  const fastingNames = new Set(
+    getFoodDatabaseForCulinary("indian").database.filter((f) => f.fasting).map((f) => f.name),
   );
-  const vratOnly = new Set(
-    getFoodDatabaseForCulinary("indian").database.filter((f) => f.vratOnly).map((f) => f.name),
+  const fastingOnly = new Set(
+    getFoodDatabaseForCulinary("indian").database.filter((f) => f.fastingOnly).map((f) => f.name),
   );
 
-  test("a vrat day uses vrat foods only and is vegetarian, whatever the usual diet", () => {
+  test("a fasting day uses fasting foods only and is vegetarian, whatever the usual diet", () => {
     for (const dietaryPreference of ["none", "eggetarian", "vegetarian"] as const) {
       for (const mealsPerDay of [2, 3, 4, 5]) {
-        const result = generateRulesMealPlan(indian({ dietaryPreference, mealsPerDay, fast: "vrat" }), counterDeps());
+        const result = generateRulesMealPlan(indian({ dietaryPreference, mealsPerDay, fast: "fasting" }), counterDeps());
         const names = foodNames(result.plan);
         assert.ok(names.length > 0);
-        for (const name of names) assert.ok(vratNames.has(name), `${dietaryPreference}/${mealsPerDay}: ${name}`);
+        for (const name of names) assert.ok(fastingNames.has(name), `${dietaryPreference}/${mealsPerDay}: ${name}`);
         assert.ok(Math.abs(result.plan.days[0].totalCalories - 1800) <= 1800 * 0.1, String(result.plan.days[0].totalCalories));
       }
     }
   });
 
-  test("vrat-only dishes never appear in an everyday plan", () => {
+  test("fasting-only dishes never appear in an everyday plan", () => {
     for (const mealsPerDay of [3, 4, 5]) {
       for (const name of foodNames(plan(indian({ mealsPerDay, dietaryPreference: "vegetarian" })))) {
-        assert.ok(!vratOnly.has(name), name);
+        assert.ok(!fastingOnly.has(name), name);
       }
     }
   });

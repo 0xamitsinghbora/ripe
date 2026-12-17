@@ -3,11 +3,11 @@ import { round1 } from "@/shared/math";
 import type { MacroNutrients } from "@/shared/domain";
 import type { DietaryPreference, DietPlan, DietPlanMeal, PlanDayLog } from "@/shared/plans";
 
-/** What kind of day a plan day is: an everyday one, a meat-free one, or a fast. */
-export type PlanDayKind = "main" | "veg" | "vrat";
+/** What kind of day a plan day is: an everyday one, a meat-free one, or fasting. */
+export type PlanDayKind = "main" | "veg" | "fasting";
 
-/** Which plan day: a weekday (0 = Sunday) of the plan's week, or its fast day. */
-export type PlanDayRef = number | "vrat";
+/** Which plan day: a weekday (0 = Sunday) of the plan's week, or its fasting day. */
+export type PlanDayRef = number | "fasting";
 
 type PlanDay = {
   ref: PlanDayRef;
@@ -23,17 +23,17 @@ export function dayKey(date: Date): string {
   return format(date, "yyyy-MM-dd");
 }
 
-/** Whether `date` is marked as a fast and the plan has its vrat day. */
-export function isVratDate(plan: DietPlan, date: Date): boolean {
-  return plan.vratDay !== undefined && (plan.vratDates ?? []).includes(dayKey(date));
+/** Whether `date` is marked as fasting and the plan has its fasting day. */
+export function isFastingDate(plan: DietPlan, date: Date): boolean {
+  return plan.fastingDay !== undefined && (plan.fastingDates ?? []).includes(dayKey(date));
 }
 
-/** The plan day `date` gets: the fast day if marked, else its weekday. */
+/** The plan day `date` gets: the fasting day if marked, else its weekday. */
 export function planDayRefFor(plan: DietPlan, date: Date): PlanDayRef {
-  return isVratDate(plan, date) ? "vrat" : date.getDay();
+  return isFastingDate(plan, date) ? "fasting" : date.getDay();
 }
 
-/** The meals planned for `date`: its weekday's, or the vrat day's on a fast. */
+/** The meals planned for `date`: its weekday's, or the fasting day's on a fast. */
 export function planDayFor(plan: DietPlan, date: Date): PlanDay {
   return planDayAt(plan, planDayRefFor(plan, date));
 }
@@ -43,10 +43,10 @@ function dayIndex(plan: DietPlan, weekday: number): number {
   return plan.days.length === 7 ? weekday : 0;
 }
 
-/** One of the plan's days; a fast without a vrat day yet gets today's weekday. */
+/** One of the plan's days; a fast without a fasting day yet gets today's weekday. */
 export function planDayAt(plan: DietPlan, ref: PlanDayRef): PlanDay {
-  if (ref === "vrat" && plan.vratDay) return { ref, kind: "vrat", ...plan.vratDay };
-  const weekday = ref === "vrat" ? new Date().getDay() : ref;
+  if (ref === "fasting" && plan.fastingDay) return { ref, kind: "fasting", ...plan.fastingDay };
+  const weekday = ref === "fasting" ? new Date().getDay() : ref;
   const day = plan.days[dayIndex(plan, weekday)] ?? plan.days[0];
   return {
     ref: weekday,
@@ -58,9 +58,9 @@ export function planDayAt(plan: DietPlan, ref: PlanDayRef): PlanDay {
   };
 }
 
-/** A route param back to a plan day: "vrat" or a weekday; anything else is today. */
+/** A route param back to a plan day: "fasting" or a weekday; anything else is today. */
 export function parsePlanDayRef(param: string | undefined): PlanDayRef {
-  if (param === "vrat") return "vrat";
+  if (param === "fasting") return "fasting";
   const weekday = Number(param);
   return Number.isInteger(weekday) && weekday >= 0 && weekday <= 6 ? weekday : new Date().getDay();
 }
@@ -72,27 +72,27 @@ export function parsePlanDayRef(param: string | undefined): PlanDayRef {
 export function dietOfDay(plan: DietPlan, kind: PlanDayKind): DietaryPreference {
   const diet = plan.dietaryPreference ?? "none";
   if (kind === "main") return diet;
-  if (kind === "vrat" && (diet === "vegan" || diet === "jain")) return diet;
+  if (kind === "fasting" && (diet === "vegan" || diet === "jain")) return diet;
   return "vegetarian";
 }
 
-/** The plan with `date` marked as a fast, or unmarked. */
-export function withVratDate(plan: DietPlan, date: Date, fasting: boolean): DietPlan {
+/** The plan with `date` marked as fasting, or unmarked. */
+export function withFastingDate(plan: DietPlan, date: Date, fasting: boolean): DietPlan {
   const key = dayKey(date);
-  const others = (plan.vratDates ?? []).filter((d) => d !== key);
-  return { ...plan, vratDates: fasting ? [...others, key] : others };
+  const others = (plan.fastingDates ?? []).filter((d) => d !== key);
+  return { ...plan, fastingDates: fasting ? [...others, key] : others };
 }
 
-/** Toggles 9-day Navratri Vrat mode (`startDate`..`startDate + 8`) and restores everyday dates when turned off. */
+/** Toggles 9-day Navratri fasting mode (`startDate`..`startDate + 8`) and restores everyday dates when turned off. */
 export function withNavratriMode(plan: DietPlan, startDate: Date, enabled: boolean): DietPlan {
   const navratriKeys = new Set(Array.from({ length: 9 }, (_, i) => dayKey(addDays(startOfDay(startDate), i))));
-  const existing = (plan.vratDates ?? []).filter((d) => !navratriKeys.has(d));
+  const existing = (plan.fastingDates ?? []).filter((d) => !navratriKeys.has(d));
   if (!enabled) {
-    return { ...plan, vratDates: existing, navratriActive: false };
+    return { ...plan, fastingDates: existing, navratriActive: false };
   }
   return {
     ...plan,
-    vratDates: [...new Set([...existing, ...navratriKeys])].sort(),
+    fastingDates: [...new Set([...existing, ...navratriKeys])].sort(),
     navratriActive: true,
   };
 }
@@ -146,7 +146,7 @@ export function replacePlanMeal(plan: DietPlan, ref: PlanDayRef, index: number, 
   const day = planDayAt(plan, ref);
   const meals = day.meals.map((m, i) => (i === index ? meal : m));
   const totals = sumMeals(meals);
-  if (day.ref === "vrat") return { ...plan, vratDay: { meals, ...totals } };
+  if (day.ref === "fasting") return { ...plan, fastingDay: { meals, ...totals } };
   const at = dayIndex(plan, day.ref);
   return { ...plan, days: plan.days.map((d, i) => (i === at ? { ...d, meals, ...totals } : d)) };
 }

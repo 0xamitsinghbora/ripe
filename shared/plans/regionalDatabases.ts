@@ -89,13 +89,13 @@ export type FoodTemplate = {
    */
   noStoveOnly?: boolean;
   /**
-   * Eaten on a vrat (Hindu fast) day: no grains, pulses, onion, garlic, eggs
+   * Eaten on a fasting day: no grains, pulses, onion, garlic, eggs
    * or meat; sabudana, kuttu, rajgira, potato, sweet potato, dairy, fruit and
-   * nuts instead, cooked with sendha namak. A vrat day draws only on these.
+   * nuts instead, cooked with sendha namak. A fasting day draws only on these.
    */
-  vrat?: boolean;
-  /** Only on a vrat day (sabudana khichdi, kuttu roti): never in an everyday plan. */
-  vratOnly?: boolean;
+  fasting?: boolean;
+  /** Only on a fasting day (sabudana khichdi, kuttu roti): never in an everyday plan. */
+  fastingOnly?: boolean;
   /** Seasons when this Indian produce item is fresh and in season. */
   seasons?: IndianSeason[];
 };
@@ -227,7 +227,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     macrosPer100g: { protein: 1.6, fat: 0.2, carbs: 20 },
     defaultGrams: 150,
     isRootVegetable: true,
-    vrat: true,
+    fasting: true,
   },
   {
     name: "Raw Banana (Kacha Kela) Poriyal",
@@ -441,8 +441,8 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     defaultGrams: 130,
     isDairy: true,
     isRootVegetable: false,
-    // Marinated in hung curd, no besan: fine on a vrat day.
-    vrat: true,
+    // Marinated in hung curd, no besan: fine on a fasting day.
+    fasting: true,
   },
   {
     // Dahi from toned milk strained overnight (chakka): thick, high in protein,
@@ -463,7 +463,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     maxGrams: 200,
     isDairy: true,
     isRootVegetable: false,
-    vrat: true,
+    fasting: true,
   },
   {
     name: "Palak Paneer (Spinach Cottage Cheese)",
@@ -495,7 +495,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     defaultGrams: 150,
     isDairy: true,
     isRootVegetable: false,
-    vrat: true,
+    fasting: true,
   },
   {
     // Boiled with milk, cardamom and a teaspoon of sugar a cup; no ginger, so Jain-friendly.
@@ -544,7 +544,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     defaultGrams: 200,
     isDairy: true,
     isRootVegetable: false,
-    vrat: true,
+    fasting: true,
   },
 
   // Animal Proteins (for "none" and eggetarian)
@@ -713,7 +713,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     macrosPer100g: { protein: 1.0, fat: 0.8, carbs: 3.4 },
     defaultGrams: 140,
     isRootVegetable: false,
-    vrat: true,
+    fasting: true,
   },
 
   // Fruits
@@ -729,7 +729,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     costPer100g: 5,
     macrosPer100g: { protein: 1.1, fat: 0.3, carbs: 23 },
     defaultGrams: 110,
-    vrat: true,
+    fasting: true,
   },
   {
     name: "Fresh Papaya Cubes",
@@ -744,7 +744,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     costPer100g: 5,
     macrosPer100g: { protein: 0.6, fat: 0.1, carbs: 11 },
     defaultGrams: 130,
-    vrat: true,
+    fasting: true,
   },
   {
     name: "Fresh Mango Cubes (Aam)",
@@ -759,7 +759,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     costPer100g: 5,
     macrosPer100g: { protein: 0.8, fat: 0.4, carbs: 15 },
     defaultGrams: 120,
-    vrat: true,
+    fasting: true,
   },
   {
     name: "Fresh Guava / Apple",
@@ -774,7 +774,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     costPer100g: 10,
     macrosPer100g: { protein: 1.5, fat: 0.4, carbs: 14 },
     defaultGrams: 120,
-    vrat: true,
+    fasting: true,
   },
   {
     name: "Fresh Pomegranate Arils (Anar)",
@@ -789,7 +789,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     costPer100g: 16,
     macrosPer100g: { protein: 1.7, fat: 1.2, carbs: 19 },
     defaultGrams: 100,
-    vrat: true,
+    fasting: true,
   },
 
   // Healthy Fats & Desi Superfoods
@@ -807,7 +807,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     macrosPer100g: { protein: 0, fat: 99.5, carbs: 0 },
     defaultGrams: 10,
     isDairy: true,
-    vrat: true,
+    fasting: true,
   },
   {
     name: "Roasted Makhana (Fox Nuts)",
@@ -821,7 +821,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     costPer100g: 60,
     macrosPer100g: { protein: 9.7, fat: 0.5, carbs: 76 },
     defaultGrams: 25,
-    vrat: true,
+    fasting: true,
   },
   {
     name: "Roasted Bhuna Chana (Bengal Gram)",
@@ -862,7 +862,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     costPer100g: 100,
     macrosPer100g: { protein: 20, fat: 53, carbs: 18 },
     defaultGrams: 20,
-    vrat: true,
+    fasting: true,
   },
   {
     name: "Roasted Flax & Pumpkin Seeds",
@@ -907,7 +907,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     costPer100g: 20,
     macrosPer100g: { protein: 0, fat: 100, carbs: 0 },
     defaultGrams: 10,
-    vrat: true,
+    fasting: true,
   },
   // Kerala and coastal Karnataka cook in it (about ₹250/L).
   {
@@ -1228,7 +1228,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     isDairy: true,
     isRootVegetable: false,
     noStoveOnly: true,
-    vrat: true,
+    fasting: true,
   },
   {
     // Packet toned milk, drunk cold or warmed in the kettle's water.
@@ -1247,7 +1247,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     isDairy: true,
     isRootVegetable: false,
     noStoveOnly: true,
-    vrat: true,
+    fasting: true,
   },
   {
     // Bought roasted.
@@ -1264,7 +1264,7 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     defaultGrams: 30,
     isRootVegetable: false,
     noStoveOnly: true,
-    vrat: true,
+    fasting: true,
   },
   {
     // Bihar's sattu (roasted gram flour) stirred into cold milk.
@@ -1324,10 +1324,10 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     noStoveOnly: true,
   },
 
-  // Vrat (fast-day) staples: sabudana, kuttu and rajgira stand in for
+  // Fasting-day staples: sabudana, kuttu and rajgira stand in for
   // grains; potato for onion-garlic sabzi. Sendha namak, ghee or groundnut oil.
   {
-    name: "Sabudana Khichdi (Vrat)",
+    name: "Sabudana Khichdi (Fasting)",
     label: "Sabudana Khichdi",
     regions: ["west", "north"],
     taste: "savory",
@@ -1343,11 +1343,11 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     maxGrams: 250,
     isDairy: true,
     isRootVegetable: true,
-    vrat: true,
-    vratOnly: true,
+    fasting: true,
+    fastingOnly: true,
   },
   {
-    name: "Kuttu Atta Roti (Buckwheat, Vrat)",
+    name: "Kuttu Atta Roti (Buckwheat, Fasting)",
     label: "Kuttu Roti",
     regions: ["north"],
     taste: "savory",
@@ -1362,11 +1362,11 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     defaultGrams: 90,
     isDairy: true,
     isRootVegetable: true,
-    vrat: true,
-    vratOnly: true,
+    fasting: true,
+    fastingOnly: true,
   },
   {
-    name: "Rajgira Roti (Amaranth, Vrat)",
+    name: "Rajgira Roti (Amaranth, Fasting)",
     label: "Rajgira Roti",
     regions: ["west", "north"],
     taste: "savory",
@@ -1381,13 +1381,13 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     defaultGrams: 90,
     isDairy: true,
     isRootVegetable: true,
-    vrat: true,
-    vratOnly: true,
+    fasting: true,
+    fastingOnly: true,
   },
   {
     // Paneer bhurji without onion or capsicum: tomato, jeera, green chilli, sendha namak.
-    name: "Vrat Paneer Bhurji (No Onion)",
-    label: "Vrat Paneer Bhurji",
+    name: "Fasting Paneer Bhurji (No Onion)",
+    label: "Fasting Paneer Bhurji",
     taste: "savory",
     meals: ["breakfast", "lunch", "dinner"],
     profile: { fiber: 0.3, sugar: 2.5, sodium: 300, satFat: 6.8, flavors: ["salty", "spicy"], textures: ["crumbly", "soft"], gut: [], richIn: ["calcium"] },
@@ -1400,12 +1400,12 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     defaultGrams: 130,
     isDairy: true,
     isRootVegetable: false,
-    vrat: true,
-    vratOnly: true,
+    fasting: true,
+    fastingOnly: true,
   },
   {
-    name: "Vrat Aloo Jeera (Sendha Namak)",
-    label: "Vrat Aloo",
+    name: "Fasting Aloo Jeera (Sendha Namak)",
+    label: "Fasting Aloo",
     taste: "savory",
     meals: ["lunch", "dinner"],
     profile: { fiber: 1.8, sugar: 0.8, sodium: 250, satFat: 2.4, flavors: ["salty", "spicy"], textures: ["soft"], gut: [], richIn: ["potassium"] },
@@ -1419,8 +1419,8 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     maxGrams: 200,
     isDairy: true,
     isRootVegetable: true,
-    vrat: true,
-    vratOnly: true,
+    fasting: true,
+    fastingOnly: true,
   },
 ];
 

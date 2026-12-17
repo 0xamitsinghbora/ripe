@@ -22,7 +22,7 @@ export function proteinGapNote(options: {
   target: number;
   mealCount: number;
   diet?: DietaryPreference;
-  isVrat?: boolean;
+  isFasting?: boolean;
   noKitchen?: boolean;
 }): string | undefined {
   const short = proteinGap(options.have, options.target);
@@ -31,9 +31,9 @@ export function proteinGapNote(options: {
     return "No meals matched your current setup. Tap ⋯ → Regenerate plan to adjust your food settings.";
   }
 
-  const { diet, isVrat, noKitchen } = options;
+  const { diet, isFasting, noKitchen } = options;
   let action: string;
-  if (isVrat) {
+  if (isFasting) {
     action =
       diet === "vegan"
         ? "Add peanuts, makhana, or nuts, or swap a meal."

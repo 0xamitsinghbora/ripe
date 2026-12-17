@@ -137,8 +137,8 @@ type NormalizedMealRequest = {
   /** 2: Ramzan, Sehri and Iftar. */
   mealsPerDay: 2 | 3 | 4 | 5;
   targets: MacroNutrients;
-  /** A vrat day: vrat foods only, vegetarian. */
-  vrat?: true;
+  /** A fasting day: fasting foods only, vegetarian. */
+  fasting?: true;
   variant: number;
   /** Set on a plan's vegetarian day: the main day's diet, whose foods it steers away from. */
   mainDiet?: DietaryPreference;
@@ -158,7 +158,7 @@ type NormalizedMealRequest = {
   dailyBudget?: number;
   /** Indian plans: the part of India whose food the plan leans towards. Absent: all of India. */
   region?: IndianRegion;
-  /** 7: a week, each day different; 1: a single day (a vrat day). */
+  /** 7: a week, each day different; 1: a single day (a fasting day). */
   days: 1 | 7;
   /**
    * Weekdays (0 = Sunday) meat, fish and eggs are eaten, when the diet has
@@ -223,9 +223,9 @@ export function normalizeMealRequest(request: MealPlanRequest, now?: number): No
     request.profile?.country ?? request.locale.countryCode
   );
 
-  // A vrat day is vegetarian whatever the usual diet; vegan and Jain stay as they are.
+  // A fasting day is vegetarian whatever the usual diet; vegan and Jain stay as they are.
   const asked = request.dietaryPreference;
-  const diet = request.fast === "vrat" && asked !== "vegan" && asked !== "jain" ? "vegetarian" : asked;
+  const diet = request.fast === "fasting" && asked !== "vegan" && asked !== "jain" ? "vegetarian" : asked;
   const mainDiet = request.mainDiet;
   const allergies = [
     ...new Set(request.allergies.map((a) => a.toLowerCase().trim()).filter((a) => a && a !== "none")),
@@ -242,7 +242,7 @@ export function normalizeMealRequest(request: MealPlanRequest, now?: number): No
   // Profiles come from clients: only a known region counts.
   const regionPick: unknown = request.profile?.indianRegion;
   const region = INDIAN_REGIONS.find((r) => r === regionPick);
-  const days = request.fast === "vrat" || request.days === 1 ? 1 : 7;
+  const days = request.fast === "fasting" || request.days === 1 ? 1 : 7;
   const owned: readonly KitchenAppliance[] = appliances?.length ? appliances : DEFAULT_KITCHEN_APPLIANCES;
   const pickedMeatDays: unknown = request.profile?.meatDays;
   const meatDays = Array.isArray(pickedMeatDays)
@@ -281,10 +281,10 @@ export function normalizeMealRequest(request: MealPlanRequest, now?: number): No
   const weekendBanking =
     (request.weekendBanking === true || request.profile?.weekendBanking === true) &&
     days === 7 &&
-    request.fast !== "vrat";
+    request.fast !== "fasting";
   const ramzanMode =
     (request.ramzanMode === true || request.profile?.ramzanMode === true) &&
-    request.fast !== "vrat";
+    request.fast !== "fasting";
   const stepFloor = computeStepFloor(request.profile);
   const startAt = request.profile?.adaptationStartedAt ?? request.profile?.phaseStartedAt;
   const adaptationWeek: AdaptationWeek =
@@ -298,7 +298,7 @@ export function normalizeMealRequest(request: MealPlanRequest, now?: number): No
     goal,
     mealsPerDay: request.mealsPerDay === 2 ? 2 : request.mealsPerDay === 4 ? 4 : (request.mealsPerDay ?? 3) >= 5 ? 5 : 3,
     // Only when set, so every other plan keeps its seeds.
-    ...(request.fast === "vrat" ? { vrat: true as const } : {}),
+    ...(request.fast === "fasting" ? { fasting: true as const } : {}),
     targets: { protein: targets.protein, carbs: targets.carbs, fat: targets.fat },
     variant: Math.max(0, Math.min(1_000_000, Math.round(request.variant ?? 0))) || 0,
     ...(mainDiet && mainDiet !== diet ? { mainDiet } : {}),
@@ -863,8 +863,8 @@ type WeekState = {
 };
 
 /** Afternoon ~4 PM anti-craving snack slot index for 4- or 5-meal schedules. */
-function antiCravingSlotIndex(req: Pick<NormalizedMealRequest, "mealsPerDay" | "vrat">): number {
-  if (req.vrat || req.mealsPerDay < 4) return -1;
+function antiCravingSlotIndex(req: Pick<NormalizedMealRequest, "mealsPerDay" | "fasting">): number {
+  if (req.fasting || req.mealsPerDay < 4) return -1;
   return req.mealsPerDay === 4 ? 2 : 3;
 }
 
@@ -2024,14 +2024,14 @@ function nutrientRules(n: PlanNutrients, req: NormalizedMealRequest, targets: Nu
     out.push(`phenylalanine + tyrosine ${round2(n.phenylalanine + n.tyrosine)} g, at least ${paired.aromatic} g`);
   }
   for (const key of LIMIT_KEYS) {
-    if (key === "sodium" || (req.vrat && key === "sfa")) continue;
+    if (key === "sodium" || (req.fasting && key === "sfa")) continue;
     const max = targets[key]?.max;
     if (max !== undefined && n[key] > max) out.push(`${PLAN_NUTRIENTS[key].label.toLowerCase()} ${round1(n[key])} ${PLAN_NUTRIENTS[key].unit}, at most ${max}`);
   }
   if (n.sodium > FOOD_SODIUM_MAX_MG) out.push(`sodium ${Math.round(n.sodium)} mg before cooking salt, at most ${FOOD_SODIUM_MAX_MG}`);
   // Omega-6 has a floor too: an essential fatty acid (2.5% of energy, WHO/FAO).
   const n6 = targets.omega6?.min;
-  if (!req.vrat && n6 !== undefined && n.omega6 < n6) out.push(`omega-6 ${round1(n.omega6)} g, at least ${n6} g`);
+  if (!req.fasting && n6 !== undefined && n.omega6 < n6) out.push(`omega-6 ${round1(n.omega6)} g, at least ${n6} g`);
   return out;
 }
 
@@ -2115,7 +2115,7 @@ function validateMeals(
   const items = meals.flatMap((m) => m.items);
   const fiber = items.reduce((sum, it) => sum + (it.food.profile.fiber * it.grams) / 100, 0);
   const band = effectiveFiberBand(req, targetKcal);
-  if (!req.vrat && fiber < band.min) rules.push(`fibre ${round1(fiber)} g, at least ${round1(band.min)} g`);
+  if (!req.fasting && fiber < band.min) rules.push(`fibre ${round1(fiber)} g, at least ${round1(band.min)} g`);
   if (fiber > band.max) rules.push(`fibre ${round1(fiber)} g, at most ${round1(band.max)} g`);
   if (probioticPossible(req) && !items.some((it) => it.food.profile.gut.includes("probiotic"))) {
     rules.push("no probiotic food");
@@ -2168,7 +2168,7 @@ function cooksCacheKey(req: NormalizedMealRequest): string {
 
 /** Whether the day can have a food with prebiotic fibre (legumes, oats, onions) in any of its meals. */
 function prebioticPossible(req: NormalizedMealRequest): boolean {
-  if (req.vrat) return false;
+  if (req.fasting) return false;
   const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
   let possible = prebioticCache.get(key);
   if (possible === undefined) {
@@ -2189,7 +2189,7 @@ function prebioticPossible(req: NormalizedMealRequest): boolean {
  * main). Jain with a dairy allergy, for one, has none.
  */
 export function probioticPossible(req: NormalizedMealRequest): boolean {
-  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}|${req.vrat ? "vrat" : ""}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
+  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}|${req.fasting ? "fasting" : ""}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
   let possible = probioticCache.get(key);
   if (possible === undefined) {
     const mealTypes = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode).map((s) => s.mealType);
@@ -2408,8 +2408,8 @@ function poolFor(req: NormalizedMealRequest): FoodTemplate[] {
           ? isDiningOutFood(f, req.diet)
           : kitchen
             ? canCook(f, kitchen) || (bought && isMessFood(f))
-            : !f.noStoveOnly || (req.vrat && f.vrat)) &&
-        (req.vrat ? f.vrat === true : !f.vratOnly)
+            : !f.noStoveOnly || (req.fasting && f.fasting)) &&
+        (req.fasting ? f.fasting === true : !f.fastingOnly)
     )
     .sort((a, b) => (a.name < b.name ? -1 : 1));
 }
@@ -2459,7 +2459,12 @@ function bestDay(req: NormalizedMealRequest, place: DayPlace = {}): DayResult {
 
   let best: DayResult | null = null;
   // A day still breaking a hard rule (no meal shape held a probiotic food, say) gets more seeds.
-  for (let attempt = 0; attempt < MAX_ATTEMPTS || (((best?.ruleBreaks ?? 0) > 0 || (best?.overBudget ?? 0) > 0) && attempt < MAX_ATTEMPTS * 2); attempt++) {
+  // A fasting day draws from a smaller food pool, so macro misses also retry.
+  const needsMoreAttempts = () =>
+    (best?.ruleBreaks ?? 0) > 0 ||
+    (best?.overBudget ?? 0) > 0 ||
+    (req.fasting === true && (best?.macroMisses ?? 0) > 0);
+  for (let attempt = 0; attempt < MAX_ATTEMPTS || (needsMoreAttempts() && attempt < MAX_ATTEMPTS * 2); attempt++) {
     const rng = mulberry32(hash32(`${stableStringify(req)}:${SEED_VERSION}${dayKey}:${attempt}`));
     const { meals, missing } = chooseDay(ctx, rng);
     const result = evaluate(meals, missing, req);
@@ -3094,7 +3099,7 @@ function toPlanMeal(
           draft.archetype.id,
           req.cuisine,
           (weekday ?? 0) * 7 + draft.slotIndex + req.variant,
-          { allergies: req.allergies, avoid: req.avoid, diet: req.diet, vrat: req.vrat },
+          { allergies: req.allergies, avoid: req.avoid, diet: req.diet, fasting: req.fasting },
         ).finishNote
       : undefined;
   return {

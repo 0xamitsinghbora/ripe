@@ -114,9 +114,9 @@ function SwapChooser({
         currencySymbol: locale.currencySymbol,
         isIndianRegion: locale.isIndianRegion,
       },
-      // A fast keeps the plan's diet; the server narrows it to vrat foods.
-      dietaryPreference: target.kind === "vrat" ? (plan.dietaryPreference ?? "none") : dietOfDay(plan, target.kind),
-      ...(target.kind === "vrat" ? { fast: "vrat" as const } : {}),
+      // A fast keeps the plan's diet; the server narrows it to fasting foods.
+      dietaryPreference: target.kind === "fasting" ? (plan.dietaryPreference ?? "none") : dietOfDay(plan, target.kind),
+      ...(target.kind === "fasting" ? { fast: "fasting" as const } : {}),
       culinaryPreference: (plan.culinaryPreference ?? profile?.culinaryPreference) as CulinaryPreference | undefined,
       allergies: (plan.allergies ?? []).filter((a) => a !== "none"),
       monthlyBudget: plan.monthlyBudget ?? "moderate",
@@ -125,7 +125,7 @@ function SwapChooser({
       slotIndex: target.index,
       mealsPerDay: target.mealsPerDay,
       // Weekend meals get the user's weekend minutes.
-      ...(target.ref === "vrat" ? {} : { weekday: target.ref }),
+      ...(target.ref === "fasting" ? {} : { weekday: target.ref }),
       // The user's dislikes, plus foods offered in earlier rounds.
       avoidFoods: [...(profile?.dislikedFoods ?? []), ...offered],
       // The day's other meals, so a swap doesn't repeat one of them.

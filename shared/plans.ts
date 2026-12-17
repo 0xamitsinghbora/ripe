@@ -143,7 +143,7 @@ export type DietPlan = {
   monthlyBudget?: string;
   /**
    * The plan's days: seven, by weekday (0 = Sunday), each different;
-   * or one, for a single-day plan such as a vrat day.
+   * or one, for a single-day plan such as a fasting day.
    */
   days: PlanWeekDay[];
   notes?: string;
@@ -160,13 +160,13 @@ export type DietPlan = {
     overBudget?: { dailyCost: number; dailyBudget: number };
   };
   /**
-   * A vrat (fast) day: vrat foods only, no grains, pulses, onion or garlic.
-   * Made the first time the user marks a day as a fast.
+   * A fasting day: fasting foods only, no grains, pulses, onion or garlic.
+   * Made the first time the user marks a day as fasting.
    */
-  vratDay?: PlanDayMeals;
-  /** Days marked as a fast ("yyyy-MM-dd"); `vratDay` is served on them. */
-  vratDates?: string[];
-  /** Whether the 9-day Navratri Vrat preset is toggled active. */
+  fastingDay?: PlanDayMeals;
+  /** Days marked as fasting ("yyyy-MM-dd"); `fastingDay` is served on them. */
+  fastingDates?: string[];
+  /** Whether the 9-day Navratri fasting preset is toggled active. */
   navratriActive?: boolean;
   /** Coupled NEAT daily step floor paired with diet plan calories. */
   stepFloor?: number;

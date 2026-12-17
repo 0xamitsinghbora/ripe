@@ -103,7 +103,7 @@ const INDIAN: Partial<Record<string, CookSpec>> = {
   "Spiced Chaas (Mint-Jeera Buttermilk)": spec(3, 0, 1),
   "Toned Milk (Glass)": spec(1, 3, 2),
   "Sattu Shake (Roasted Gram with Milk)": spec(3, 0, 0),
-  "Vrat Paneer Bhurji (No Onion)": spec(10, 0, 1),
+  "Fasting Paneer Bhurji (No Onion)": spec(10, 0, 1),
 
   // Eggs, chicken and fish
   "Boiled Eggs (Desi / Farm)": spec(2, 10, 2),
@@ -122,10 +122,10 @@ const INDIAN: Partial<Record<string, CookSpec>> = {
   "Steamed Lauki / Tori Sabzi": spec(10, 15, 1, { pressureCooker: 5 }),
   "Raw Banana (Kacha Kela) Poriyal": spec(15, 10, 1),
   "Beans Poriyal with Coconut": spec(15, 10, 1),
-  "Vrat Aloo Jeera (Sendha Namak)": spec(10, 15, 1, { pressureCooker: 5 }),
-  "Sabudana Khichdi (Vrat)": spec(15, 5, 0, { prep: "soak" }),
-  "Kuttu Atta Roti (Buckwheat, Vrat)": spec(20, 0, 0),
-  "Rajgira Roti (Amaranth, Vrat)": spec(20, 0, 0),
+  "Fasting Aloo Jeera (Sendha Namak)": spec(10, 15, 1, { pressureCooker: 5 }),
+  "Sabudana Khichdi (Fasting)": spec(15, 5, 0, { prep: "soak" }),
+  "Kuttu Atta Roti (Buckwheat, Fasting)": spec(20, 0, 0),
+  "Rajgira Roti (Amaranth, Fasting)": spec(20, 0, 0),
 
   // Fruit (washed, peeled or cut)
   "Fresh Banana (Kela)": READY,

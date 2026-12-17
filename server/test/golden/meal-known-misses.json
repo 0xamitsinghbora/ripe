@@ -133,8 +133,8 @@
       ],
       "bestProteinPct": 59
     },
-    "indian vegetarian gain vrat": {
-      "misses": 10,
+    "indian vegetarian gain fasting": {
+      "misses": 9,
       "of": 24,
       "kinds": [
         "carbs under",
@@ -154,8 +154,8 @@
       ],
       "bestProteinPct": 59
     },
-    "indian vegetarian lose vrat": {
-      "misses": 20,
+    "indian vegetarian lose fasting": {
+      "misses": 21,
       "of": 24,
       "kinds": [
         "carbs under",
@@ -176,12 +176,11 @@
       ],
       "bestProteinPct": 59
     },
-    "indian vegetarian maintain vrat": {
-      "misses": 10,
+    "indian vegetarian maintain fasting": {
+      "misses": 11,
       "of": 24,
       "kinds": [
         "carbs under",
-        "fat over",
         "kcal under",
         "over budget",
         "protein under"

@@ -53,7 +53,7 @@ export function mealMatrix(): MealPlanRequest[] {
             days: 1,
           });
         }
-  // Indian vrat fasting days (everyday diets fold to vegetarian; vegan/jain keep their diet and lack vrat mains).
+  // Indian fasting days (everyday diets fold to vegetarian; vegan/jain keep their diet and lack fasting mains).
   for (const goal of GOALS)
     for (const mealsPerDay of [2, 3, 4, 5])
       for (const monthlyBudget of BUDGETS)
@@ -66,7 +66,7 @@ export function mealMatrix(): MealPlanRequest[] {
             monthlyBudget,
             mealsPerDay,
             targetCalories,
-            fast: "vrat",
+            fast: "fasting",
             profile: { goal } as ProfileData,
             days: 1,
           });

@@ -159,8 +159,8 @@ describe("week plans", () => {
     assert.deepEqual(b, a);
   });
 
-  test("a vrat day and a one-day request are a single day", () => {
-    assert.equal(week({}, { fast: "vrat" }).days.length, 1);
+  test("a fasting day and a one-day request are a single day", () => {
+    assert.equal(week({}, { fast: "fasting" }).days.length, 1);
     assert.equal(week({}, { days: 1 }).days.length, 1);
   });
 });

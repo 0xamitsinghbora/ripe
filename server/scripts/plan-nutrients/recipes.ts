@@ -146,13 +146,13 @@ export const RECIPES: Record<string, Recipe> = {
   "Dahi Poha (Soaked Flattened Rice with Curd)": [[RICE_RAW, 28], [YOGURT_WHOLE, 70], ["water", 2]],
   "Whole Wheat Atta Bread": [[WW_BREAD, 100]],
   "Fresh Paneer Cubes": [[PANEER, 100]],
-  // Vrat foods. Soaked pearls take up about their weight in water.
-  "Sabudana Khichdi (Vrat)": [["Tapioca, pearl, dry", 38], ["Potatoes, boiled, cooked without skin, flesh, without salt", 22], ["Peanuts, all types, dry-roasted, without salt", 10], [GHEE, 4], ["water", 26]],
+  // Fasting foods. Soaked pearls take up about their weight in water.
+  "Sabudana Khichdi (Fasting)": [["Tapioca, pearl, dry", 38], ["Potatoes, boiled, cooked without skin, flesh, without salt", 22], ["Peanuts, all types, dry-roasted, without salt", 10], [GHEE, 4], ["water", 26]],
   // Boiled potato binds the gluten-free dough.
-  "Kuttu Atta Roti (Buckwheat, Vrat)": [["Buckwheat flour, whole-groat", 50], ["Potatoes, boiled, cooked without skin, flesh, without salt", 20], [GHEE, 3], ["water", 27]],
-  "Rajgira Roti (Amaranth, Vrat)": [["Amaranth grain, uncooked", 50], ["Potatoes, boiled, cooked without skin, flesh, without salt", 20], [GHEE, 3], ["water", 27]],
-  "Vrat Paneer Bhurji (No Onion)": [[PANEER, 60], [PANEER_LOW_FAT, 22], [TOMATO, 12], [GHEE, 0.5], [CORIANDER, 2]],
-  "Vrat Aloo Jeera (Sendha Namak)": [["Potatoes, boiled, cooked without skin, flesh, without salt", 94], [GHEE, 4], [CORIANDER, 2]],
+  "Kuttu Atta Roti (Buckwheat, Fasting)": [["Buckwheat flour, whole-groat", 50], ["Potatoes, boiled, cooked without skin, flesh, without salt", 20], [GHEE, 3], ["water", 27]],
+  "Rajgira Roti (Amaranth, Fasting)": [["Amaranth grain, uncooked", 50], ["Potatoes, boiled, cooked without skin, flesh, without salt", 20], [GHEE, 3], ["water", 27]],
+  "Fasting Paneer Bhurji (No Onion)": [[PANEER, 60], [PANEER_LOW_FAT, 22], [TOMATO, 12], [GHEE, 0.5], [CORIANDER, 2]],
+  "Fasting Aloo Jeera (Sendha Namak)": [["Potatoes, boiled, cooked without skin, flesh, without salt", 94], [GHEE, 4], [CORIANDER, 2]],
   "Toned Milk (Glass)": [[TONED_MILK, 100]],
   "Bhuna Moongphali (Roasted Peanuts)": [["Peanuts, all types, dry-roasted, without salt", 100]],
   "Sattu Shake (Roasted Gram with Milk)": [["Chickpea flour (besan)", 13], [TONED_MILK, 87]],
