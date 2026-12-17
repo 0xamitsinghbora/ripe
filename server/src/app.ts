@@ -97,6 +97,7 @@ type AppDeps = {
   auth?: RipeAuth;
   valkey?: ValkeyClient | null;
   authRequired?: boolean;
+  authSecret?: string;
   authProviders?: AuthRoutesDeps["authProviders"];
   attestationVerifier?: AppAttestationVerifier;
   globalDailyAiLimit?: number;
@@ -679,6 +680,7 @@ export function createApp(deps: AppDeps) {
     valkey,
     photos,
     authRequired: deps.authRequired,
+    authSecret: deps.authSecret,
     authProviders: deps.authProviders,
     webhookSecrets: deps.webhookSecrets,
     billing: deps.billing,
@@ -799,6 +801,7 @@ export function createApp(deps: AppDeps) {
   // --- Foods ----------------------------------------------------------------
 
   app.post("/v1/foods/requests", async (c) => {
+    await requireAuth(c);
     const { name, note } = await readJson(c, FoodRequestSchema);
     await foodRequestLimit(requestIp(c));
     await db.insert(foodRequests).values({ name, note: note || null });
@@ -806,6 +809,7 @@ export function createApp(deps: AppDeps) {
   });
 
   app.post("/v1/foods/reports", async (c) => {
+    await requireAuth(c);
     const { food, issue, note } = await readJson(c, FoodReportSchema);
     await foodReportLimit(requestIp(c));
     await db.insert(foodReports).values({
@@ -902,6 +906,7 @@ export function createApp(deps: AppDeps) {
 
   // Records a user rating and promotes to community_verified at >= 3 ratings averaging >= 4.0.
   app.post("/v1/recipes/rate", async (c) => {
+    await requireAuth(c);
     const request = await readJson(c, RecipeRateSchema);
     const ip = requestIp(c);
     await recipeRateLimit(ip);

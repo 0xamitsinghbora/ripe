@@ -23,9 +23,10 @@ async function makeStage1Server(options: {
   const { store } = await foodDb;
   const india = await indiaDb;
   const otps: { email: string; otp: string }[] = [];
+  const authSecret = "stage1-test-secret-with-at-least-32-chars";
   const auth = createAuth({
     db,
-    secret: "stage1-test-secret-with-at-least-32-chars",
+    secret: authSecret,
     baseURL: "http://localhost:8000",
     onLocalOtp: (email, otp) => otps.push({ email, otp }),
     apple: { clientId: "com.ripe.app", appBundleIdentifier: "com.ripe.app" },
@@ -43,6 +44,7 @@ async function makeStage1Server(options: {
     ai,
     auth,
     authRequired: options.authRequired ?? true,
+    authSecret,
     authProviders: {
       appleOAuth: Boolean(options.appleOAuth),
       googleOAuth: Boolean(options.google),
@@ -198,6 +200,9 @@ describe("Stage 1 auth, quotas, billing webhooks, and cloud sync", () => {
         ["POST", "/v1/analyze/text", { description: "2 eggs" }],
         ["POST", "/v1/recipes/craving", { prompt: "paneer bowl" }],
         ["POST", "/v1/plans/prep/batch", { meals: [{ name: "Dal", days: 2, foods: [{ name: "dal", grams: 100 }] }], dietaryPreference: "veg", allergies: [] }],
+        ["POST", "/v1/foods/requests", { name: "Millet dosa" }],
+        ["POST", "/v1/foods/reports", { food: { source: "indb", id: "1", name: "Roti" }, issue: "wrong_macros" }],
+        ["POST", "/v1/recipes/rate", { recipeId: "r_1", rating: 5 }],
         ["GET", "/v1/photos/00000000-0000-0000-0000-000000000000"],
       ] as const) {
         const res = await server.call(method, url, body);
@@ -256,6 +261,34 @@ describe("Stage 1 auth, quotas, billing webhooks, and cloud sync", () => {
         Authorization: `Bearer ${token}`,
       });
       assert.equal(afterDelete.status, 401);
+
+      // Quota tombstone prevents delete-and-re-register from resetting 3 lifetime free scans.
+      const abuser = await server.signInWithOtp("tombstone@example.com", "US");
+      const abuserHeader = { Authorization: `Bearer ${abuser.token}` };
+      const coachBody = {
+        question: "What should I eat?",
+        history: [],
+        persona: { name: "Kabir", title: "Guru" },
+        context: {
+          now: { time: "15:30", weekday: "Sunday" },
+          profile: { sex: "male" },
+          today: { logged: [] },
+        },
+      };
+      assert.equal((await server.call("POST", "/v1/coach/ask", coachBody, abuserHeader)).status, 200);
+      assert.equal((await server.call("POST", "/v1/coach/ask", coachBody, abuserHeader)).status, 200);
+
+      assert.equal((await server.call("DELETE", "/v1/me", undefined, abuserHeader)).status, 200);
+
+      const reregistered = await server.signInWithOtp("tombstone@example.com", "US");
+      const reregHeader = { Authorization: `Bearer ${reregistered.token}` };
+      const reregMe = await server.call("GET", "/v1/me", undefined, reregHeader);
+      assert.equal(reregMe.status, 200);
+      assert.equal(reregMe.json.quota.used, 2);
+      assert.equal(reregMe.json.quota.remaining, 1);
+
+      assert.equal((await server.call("POST", "/v1/coach/ask", coachBody, reregHeader)).status, 200);
+      assert.equal((await server.call("POST", "/v1/coach/ask", coachBody, reregHeader)).status, 403);
     } finally {
       await server.close();
     }

@@ -72,6 +72,7 @@ export async function createServer(
 
   const auth = createAuth({
     db,
+    valkey,
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
     resendApiKey: env.RESEND_API_KEY,
@@ -117,6 +118,7 @@ export async function createServer(
     auth,
     valkey,
     authRequired: env.AUTH_REQUIRED,
+    authSecret: env.BETTER_AUTH_SECRET,
     authProviders: {
       appleOAuth,
       googleOAuth,

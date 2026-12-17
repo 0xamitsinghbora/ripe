@@ -35,6 +35,7 @@ import {
   getQuotaSnapshot,
   getUserEntitlement,
   invalidateEntitlement,
+  recordQuotaTombstone,
   upsertSubscription,
 } from "../services/entitlements";
 import { MAX_PHOTO_BYTES, type PhotoStore } from "../services/photos";
@@ -46,6 +47,7 @@ export type AuthRoutesDeps = {
   valkey?: ValkeyClient | null;
   photos: PhotoStore;
   authRequired?: boolean;
+  authSecret?: string;
   authProviders?: {
     appleOAuth?: boolean;
     googleOAuth?: boolean;
@@ -205,7 +207,7 @@ export async function resolveOptionalUser(
 }
 
 export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
-  const { auth, db, valkey, photos, authProviders, webhookSecrets, billing, billingFetch } = deps;
+  const { auth, db, valkey, photos, authSecret, authProviders, webhookSecrets, billing, billingFetch } = deps;
 
   // Better Auth HTTP endpoints (/api/auth/email-otp/*, /api/auth/sign-in/social, /api/auth/callback/*, etc.)
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
@@ -234,11 +236,17 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
     }
 
     const callbackURL = `/v1/auth/oauth/complete?redirect_uri=${encodeURIComponent(redirectUri)}`;
-    const socialRes = await auth.api.signInSocial({
-      body: { provider, callbackURL },
-      headers: c.req.raw.headers,
-      asResponse: true,
-    });
+    let socialRes: Response;
+    try {
+      socialRes = await auth.api.signInSocial({
+        body: { provider, callbackURL },
+        headers: c.req.raw.headers,
+        asResponse: true,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not start OAuth flow";
+      return c.redirect(appendQueryParam(redirectUri, "error", msg), 302);
+    }
 
     for (const cookie of socialRes.headers.getSetCookie()) {
       c.header("Set-Cookie", cookie, { append: true });
@@ -310,6 +318,9 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
   app.delete("/v1/me", async (c) => {
     const user = await resolveOptionalUser(c, auth);
     if (!user) throw new ApiError("unauthorized", "Sign in required");
+    if (authSecret) {
+      await recordQuotaTombstone({ db, valkey, secret: authSecret, user });
+    }
     await photos.deleteUserPhotos(user.id);
     await db.delete(userTable).where(eq(userTable.id, user.id));
     await invalidateEntitlement(valkey, user.id);

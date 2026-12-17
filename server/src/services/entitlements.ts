@@ -1,8 +1,9 @@
+import { createHmac } from "node:crypto";
 import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { TIER3_COUNTRIES, TIER_QUOTAS } from "../../../shared/pricing/catalog";
 import type { AuthSessionUser } from "../auth/auth";
 import type { Db } from "../db/client";
-import { aiUsageLedger, quotaUsage, subscriptions } from "../db/schema";
+import { aiUsageLedger, quotaTombstones, quotaUsage, subscriptions, user as userTable } from "../db/schema";
 import { ApiError } from "../http";
 import type { ValkeyClient } from "./valkey";
 
@@ -36,6 +37,117 @@ function utcDayKey(now = new Date()): string {
 
 export function isTier3Region(region: string): boolean {
   return TIER3_REGIONS.has(region.trim().toUpperCase());
+}
+
+export function hashEmailForTombstone(secret: string, email: string): string {
+  return createHmac("sha256", secret)
+    .update(`quota_tombstone:${email.trim().toLowerCase()}`)
+    .digest("hex");
+}
+
+/**
+ * Persists a deleted account's free-tier usage counts under an HMAC-SHA256 email
+ * digest so deleting and re-registering cannot reset free AI scan limits.
+ */
+export async function recordQuotaTombstone(params: {
+  db: Db;
+  valkey?: ValkeyClient | null;
+  secret: string;
+  user: AuthSessionUser;
+  now?: Date;
+}): Promise<void> {
+  const { db, valkey, secret, user } = params;
+  const now = params.now ?? new Date();
+  const today = utcDayKey(now);
+  const emailHash = hashEmailForTombstone(secret, user.email);
+
+  const lifetimeUsed = await readDurableQuota(db, `quota:lifetime:${user.id}`);
+  const tier3DayUsed = await readDailyCounter(db, valkey, `quota:tier3:${user.id}:${today}`);
+
+  await db
+    .insert(quotaTombstones)
+    .values({
+      emailHash,
+      lifetimeUsed,
+      tier3DayKey: tier3DayUsed > 0 ? today : null,
+      tier3DayUsed,
+      firstSeenAt: user.createdAt,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: quotaTombstones.emailHash,
+      set: {
+        lifetimeUsed: sql`GREATEST(${quotaTombstones.lifetimeUsed}, ${lifetimeUsed})`,
+        tier3DayKey: today,
+        tier3DayUsed: sql`CASE WHEN ${quotaTombstones.tier3DayKey} = ${today} THEN GREATEST(${quotaTombstones.tier3DayUsed}, ${tier3DayUsed}) ELSE ${tier3DayUsed} END`,
+        firstSeenAt: sql`LEAST(${quotaTombstones.firstSeenAt}, ${user.createdAt.toISOString()}::timestamptz)`,
+        updatedAt: now,
+      },
+    });
+}
+
+/**
+ * Restores preserved free-tier usage counts onto a newly created account when a
+ * matching email tombstone exists.
+ */
+export async function restoreQuotaFromTombstone(params: {
+  db: Db;
+  valkey?: ValkeyClient | null;
+  secret: string;
+  userId: string;
+  email: string;
+  now?: Date;
+}): Promise<void> {
+  const { db, valkey, secret, userId, email } = params;
+  const now = params.now ?? new Date();
+  const today = utcDayKey(now);
+  const emailHash = hashEmailForTombstone(secret, email);
+
+  const rows = await db
+    .select()
+    .from(quotaTombstones)
+    .where(eq(quotaTombstones.emailHash, emailHash))
+    .limit(1);
+  const tombstone = rows.at(0);
+  if (!tombstone) return;
+
+  if (tombstone.lifetimeUsed > 0) {
+    const key = `quota:lifetime:${userId}`;
+    await db
+      .insert(quotaUsage)
+      .values({ key, userId, count: tombstone.lifetimeUsed, updatedAt: now })
+      .onConflictDoUpdate({
+        target: quotaUsage.key,
+        set: {
+          count: sql`GREATEST(${quotaUsage.count}, ${tombstone.lifetimeUsed})`,
+          updatedAt: now,
+        },
+      });
+  }
+
+  if (tombstone.tier3DayKey === today && tombstone.tier3DayUsed > 0) {
+    const key = `quota:tier3:${userId}:${today}`;
+    await db
+      .insert(quotaUsage)
+      .values({ key, userId, count: tombstone.tier3DayUsed, updatedAt: now })
+      .onConflictDoUpdate({
+        target: quotaUsage.key,
+        set: {
+          count: sql`GREATEST(${quotaUsage.count}, ${tombstone.tier3DayUsed})`,
+          updatedAt: now,
+        },
+      });
+    if (valkey) {
+      await valkey.set(key, String(tombstone.tier3DayUsed), "EX", 86_400).catch(() => undefined);
+    }
+  }
+
+  if (tombstone.firstSeenAt.getTime() < now.getTime()) {
+    await db
+      .update(userTable)
+      .set({ createdAt: tombstone.firstSeenAt, updatedAt: now })
+      .where(eq(userTable.id, userId));
+  }
 }
 
 export async function getUserEntitlement(

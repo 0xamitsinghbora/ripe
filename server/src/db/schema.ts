@@ -148,6 +148,19 @@ export const quotaUsage = pgTable(
   (t) => [index("quota_usage_user_idx").on(t.userId)],
 );
 
+/**
+ * Preserves free-tier usage counts across account deletion + re-registration
+ * using an HMAC-SHA256 email digest (no plaintext email stored after deletion).
+ */
+export const quotaTombstones = pgTable("quota_tombstones", {
+  emailHash: text("email_hash").primaryKey(),
+  lifetimeUsed: integer("lifetime_used").notNull().default(0),
+  tier3DayKey: text("tier3_day_key"),
+  tier3DayUsed: integer("tier3_day_used").notNull().default(0),
+  firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // --- Shared Food & Photo Tables ---------------------------------------------
 
 /** Shared lookups (barcodes, food estimates, text decompositions) so every device benefits. */

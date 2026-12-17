@@ -3,9 +3,12 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer, emailOTP } from "better-auth/plugins";
 import type { Db } from "../db/client";
 import { account, session, user, verification } from "../db/schema";
+import { restoreQuotaFromTombstone } from "../services/entitlements";
+import type { ValkeyClient } from "../services/valkey";
 
 export type AuthConfig = {
   db: Db;
+  valkey?: ValkeyClient | null;
   secret: string;
   baseURL: string;
   resendApiKey?: string;
@@ -109,6 +112,29 @@ export function createAuth(config: AuthConfig) {
           type: "string",
           required: false,
           defaultValue: "IN",
+        },
+      },
+    },
+    account: {
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["google", "apple", "email-otp"],
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (created) => {
+            await restoreQuotaFromTombstone({
+              db: config.db,
+              valkey: config.valkey,
+              secret: config.secret,
+              userId: created.id,
+              email: created.email,
+            }).catch((err: unknown) => {
+              console.error("[auth] quota tombstone restore failed", err);
+            });
+          },
         },
       },
     },
