@@ -58,17 +58,16 @@ export const planSteps: OnboardingStepType[] = [
     completed: () => true,
     skip: ({ data }) => !(data.motivations ?? []).includes("event"),
     showHeader: true,
-    // A WheelPicker (a FlatList) inside a ScrollView sets off the
-    // VirtualizedLists warning.
+    // Uses WheelPicker (FlatList) columns, so the outer step does not wrap in a ScrollView.
     scrollView: false,
   },
   {
     screen: <OnboardingBirthDate key="birth-date" />,
-    // The step saves the centered year on mount, so Next accepts what is shown.
+    // The starting year is saved on mount, so Next accepts what is shown.
     completed: ({ picked }) => picked.birthYear === true,
     skip: () => false,
     showHeader: true,
-    scrollView: false,
+    scrollView: true,
   },
   {
     screen: <OnboardingBirthMonth key="birth-month" />,
@@ -76,8 +75,7 @@ export const planSteps: OnboardingStepType[] = [
     completed: ({ data }) => isAdult(data.birthDate),
     skip: ({ data }) => !needsBirthMonth(new Date(data.birthDate).getFullYear()),
     showHeader: true,
-    // A WheelPicker (a FlatList) inside a ScrollView sets off the VirtualizedLists warning.
-    scrollView: false,
+    scrollView: true,
   },
   {
     screen: <OnboardingSafety key="safety" />,
@@ -92,14 +90,13 @@ export const planSteps: OnboardingStepType[] = [
     completed: ({ picked }) => picked.height === true,
     skip: () => false,
     showHeader: true,
-    scrollView: false,
+    scrollView: true,
   },
   {
     screen: <OnboardingWeight key="weight" />,
     completed: ({ picked }) => picked.weight === true,
     skip: () => false,
     showHeader: true,
-    // Scrolls so the number pad never hides the typed weight.
     scrollView: true,
   },
   {
@@ -108,9 +105,7 @@ export const planSteps: OnboardingStepType[] = [
     completed: () => true,
     skip: () => false,
     showHeader: true,
-    // A WheelPicker (a FlatList) inside a ScrollView sets off the
-    // VirtualizedLists warning, and nothing here needs to scroll.
-    scrollView: false,
+    scrollView: true,
   },
   {
     screen: <OnboardingActivityLevel key="activity-level" />,
@@ -150,16 +145,17 @@ export const planSteps: OnboardingStepType[] = [
     skip: ({ data }) => data.weight / data.height ** 2 < UNDERWEIGHT_BMI,
     hideNext: true,
     showHeader: true,
-    scrollView: true,
+    scrollView: false,
   },
   {
     screen: <OnboardingTwinGoal key="goal" />,
     completed: ({ data }) => data.goal !== undefined,
     skip: () => false,
     // Tapping a body moves on, including the one already marked as chosen.
+    // Manages its own card scroll above the pinned thumb-zone pace bar.
     hideNext: true,
     showHeader: true,
-    scrollView: true,
+    scrollView: false,
   },
 ];
 

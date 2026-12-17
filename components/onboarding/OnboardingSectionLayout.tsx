@@ -30,7 +30,7 @@ export default function OnboardingSectionLayout({
   return (
     <View style={styles.container}>
       <SafeArea edges={[]}>{children}</SafeArea>
-      {/* Rides above the keyboard, so a typed answer (a budget, a weight)
+      {/* Rides above the keyboard, so a typed answer (a weight, a height)
           doesn't hide the button that moves on. The footer's bottom inset is
           under the keyboard then, so it's taken back. */}
       <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }}>

@@ -1,11 +1,7 @@
 # Onboarding: pick the current body -> the goal screen.
 appId: com.ripe.app
 ---
-- scrollUntilVisible:
-    element: ".*Small belly.*"
-    direction: DOWN
-    timeout: 10000
-- tapOn: ".*Small belly.*"
+- tapOn: "Choose →"
 - extendedWaitUntil:
     visible: "Which body do you want?"
     timeout: 10000

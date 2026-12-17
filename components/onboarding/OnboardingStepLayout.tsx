@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerSafeArea: {
-    paddingBottom: space.lg,
+    paddingBottom: space.sm,
   },
   headerContainer: {
     flex: 1,

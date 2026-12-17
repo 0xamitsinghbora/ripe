@@ -1,10 +1,14 @@
+import { PeekCarousel } from "@/components/ui/Carousel";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
-import assessBody, { getLookOptions, type BodyFacts, type LookKey } from "@/lib/body/assessBody";
+import assessBody, { getLookBand, getLookOptions, type BodyFacts, type LookKey } from "@/lib/body/assessBody";
 import { getAvatar } from "@/lib/body/avatars";
-import { radius, space } from "@/lib/ui/tokens";
+import { haptic } from "@/lib/ui/haptics";
+import { continuousCurve, radius, shadows, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
-import { StyleSheet, View } from "react-native";
+import { clamp } from "@/shared/math";
+import { useState } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import FilledImage from "./FilledImage";
 
 type Props = {
@@ -14,99 +18,177 @@ type Props = {
 };
 
 /**
- * Pictures to point at: which body is closest to yours? Every body type,
- * leanest first, named by what you can see (abs, flat stomach, belly) rather
- * than by a verdict like "fit" or "heavy", which people pick by wish.
+ * Pictures to point at: which body is closest to yours? Named by plain visual
+ * landmarks (abs, flat stomach, soft waist, round belly) without ambiguous
+ * "small belly / big belly" comparisons.
  */
 const LOOK_COPY: Record<"male" | "female", Record<LookKey, { name: string; hint: string }>> = {
   male: {
-    ultra_lean: { name: "Abs show", hint: "Muscle lines, very little fat" },
-    lean: { name: "Abs show", hint: "Muscle lines, very little fat" },
-    fit: { name: "Flat stomach", hint: "No belly, no abs" },
-    average: { name: "Small belly", hint: "Soft around the waist" },
-    obese: { name: "Big belly", hint: "Round belly, full chest and arms" },
-    severely_obese: { name: "Big belly", hint: "Round belly, full chest and arms" },
+    ultra_lean: { name: "Abs show", hint: "Visible abs, very little fat" },
+    lean: { name: "Abs show", hint: "Visible abs, very little fat" },
+    fit: { name: "Flat stomach", hint: "Flat waist, no visible abs" },
+    average: { name: "Soft waist", hint: "Some softness around the middle" },
+    obese: { name: "Round belly", hint: "Full midsection, chest and arms" },
+    severely_obese: { name: "Round belly", hint: "Full midsection, chest and arms" },
   },
   female: {
     ultra_lean: { name: "Very thin", hint: "Thin arms and legs, flat stomach" },
     lean: { name: "Slim", hint: "Flat stomach, slim thighs" },
     fit: { name: "Slim", hint: "Flat stomach, slim thighs" },
-    average: { name: "Soft stomach", hint: "Soft waist, gentle lower-belly curve" },
+    average: { name: "Soft waist", hint: "Soft waist, gentle lower-belly curve" },
     obese: { name: "Round belly", hint: "Full arms, belly and thighs" },
     severely_obese: { name: "Round belly", hint: "Full arms, belly and thighs" },
   },
 };
 
+const DOT_SPACE = 8 + space.sm;
+
 export default function LookGrid({ data, selected, onSelect }: Props) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const sex = data.sex ?? "male";
   // Without the picture itself, so the bodies don't change under the finger.
-  const { muscle } = assessBody({ ...data, look: undefined });
+  const { bodyFat, muscle } = assessBody({ ...data, look: undefined });
   const looks = getLookOptions(data, selected);
 
+  const [areaHeight, setAreaHeight] = useState(0);
+  const cardWidth = Math.round(clamp(screenWidth - 96, 232, 304));
+  const captionSpace = 116;
+  const dotsSpace = looks.length > 1 ? DOT_SPACE : 0;
+  const maxImageHeight =
+    areaHeight > 0
+      ? Math.max(200, areaHeight - captionSpace - dotsSpace - 8)
+      : Number.POSITIVE_INFINITY;
+  const imageHeight = Math.min(Math.round(clamp(screenHeight * 0.4, 230, 300)), maxImageHeight);
+
+  // Start centered on the user's pick (when revisiting) or closest estimate,
+  // without marking it selected so tapping still confirms their choice.
+  const initialIndex = (() => {
+    if (selected) {
+      const idx = looks.indexOf(selected);
+      if (idx >= 0) return idx;
+    }
+    let bestIdx = 0;
+    let bestDist = Number.POSITIVE_INFINITY;
+    looks.forEach((key, i) => {
+      const [min, max] = getLookBand(sex, key);
+      const dist = Math.max(0, min - bodyFat, bodyFat - max);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    });
+    return bestIdx;
+  })();
+
   return (
-    <View style={styles.grid} accessibilityRole="radiogroup">
-      {looks.map((key) => {
-        const isSelected = key === selected;
-        return (
-          <PressableScale
-            key={key}
-            feedback="selection"
-            onPress={() => {
-              onSelect(key);
-            }}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: isSelected }}
-            accessibilityLabel={`${LOOK_COPY[sex][key].name}. ${LOOK_COPY[sex][key].hint}`}
-            style={[
-              styles.card,
-              {
-                backgroundColor: color("fill"),
-                borderColor: isSelected ? color("accent") : color("fill"),
-              },
-            ]}
-          >
-            <FilledImage source={getAvatar(sex, key, muscle).source} style={styles.image} />
-            <View style={styles.caption}>
-              <Text variant="subhead" weight={isSelected ? "700" : "500"} style={styles.centered}>
-                {LOOK_COPY[sex][key].name}
-              </Text>
-              <Text variant="caption" tone="textSecondary" style={styles.centered}>
-                {LOOK_COPY[sex][key].hint}
-              </Text>
-            </View>
-          </PressableScale>
-        );
-      })}
+    <View
+      style={styles.container}
+      onLayout={(e) => {
+        const next = Math.floor(e.nativeEvent.layout.height);
+        if (next > 0 && next !== areaHeight) setAreaHeight(next);
+      }}
+    >
+      <PeekCarousel
+        items={looks}
+        keyExtractor={(key) => key}
+        itemWidth={cardWidth}
+        initialIndex={initialIndex}
+        dotLabel={(key) => LOOK_COPY[sex][key].name}
+        accessibilityRole="radiogroup"
+        renderItem={({ item: key, isActive, scrollToItem }) => {
+          const isSelected = key === selected;
+          const copy = LOOK_COPY[sex][key];
+          return (
+            <PressableScale
+              feedback={isActive ? "selection" : "none"}
+              onPress={() => {
+                if (!isActive) {
+                  haptic.selection();
+                  scrollToItem();
+                  return;
+                }
+                onSelect(key);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isSelected }}
+              accessibilityLabel={`${copy.name}. ${copy.hint}`}
+              style={[
+                styles.card,
+                {
+                  backgroundColor: color("surface"),
+                  boxShadow: scheme === "dark" ? undefined : shadows.card,
+                  borderColor: scheme === "dark" ? color("border") : undefined,
+                  borderWidth: scheme === "dark" ? 1 : 0,
+                },
+              ]}
+            >
+              <FilledImage
+                source={getAvatar(sex, key, muscle).source}
+                style={[styles.image, { height: imageHeight }]}
+              />
+              <View style={styles.caption}>
+                <Text variant="title2" weight="700" style={styles.centered}>
+                  {copy.name}
+                </Text>
+                <Text variant="caption" tone="textSecondary" style={styles.centered}>
+                  {copy.hint}
+                </Text>
+                <Text
+                  variant="caption"
+                  weight="600"
+                  tone="accent"
+                  style={[styles.centered, styles.action, !isActive && styles.hiddenAction]}
+                >
+                  Choose →
+                </Text>
+              </View>
+              {isSelected && (
+                <View
+                  pointerEvents="none"
+                  style={[styles.selectedRing, { borderColor: color("accent") }]}
+                />
+              )}
+            </PressableScale>
+          );
+        }}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Two big cards a row: three across were too small to tell apart.
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+  container: {
+    flex: 1,
     justifyContent: "center",
-    columnGap: space.md,
-    rowGap: space.md,
   },
   card: {
-    width: "47%",
+    width: "100%",
     borderRadius: radius.lg,
-    borderWidth: 3,
+    ...continuousCurve,
     overflow: "hidden",
   },
   image: {
     width: "100%",
-    aspectRatio: 0.8,
-    overflow: "hidden",
   },
   caption: {
-    paddingVertical: space.sm,
-    paddingHorizontal: space.sm,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md,
+    gap: 2,
   },
   centered: {
     textAlign: "center",
+  },
+  action: {
+    marginTop: space.xs,
+  },
+  hiddenAction: {
+    opacity: 0,
+  },
+  selectedRing: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: radius.lg,
+    ...continuousCurve,
+    borderWidth: 2.5,
   },
 });
