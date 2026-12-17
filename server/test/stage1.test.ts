@@ -13,7 +13,12 @@ import { fakeAi, openTestDb } from "./helpers";
 const foodDb = loadFoodStore(path.join(import.meta.dirname, "..", "data", "food"));
 const indiaDb = loadIndiaStore(path.join(import.meta.dirname, "..", "data", "food"));
 
-async function makeStage1Server(options: { authRequired?: boolean; rcSecret?: string } = {}) {
+async function makeStage1Server(options: {
+  authRequired?: boolean;
+  rcSecret?: string;
+  google?: { clientId: string; clientSecret: string };
+  appleOAuth?: boolean;
+} = {}) {
   const { db, close } = await openTestDb();
   const { store } = await foodDb;
   const india = await indiaDb;
@@ -23,6 +28,8 @@ async function makeStage1Server(options: { authRequired?: boolean; rcSecret?: st
     secret: "stage1-test-secret-with-at-least-32-chars",
     baseURL: "http://localhost:8000",
     onLocalOtp: (email, otp) => otps.push({ email, otp }),
+    apple: { clientId: "com.ripe.app", appBundleIdentifier: "com.ripe.app" },
+    google: options.google,
   });
   const ai = fakeAi([
     { answer: "Eat 30g protein." },
@@ -36,6 +43,11 @@ async function makeStage1Server(options: { authRequired?: boolean; rcSecret?: st
     ai,
     auth,
     authRequired: options.authRequired ?? true,
+    authProviders: {
+      appleOAuth: Boolean(options.appleOAuth),
+      googleOAuth: Boolean(options.google),
+      appleNativeBundleId: "com.ripe.app",
+    },
     webhookSecrets: { revenuecat: options.rcSecret ?? "rc-test-secret" },
     foods: createFoodService({ store, india, ai, cache }),
     cache,
@@ -163,5 +175,89 @@ describe("Stage 1 auth, quotas, billing webhooks, and cloud sync", () => {
     assert.equal(getSync.json.mealLogs.length, 1);
 
     await server.close();
+  });
+
+  test("auth providers discovery, OAuth start/handoff/exchange, authRequired gating, and DELETE /v1/me", async () => {
+    const server = await makeStage1Server({
+      authRequired: true,
+      google: { clientId: "google-cid", clientSecret: "google-csec" },
+    });
+
+    try {
+      const providersRes = await server.call("GET", "/v1/auth/providers");
+      assert.equal(providersRes.status, 200);
+      assert.deepEqual(providersRes.json, {
+        emailOtp: true,
+        apple: false,
+        google: true,
+        appleNativeBundleId: "com.ripe.app",
+      });
+
+      // Unauthenticated AI / protected routes return 401 when AUTH_REQUIRED=true.
+      for (const [method, url, body] of [
+        ["POST", "/v1/analyze/text", { description: "2 eggs" }],
+        ["POST", "/v1/recipes/craving", { prompt: "paneer bowl" }],
+        ["POST", "/v1/plans/prep/batch", { meals: [{ name: "Dal", days: 2, foods: [{ name: "dal", grams: 100 }] }], dietaryPreference: "veg", allergies: [] }],
+        ["GET", "/v1/photos/00000000-0000-0000-0000-000000000000"],
+      ] as const) {
+        const res = await server.call(method, url, body);
+        assert.equal(res.status, 401, `${method} ${url} should require auth`);
+      }
+
+      // OAuth start redirects to Google with state cookie and safe callbackURL.
+      const startRes = await server.call(
+        "GET",
+        "/v1/auth/oauth/start?provider=google&redirect_uri=ripe%3A%2F%2Fauth%2Fcallback",
+      );
+      assert.equal(startRes.status, 302);
+      const location = startRes.headers.get("location") ?? "";
+      assert.ok(location.startsWith("https://accounts.google.com/o/oauth2/v2/auth"), location);
+      assert.ok((startRes.headers.get("set-cookie") ?? "").includes("better-auth."));
+
+      // Untrusted redirect_uri is replaced with ripe://auth/callback.
+      const evilStart = await server.call(
+        "GET",
+        "/v1/auth/oauth/start?provider=apple&redirect_uri=https%3A%2F%2Fevil.example%2Fsteal",
+      );
+      assert.equal(evilStart.status, 302);
+      assert.ok((evilStart.headers.get("location") ?? "").startsWith("ripe://auth/callback?error="));
+
+      // OAuth complete with valid session mints a single-use code that exchanges for token + user.
+      const { token } = await server.signInWithOtp("oauth-handoff@example.com", "US");
+      const completeRes = await server.call(
+        "GET",
+        "/v1/auth/oauth/complete?redirect_uri=ripe%3A%2F%2Fauth%2Fcallback",
+        undefined,
+        { Authorization: `Bearer ${token}` },
+      );
+      assert.equal(completeRes.status, 302);
+      const callbackLoc = completeRes.headers.get("location") ?? "";
+      assert.ok(callbackLoc.startsWith("ripe://auth/callback?code="), callbackLoc);
+      const code = new URL(callbackLoc).searchParams.get("code");
+      assert.ok(code);
+
+      const exchange = await server.call("POST", "/v1/auth/oauth/exchange", { code });
+      assert.equal(exchange.status, 200);
+      assert.equal(exchange.json.token, token);
+      assert.equal(exchange.json.user.email, "oauth-handoff@example.com");
+
+      // Code is single-use.
+      const reuse = await server.call("POST", "/v1/auth/oauth/exchange", { code });
+      assert.equal(reuse.status, 401);
+
+      // DELETE /v1/me deletes user + cascades session + revokes bearer token.
+      const del = await server.call("DELETE", "/v1/me", undefined, {
+        Authorization: `Bearer ${token}`,
+      });
+      assert.equal(del.status, 200);
+      assert.deepEqual(del.json, { deleted: true });
+
+      const afterDelete = await server.call("GET", "/v1/me", undefined, {
+        Authorization: `Bearer ${token}`,
+      });
+      assert.equal(afterDelete.status, 401);
+    } finally {
+      await server.close();
+    }
   });
 });

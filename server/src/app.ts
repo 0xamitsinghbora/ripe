@@ -78,7 +78,7 @@ import { generateMealPlan, suggestMealSwaps } from "./plans/mealPlan";
 import type { RecipeLibrary } from "./plans/recipes/recipeLibrary";
 import { generateWorkoutPlan } from "./plans/workoutPlan";
 import { createSharedRateLimiter } from "./rateLimit";
-import { registerAuthAndSyncRoutes, resolveOptionalUser } from "./routes/authAndSync";
+import { registerAuthAndSyncRoutes, resolveOptionalUser, type AuthRoutesDeps } from "./routes/authAndSync";
 import { coalesceLookup, type LookupCache } from "./services/cache";
 import type { BillingProviderConfig } from "./services/billing";
 import { checkAndConsumeAiQuota, checkGlobalDailyAiBudget, getUserEntitlement, recordAiUsage } from "./services/entitlements";
@@ -97,6 +97,7 @@ type AppDeps = {
   auth?: RipeAuth;
   valkey?: ValkeyClient | null;
   authRequired?: boolean;
+  authProviders?: AuthRoutesDeps["authProviders"];
   attestationVerifier?: AppAttestationVerifier;
   globalDailyAiLimit?: number;
   webhookSecrets?: {
@@ -622,11 +623,15 @@ export function createApp(deps: AppDeps) {
       forwardedFor: c.req.header("x-forwarded-for"),
       cfConnectingIp: c.req.header("cf-connecting-ip"),
     });
-  const beforeAiCall = (c: Context, endpoint = c.req.path) => async () => {
+  const requireAuth = async (c: Context) => {
     const user = await resolveOptionalUser(c, auth);
     if (deps.authRequired && !user) {
       throw new ApiError("unauthorized", "Sign in required");
     }
+    return user;
+  };
+  const beforeAiCall = (c: Context, endpoint = c.req.path) => async () => {
+    const user = await requireAuth(c);
     await aiLimit(requestIp(c));
     await checkGlobalDailyAiBudget({ valkey, limit: deps.globalDailyAiLimit });
     if (user) {
@@ -649,7 +654,11 @@ export function createApp(deps: AppDeps) {
   if (deps.attestationVerifier) {
     const verifyAttestation = deps.attestationVerifier;
     app.use("/v1/*", async (c, next) => {
-      if (c.req.path.startsWith("/v1/webhooks/")) {
+      if (
+        c.req.path.startsWith("/v1/webhooks/") ||
+        c.req.path === "/v1/auth/oauth/start" ||
+        c.req.path === "/v1/auth/oauth/complete"
+      ) {
         await next();
         return;
       }
@@ -670,6 +679,7 @@ export function createApp(deps: AppDeps) {
     valkey,
     photos,
     authRequired: deps.authRequired,
+    authProviders: deps.authProviders,
     webhookSecrets: deps.webhookSecrets,
     billing: deps.billing,
     billingFetch: deps.billingFetch,
@@ -719,6 +729,7 @@ export function createApp(deps: AppDeps) {
   );
 
   app.post("/v1/analyze/photo/check-hash", async (c) => {
+    await requireAuth(c);
     await planLimit(requestIp(c));
     const { sha256, dHash, personal } = await readJson(c, PhotoHashCheckSchema);
     const result = await foods.checkPhotoHash({ sha256, dHash, personal });
@@ -742,6 +753,7 @@ export function createApp(deps: AppDeps) {
   });
 
   app.post("/v1/analyze/text", async (c) => {
+    await requireAuth(c);
     const { description, personal } = await readJson(c, TextSchema);
     return c.json<MealAnalysis>(
       await foods.analyzeText(description, personal, {
@@ -752,7 +764,7 @@ export function createApp(deps: AppDeps) {
   });
 
   app.post("/v1/analyze/correct", async (c) => {
-    const user = await resolveOptionalUser(c, auth);
+    const user = await requireAuth(c);
     const { items, correction, photoId } = await readJson(c, CorrectionSchema);
     const stored = photoId ? await photos.load(photoId, user?.id) : null;
     const image =
@@ -779,6 +791,7 @@ export function createApp(deps: AppDeps) {
   });
 
   app.post("/v1/analyze/label", async (c) => {
+    await requireAuth(c);
     const { label, personal } = await readJson(c, LabelSchema);
     return c.json<MealAnalysis>(await foods.analyzeLabel(label, personal));
   });
@@ -834,6 +847,7 @@ export function createApp(deps: AppDeps) {
   });
 
   app.post("/v1/plans/meal/recipe", async (c) => {
+    await requireAuth(c);
     const request = await readJson(c, MealRecipeSchema);
     const recipe = await recipes.recipe(request, {
       beforeModelCall: beforeAiCall(c),
@@ -842,8 +856,8 @@ export function createApp(deps: AppDeps) {
   });
 
   app.post("/v1/plans/prep/batch", async (c) => {
+    const user = await requireAuth(c);
     const request = await readJson(c, BatchPrepSchema);
-    const user = await resolveOptionalUser(c, auth);
     const entitlement = user ? await getUserEntitlement(db, valkey, user.id) : null;
     if (user && !entitlement?.isPaid) {
       throw new ApiError("forbidden", "Batch prep timelines require Ripe Pro.");
@@ -855,8 +869,8 @@ export function createApp(deps: AppDeps) {
   });
 
   app.post("/v1/recipes/craving", async (c) => {
+    const user = await requireAuth(c);
     const request = await readJson(c, RecipeCravingSchema);
-    const user = await resolveOptionalUser(c, auth);
     const entitlement = user ? await getUserEntitlement(db, valkey, user.id) : null;
     const allowModel = !(user && !entitlement?.isPaid);
     const result = await recipes.cravingRecipe(request, {
@@ -867,8 +881,8 @@ export function createApp(deps: AppDeps) {
   });
 
   app.post("/v1/recipes/import-url", async (c) => {
+    const user = await requireAuth(c);
     const request = await readJson(c, RecipeImportUrlSchema);
-    const user = await resolveOptionalUser(c, auth);
     const entitlement = user ? await getUserEntitlement(db, valkey, user.id) : null;
     const allowModel = !(user && !entitlement?.isPaid);
     const result = await recipes.importRecipeFromUrl(request, {
@@ -897,6 +911,7 @@ export function createApp(deps: AppDeps) {
 
   // Parses unstructured dietary/kitchen preference notes into solver constraints (deterministic-first).
   app.post("/v1/plans/constraints/parse", async (c) => {
+    await requireAuth(c);
     const { note, isIndianRegion = true } = await readJson(c, ParsePlanConstraintsSchema);
     const deterministic = parsePlanConstraintNote(note, isIndianRegion);
     const hasDeterministicMatch =
@@ -960,6 +975,7 @@ export function createApp(deps: AppDeps) {
 
   // Parses unstructured workout pain/time notes into swap/injury triggers & form cues (deterministic-first).
   app.post("/v1/plans/workout/constraints/parse", async (c) => {
+    await requireAuth(c);
     const { note, currentExercise } = await readJson(c, ParseWorkoutConstraintsSchema);
     const deterministic = parseWorkoutConstraintNote(note, currentExercise);
     const hasDeterministicMatch =
@@ -1024,6 +1040,7 @@ export function createApp(deps: AppDeps) {
 
   /** Voice-first Gym Logger: deterministic-first, escalates to Gemini only when unparsed or ambiguous. */
   app.post("/v1/workout/voice/parse", async (c) => {
+    await requireAuth(c);
     const requestBody = await readJson(c, VoiceWorkoutParseSchema);
     const deterministic = parseVoiceWorkoutTranscript(requestBody);
     if (deterministic.exercises.length > 0 && deterministic.ambiguities.length === 0) {
@@ -1114,8 +1131,8 @@ export function createApp(deps: AppDeps) {
    * context the app sends.
    */
   app.post("/v1/coach/ask", async (c) => {
+    const user = await requireAuth(c);
     const { question, history, persona, context } = await readJson(c, CoachAskSchema);
-    const user = await resolveOptionalUser(c, auth);
     const entitlement = user ? await getUserEntitlement(db, valkey, user.id) : null;
     const isFreeSignedIn = Boolean(user && !entitlement?.isPaid);
     const templateAnswer = tryCoachTemplate(
@@ -1241,8 +1258,8 @@ export function createApp(deps: AppDeps) {
 
   /** Explains deterministic weekly check-in numbers; free users get deterministic narrative, paid users get AI narration. */
   app.post("/v1/nutrition/checkin/narrate", async (c) => {
+    const user = await requireAuth(c);
     const { summary } = await readJson(c, CheckInNarrateSchema);
-    const user = await resolveOptionalUser(c, auth);
     const entitlement = user ? await getUserEntitlement(db, valkey, user.id) : null;
     if (user && !entitlement?.isPaid) {
       return c.json<CheckInNarrateResponse>({
@@ -1284,6 +1301,7 @@ export function createApp(deps: AppDeps) {
 
   /** Server-authoritative product verdict + swaps in one request. */
   app.post("/v1/products/check", async (c) => {
+    await requireAuth(c);
     await planLimit(requestIp(c));
     const body = await readJson(c, ProductCheckSchema);
     return c.json<ProductCheckResponse>(await checkProduct(ai, body, beforeAiCall(c), cache));
@@ -1291,6 +1309,7 @@ export function createApp(deps: AppDeps) {
 
   /** Better picks than a scanned pack, for this person. */
   app.post("/v1/products/swaps", async (c) => {
+    await requireAuth(c);
     const body = await readJson(c, ProductSwapsSchema);
     return c.json<ProductSwapsResponse>(await suggestProductSwaps(ai, body, beforeAiCall(c), cache));
   });
@@ -1298,7 +1317,7 @@ export function createApp(deps: AppDeps) {
   // --- Photos ---------------------------------------------------------------
 
   app.get("/v1/photos/:id", async (c) => {
-    const user = await resolveOptionalUser(c, auth);
+    const user = await requireAuth(c);
     const photo = await photos.load(c.req.param("id"), user?.id);
     if (!photo) throw new ApiError("not_found", "No such photo");
     return c.body(new Uint8Array(photo.bytes), 200, {

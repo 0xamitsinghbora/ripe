@@ -147,6 +147,30 @@ export function createPhotoStore(deps: { db: Db; directory?: string; s3?: S3Phot
       }
     },
 
+    /** Deletes all photos owned by a user (for account deletion). */
+    async deleteUserPhotos(userId: string): Promise<number> {
+      const owned = await db
+        .select({ id: photos.id, storageKey: photos.storageKey })
+        .from(photos)
+        .where(eq(photos.userId, userId));
+      if (owned.length === 0) return 0;
+
+      await Promise.all(
+        owned.map(async (row) => {
+          if (s3 && s3Client && row.storageKey) {
+            await s3Client
+              .send(new DeleteObjectCommand({ Bucket: s3.bucket, Key: row.storageKey }))
+              .catch(() => undefined);
+          } else if (directory) {
+            await rm(fileOf(directory, row.id), { force: true }).catch(() => undefined);
+          }
+        }),
+      );
+
+      await db.delete(photos).where(inArray(photos.id, owned.map((r) => r.id)));
+      return owned.length;
+    },
+
     /** Deletes expired photos (>7 days old) from S3/disk and Postgres (`photos` + `photo_blobs`). */
     async purgeExpired(nowMs = Date.now()): Promise<number> {
       const cutoff = new Date(nowMs - PHOTO_RETENTION_MS);

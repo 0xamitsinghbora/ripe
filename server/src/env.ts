@@ -47,6 +47,7 @@ const EnvSchema = z.object({
   APP_ATTEST_SECRET: optional(z.string().min(16, "APP_ATTEST_SECRET must be at least 16 characters")),
   APPLE_CLIENT_ID: optional(z.string()),
   APPLE_CLIENT_SECRET: optional(z.string()),
+  APPLE_APP_BUNDLE_ID: optional(z.string()),
   GOOGLE_CLIENT_ID: optional(z.string()),
   GOOGLE_CLIENT_SECRET: optional(z.string()),
   RESEND_API_KEY: optional(z.string()),

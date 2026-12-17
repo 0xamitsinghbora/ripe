@@ -66,16 +66,21 @@ export async function createServer(
       explicitCache: env.NODE_ENV === "production",
     });
 
+  const appleBundleId = env.APPLE_APP_BUNDLE_ID ?? "com.ripe.app";
+  const appleOAuth = Boolean(env.APPLE_CLIENT_ID && env.APPLE_CLIENT_SECRET);
+  const googleOAuth = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+
   const auth = createAuth({
     db,
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
     resendApiKey: env.RESEND_API_KEY,
     emailFrom: env.EMAIL_FROM,
-    apple:
-      env.APPLE_CLIENT_ID && env.APPLE_CLIENT_SECRET
-        ? { clientId: env.APPLE_CLIENT_ID, clientSecret: env.APPLE_CLIENT_SECRET }
-        : undefined,
+    apple: {
+      clientId: env.APPLE_CLIENT_ID || appleBundleId,
+      ...(env.APPLE_CLIENT_SECRET ? { clientSecret: env.APPLE_CLIENT_SECRET } : {}),
+      appBundleIdentifier: appleBundleId,
+    },
     google:
       env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
         ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
@@ -112,6 +117,11 @@ export async function createServer(
     auth,
     valkey,
     authRequired: env.AUTH_REQUIRED,
+    authProviders: {
+      appleOAuth,
+      googleOAuth,
+      appleNativeBundleId: appleBundleId,
+    },
     attestationVerifier: env.APP_ATTEST_SECRET ? createHmacAttestationVerifier(env.APP_ATTEST_SECRET) : undefined,
     globalDailyAiLimit: env.AI_DAILY_GLOBAL_LIMIT,
     webhookSecrets: {
