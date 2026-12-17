@@ -113,8 +113,31 @@ type RequestOptions = {
   timeoutMs?: number;
 };
 
+export type AttestationHeaderProvider = (
+  path: string,
+) => Promise<Record<string, string>> | Record<string, string>;
+
+let attestationHeaderProvider: AttestationHeaderProvider | null = null;
+
+/** Registers a native Play Integrity / Apple App Attest header provider for API & auth calls. */
+export function setAttestationHeaderProvider(provider: AttestationHeaderProvider | null): void {
+  attestationHeaderProvider = provider;
+}
+
+export async function getAttestationHeaders(path: string): Promise<Record<string, string>> {
+  if (!attestationHeaderProvider) return {};
+  try {
+    return await attestationHeaderProvider(path);
+  } catch {
+    return {};
+  }
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    ...(await getAttestationHeaders(path)),
+  };
   const session = readAuthSession(storage);
   if (session?.token) {
     headers.Authorization = `Bearer ${session.token}`;
@@ -533,6 +556,10 @@ export function getAuthProviders(): Promise<AuthProvidersResponse> {
 
 export function exchangeOAuthCode(body: OAuthExchangeRequest): Promise<OAuthExchangeResponse> {
   return request<OAuthExchangeResponse>("/v1/auth/oauth/exchange", { body });
+}
+
+export function createOAuthLinkTicket(provider: "google" | "apple"): Promise<{ ticket: string }> {
+  return request<{ ticket: string }>("/v1/auth/oauth/link-ticket", { body: { provider } });
 }
 
 export function getMe(): Promise<MeResponse> {

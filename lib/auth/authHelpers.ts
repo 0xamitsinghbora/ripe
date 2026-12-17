@@ -14,9 +14,17 @@ export function buildOAuthStartUrl(params: {
   baseUrl: string;
   provider: "google" | "apple";
   redirectUri: string;
+  linkTicket?: string;
 }): string {
   const base = params.baseUrl.replace(/\/$/, "");
-  return `${base}/v1/auth/oauth/start?provider=${encodeURIComponent(params.provider)}&redirect_uri=${encodeURIComponent(params.redirectUri)}`;
+  const qs = new URLSearchParams({
+    provider: params.provider,
+    redirect_uri: params.redirectUri,
+  });
+  if (params.linkTicket) {
+    qs.set("link_ticket", params.linkTicket);
+  }
+  return `${base}/v1/auth/oauth/start?${qs.toString()}`;
 }
 
 export function parseOAuthCallbackUrl(url: string): { code?: string; error?: string } {
@@ -34,4 +42,41 @@ export function parseOAuthCallbackUrl(url: string): { code?: string; error?: str
 
 export function isAuthRequiredError(error: unknown): boolean {
   return error instanceof ApiRequestError && error.code === "unauthorized";
+}
+
+export function resolveExplicitRegion(region?: string | null): string | undefined {
+  const normalized = region?.trim().toUpperCase();
+  return normalized && /^[A-Z]{2}$/.test(normalized) ? normalized : undefined;
+}
+
+/**
+ * Computes profile updates to send after sign-in without overwriting an existing
+ * user's server region when the local device has not completed onboarding yet.
+ */
+export function resolveSessionUpdates(params: {
+  existingEmail: string;
+  existingName?: string;
+  existingRegion?: string;
+  requestedRegion?: string;
+  displayName?: string;
+}): {
+  updates: Record<string, string>;
+  nextName: string;
+  nextRegion: string;
+} {
+  const explicitRegion = resolveExplicitRegion(params.requestedRegion);
+  const existingRegion = resolveExplicitRegion(params.existingRegion);
+  const nextRegion = explicitRegion ?? existingRegion ?? "IN";
+  const trimmedDisplay = params.displayName?.trim();
+  const normalizedEmail = params.existingEmail.trim().toLowerCase();
+  const nextName = trimmedDisplay || params.existingName || normalizedEmail.split("@")[0] || "User";
+
+  const updates: Record<string, string> = {};
+  if (explicitRegion && existingRegion !== explicitRegion) {
+    updates.region = explicitRegion;
+  }
+  if (trimmedDisplay && params.existingName !== trimmedDisplay) {
+    updates.name = trimmedDisplay;
+  }
+  return { updates, nextName, nextRegion };
 }

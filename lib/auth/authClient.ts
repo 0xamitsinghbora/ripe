@@ -1,4 +1,5 @@
 import * as AppleAuthentication from "expo-apple-authentication";
+import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
@@ -6,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import type { AuthProvidersResponse, MeResponse } from "@/shared/api";
 import * as api from "../api/client";
+import { getAttestationHeaders } from "../api/client";
 import { apiConfig } from "../api/config";
 import { clearCachedEntitlement, writeCachedEntitlement } from "../pricing/entitlementStore";
 import { identifyPurchasesUser, resetPurchasesUser } from "../pricing/purchases";
@@ -16,6 +18,7 @@ import {
   buildOAuthStartUrl,
   formatAppleFullName,
   parseOAuthCallbackUrl,
+  resolveSessionUpdates,
 } from "./authHelpers";
 import "./secureTokenStorage";
 import {
@@ -35,6 +38,13 @@ export type SignInResult = {
   syncResult: "restored" | "backed_up" | "skipped";
 };
 
+function getGoogleWebClientId(): string | undefined {
+  const extra = Constants.expoConfig?.extra as
+    | { google?: { webClientId?: string } }
+    | undefined;
+  return extra?.google?.webClientId?.trim() || undefined;
+}
+
 async function authPostRaw(
   path: string,
   body: unknown,
@@ -44,6 +54,7 @@ async function authPostRaw(
     Accept: "application/json",
     "Content-Type": "application/json",
     Origin: "ripe://",
+    ...(await getAttestationHeaders(path)),
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -71,15 +82,14 @@ async function finalizeSession(params: {
   region?: string;
   displayName?: string;
 }): Promise<SignInResult> {
-  const normalizedEmail = params.user.email.trim().toLowerCase();
-  const nextName = params.displayName?.trim() || params.user.name || normalizedEmail.split("@")[0] || "User";
-  const nextRegion = params.region?.trim().toUpperCase() || params.user.region || "IN";
+  const { updates, nextName, nextRegion } = resolveSessionUpdates({
+    existingEmail: params.user.email,
+    existingName: params.user.name,
+    existingRegion: params.user.region,
+    requestedRegion: params.region,
+    displayName: params.displayName,
+  });
 
-  const updates: Record<string, string> = {};
-  if (nextRegion && params.user.region !== nextRegion) updates.region = nextRegion;
-  if (params.displayName?.trim() && params.user.name !== params.displayName.trim()) {
-    updates.name = params.displayName.trim();
-  }
   if (Object.keys(updates).length > 0) {
     await authPostRaw("/api/auth/update-user", updates, params.token).catch(() => undefined);
   }
@@ -126,7 +136,7 @@ export async function sendEmailOtp(email: string): Promise<void> {
 export async function verifyEmailOtp(
   email: string,
   otp: string,
-  region = "IN",
+  region?: string,
 ): Promise<SignInResult> {
   const normalizedEmail = email.trim().toLowerCase();
   const { data, headers } = await authPostRaw("/api/auth/sign-in/email-otp", {
@@ -178,7 +188,7 @@ async function signInWithIdToken(params: {
 
 async function signInWithOAuthBrowser(
   provider: "google" | "apple",
-  region = "IN",
+  region?: string,
 ): Promise<SignInResult | null> {
   const redirectUri = Linking.createURL("auth/callback");
   const startUrl = buildOAuthStartUrl({
@@ -214,59 +224,174 @@ async function signInWithOAuthBrowser(
   });
 }
 
-export async function signInWithApple(region = "IN"): Promise<SignInResult | null> {
-  if (Platform.OS === "ios" && (await AppleAuthentication.isAvailableAsync())) {
-    const rawNonce = bytesToHex(Crypto.getRandomBytes(16));
-    const hashedNonce = await Crypto.digestStringAsync(
-      Crypto.CryptoDigestAlgorithm.SHA256,
-      rawNonce,
-    );
-
-    try {
-      const credential = await AppleAuthentication.signInAsync({
-        requestedScopes: [
-          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-          AppleAuthentication.AppleAuthenticationScope.EMAIL,
-        ],
-        nonce: hashedNonce,
-      });
-
-      if (!credential.identityToken) {
-        throw new Error("Apple did not return an identity token");
-      }
-
-      return await signInWithIdToken({
-        provider: "apple",
-        idToken: credential.identityToken,
-        nonce: rawNonce,
-        region,
-        displayName: formatAppleFullName(credential.fullName),
-      });
-    } catch (err) {
-      const code = (err as { code?: string } | null)?.code;
-      if (code === "ERR_REQUEST_CANCELED" || code === "ERR_CANCELED") {
-        return null;
-      }
-      throw err;
+async function getNativeAppleToken(): Promise<
+  { status: "ok"; idToken: string; nonce: string; displayName?: string } | { status: "cancelled" }
+> {
+  const rawNonce = bytesToHex(Crypto.getRandomBytes(16));
+  const hashedNonce = await Crypto.digestStringAsync(
+    Crypto.CryptoDigestAlgorithm.SHA256,
+    rawNonce,
+  );
+  try {
+    const credential = await AppleAuthentication.signInAsync({
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
+      nonce: hashedNonce,
+    });
+    if (!credential.identityToken) {
+      throw new Error("Apple did not return an identity token");
     }
+    return {
+      status: "ok",
+      idToken: credential.identityToken,
+      nonce: rawNonce,
+      displayName: formatAppleFullName(credential.fullName),
+    };
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code === "ERR_REQUEST_CANCELED" || code === "ERR_CANCELED") {
+      return { status: "cancelled" };
+    }
+    throw err;
+  }
+}
+
+async function tryNativeGoogleToken(): Promise<
+  { status: "ok"; idToken: string } | { status: "cancelled" } | { status: "unavailable" }
+> {
+  const webClientId = getGoogleWebClientId();
+  if (!webClientId || (Platform.OS !== "ios" && Platform.OS !== "android")) {
+    return { status: "unavailable" };
+  }
+  let mod: typeof import("@react-native-google-signin/google-signin");
+  try {
+    mod = await import("@react-native-google-signin/google-signin");
+  } catch {
+    return { status: "unavailable" };
+  }
+  try {
+    mod.GoogleSignin.configure({ webClientId });
+    await mod.GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    const response = await mod.GoogleSignin.signIn();
+    if (mod.isCancelledResponse(response)) {
+      return { status: "cancelled" };
+    }
+    if (!mod.isSuccessResponse(response)) {
+      return { status: "unavailable" };
+    }
+    const idToken = response.data.idToken ?? (await mod.GoogleSignin.getTokens()).idToken;
+    if (!idToken) throw new Error("Google did not return an ID token");
+    return { status: "ok", idToken };
+  } catch (err) {
+    if (mod.isErrorWithCode(err) && err.code === mod.statusCodes.SIGN_IN_CANCELLED) {
+      return { status: "cancelled" };
+    }
+    const msg = err instanceof Error ? err.message : "";
+    if (msg.includes("RNGoogleSignin") || msg.includes("TurboModule")) {
+      return { status: "unavailable" };
+    }
+    throw err;
+  }
+}
+
+export async function signInWithApple(region?: string): Promise<SignInResult | null> {
+  if (Platform.OS === "ios" && (await AppleAuthentication.isAvailableAsync())) {
+    const res = await getNativeAppleToken();
+    if (res.status === "cancelled") return null;
+    return signInWithIdToken({
+      provider: "apple",
+      idToken: res.idToken,
+      nonce: res.nonce,
+      region,
+      displayName: res.displayName,
+    });
   }
 
   return signInWithOAuthBrowser("apple", region);
 }
 
-export async function signInWithGoogle(region = "IN"): Promise<SignInResult | null> {
+export async function signInWithGoogle(region?: string): Promise<SignInResult | null> {
+  const native = await tryNativeGoogleToken();
+  if (native.status === "cancelled") return null;
+  if (native.status === "ok") {
+    return signInWithGoogleIdToken(native.idToken, region);
+  }
   return signInWithOAuthBrowser("google", region);
 }
 
 export async function signInWithGoogleIdToken(
   idToken: string,
-  region = "IN",
+  region?: string,
 ): Promise<SignInResult> {
   return signInWithIdToken({
     provider: "google",
     idToken,
     region,
   });
+}
+
+async function linkSocialViaBrowser(provider: "google" | "apple"): Promise<boolean> {
+  const { ticket } = await api.createOAuthLinkTicket(provider);
+  const redirectUri = Linking.createURL("auth/callback");
+  const startUrl = buildOAuthStartUrl({
+    baseUrl: apiConfig.baseUrl,
+    provider,
+    redirectUri,
+    linkTicket: ticket,
+  });
+  const result = await WebBrowser.openAuthSessionAsync(startUrl, redirectUri);
+  if (
+    result.type === WebBrowser.WebBrowserResultType.CANCEL ||
+    result.type === WebBrowser.WebBrowserResultType.DISMISS
+  ) {
+    return false;
+  }
+  if (result.type !== "success" || !result.url) {
+    throw new Error(`Could not link ${provider} account`);
+  }
+  const parsed = parseOAuthCallbackUrl(result.url);
+  if (parsed.error) throw new Error(parsed.error);
+  return true;
+}
+
+export async function linkAppleAccount(): Promise<MeResponse | null> {
+  const session = readAuthSession(storage);
+  if (!session?.token) throw new Error("Sign in required");
+
+  if (Platform.OS === "ios" && (await AppleAuthentication.isAvailableAsync())) {
+    const res = await getNativeAppleToken();
+    if (res.status === "cancelled") return null;
+    await authPostRaw(
+      "/api/auth/link-social",
+      { provider: "apple", idToken: { token: res.idToken, nonce: res.nonce } },
+      session.token,
+    );
+    return api.getMe();
+  }
+
+  const linked = await linkSocialViaBrowser("apple");
+  return linked ? api.getMe() : null;
+}
+
+export async function linkGoogleAccount(): Promise<MeResponse | null> {
+  const session = readAuthSession(storage);
+  if (!session?.token) throw new Error("Sign in required");
+
+  const native = await tryNativeGoogleToken();
+  if (native.status === "cancelled") return null;
+  if (native.status === "ok") {
+    await authPostRaw(
+      "/api/auth/link-social",
+      { provider: "google", idToken: { token: native.idToken } },
+      session.token,
+    );
+    return api.getMe();
+  }
+
+  const linked = await linkSocialViaBrowser("google");
+  return linked ? api.getMe() : null;
 }
 
 export async function signOut(): Promise<void> {
