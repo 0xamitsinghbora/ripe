@@ -66,10 +66,11 @@ With a GitHub remote, push the branch and open a PR instead of merging locally.
 
 ## E2E tests
 
-Maestro flows in `.maestro/audit/` run on every PR that touches app code
-(`.github/workflows/e2e-ui-matrix.yml`). CI picks only the flows a change can
-affect (`npm run e2e:plan`) and runs them on five Android emulators. iOS runs on
-`main`, nightly, from manual dispatch, or on a PR labelled `e2e:ios`.
+CI checks and Maestro flows in `.maestro/audit/`
+(`.github/workflows/e2e-ui-matrix.yml`) only run when triggered manually via
+`workflow_dispatch` (optionally pass comma-separated flow IDs in `flows`, or
+leave it blank for the full suite across Android emulators and iOS simulators).
+You can still preview which flows a change affects locally with `npm run e2e:plan`.
 
 What CI checks for each flow: the Maestro steps pass, the screen's layout tree
 has no clipped or overlapping elements (touch targets are measured in dp), and
