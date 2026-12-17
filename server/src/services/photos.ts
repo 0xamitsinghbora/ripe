@@ -1,15 +1,17 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { eq } from "drizzle-orm";
+import { eq, inArray, lt } from "drizzle-orm";
 import { first, one, type Db } from "../db/client";
 import { photoBlobs, photos } from "../db/schema";
 import { ApiError } from "../http";
 
 const MAX_PHOTO_BYTES = 12 * 1024 * 1024;
 const PRESIGN_TTL_SECONDS = 300;
+export const PHOTO_RETENTION_DAYS = 7;
+export const PHOTO_RETENTION_MS = PHOTO_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
 export { MAX_PHOTO_BYTES };
 
@@ -65,6 +67,7 @@ export function createPhotoStore(deps: { db: Db; directory?: string; s3?: S3Phot
             Key: storageKey,
             Body: bytes,
             ContentType: contentType,
+            Expires: new Date(Date.now() + PHOTO_RETENTION_MS),
           }),
         );
         return row.id;
@@ -115,6 +118,9 @@ export function createPhotoStore(deps: { db: Db; directory?: string; s3?: S3Phot
           .limit(1),
       );
       if (!row) return null;
+      if (Date.now() - row.createdAt.getTime() > PHOTO_RETENTION_MS) {
+        return null;
+      }
       if (row.userId && row.userId !== requesterUserId) {
         throw new ApiError("forbidden", "You do not have access to this photo");
       }
@@ -139,6 +145,30 @@ export function createPhotoStore(deps: { db: Db; directory?: string; s3?: S3Phot
       } catch {
         return null;
       }
+    },
+
+    /** Deletes expired photos (>7 days old) from S3/disk and Postgres (`photos` + `photo_blobs`). */
+    async purgeExpired(nowMs = Date.now()): Promise<number> {
+      const cutoff = new Date(nowMs - PHOTO_RETENTION_MS);
+      const expired = await db
+        .select({ id: photos.id, storageKey: photos.storageKey })
+        .from(photos)
+        .where(lt(photos.createdAt, cutoff))
+        .limit(500);
+      if (expired.length === 0) return 0;
+
+      await Promise.all(
+        expired.map(async (row) => {
+          if (s3 && s3Client && row.storageKey) {
+            await s3Client.send(new DeleteObjectCommand({ Bucket: s3.bucket, Key: row.storageKey })).catch(() => undefined);
+          } else if (directory) {
+            await rm(fileOf(directory, row.id), { force: true }).catch(() => undefined);
+          }
+        }),
+      );
+
+      await db.delete(photos).where(inArray(photos.id, expired.map((r) => r.id)));
+      return expired.length;
     },
   };
 }

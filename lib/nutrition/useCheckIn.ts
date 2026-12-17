@@ -1,103 +1,115 @@
+import { useEffect, useMemo, useState } from "react";
+import { readCachedCheckInRecalibration, readLastCheckInRecalibration, recalibrateCheckIn } from "@/lib/api/client";
 import { isWaterDay } from "@/lib/body/cycle";
 import { useCycleLog } from "@/lib/body/cycleStore";
 import { useAllMeals, useProfile, useWeighIns } from "@/lib/db/hooks";
-import { dayOf } from "@/lib/progress/streaks";
 import { useVisitTime } from "@/lib/progress/useProgress";
-import { DAY_MS } from "@/shared/math";
-import { useMemo } from "react";
-import buildNutritionInputs, { isSameActivity } from "./buildNutritionInputs";
-import { getAdaptationStepUpdate } from "./adaptation";
-import {
-  countReadings,
-  getInsufficientCheckInSummary,
-  getPlanUpdate,
-  getTrendWeight,
-  MIN_READINGS,
-  needsWeighIn,
-  type DayIntake,
-} from "./checkIn";
-import { computeEnergy } from "./computeNutritionTargets";
+import type { CheckInRecalibrateRequest, CheckInRecalibrateResponse } from "@/shared/api";
 import { dayRollover } from "@/shared/domain";
+import { DAY_MS, dayOf } from "@/shared/math";
+
+const DEFAULT_RESULT: CheckInRecalibrateResponse = {
+  calibrationLeft: 0,
+  askForWeight: false,
+  wantsTape: false,
+};
 
 /**
- * The plan update due, whether to ask for a weigh-in, today's weight in kg,
- * how many weigh-ins are left before the remembered weight is replaced, and
- * the daily burn (measured from weigh-ins and logs once there are enough).
- * Recomputed on every visit, meal log and weigh-in.
+ * Fetches and caches the server-authoritative check-in recalibration
+ * (EMA trend weight, adaptive TDEE calibration, phase advancement, and
+ * adaptation steps). Never runs adaptive TDEE formulas on the phone.
  */
-export default function useCheckIn() {
+export default function useCheckIn(): CheckInRecalibrateResponse {
   const profile = useProfile();
   const meals = useAllMeals();
   const weighIns = useWeighIns();
   const cycle = useCycleLog();
-
-  // Read the clock on every visit, so an app left open still notices new days.
   const visitedAt = useVisitTime();
 
-  return useMemo(() => {
-    // Each meal log (added, changed or deleted) is a chance to recalibrate.
+  const { request, dayBucket, now } = useMemo<{
+    request: CheckInRecalibrateRequest | null;
+    dayBucket: number;
+    now: number;
+  }>(() => {
     const lastLogAt = meals.length > 0 ? Math.max(...meals.map((m) => m.updatedAt)) : undefined;
-    // A weigh-in or meal logged after arriving here is newer than the visit.
-    const now = Math.max(
+    const nowTs = Math.max(
       visitedAt,
       ...weighIns.slice(-1).map((w) => Math.min(w.at, visitedAt + DAY_MS)),
       ...(lastLogAt === undefined ? [] : [lastLogAt]),
     );
     const rollover = dayRollover(profile.data);
-    const days = new Map<number, number>();
-    for (const meal of meals) {
-      if (meal.status !== "done" || !meal.totalMacros) continue;
-      const day = dayOf(meal.createdAt, rollover);
-      days.set(day, (days.get(day) ?? 0) + meal.totalMacros.calories);
+    const bucket = dayOf(nowTs, rollover);
+    if (!profile.hasCompletedOnboarding || !profile.data) {
+      return { request: null, dayBucket: bucket, now: nowTs };
     }
-    // A day marked incomplete counts even with nothing logged, so it's left out.
-    const incomplete = new Set(profile.incompleteDays ?? []);
-    for (const day of incomplete) if (!days.has(day)) days.set(day, 0);
-    const intake: DayIntake[] = [...days].map(([day, kcal]) => ({
-      day,
-      kcal,
-      ...(incomplete.has(day) ? { incomplete: true } : {}),
-    }));
-    const started = profile.data?.phaseStartedAt ?? 0;
-    const sincePlan = weighIns.filter((w) => w.at >= started);
-    const { data } = profile;
-    const burn =
-      data
-        ? {
-            kcal: Math.round(computeEnergy(buildNutritionInputs(data)).maintenance),
-            isMeasured: data.energyFactor !== undefined && isSameActivity(data.energyFactor, data),
-          }
-        : undefined;
-    const waterDayFn =
-      data?.sex === "female" && data.menopauseStage !== "menopause" && cycle.enabled && cycle.periods.length > 0
-        ? (at: number) => isWaterDay(at, cycle.periods, data.menopauseStage)
-        : undefined;
-    const planUpdate = getPlanUpdate({
-      profile,
-      weighIns,
-      intake,
-      now,
-      lastLogAt,
-      // Water around a period isn't fat: those weigh-ins wait.
-      ...(waterDayFn ? { isWaterDay: waterDayFn } : {}),
-    });
+    const cycleWaterActive =
+      profile.data.sex === "female" &&
+      profile.data.menopauseStage !== "menopause" &&
+      cycle.enabled &&
+      cycle.periods.length > 0;
+    const waterFn = cycleWaterActive
+      ? (at: number) => isWaterDay(at, cycle.periods, profile.data?.menopauseStage)
+      : undefined;
+
+    const mealCutoff = nowTs - 35 * DAY_MS;
+    const weighInCutoff = Math.min(profile.data.phaseStartedAt ?? mealCutoff, nowTs - 45 * DAY_MS);
+
     return {
-      calibrationLeft:
-        data && data.weighedAt === undefined
-          ? Math.max(0, MIN_READINGS - countReadings(sincePlan, now, rollover))
-          : 0,
-      planUpdate,
-      adaptationUpdate: planUpdate ? undefined : getAdaptationStepUpdate({ profile, meals, now }),
-      insufficientCheckIn: getInsufficientCheckInSummary({
+      dayBucket: bucket,
+      now: nowTs,
+      request: {
         profile,
-        weighIns,
-        intake,
-        now,
-        ...(waterDayFn ? { isWaterDay: waterDayFn } : {}),
-      }),
-      askForWeight: needsWeighIn({ profile, weighIns, now }),
-      trendWeight: getTrendWeight(sincePlan, now, rollover),
-      burn,
+        weighIns: weighIns
+          .filter((w) => w.at >= weighInCutoff)
+          .map((w) => ({
+            at: w.at,
+            kg: w.kg,
+            ...(waterFn?.(w.at) ? { isWaterDay: true } : {}),
+          })),
+        meals: meals
+          .filter((m) => m.createdAt >= mealCutoff)
+          .map((m) => ({
+            status: m.status,
+            createdAt: m.createdAt,
+            ...(m.totalMacros ? { totalMacros: { calories: m.totalMacros.calories, protein: m.totalMacros.protein } } : {}),
+            ...(m.totalMicros?.fiber !== undefined ? { totalMicros: { fiber: m.totalMicros.fiber } } : {}),
+          })),
+        ...(cycleWaterActive ? { cycleWaterActive: true } : {}),
+        ...(lastLogAt !== undefined ? { lastLogAt } : {}),
+      },
     };
-  }, [profile, meals, weighIns, visitedAt, cycle]);
+  }, [profile, meals, weighIns, cycle, visitedAt]);
+
+  const [state, setState] = useState<CheckInRecalibrateResponse>(() => {
+    if (request) {
+      const exact = readCachedCheckInRecalibration(request, dayBucket);
+      if (exact) return exact;
+    }
+    return readLastCheckInRecalibration() ?? DEFAULT_RESULT;
+  });
+
+  useEffect(() => {
+    if (!request) {
+      setState(DEFAULT_RESULT);
+      return;
+    }
+    const exact = readCachedCheckInRecalibration(request, dayBucket);
+    if (exact) {
+      setState(exact);
+      return;
+    }
+    let active = true;
+    void recalibrateCheckIn({ ...request, now }, dayBucket)
+      .then((res) => {
+        if (active) setState(res);
+      })
+      .catch(() => {
+        // Offline / server down: keep last cached server state.
+      });
+    return () => {
+      active = false;
+    };
+  }, [dayBucket, now, request]);
+
+  return state;
 }

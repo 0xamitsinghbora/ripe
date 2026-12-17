@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { StorageLike } from "../storage/migrations";
-import { applySyncPayload, buildSyncPayload, hasLocalProfileOnboarded } from "./syncPayload";
+import {
+  applySyncPayload,
+  buildDeltaSyncPayload,
+  buildSyncPayload,
+  hasLocalProfileOnboarded,
+  recordSyncedSectionHashes,
+} from "./syncPayload";
 
 function memoryStore(initial: Record<string, string | number> = {}): StorageLike {
   const map = new Map<string, string | number | boolean>(Object.entries(initial));
@@ -40,5 +46,32 @@ describe("cloud sync payload builder", () => {
     assert.equal(freshDevice.getString("first_day_of_week_preference"), "monday");
     assert.equal(JSON.parse(freshDevice.getString("meals") ?? "[]").length, 1);
     assert.equal(JSON.parse(freshDevice.getString("weigh_ins") ?? "[]")[0].kg, 72.5);
+  });
+
+  test("delta sync omits unchanged JSONB sections and uploads only modified sections", () => {
+    const store = memoryStore({
+      profile: JSON.stringify({ hasCompletedOnboarding: true }),
+      meals: JSON.stringify([{ id: "m1" }]),
+      meal_items: JSON.stringify([]),
+      weigh_ins: JSON.stringify([{ at: 1000, kg: 72 }]),
+    });
+
+    const first = buildDeltaSyncPayload(store);
+    assert.equal(first.hasChanges, true);
+    assert.ok(first.payload.profile !== undefined);
+    assert.ok(first.payload.mealLogs !== undefined);
+    recordSyncedSectionHashes(store, first.payload);
+
+    const idle = buildDeltaSyncPayload(store);
+    assert.equal(idle.hasChanges, false);
+    assert.equal(idle.payload.profile, undefined);
+    assert.equal(idle.payload.mealLogs, undefined);
+
+    store.set("weigh_ins", JSON.stringify([{ at: 1000, kg: 71.5 }]));
+    const updated = buildDeltaSyncPayload(store);
+    assert.equal(updated.hasChanges, true);
+    assert.equal(updated.payload.profile, undefined);
+    assert.equal(updated.payload.mealLogs, undefined);
+    assert.ok(updated.payload.bodyweightLogs !== undefined);
   });
 });

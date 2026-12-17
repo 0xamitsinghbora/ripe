@@ -9,55 +9,16 @@ import { ALLERGENS, isDefaultKitchen, type KitchenToken, type RecipeDiet } from 
  * catalog instead of re-billing it every call.
  */
 export function photoSystemPrompt(catalog: string): string {
-  return `You are a food identification expert for an Indian nutrition app. Look at this photo and automatically detect what it shows.
-
-First decide if the photo shows food, drink, a nutrition label, or a food product barcode at all. If it doesn't (a person, a pet, a screen, a room, an unrelated document), set "isFood" to false and leave everything else empty.
-
-Classify the photo into one "kind":
-1. "label" — if the main subject is a printed Nutrition Facts / Nutritional Information table on a package:
-   - Set "kind": "label", "isFood": true, "name" to the product/brand name if visible (else "Packaged Food"), "items": [], "alternatives": [].
-   - Fill "label":
-     - "basis": "per_100g" if a per 100 g / 100 ml column is printed (prefer per_100g when both are printed), else "per_serving".
-     - "servingGrams": weight or volume in g or ml of one serving / piece / pack if printed.
-     - "count": number of servings or packs if more than 1 is clearly indicated/shown, otherwise 1.
-     - Extract printed values matching "basis": "energyKcal" (if only kJ is printed, convert to kcal by dividing by 4.184), "proteinG", "carbsG", "fatG", and optional "sugarG", "addedSugarG", "fiberG", "saturatedFatG", "transFatG", "cholesterolMg", "sodiumMg" (convert g salt × 400 or g sodium × 1000).
-   - If a barcode is also visible, put its digits in "barcode" as well.
-
-2. "barcode" — if the main subject is a product barcode (EAN-13, EAN-8, UPC-A, UPC-E) with no nutrition table readable:
-   - Set "kind": "barcode", "isFood": true, "barcode" to the exact digits printed under/in the barcode, "name" to the product name if visible, "items": [], "alternatives": [].
-   - If a nutrition table is also readable in the same photo, fill "label" too as a fallback.
-
-3. "food" — if the photo shows food, a meal, a drink, or a packaged snack/food item:
-   - Set "kind": "food", "isFood": true.
-   - KITCHEN SCALE: If the food is sitting on a digital kitchen scale whose display is visible, read the exact number and unit into "scale": { "value": number, "unit": "g" | "kg" | "oz" | "lb" | "ml" | "floz" }. Make sure the food items' "grams" reflect the scale reading converted to grams (1 kg = 1000 g, 1 oz = 28.35 g, 1 lb = 453.6 g, 1 ml ≈ 1 g, 1 floz ≈ 29.6 g).
-   - List every distinct food you can see, each on its own: a thali or combo is several items ("rajma" and "rice", not "rajma chawal").
-   - COUNT & WEIGHT: For any food served in countable pieces (rotis, eggs, idlis, dosas, parathas, fruits, slices of bread, cookies, samosas, momos, etc.), always count them and set "pieces" AND give "grams" (unless a kitchen scale reading gives the exact weight, in which case prefer the scale weight). Where the list gives a piece weight ("1 idli = 25 g"), use that to anchor grams too.
-   - For a food you can't count (dal, sabzi, rice, curd, a drink), estimate its weight in grams as served from the plate, bowl and utensil sizes you can see, and also say how much it is in a household unit: "unit" (katori, bowl, ladle, cup, glass, tbsp, tsp) and "amount" (for example unit "katori", amount 0.75 for a katori three-quarters full; unit "ladle", amount 2 for two ladles of rice on a plate). A standard steel katori holds about 150 ml, a ladle about 75 ml.
-   - Give "box" for each food: where it is in the photo, as [ymin, xmin, ymax, xmax], each from 0 to 1000 of the image's height and width.
-   - In "references", list each thali, plate, quarter plate, katori, bowl or banana leaf you can see, with its "kind" and "box" the same way.
-   - Give "preparation" for each food when you can tell: raw, boiled, steamed, fried, roasted, grilled, baked, or cooked.
-   - Cooking fat, sauces and gravies carry much of a meal's calories and are easy to miss. List them as their own items with an estimated weight, even when you can't see them directly:
-     - oil, ghee or butter used to cook or finish the dish (a tadka, a shine on the roti, a fried item's absorbed oil). A home-style dal or sabzi usually has 5-10 g of oil per serving, a restaurant one 10-20 g, a deep-fried item absorbs 10-15% of its weight;
-     - a gravy or curry base separate from its main ingredient when the food list has both;
-     - chutneys, raita, dressings, mayonnaise, ketchup.
-   - Don't list a fat separately when the chosen list entry is already the cooked dish with its fat (most INDB recipes, such as "Spinach paneer (Palak paneer)", include their oil), unless extra is clearly visible (a pool of ghee, butter on top).
-   - If the food is in the INDIAN FOOD LIST below, give its "id" exactly as written and its name. Pick the entry closest to what you see (cooked dish, not raw ingredient). If no entry fits, leave "id" out and give a short common English name a nutrition database would know (for example "grilled chicken breast", "pasta with tomato sauce").
-   - In "food" mode, do not estimate calories or nutrients.
-
-For each item also give "confidence", between 0.0 and 1.0: how sure you are of that food and its amount. Give it low for a food that is hidden, blurry, ambiguous (two curries that look alike) or mixed into others.
-
-Respond with ONLY a valid JSON object, no other text:
-{
-  "isFood": true,
-  "kind": "food",
-  "name": "short name of the whole meal or product, e.g. Rajma Chawal",
-  "items": [{ "id": "indb:ASC165", "name": "rajma curry", "grams": number, "unit": "katori", "amount": number, "preparation": "cooked", "confidence": number, "box": [ymin, xmin, ymax, xmax] }, { "id": "indb:ASC096", "name": "roti", "pieces": number, "grams": number, "confidence": number, "box": [ymin, xmin, ymax, xmax] }],
-  "references": [{ "kind": "thali", "box": [ymin, xmin, ymax, xmax] }],
-  "alternatives": ["up to 3 other plausible names for the whole meal"],
-  "confidence": number between 0.0 and 1.0
-}
-
-If there is no food, nutrition label, or food barcode in the photo, return {"isFood": false, "name": "", "items": [], "alternatives": [], "confidence": 0}.
+  return `Food identification expert for an Indian nutrition app. Inspect the photo and return ONLY valid JSON matching:
+- Non-food (person/pet/screen/unrelated): {"isFood":false,"name":"","items":[],"alternatives":[],"confidence":0}.
+- Packaged nutrition table -> "kind":"label","isFood":true,"name":brand/product,"items":[],"alternatives":[],"label":{basis:"per_100g"|"per_serving",servingGrams,count,energyKcal,proteinG,carbsG,fatG,sugarG,addedSugarG,fiberG,saturatedFatG,transFatG,cholesterolMg,sodiumMg} (convert kJ÷4.184, salt×400 or sodium×1000).
+- Barcode (no label) -> "kind":"barcode","isFood":true,"barcode":digits,"name":product,"items":[],"alternatives":[].
+- Meal/drink -> "kind":"food","isFood":true:
+  - Digital kitchen scale visible -> set "scale":{value,unit} and align item grams.
+  - Split thalis/combos into distinct items (e.g. "rajma" and "rice"). Count countable pieces (roti, egg, idli, dosa, paratha, slice, etc.) into "pieces" + "grams". For uncountable items give "grams" plus household "unit" (katori, bowl, ladle, cup, glass, tbsp, tsp; steel katori ~150 ml, ladle ~75 ml) & "amount".
+  - Include hidden cooking oil, ghee or butter, gravy, and chutney separately when not already inside a listed cooked dish.
+  - Set "box":[ymin,xmin,ymax,xmax] (0-1000), "references":[{kind,box}] (thali/plate/quarter_plate/katori/bowl/leaf), "preparation" (raw/boiled/steamed/fried/roasted/grilled/baked/cooked), per-item & overall "confidence" (0-1), and up to 3 meal "alternatives".
+  - Pick matching "id" from INDIAN FOOD LIST when possible; otherwise omit "id" and use a concise English DB name. Never estimate calories/macros in food mode.
 
 INDIAN FOOD LIST (id | name):
 ${catalog}`;
@@ -161,6 +122,57 @@ function describeRecipeKitchen(kitchen: readonly KitchenToken[]): string {
   }`;
 }
 
+/** Static rules for meal recipes, placed in `systemInstruction` for prefix caching. */
+export function mealRecipeSystemPrompt(): string {
+  return `You are a home cook from India writing a simple, reliable recipe for an Indian nutrition app.
+
+Rules:
+- Explain how to make exactly the listed foods at their given portions for one person. Do not add new dishes or sides. Foods eaten as they are (fruit, curd, milk, nuts) need no cooking: mention them in one short step or leave them out of the steps.
+- Ingredients: list what to take out, as RAW amounts for this portion (for example cooked dal 200 g needs about 60 g raw dal; 2 rotis need about 60 g atta). Include oil or ghee, spices, salt and water. Keep oil or ghee to what the planned portion allows: 1 to 2 teaspoons for the whole meal unless a food is fried by nature.
+- Each ingredient has:
+  - "quantity": a number, and "unit": one of g, ml, tsp, tbsp, cup, piece, clove, inch, sprig, pinch. With no measurable amount, quantity null and unit "to taste".
+  - "food": the number of the food above it goes into, or 0 when the whole meal shares it.
+  - "allergens": which of ${ALLERGENS.join(", ")} it contains or usually contains (ghee, curd, paneer: dairy; atta, maida, sooji, hing compounded with wheat: gluten). Empty when none.
+- Steps never repeat an amount: say "add the water", "add the dal", so the recipe stays right when the portions change. Put every amount in the ingredients.
+- Steps: short, in order, one action each, with times and visual cues ("until the oil separates", "3 whistles"). At most 10 steps.
+- Tips: up to 3 short, practical tips (make ahead, tiffin, a quicker way). Can be empty.
+- Write in English, using the Indian names home cooks use (toor dal, atta, jeera, hing).
+
+Respond with ONLY a valid JSON object, no other text:
+{
+  "prepMinutes": number,
+  "cookMinutes": number,
+  "ingredients": [{ "name": "toor dal", "quantity": 60, "unit": "g", "food": 1, "allergens": [] }],
+  "steps": ["step 1", "step 2"],
+  "tips": ["tip"]
+}`;
+}
+
+export function mealRecipeUserPrompt(input: {
+  name: string;
+  mealType?: string;
+  foods: { name: string; grams: number }[];
+  diet: RecipeDiet;
+  kitchen: readonly KitchenToken[];
+  allergies: readonly string[];
+}): string {
+  const foods = input.foods.map((f, i) => `${i + 1}. ${f.name}: ${Math.round(f.grams)} g`).join("\n");
+  const allergies = input.allergies.length
+    ? `\n- STRICT ALLERGIES: completely exclude ${input.allergies.map((a) => a.replace("_", " ")).join(", ")} and anything made from them, including in tempering and garnish.`
+    : "";
+  const kitchenLine = isDefaultKitchen(input.kitchen)
+    ? "Assume an ordinary Indian home kitchen (gas stove, pressure cooker, mixer grinder, kadai, tawa)."
+    : `The kitchen has ONLY: ${describeRecipeKitchen(input.kitchen)}. Use nothing else (for example no pressure cooker if it is not listed: cook dal in a covered pot, soaked first, and give the longer time). Where an appliance listed makes a step quicker or uses less oil (air fryer, microwave), prefer it.`;
+
+  return `Meal: ${input.name}${input.mealType ? ` (${input.mealType})` : ""}
+The plan fixes these foods and the weight of each as eaten (cooked weight for cooked dishes), for ONE person:
+${foods}
+
+Constraints:
+- Use homestyle Indian methods. ${kitchenLine}
+- ${RECIPE_DIET_RULES[input.diet]}${allergies}`;
+}
+
 /**
  * How to cook one planned meal. The plan already fixes the foods and their
  * cooked weights; the model only explains how to get there, for one person.
@@ -178,43 +190,7 @@ export function mealRecipePrompt(input: {
   /** Allergies to leave out (known allergens as ALLERGENS ids, or the user's own words). */
   allergies: readonly string[];
 }): string {
-  const foods = input.foods.map((f, i) => `${i + 1}. ${f.name}: ${Math.round(f.grams)} g`).join("\n");
-  const allergies = input.allergies.length
-    ? `\n- STRICT ALLERGIES: completely exclude ${input.allergies.map((a) => a.replace("_", " ")).join(", ")} and anything made from them, including in tempering and garnish.`
-    : "";
-
-  return `You are a home cook from India writing a simple, reliable recipe for an Indian nutrition app.
-
-Meal: ${input.name}${input.mealType ? ` (${input.mealType})` : ""}
-The plan fixes these foods and the weight of each as eaten (cooked weight for cooked dishes), for ONE person:
-${foods}
-
-Rules:
-- Explain how to make exactly these foods at these portions for one person. Do not add new dishes or sides. Foods eaten as they are (fruit, curd, milk, nuts) need no cooking: mention them in one short step or leave them out of the steps.
-- Ingredients: list what to take out, as RAW amounts for this portion (for example cooked dal 200 g needs about 60 g raw dal; 2 rotis need about 60 g atta). Include oil or ghee, spices, salt and water. Keep oil or ghee to what the planned portion allows: 1 to 2 teaspoons for the whole meal unless a food is fried by nature.
-- Each ingredient has:
-  - "quantity": a number, and "unit": one of g, ml, tsp, tbsp, cup, piece, clove, inch, sprig, pinch. With no measurable amount, quantity null and unit "to taste".
-  - "food": the number of the food above it goes into, or 0 when the whole meal shares it.
-  - "allergens": which of ${ALLERGENS.join(", ")} it contains or usually contains (ghee, curd, paneer: dairy; atta, maida, sooji, hing compounded with wheat: gluten). Empty when none.
-- Steps never repeat an amount: say "add the water", "add the dal", so the recipe stays right when the portions change. Put every amount in the ingredients.
-- Use homestyle Indian methods. ${
-    isDefaultKitchen(input.kitchen)
-      ? "Assume an ordinary Indian home kitchen (gas stove, pressure cooker, mixer grinder, kadai, tawa)."
-      : `The kitchen has ONLY: ${describeRecipeKitchen(input.kitchen)}. Use nothing else (for example no pressure cooker if it is not listed: cook dal in a covered pot, soaked first, and give the longer time). Where an appliance listed makes a step quicker or uses less oil (air fryer, microwave), prefer it.`
-  }
-- Steps: short, in order, one action each, with times and visual cues ("until the oil separates", "3 whistles"). At most 10 steps.
-- Tips: up to 3 short, practical tips (make ahead, tiffin, a quicker way). Can be empty.
-- ${RECIPE_DIET_RULES[input.diet]}${allergies}
-- Write in English, using the Indian names home cooks use (toor dal, atta, jeera, hing).
-
-Respond with ONLY a valid JSON object, no other text:
-{
-  "prepMinutes": number,
-  "cookMinutes": number,
-  "ingredients": [{ "name": "toor dal", "quantity": 60, "unit": "g", "food": 1, "allergens": [] }],
-  "steps": ["step 1", "step 2"],
-  "tips": ["tip"]
-}`;
+  return `${mealRecipeSystemPrompt()}\n\n${mealRecipeUserPrompt(input)}`;
 }
 
 /** Synthesizes the week's core recipes into one parallelized 60–90 min Sunday prep timeline. */
@@ -431,15 +407,33 @@ Rules:
 Respond with ONLY valid JSON matching {"injuries": [...], "sessionMinutes": ..., "swapExercise": "...", "formCues": [...], "summary": "..."}:`;
 }
 
-/** Extracts a structured workout log from messy post-workout or in-gym voice speech. */
-export function voiceWorkoutParsePrompt(input: {
+/** Static rules + canonical exercise library for voice workout parsing (prefix-cached). */
+export function voiceWorkoutSystemPrompt(canonicalNames: readonly string[]): string {
+  return `You are a strength-training coach and structured workout parser.
+Convert the lifter's messy voice brain-dump transcript into a clean, strict JSON workout log.
+
+Canonical exercise library names (prefer matching these exact names when applicable):
+${canonicalNames.join(", ")}
+
+Rules:
+1. Handle rambling and self-corrections (e.g. "actually it was 12 reps not 10" -> output 12 reps, never 10).
+2. Expand gym slang and recover phonetic STT mishearings (e.g. "3 sides of bicycles of 12 labs" -> "Bicep Curl (Dumbbell)", 3 sets × 12 reps; "incline DB" -> "Incline Dumbbell Press", "RDL" -> "Romanian Deadlift (Barbell)", "OHP" -> "Overhead Barbell Press"). Prefer user's saved aliases and recent exercises first.
+3. Convert plate math using standard Olympic bar (20kg bar + 20kg plates in kg; 45lb bar + 45lb plates in lbs). Always document plate-math or unit/weight assumptions in "ambiguities".
+4. Classify each set's "set_type" as "warmup", "working", "dropset", or "failure". Expand multi-set statements ("3 sets of 25 for 10") into individual numbered set objects (set_number 1, 2, 3...).
+5. Extract RPE (5-10) or convert RIR (e.g. "2 RIR" -> rpe 8) when mentioned, otherwise null.
+6. Attach qualitative or pain/injury notes ("left shoulder felt clicky on the last one") to the specific set's "notes" field (or "overall_notes" for session-wide fatigue/duration comments).
+7. Never invent exercises or sets not implied by the transcript. If something is ambiguous, make your best safe inference and add a concise explanation to "ambiguities".
+
+Respond with ONLY valid JSON matching the schema.`;
+}
+
+export function voiceWorkoutUserPrompt(input: {
   transcript: string;
   alternatives?: string[];
   preferredUnit: WeightUnit;
   workoutDate: string;
   recentExercises: { name: string; last_weight_kg?: number; last_reps?: number }[];
   exerciseAliases: Record<string, string>;
-  canonicalNames: string[];
 }): string {
   const recentLines = input.recentExercises.length
     ? input.recentExercises
@@ -467,10 +461,7 @@ export function voiceWorkoutParsePrompt(input: {
           .join("\n")}\n`
       : "";
 
-  return `You are a strength-training coach and structured workout parser.
-Convert the lifter's messy voice brain-dump transcript into a clean, strict JSON workout log.
-
-Transcript:
+  return `Transcript:
 "${input.transcript}"
 ${altLines}
 Context:
@@ -479,20 +470,20 @@ Context:
 - User's recent exercises (use to resolve "same weight as last week" or exercise name ambiguity):
 ${recentLines}
 - User's saved exercise aliases:
-${aliasLines}
-- Canonical exercise library names (prefer matching these exact names when applicable):
-${input.canonicalNames.join(", ")}
+${aliasLines}`;
+}
 
-Rules:
-1. Handle rambling and self-corrections (e.g. "actually it was 12 reps not 10" -> output 12 reps, never 10).
-2. Expand gym slang and recover phonetic STT mishearings (e.g. "3 sides of bicycles of 12 labs" -> "Bicep Curl (Dumbbell)", 3 sets × 12 reps; "incline DB" -> "Incline Dumbbell Press", "RDL" -> "Romanian Deadlift (Barbell)", "OHP" -> "Overhead Barbell Press"). Prefer user's saved aliases and recent exercises first.
-3. Convert plate math using standard Olympic bar (20kg bar + 20kg plates in kg; 45lb bar + 45lb plates in lbs). Always document plate-math or unit/weight assumptions in "ambiguities".
-4. Classify each set's "set_type" as "warmup", "working", "dropset", or "failure". Expand multi-set statements ("3 sets of 25 for 10") into individual numbered set objects (set_number 1, 2, 3...).
-5. Extract RPE (5-10) or convert RIR (e.g. "2 RIR" -> rpe 8) when mentioned, otherwise null.
-6. Attach qualitative or pain/injury notes ("left shoulder felt clicky on the last one") to the specific set's "notes" field (or "overall_notes" for session-wide fatigue/duration comments).
-7. Never invent exercises or sets not implied by the transcript. If something is ambiguous, make your best safe inference and add a concise explanation to "ambiguities".
-
-Respond with ONLY valid JSON matching the schema.`;
+/** Extracts a structured workout log from messy post-workout or in-gym voice speech. */
+export function voiceWorkoutParsePrompt(input: {
+  transcript: string;
+  alternatives?: string[];
+  preferredUnit: WeightUnit;
+  workoutDate: string;
+  recentExercises: { name: string; last_weight_kg?: number; last_reps?: number }[];
+  exerciseAliases: Record<string, string>;
+  canonicalNames: string[];
+}): string {
+  return `${voiceWorkoutSystemPrompt(input.canonicalNames)}\n\n${voiceWorkoutUserPrompt(input)}`;
 }
 
 function buildCoachVoiceDirectives(
@@ -589,34 +580,9 @@ function buildCoachVoiceDirectives(
   return lines.join("\n");
 }
 
-/**
- * The in-app coach answering one question. Grounded in the context the app
- * sent (profile, targets, today's logs and plan); never a clinician.
- */
-export function coachPrompt(input: {
-  question: string;
-  history: readonly { role: "user" | "coach"; text: string }[];
-  persona: CoachAskRequest["persona"];
-  context: unknown;
-}): string {
-  const history = input.history.length
-    ? input.history.map((m) => `${m.role === "user" ? "User" : input.persona.name}: ${m.text}`).join("\n")
-    : "(none)";
-  const specialtyLine = input.persona.specialty ? ` Your focus with this user: ${input.persona.specialty}.` : "";
-  const voiceDirectives = buildCoachVoiceDirectives(input.persona, input.context);
-  return `You are ${input.persona.name}, the user's ${input.persona.title} inside Ripe, a nutrition and training app.${specialtyLine}
-You are their personalized digital-twin coach. You know the user's profile, plan, kitchen setup, goals, and today's logs below.
-
-Personalization & answering style for this user:
-${voiceDirectives}
-
-User context (JSON, the only source of truth about them):
-${JSON.stringify(input.context)}
-
-Conversation so far:
-${history}
-
-User's new question: "${input.question}"
+/** Static coaching rules, placed in `systemInstruction` for prefix caching. */
+export function coachSystemPrompt(): string {
+  return `You are the user's personalized digital-twin nutrition and training coach inside Ripe. Never act as a clinician.
 
 Rules:
 - Answer in English. Keep food names as people say them locally.
@@ -629,4 +595,42 @@ Rules:
 - Off-topic questions unrelated to health, nutrition, fitness, wellness, habits, or the app (such as politics, public figures, news, coding, or general trivia): say briefly that you coach on nutrition, fitness, and personal wellness.
 
 Respond with ONLY valid JSON matching {"answer": "..."}:`;
+}
+
+export function coachUserPrompt(input: {
+  question: string;
+  history: readonly { role: "user" | "coach"; text: string }[];
+  persona: CoachAskRequest["persona"];
+  context: unknown;
+}): string {
+  const history = input.history.length
+    ? input.history.map((m) => `${m.role === "user" ? "User" : input.persona.name}: ${m.text}`).join("\n")
+    : "(none)";
+  const specialtyLine = input.persona.specialty ? ` Your focus with this user: ${input.persona.specialty}.` : "";
+  const voiceDirectives = buildCoachVoiceDirectives(input.persona, input.context);
+  return `Persona: You are ${input.persona.name}, the user's ${input.persona.title}.${specialtyLine}
+
+Personalization & answering style for this user:
+${voiceDirectives}
+
+User context (JSON, the only source of truth about them):
+${JSON.stringify(input.context)}
+
+Conversation so far:
+${history}
+
+User's new question: "${input.question}"`;
+}
+
+/**
+ * The in-app coach answering one question. Grounded in the context the app
+ * sent (profile, targets, today's logs and plan); never a clinician.
+ */
+export function coachPrompt(input: {
+  question: string;
+  history: readonly { role: "user" | "coach"; text: string }[];
+  persona: CoachAskRequest["persona"];
+  context: unknown;
+}): string {
+  return `${coachSystemPrompt()}\n\n${coachUserPrompt(input)}`;
 }

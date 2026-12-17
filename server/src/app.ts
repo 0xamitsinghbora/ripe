@@ -1,6 +1,7 @@
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { compress } from "hono/compress";
 import { logger } from "hono/logger";
 import { z } from "zod";
 import {
@@ -9,7 +10,9 @@ import {
   VOICE_WORKOUT_SET_TYPES,
   type BarcodeResponse,
   type BatchPrepResponse,
+  type BodyRecalibrateResponse,
   type CheckInNarrateResponse,
+  type CheckInRecalibrateResponse,
   type CoachAskResponse,
   type ParsePlanConstraintsResponse,
   type ParseWorkoutConstraintsResponse,
@@ -21,35 +24,64 @@ import {
   type MealSwapResponse,
   type PersonalContext,
   type PhotoAnalysis,
+  type PhotoHashCheckResponse,
+  type ProductCheckResponse,
   type ProductSwapsResponse,
   type VoiceWorkoutExercise,
   type VoiceWorkoutParseResponse,
   type VoiceWorkoutSet,
   type VoiceWorkoutSetType,
   type WorkoutPlanResponse,
+  type WorkoutProgressionResponse,
 } from "../../shared/api";
-import { CHECK_IN_HOLD_REASONS, KITCHEN_APPLIANCES, LIFESTYLE_CONDITIONS, LEARNED_UNITS, TRAINING_FOCUSES, WEIGHT_UNITS, WORKOUT_EQUIPMENT, WORKOUT_INJURIES, type ProfileData, type WeightUnit } from "../../shared/domain";
-import { DAY_MS, HOUR_MS, round1 } from "../../shared/math";
+import { DAY_MS, HOUR_MS, dayOf, fnv1a32, normalizeName, round1 } from "../../shared/math";
+import { dayRollover, CHECK_IN_HOLD_REASONS, KITCHEN_APPLIANCES, LIFESTYLE_CONDITIONS, LEARNED_UNITS, TRAINING_FOCUSES, WEIGHT_UNITS, WORKOUT_EQUIPMENT, WORKOUT_INJURIES, type Profile, type ProfileData, type WeightUnit } from "../../shared/domain";
+import buildNutritionInputs, { isSameActivity } from "../../shared/nutrition/buildNutritionInputs";
+import { computeEnergy } from "../../shared/nutrition/computeNutritionTargets";
 import { formatCheckInFallbackNarrative } from "../../shared/nutrition/checkInNarrative";
+import { tryCoachTemplate } from "./ai/coachTemplates";
+import { getAdaptationStepUpdate } from "./nutrition/adaptation";
+import {
+  countReadings,
+  getInsufficientCheckInSummary,
+  getPlanUpdate,
+  getTrendWeight,
+  MIN_READINGS,
+  needsWeighIn,
+  type DayIntake,
+} from "./nutrition/checkIn";
+import { updateFromLook, updateFromTape, wouldTapeHelp } from "./nutrition/replan";
 import { CULINARY_PREFERENCES, DIETARY_PREFERENCES } from "../../shared/plans";
 import { MEAL_TIMES } from "../../shared/plans/regionalDatabases";
 import { SUPPORTED_IMAGE_TYPES, type Ai, type SupportedImageType } from "./ai/model";
-import { checkInNarrativePrompt, coachPrompt, planConstraintsPrompt, voiceWorkoutParsePrompt, workoutConstraintsPrompt } from "./ai/prompts";
+import {
+  checkInNarrativePrompt,
+  coachSystemPrompt,
+  coachUserPrompt,
+  planConstraintsPrompt,
+  voiceWorkoutSystemPrompt,
+  voiceWorkoutUserPrompt,
+  workoutConstraintsPrompt,
+} from "./ai/prompts";
 import { CHECK_IN_NARRATIVE_SCHEMA, COACH_ANSWER_SCHEMA, PLAN_CONSTRAINTS_SCHEMA, VOICE_WORKOUT_SCHEMA, WORKOUT_CONSTRAINTS_SCHEMA } from "./ai/schemas";
 import { parsePlanConstraintNote, parseVoiceWorkoutTranscript, parseWorkoutConstraintNote, resolveCanonicalExercise } from "../../shared/planning";
-import { EXERCISE_LIBRARY } from "../../shared/planning/exerciseLibrary";
+import { EXERCISE_LIBRARY, type Muscle } from "../../shared/planning/exerciseLibrary";
+import { evaluateDeloadTrigger, evaluateDoubleProgression } from "./plans/progressionEngine";
+import { eq } from "drizzle-orm";
 import { createAuth, type RipeAuth } from "./auth/auth";
+import type { AppAttestationVerifier } from "./auth/attestation";
 import type { Db } from "./db/client";
-import { foodReports, foodRequests, lookupCache, mealCorrections } from "./db/schema";
+import { foodReports, foodRequests, lookupCache, mealCorrections, userSyncState } from "./db/schema";
 import { ApiError, errorHandler, readJson } from "./http";
+import { checkMealPlanFeasibility } from "./plans/engine";
 import { generateMealPlan, suggestMealSwaps } from "./plans/mealPlan";
 import type { RecipeLibrary } from "./plans/recipes/recipeLibrary";
 import { generateWorkoutPlan } from "./plans/workoutPlan";
 import { createSharedRateLimiter } from "./rateLimit";
 import { registerAuthAndSyncRoutes, resolveOptionalUser } from "./routes/authAndSync";
-import type { LookupCache } from "./services/cache";
-import { checkAndConsumeAiQuota, getUserEntitlement, recordAiUsage } from "./services/entitlements";
-import { suggestProductSwaps } from "./services/productSwaps";
+import { coalesceLookup, type LookupCache } from "./services/cache";
+import { checkAndConsumeAiQuota, checkGlobalDailyAiBudget, getUserEntitlement, recordAiUsage } from "./services/entitlements";
+import { checkProduct, suggestProductSwaps } from "./services/productSwaps";
 import { createRecipeService, type FetchRecipePage } from "./services/recipes";
 import { resolveClientIp, type TrustedProxy } from "./clientIp";
 import type { FoodService } from "./services/foods";
@@ -64,6 +96,8 @@ type AppDeps = {
   auth?: RipeAuth;
   valkey?: ValkeyClient | null;
   authRequired?: boolean;
+  attestationVerifier?: AppAttestationVerifier;
+  globalDailyAiLimit?: number;
   webhookSecrets?: {
     revenuecat?: string;
     stripe?: string;
@@ -125,6 +159,15 @@ const AnalyzePhotoKeySchema = z.object({
   personal: PersonalSchema,
   locale: z.string().regex(/^[a-z]{2}(?:-[A-Z]{2})?$/i).optional(),
 });
+
+const PhotoHashCheckSchema = z
+  .object({
+    sha256: z.string().regex(/^[0-9a-f]{64}$/i).optional(),
+    dHash: z.string().regex(/^[0-9a-f]{16}$/i).optional(),
+    personal: PersonalSchema,
+    locale: z.string().regex(/^[a-z]{2}(?:-[A-Z]{2})?$/i).optional(),
+  })
+  .refine((v) => Boolean(v.sha256 || v.dHash), "sha256 or dHash is required");
 
 const MacrosSchema = z.object({ protein: z.number(), fat: z.number(), carbs: z.number() });
 const AllergiesSchema = z.array(z.string().max(60)).max(30);
@@ -248,6 +291,54 @@ const WorkoutPlanSchema = z.object({
   seniorMode: z.boolean().optional(),
 });
 
+const ProgressionSetSchema = z.object({
+  weightKg: z.number().min(0).max(1500),
+  reps: z.number().int().min(0).max(500),
+  rpe: z.number().min(1).max(10).optional(),
+  completed: z.boolean().optional(),
+});
+
+const WorkoutProgressionSchema = z.object({
+  exercises: z
+    .array(
+      z.object({
+        key: z.string().trim().min(1).max(160),
+        compound: z.boolean(),
+        primary: z.array(z.string().max(40)).max(8),
+        targetRepRange: z.string().trim().min(1).max(40),
+        sessions: z
+          .array(
+            z.object({
+              dateMs: z.number(),
+              sets: z.array(ProgressionSetSchema).max(30),
+            }),
+          )
+          .max(40),
+      }),
+    )
+    .max(60)
+    .optional(),
+  mesocycleWeek: z.number().int().min(1).max(520).optional(),
+  nowMs: z.number().optional(),
+  recentSessions: z
+    .array(
+      z.object({
+        dateMs: z.number(),
+        exercises: z
+          .array(
+            z.object({
+              exerciseName: z.string().trim().min(1).max(160),
+              primaryCompound: z.boolean().optional(),
+              sets: z.array(ProgressionSetSchema).max(30),
+            }),
+          )
+          .max(30),
+      }),
+    )
+    .max(30)
+    .optional(),
+});
+
 const shortText = (max: number) => z.string().trim().max(max);
 const coachNumber = (max: number) => z.number().min(0).max(max);
 const CoachMacrosSchema = z.object({
@@ -346,6 +437,47 @@ const CheckInSummaryBase = z.object({
 const TrendWeightKg = z.number().positive().max(400);
 const WeeklyRateKg = z.number().min(-5).max(5);
 
+const CheckInRecalibrateSchema = z.object({
+  profile: z.looseObject({}) as unknown as z.ZodType<Profile>,
+  weighIns: z
+    .array(
+      z.object({
+        at: z.number(),
+        kg: z.number().positive().max(400),
+        isWaterDay: z.boolean().optional(),
+      }),
+    )
+    .max(500)
+    .optional(),
+  meals: z
+    .array(
+      z.object({
+        status: z.string().max(30),
+        createdAt: z.number(),
+        totalMacros: z
+          .object({
+            calories: z.number().nonnegative().max(20000),
+            protein: z.number().nonnegative().max(2000),
+          })
+          .optional(),
+        totalMicros: z.object({ fiber: z.number().nonnegative().max(1000).optional() }).optional(),
+      }),
+    )
+    .max(2000)
+    .optional(),
+  useSyncedLogs: z.boolean().optional(),
+  cycleWaterActive: z.boolean().optional(),
+  now: z.number().optional(),
+  lastLogAt: z.number().optional(),
+});
+
+const BodyRecalibrateSchema = z.object({
+  mode: z.enum(["look", "tape"]),
+  profile: z.looseObject({}) as unknown as z.ZodType<Profile>,
+  data: ProfileSchema,
+  now: z.number().optional(),
+});
+
 const CheckInNarrateSchema = z.object({
   summary: z.union([
     CheckInSummaryBase.extend({
@@ -425,6 +557,10 @@ const ProductSwapsSchema = z.object({
   }),
 });
 
+const ProductCheckSchema = ProductSwapsSchema.extend({
+  includeAiSwaps: z.boolean().optional(),
+});
+
 /** What a generated recipe must respect, whatever it starts from. */
 const RecipeRequestBase = z.object({
   targetCalories: z.number().min(80).max(3000).optional(),
@@ -489,18 +625,41 @@ export function createApp(deps: AppDeps) {
       throw new ApiError("unauthorized", "Sign in required");
     }
     await aiLimit(requestIp(c));
+    await checkGlobalDailyAiBudget({ valkey, limit: deps.globalDailyAiLimit });
     if (user) {
       await checkAndConsumeAiQuota({ db, valkey, user });
     }
-    void recordAiUsage({ db, userId: user?.id, endpoint, model: "gemini" });
+    void recordAiUsage({ db, valkey, userId: user?.id, endpoint, model: "gemini" });
   };
 
+  const AI_RESPONSE_CACHE_MS = 30 * DAY_MS;
+  const CANONICAL_EXERCISE_NAMES = EXERCISE_LIBRARY.map((e) => e.name);
+  const VOICE_WORKOUT_SYSTEM = voiceWorkoutSystemPrompt(CANONICAL_EXERCISE_NAMES);
+  const COACH_SYSTEM = coachSystemPrompt();
   const app = new Hono();
+  app.use(compress());
   app.onError((error, c) => errorHandler(error, c));
   app.notFound(() => {
     throw new ApiError("not_found", "No such endpoint");
   });
   if (deps.logRequests) app.use(logger());
+  if (deps.attestationVerifier) {
+    const verifyAttestation = deps.attestationVerifier;
+    app.use("/v1/*", async (c, next) => {
+      if (c.req.path.startsWith("/v1/webhooks/")) {
+        await next();
+        return;
+      }
+      const ok = await verifyAttestation(c.req.raw.headers, c.req.path);
+      if (!ok) throw new ApiError("forbidden", "App attestation required");
+      await next();
+    });
+    app.use("/api/auth/email-otp/*", async (c, next) => {
+      const ok = await verifyAttestation(c.req.raw.headers, c.req.path);
+      if (!ok) throw new ApiError("forbidden", "App attestation required");
+      await next();
+    });
+  }
 
   registerAuthAndSyncRoutes(app, {
     auth,
@@ -529,7 +688,7 @@ export function createApp(deps: AppDeps) {
     bodyLimit({ maxSize: MAX_PHOTO_BYTES + 64 * 1024 }),
     async (c) => {
       const user = await resolveOptionalUser(c, auth);
-      await beforeAiCall(c, "/v1/analyze/photo")();
+      if (deps.authRequired && !user) throw new ApiError("unauthorized", "Sign in required");
       const form = await c.req.formData().catch(() => {
         throw new ApiError("bad_request", "Expected multipart form data");
       });
@@ -544,11 +703,22 @@ export function createApp(deps: AppDeps) {
       const locale = typeof rawLocale === "string" && /^[a-z]{2}(?:-[A-Z]{2})?$/i.test(rawLocale.trim())
         ? rawLocale.trim()
         : undefined;
-      const analysis = await foods.analyzePhoto({ data: bytes, mediaType }, personal, { locale });
-      const photoId = await photos.save(bytes, mediaType, user?.id);
-      return c.json<PhotoAnalysis>({ ...analysis, photoId });
+      const analysis = await foods.analyzePhoto({ data: bytes, mediaType }, personal, {
+        locale,
+        beforeModelCall: beforeAiCall(c, "/v1/analyze/photo"),
+      });
+      const ephemeral = c.req.query("ephemeral") === "1";
+      const photoId = ephemeral ? undefined : await photos.save(bytes, mediaType, user?.id);
+      return c.json<PhotoAnalysis>({ ...analysis, ...(photoId ? { photoId } : {}) });
     }
   );
+
+  app.post("/v1/analyze/photo/check-hash", async (c) => {
+    await planLimit(requestIp(c));
+    const { sha256, dHash, personal } = await readJson(c, PhotoHashCheckSchema);
+    const result = await foods.checkPhotoHash({ sha256, dHash, personal });
+    return c.json<PhotoHashCheckResponse>(result);
+  });
 
   app.post("/v1/analyze/photo-key", async (c) => {
     const user = await resolveOptionalUser(c, auth);
@@ -558,11 +728,10 @@ export function createApp(deps: AppDeps) {
     if (!stored || !isSupportedImage(stored.contentType)) {
       throw new ApiError("not_found", "Uploaded photo not found");
     }
-    await beforeAiCall(c, "/v1/analyze/photo-key")();
     const analysis = await foods.analyzePhoto(
       { data: new Uint8Array(stored.bytes), mediaType: stored.contentType },
       personal,
-      { locale },
+      { locale, beforeModelCall: beforeAiCall(c, "/v1/analyze/photo-key") },
     );
     return c.json<PhotoAnalysis>({ ...analysis, photoId });
   });
@@ -633,7 +802,9 @@ export function createApp(deps: AppDeps) {
 
   app.get("/v1/foods/barcode/:code", async (c) => {
     const locale = c.req.query("locale") ?? "en-IN";
-    return c.json<BarcodeResponse>({ product: await foods.barcode(c.req.param("code"), locale) });
+    const product = await foods.barcode(c.req.param("code"), locale);
+    c.header("Cache-Control", "public, max-age=86400, stale-while-revalidate=3600");
+    return c.json<BarcodeResponse>({ product });
   });
 
   // --- Plans ----------------------------------------------------------------
@@ -643,6 +814,12 @@ export function createApp(deps: AppDeps) {
     const options = await readJson(c, MealPlanSchema);
     const plan = generateMealPlan(options);
     return c.json<MealPlanResponse>({ plan });
+  });
+
+  app.post("/v1/plans/meal/feasibility", async (c) => {
+    await planLimit(requestIp(c));
+    const options = await readJson(c, MealPlanSchema);
+    return c.json(checkMealPlanFeasibility(options));
   });
 
   // Rules-made, so no model limit: swapping is meant to be tapped freely.
@@ -661,6 +838,11 @@ export function createApp(deps: AppDeps) {
 
   app.post("/v1/plans/prep/batch", async (c) => {
     const request = await readJson(c, BatchPrepSchema);
+    const user = await resolveOptionalUser(c, auth);
+    const entitlement = user ? await getUserEntitlement(db, valkey, user.id) : null;
+    if (user && !entitlement?.isPaid) {
+      throw new ApiError("forbidden", "Batch prep timelines require Ripe Pro.");
+    }
     const timeline = await recipes.batchPrep(request, {
       beforeModelCall: beforeAiCall(c),
     });
@@ -669,8 +851,11 @@ export function createApp(deps: AppDeps) {
 
   app.post("/v1/recipes/craving", async (c) => {
     const request = await readJson(c, RecipeCravingSchema);
+    const user = await resolveOptionalUser(c, auth);
+    const entitlement = user ? await getUserEntitlement(db, valkey, user.id) : null;
+    const allowModel = !(user && !entitlement?.isPaid);
     const result = await recipes.cravingRecipe(request, {
-      allowModel: true,
+      allowModel,
       beforeModelCall: beforeAiCall(c),
     });
     return c.json<RecipeCatalogResponse>(result);
@@ -678,11 +863,22 @@ export function createApp(deps: AppDeps) {
 
   app.post("/v1/recipes/import-url", async (c) => {
     const request = await readJson(c, RecipeImportUrlSchema);
+    const user = await resolveOptionalUser(c, auth);
+    const entitlement = user ? await getUserEntitlement(db, valkey, user.id) : null;
+    const allowModel = !(user && !entitlement?.isPaid);
     const result = await recipes.importRecipeFromUrl(request, {
-      allowModel: true,
+      allowModel,
       beforeModelCall: beforeAiCall(c),
     });
     return c.json<RecipeCatalogResponse>(result);
+  });
+
+  /** CDN-cacheable endpoint for prebuilt curated recipes (0 LLM calls). */
+  app.get("/v1/recipes/prebuilt/:key", (c) => {
+    const entry = deps.recipeLibrary?.recipe(c.req.param("key"));
+    if (!entry) throw new ApiError("not_found", "No prebuilt recipe for that key");
+    c.header("Cache-Control", "public, max-age=86400, stale-while-revalidate=3600");
+    return c.json(entry);
   });
 
   // Records a user rating and promotes to community_verified at >= 3 ratings averaging >= 4.0.
@@ -706,33 +902,44 @@ export function createApp(deps: AppDeps) {
       return c.json<ParsePlanConstraintsResponse>(deterministic);
     }
     try {
-      await beforeAiCall(c)();
-      const parsed = await ai.json(planConstraintsPrompt(note), {
-        schema: PLAN_CONSTRAINTS_SCHEMA,
-        maxOutputTokens: 1024,
-      });
-      if (parsed && typeof parsed === "object") {
-        const rec = parsed as Record<string, unknown>;
-        const avoidFoods = Array.isArray(rec.avoidFoods)
-          ? [...new Set(rec.avoidFoods.filter((v): v is string => typeof v === "string" && v.trim().length > 0).map((s) => s.trim().toLowerCase()))]
-          : deterministic.avoidFoods;
-        const meatFreeWeekdays = Array.isArray(rec.meatFreeWeekdays)
-          ? rec.meatFreeWeekdays.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6)
-          : deterministic.meatFreeWeekdays;
-        const kitchenAppliances = Array.isArray(rec.kitchenAppliances)
-          ? rec.kitchenAppliances.filter((a): a is typeof KITCHEN_APPLIANCES[number] =>
-              (KITCHEN_APPLIANCES as readonly string[]).includes(String(a))
-            )
-          : deterministic.kitchenAppliances;
-        const summary = typeof rec.summary === "string" && rec.summary.trim() ? rec.summary.trim() : deterministic.summary;
-        return c.json<ParsePlanConstraintsResponse>({
-          avoidFoods,
-          ...(meatFreeWeekdays?.length ? { meatFreeWeekdays } : {}),
-          ...(kitchenAppliances?.length ? { kitchenAppliances } : {}),
-          summary,
-          generatedByModel: true,
-        });
-      }
+      const cacheKey = `plan-constraints:v1:${fnv1a32(normalizeName(note))}`;
+      const cached = await coalesceLookup<ParsePlanConstraintsResponse | null>(
+        cache,
+        cacheKey,
+        AI_RESPONSE_CACHE_MS,
+        async () => {
+          await beforeAiCall(c)();
+          const parsed = await ai.json(planConstraintsPrompt(note), {
+            schema: PLAN_CONSTRAINTS_SCHEMA,
+            maxOutputTokens: 1024,
+          });
+          if (parsed && typeof parsed === "object") {
+            const rec = parsed as Record<string, unknown>;
+            const avoidFoods = Array.isArray(rec.avoidFoods)
+              ? [...new Set(rec.avoidFoods.filter((v): v is string => typeof v === "string" && v.trim().length > 0).map((s) => s.trim().toLowerCase()))]
+              : deterministic.avoidFoods;
+            const meatFreeWeekdays = Array.isArray(rec.meatFreeWeekdays)
+              ? rec.meatFreeWeekdays.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6)
+              : deterministic.meatFreeWeekdays;
+            const kitchenAppliances = Array.isArray(rec.kitchenAppliances)
+              ? rec.kitchenAppliances.filter((a): a is typeof KITCHEN_APPLIANCES[number] =>
+                  (KITCHEN_APPLIANCES as readonly string[]).includes(String(a))
+                )
+              : deterministic.kitchenAppliances;
+            const summary = typeof rec.summary === "string" && rec.summary.trim() ? rec.summary.trim() : deterministic.summary;
+            return {
+              avoidFoods,
+              ...(meatFreeWeekdays?.length ? { meatFreeWeekdays } : {}),
+              ...(kitchenAppliances?.length ? { kitchenAppliances } : {}),
+              summary,
+              generatedByModel: true,
+            };
+          }
+          return null;
+        },
+        (val) => val !== null,
+      );
+      if (cached) return c.json<ParsePlanConstraintsResponse>(cached);
     } catch {
       // Deterministic offline/keyword parser catches any outage.
     }
@@ -758,41 +965,52 @@ export function createApp(deps: AppDeps) {
       return c.json<ParseWorkoutConstraintsResponse>(deterministic);
     }
     try {
-      await beforeAiCall(c)();
-      const parsed = await ai.json(workoutConstraintsPrompt(note, currentExercise), {
-        schema: WORKOUT_CONSTRAINTS_SCHEMA,
-        maxOutputTokens: 1024,
-      });
-      if (parsed && typeof parsed === "object") {
-        const rec = parsed as Record<string, unknown>;
-        const injuries = Array.isArray(rec.injuries)
-          ? [...new Set(rec.injuries.filter((i): i is typeof WORKOUT_INJURIES[number] =>
-              (WORKOUT_INJURIES as readonly string[]).includes(String(i))
-            ))]
-          : deterministic.injuries;
-        const rawMin = typeof rec.sessionMinutes === "number" ? Math.round(rec.sessionMinutes) : undefined;
-        const sessionMinutes =
-          rawMin !== undefined && Number.isFinite(rawMin)
-            ? Math.min(120, Math.max(20, rawMin))
-            : deterministic.sessionMinutes;
-        const swapExercise =
-          typeof rec.swapExercise === "string" && rec.swapExercise.trim()
-            ? rec.swapExercise.trim().slice(0, 120)
-            : deterministic.swapExercise;
-        const formCues = Array.isArray(rec.formCues)
-          ? rec.formCues.filter((s): s is string => typeof s === "string" && s.trim().length > 0).map((s) => s.trim()).slice(0, 3)
-          : deterministic.formCues;
-        const summary =
-          typeof rec.summary === "string" && rec.summary.trim() ? rec.summary.trim() : deterministic.summary;
-        return c.json<ParseWorkoutConstraintsResponse>({
-          injuries,
-          ...(sessionMinutes !== undefined ? { sessionMinutes } : {}),
-          ...(swapExercise ? { swapExercise } : {}),
-          formCues: formCues.length > 0 ? formCues : deterministic.formCues,
-          summary,
-          generatedByModel: true,
-        });
-      }
+      const cacheKey = `workout-constraints:v1:${fnv1a32(`${normalizeName(note)}|${normalizeName(currentExercise ?? "")}`)}`;
+      const cached = await coalesceLookup<ParseWorkoutConstraintsResponse | null>(
+        cache,
+        cacheKey,
+        AI_RESPONSE_CACHE_MS,
+        async () => {
+          await beforeAiCall(c)();
+          const parsed = await ai.json(workoutConstraintsPrompt(note, currentExercise), {
+            schema: WORKOUT_CONSTRAINTS_SCHEMA,
+            maxOutputTokens: 1024,
+          });
+          if (parsed && typeof parsed === "object") {
+            const rec = parsed as Record<string, unknown>;
+            const injuries = Array.isArray(rec.injuries)
+              ? [...new Set(rec.injuries.filter((i): i is typeof WORKOUT_INJURIES[number] =>
+                  (WORKOUT_INJURIES as readonly string[]).includes(String(i))
+                ))]
+              : deterministic.injuries;
+            const rawMin = typeof rec.sessionMinutes === "number" ? Math.round(rec.sessionMinutes) : undefined;
+            const sessionMinutes =
+              rawMin !== undefined && Number.isFinite(rawMin)
+                ? Math.min(120, Math.max(20, rawMin))
+                : deterministic.sessionMinutes;
+            const swapExercise =
+              typeof rec.swapExercise === "string" && rec.swapExercise.trim()
+                ? rec.swapExercise.trim().slice(0, 120)
+                : deterministic.swapExercise;
+            const formCues = Array.isArray(rec.formCues)
+              ? rec.formCues.filter((s): s is string => typeof s === "string" && s.trim().length > 0).map((s) => s.trim()).slice(0, 3)
+              : deterministic.formCues;
+            const summary =
+              typeof rec.summary === "string" && rec.summary.trim() ? rec.summary.trim() : deterministic.summary;
+            return {
+              injuries,
+              ...(sessionMinutes !== undefined ? { sessionMinutes } : {}),
+              ...(swapExercise ? { swapExercise } : {}),
+              formCues: formCues.length > 0 ? formCues : deterministic.formCues,
+              summary,
+              generatedByModel: true,
+            };
+          }
+          return null;
+        },
+        (val) => val !== null,
+      );
+      if (cached) return c.json<ParseWorkoutConstraintsResponse>(cached);
     } catch {
       // Deterministic offline/keyword parser catches any outage.
     }
@@ -812,29 +1030,49 @@ export function createApp(deps: AppDeps) {
     const exerciseAliases = requestBody.exercise_aliases ?? {};
 
     try {
-      await beforeAiCall(c)();
-      const parsed = await ai.json(
-        voiceWorkoutParsePrompt({
-          transcript: requestBody.transcript,
-          alternatives: requestBody.alternatives ?? [],
-          preferredUnit: requestBody.preferred_unit,
-          workoutDate,
-          recentExercises,
-          exerciseAliases,
-          canonicalNames: EXERCISE_LIBRARY.map((e) => e.name),
+      const voiceCacheKey = `voice-workout:v1:${fnv1a32(
+        JSON.stringify({
+          t: normalizeName(requestBody.transcript),
+          a: (requestBody.alternatives ?? []).map(normalizeName),
+          u: requestBody.preferred_unit,
+          r: recentExercises,
+          al: exerciseAliases,
         }),
-        { schema: VOICE_WORKOUT_SCHEMA, maxOutputTokens: 2048 },
+      )}`;
+      const cached = await coalesceLookup<Omit<VoiceWorkoutParseResponse, "generatedByModel"> | null>(
+        cache,
+        voiceCacheKey,
+        AI_RESPONSE_CACHE_MS,
+        async () => {
+          await beforeAiCall(c)();
+          const parsed = await ai.json(
+            voiceWorkoutUserPrompt({
+              transcript: requestBody.transcript,
+              alternatives: requestBody.alternatives ?? [],
+              preferredUnit: requestBody.preferred_unit,
+              workoutDate,
+              recentExercises,
+              exerciseAliases,
+            }),
+            {
+              systemInstruction: VOICE_WORKOUT_SYSTEM,
+              schema: VOICE_WORKOUT_SCHEMA,
+              maxOutputTokens: 2048,
+            },
+          );
+          return normalizeModelVoiceWorkout(parsed, {
+            fallbackDate: workoutDate,
+            preferredUnit: requestBody.preferred_unit,
+            recentExercises,
+            exerciseAliases,
+          });
+        },
+        (val) => val !== null,
       );
-
-      const normalized = normalizeModelVoiceWorkout(parsed, {
-        fallbackDate: workoutDate,
-        preferredUnit: requestBody.preferred_unit,
-        recentExercises,
-        exerciseAliases,
-      });
-      if (normalized) {
+      if (cached) {
         return c.json<VoiceWorkoutParseResponse>({
-          ...normalized,
+          ...cached,
+          workout_date: workoutDate,
           generatedByModel: true,
         });
       }
@@ -845,14 +1083,46 @@ export function createApp(deps: AppDeps) {
     return c.json<VoiceWorkoutParseResponse>(deterministic);
   });
 
+  /** Server-authoritative Double Progression + Mesocycle Deload engine (kept off the client binary). */
+  app.post("/v1/workouts/progression", async (c) => {
+    await planLimit(requestIp(c));
+    const body = await readJson(c, WorkoutProgressionSchema);
+    const targets: WorkoutProgressionResponse["targets"] = {};
+    for (const ex of body.exercises ?? []) {
+      targets[ex.key] = evaluateDoubleProgression({
+        compound: ex.compound,
+        primary: ex.primary as Muscle[],
+        targetRepRange: ex.targetRepRange,
+        sessions: ex.sessions,
+      });
+    }
+    const deload = evaluateDeloadTrigger({
+      mesocycleWeek: body.mesocycleWeek,
+      nowMs: body.nowMs,
+      recentSessions: body.recentSessions ?? [],
+    });
+    return c.json<WorkoutProgressionResponse>({ targets, deload });
+  });
+
   /**
    * The in-app coach: one answer to a personal question, grounded in the
    * context the app sends.
    */
   app.post("/v1/coach/ask", async (c) => {
     const { question, history, persona, context } = await readJson(c, CoachAskSchema);
+    const user = await resolveOptionalUser(c, auth);
+    const entitlement = user ? await getUserEntitlement(db, valkey, user.id) : null;
+    const isFreeSignedIn = Boolean(user && !entitlement?.isPaid);
+    const templateAnswer = tryCoachTemplate(
+      { question, persona, context },
+      { allowDailySummary: isFreeSignedIn },
+    );
+    if (templateAnswer) {
+      return c.json<CoachAskResponse>({ answer: templateAnswer });
+    }
     await beforeAiCall(c)();
-    const raw = await ai.json(coachPrompt({ question, history, persona, context }), {
+    const raw = await ai.json(coachUserPrompt({ question, history: history.slice(-6), persona, context }), {
+      systemInstruction: COACH_SYSTEM,
       schema: COACH_ANSWER_SCHEMA,
       maxOutputTokens: 2048,
     });
@@ -860,6 +1130,108 @@ export function createApp(deps: AppDeps) {
       raw && typeof raw === "object" && "answer" in raw && typeof raw.answer === "string" ? raw.answer.trim() : "";
     if (!answer) throw new ApiError("ai_unavailable", "The coach couldn't answer that. Try again.");
     return c.json<CoachAskResponse>({ answer });
+  });
+
+  /** Server-authoritative adaptive TDEE, EMA trend, phase progression, and weekly check-in evaluation. */
+  app.post("/v1/nutrition/recalibrate", async (c) => {
+    await planLimit(requestIp(c));
+    const body = await readJson(c, CheckInRecalibrateSchema);
+    const now = body.now ?? Date.now();
+    const { profile, lastLogAt } = body;
+    let weighIns = body.weighIns ?? [];
+    let meals = body.meals ?? [];
+    if (body.useSyncedLogs && (weighIns.length === 0 || meals.length === 0)) {
+      const user = await resolveOptionalUser(c, auth);
+      if (user) {
+        const rows = await db
+          .select({ mealLogs: userSyncState.mealLogs, bodyweightLogs: userSyncState.bodyweightLogs })
+          .from(userSyncState)
+          .where(eq(userSyncState.userId, user.id))
+          .limit(1);
+        const synced = rows.at(0);
+        if (weighIns.length === 0 && Array.isArray(synced?.bodyweightLogs)) {
+          weighIns = synced.bodyweightLogs.filter(
+            (w): w is { at: number; kg: number; isWaterDay?: boolean } =>
+              Boolean(w && typeof w === "object" && typeof (w as { at?: unknown }).at === "number" && typeof (w as { kg?: unknown }).kg === "number"),
+          );
+        }
+        if (meals.length === 0 && Array.isArray(synced?.mealLogs)) {
+          meals = synced.mealLogs.filter(
+            (m): m is NonNullable<typeof body.meals>[number] =>
+              Boolean(m && typeof m === "object" && typeof (m as { status?: unknown }).status === "string" && typeof (m as { createdAt?: unknown }).createdAt === "number"),
+          );
+        }
+      }
+    }
+    const data = profile.data;
+    const rollover = dayRollover(data);
+    const days = new Map<number, number>();
+    for (const meal of meals) {
+      if (meal.status !== "done" || !meal.totalMacros) continue;
+      const day = dayOf(meal.createdAt, rollover);
+      days.set(day, (days.get(day) ?? 0) + meal.totalMacros.calories);
+    }
+    const incomplete = new Set(profile.incompleteDays ?? []);
+    for (const day of incomplete) if (!days.has(day)) days.set(day, 0);
+    const intake: DayIntake[] = [...days].map(([day, kcal]) => ({
+      day,
+      kcal,
+      ...(incomplete.has(day) ? { incomplete: true } : {}),
+    }));
+    const started = data?.phaseStartedAt ?? 0;
+    const sincePlan = weighIns.filter((w) => w.at >= started);
+    const waterTimestamps = new Set(weighIns.filter((w) => w.isWaterDay).map((w) => w.at));
+    const isWaterDay =
+      body.cycleWaterActive || waterTimestamps.size > 0
+        ? (at: number) => waterTimestamps.has(at)
+        : undefined;
+    const planUpdate = getPlanUpdate({
+      profile,
+      weighIns,
+      intake,
+      now,
+      lastLogAt,
+      ...(isWaterDay ? { isWaterDay } : {}),
+    });
+    const adaptationUpdate = planUpdate ? undefined : getAdaptationStepUpdate({ profile, meals, now });
+    const insufficientCheckIn = getInsufficientCheckInSummary({
+      profile,
+      weighIns,
+      intake,
+      now,
+      ...(isWaterDay ? { isWaterDay } : {}),
+    });
+    const burn = data
+      ? {
+          kcal: Math.round(computeEnergy(buildNutritionInputs(data)).maintenance),
+          isMeasured: data.energyFactor !== undefined && isSameActivity(data.energyFactor, data),
+        }
+      : undefined;
+    return c.json<CheckInRecalibrateResponse>({
+      calibrationLeft:
+        data && data.weighedAt === undefined
+          ? Math.max(0, MIN_READINGS - countReadings(sincePlan, now, rollover))
+          : 0,
+      ...(planUpdate ? { planUpdate } : {}),
+      ...(adaptationUpdate ? { adaptationUpdate } : {}),
+      ...(insufficientCheckIn ? { insufficientCheckIn } : {}),
+      askForWeight: needsWeighIn({ profile, weighIns, now }),
+      wantsTape: Boolean(data && !profile.hasDeclinedTape && wouldTapeHelp(data)),
+      trendWeight: getTrendWeight(sincePlan, now, rollover),
+      ...(burn ? { burn } : {}),
+    });
+  });
+
+  /** Server-authoritative body replanning when user updates look or tape measurements. */
+  app.post("/v1/body/recalibrate", async (c) => {
+    await planLimit(requestIp(c));
+    const body = await readJson(c, BodyRecalibrateSchema);
+    const now = body.now ?? Date.now();
+    const res =
+      body.mode === "look"
+        ? updateFromLook(body.profile, body.data, now)
+        : updateFromTape(body.profile, body.data, now);
+    return c.json<BodyRecalibrateResponse>(res);
   });
 
   /** Explains deterministic weekly check-in numbers; free users get deterministic narrative, paid users get AI narration. */
@@ -874,15 +1246,25 @@ export function createApp(deps: AppDeps) {
       });
     }
     try {
-      await beforeAiCall(c)();
-      const raw = await ai.json(checkInNarrativePrompt(summary), {
-        schema: CHECK_IN_NARRATIVE_SCHEMA,
-        maxOutputTokens: 1024,
-      });
-      const text =
-        raw && typeof raw === "object" && "narrative" in raw && typeof raw.narrative === "string"
-          ? raw.narrative.trim()
-          : "";
+      const cacheKey = `checkin-narrate:v1:${fnv1a32(JSON.stringify(summary))}`;
+      const text = await coalesceLookup<string | null>(
+        cache,
+        cacheKey,
+        AI_RESPONSE_CACHE_MS,
+        async () => {
+          await beforeAiCall(c)();
+          const raw = await ai.json(checkInNarrativePrompt(summary), {
+            schema: CHECK_IN_NARRATIVE_SCHEMA,
+            maxOutputTokens: 1024,
+          });
+          const narrative =
+            raw && typeof raw === "object" && "narrative" in raw && typeof raw.narrative === "string"
+              ? raw.narrative.trim()
+              : "";
+          return narrative || null;
+        },
+        (val) => Boolean(val),
+      );
       if (text) {
         return c.json<CheckInNarrateResponse>({ narrative: text, generatedByModel: true });
       }
@@ -895,7 +1277,14 @@ export function createApp(deps: AppDeps) {
     });
   });
 
-  /** Better picks than a scanned pack, for this person. The verdict itself is worked out on the phone. */
+  /** Server-authoritative product verdict + swaps in one request. */
+  app.post("/v1/products/check", async (c) => {
+    await planLimit(requestIp(c));
+    const body = await readJson(c, ProductCheckSchema);
+    return c.json<ProductCheckResponse>(await checkProduct(ai, body, beforeAiCall(c), cache));
+  });
+
+  /** Better picks than a scanned pack, for this person. */
   app.post("/v1/products/swaps", async (c) => {
     const body = await readJson(c, ProductSwapsSchema);
     return c.json<ProductSwapsResponse>(await suggestProductSwaps(ai, body, beforeAiCall(c), cache));

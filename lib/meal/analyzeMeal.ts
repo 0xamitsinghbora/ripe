@@ -10,13 +10,14 @@ import {
   updateMeal,
 } from "../db/repositories/mealRepository";
 import { compressMealPhoto } from "../image/compressMealPhoto";
-import persistMealImage from "../image/persistMealImage";
+import persistMealImage, { deleteLocalMealImage } from "../image/persistMealImage";
 import { lookupBarcodeWithCache } from "../nutrition/barcodeCache";
 import { storage } from "../storage/mmkv";
 import logError from "../utils/logError";
 import { personalContext, rememberRename } from "../food/personal";
 import { labelToMealItem } from "../nutrition/readNutritionLabel";
 import type { NutritionLabel } from "@/shared/nutritionLabel";
+import { tryOnDevicePhotoAnalysis } from "./onDevicePhotoGate";
 
 /**
  * Meal logging that needs the server: recognition, parsing and lookups all run
@@ -65,7 +66,8 @@ async function runPhotoAnalysis(
   } catch (error) {
     // No food or unresolvable barcode in the photo: nothing to retry, so the meal goes.
     if (isUnrecoverablePhotoError(error)) {
-      updateMeal(mealId, { status: "deleted" });
+      deleteLocalMealImage(photoUri);
+      updateMeal(mealId, { status: "deleted", photoUri: undefined });
       throw error;
     }
     logError(`${tag} error`, error);
@@ -74,10 +76,18 @@ async function runPhotoAnalysis(
   }
 }
 
-/** Creates a meal from a photo. */
+/** Creates a meal from a photo, trying free on-device barcode + label OCR detection first. */
 export async function analyzeMealPhoto(photoUri: string, locale?: string): Promise<string> {
   const meal = createMeal({ status: "processing" });
   try {
+    const resolvedLocale = locale ?? "en-IN";
+    const onDevice = await tryOnDevicePhotoAnalysis(photoUri, resolvedLocale);
+    if (onDevice) {
+      replaceMealItems(meal.id, onDevice.items);
+      updateMeal(meal.id, { status: "done", name: onDevice.name });
+      return meal.id;
+    }
+
     const compressed = await compressMealPhoto(photoUri);
     const persistedUri = await persistMealImage(compressed.uri, meal.id);
     updateMeal(meal.id, { photoUri: persistedUri });

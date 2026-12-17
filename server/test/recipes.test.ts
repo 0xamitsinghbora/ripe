@@ -6,7 +6,7 @@ import { UnsafeUrlError } from "../src/net/publicFetch";
 import { generateVerifiedSeasonalDrops } from "../scripts/recipes/seasonalDrops";
 import type { LookupCache } from "../src/services/cache";
 import { recipeAllergies, recipeDiet, recipeFoods, recipeKitchen } from "../src/plans/recipes/recipeKey";
-import { rotateFlavorFirstVariant } from "../../shared/planning/mealArchetypes";
+import { rotateFlavorFirstVariant } from "../src/plans/engine/mealArchetypes";
 import {
   allergyConflicts,
   formatAmount,

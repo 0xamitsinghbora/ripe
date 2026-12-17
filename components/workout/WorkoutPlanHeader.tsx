@@ -23,7 +23,6 @@ import {
 } from "@/components/workout/workoutOptions";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
-import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import { parseWorkoutConstraints } from "@/lib/api/client";
 import { useProfile } from "@/lib/db/hooks";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
@@ -37,8 +36,7 @@ import useColors from "@/lib/ui/useColors";
 import usePlanRoutines from "@/lib/workout/usePlanRoutines";
 import { matchingPreset, normalizeEquipment } from "@/lib/workout/workoutEquipment";
 import { parseWorkoutConstraintNote } from "@/shared/planning";
-import { EXERCISE_LIBRARY, getExerciseSubstitutes } from "@/shared/planning/exerciseLibrary";
-import { evaluateDoubleProgression } from "@/shared/planning/progressionEngine";
+import { getExerciseSubstitutes } from "@/shared/planning/exerciseLibrary";
 import WorkoutSetupModal from "./WorkoutSetupModal";
 
 const GENERATE = "/app/(workout)/generate" as Href;
@@ -62,8 +60,7 @@ export default function WorkoutPlanHeader() {
   const { color } = useColors();
   const profile = useProfile();
   const data = profile.data;
-  const { plan, deload, setsFor } = usePlanRoutines();
-  const { workoutHistory } = useWorkoutSession();
+  const { plan, deload, setsFor, progressionTargets } = usePlanRoutines();
   const weightUnit = useWeightUnit();
 
   const [adjustOpen, setAdjustOpen] = useState(false);
@@ -94,26 +91,11 @@ export default function WorkoutPlanHeader() {
       : []),
   ];
 
-  /** The next target for a lift from its logged sets, if there are any. */
+  /** The next target for a lift from server-evaluated progression, if any. */
   const nextFor = (name: string, repRange: string) => {
-    const lower = name.toLowerCase();
-    const sessions = workoutHistory.flatMap((s) => {
-      const match = s.exercises.find((e) => e.exerciseName.toLowerCase() === lower);
-      return match
-        ? [{
-            dateMs: s.startTime,
-            sets: match.sets.map((st) => ({ weightKg: st.weight, reps: st.reps, rpe: st.rpe, completed: st.completed })),
-          }]
-        : [];
-    });
-    if (sessions.length === 0) return null;
-    const lib = EXERCISE_LIBRARY.find((e) => e.name.toLowerCase() === lower);
-    const next = evaluateDoubleProgression({
-      compound: lib?.compound ?? true,
-      primary: lib?.primary ?? ["chest"],
-      targetRepRange: repRange,
-      sessions,
-    });
+    const key = `${name.toLowerCase()}::${repRange}`;
+    if (!(key in progressionTargets)) return null;
+    const next = progressionTargets[key];
     return next.nextTargetWeightKg > 0 ? next : null;
   };
 
@@ -142,10 +124,16 @@ export default function WorkoutPlanHeader() {
     setApplying(true);
     try {
       let parsed = parseWorkoutConstraintNote(note);
-      try {
-        parsed = await parseWorkoutConstraints({ note });
-      } catch {
-        // Offline or an outage: keep the on-device reading.
+      const hasDeterministicMatch =
+        parsed.injuries.length > 0 ||
+        parsed.sessionMinutes !== undefined ||
+        parsed.swapExercise !== undefined;
+      if (!hasDeterministicMatch) {
+        try {
+          parsed = await parseWorkoutConstraints({ note });
+        } catch {
+          // Offline or an outage: keep the on-device reading.
+        }
       }
       if (data && (parsed.injuries.length > 0 || parsed.sessionMinutes !== undefined)) {
         updateProfileData({

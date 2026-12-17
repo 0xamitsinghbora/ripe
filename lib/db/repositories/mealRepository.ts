@@ -162,6 +162,30 @@ export function deleteMeal(mealId: string): void {
   writeMealItems(readMealItems().filter((i) => i.mealId !== mealId));
 }
 
+/**
+ * Strips photo references (`photoUri`, `photoId`) from meals created before
+ * `cutoffMs` while preserving the logged nutrition records.
+ */
+export function clearExpiredMealPhotos(cutoffMs: number): { clearedUris: string[]; clearedCount: number } {
+  const meals = readMeals();
+  const clearedUris: string[] = [];
+  let clearedCount = 0;
+  const now = Date.now();
+  const next = meals.map((meal) => {
+    if (meal.createdAt >= cutoffMs || (!meal.photoUri && !meal.photoId)) return meal;
+    if (meal.photoUri) clearedUris.push(meal.photoUri);
+    clearedCount++;
+    return {
+      ...meal,
+      photoUri: undefined,
+      photoId: undefined,
+      updatedAt: now,
+    };
+  });
+  if (clearedCount > 0) writeMeals(next);
+  return { clearedUris, clearedCount };
+}
+
 // --- Meal item operations ---------------------------------------------------
 
 export type { MealItemInput };

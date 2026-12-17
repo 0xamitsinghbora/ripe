@@ -1,0 +1,73 @@
+import { lt } from "drizzle-orm";
+import { DAY_MS, HOUR_MS } from "../../../shared/math";
+import type { Db } from "../db/client";
+import { aiUsageLedger, foodRequests, mealCorrections } from "../db/schema";
+import { purgeExpiredLookupCache } from "./cache";
+import { flushAiUsageBuffer } from "./entitlements";
+import type { PhotoStore } from "./photos";
+import type { ValkeyClient } from "./valkey";
+
+const CLEANUP_INTERVAL_MS = 6 * HOUR_MS;
+const FLUSH_INTERVAL_MS = 5 * 60 * 1000;
+export const AUDIT_RETENTION_DAYS = 90;
+
+/** Prunes old telemetry/correction rows (>90 days) so Postgres stays lean at scale. */
+export async function purgeOldAuditRows(db: Db, nowMs = Date.now()): Promise<number> {
+  const cutoff = new Date(nowMs - AUDIT_RETENTION_DAYS * DAY_MS);
+  const [corr, reqs, ledger] = await Promise.all([
+    db.delete(mealCorrections).where(lt(mealCorrections.createdAt, cutoff)).returning({ id: mealCorrections.id }),
+    db.delete(foodRequests).where(lt(foodRequests.createdAt, cutoff)).returning({ id: foodRequests.id }),
+    db.delete(aiUsageLedger).where(lt(aiUsageLedger.createdAt, cutoff)).returning({ id: aiUsageLedger.id }),
+  ]);
+  return corr.length + reqs.length + ledger.length;
+}
+
+/**
+ * Periodically prunes expired (>7d) photos, expired (`>30d`) `lookup_cache` rows,
+ * old audit logs (>90d), and flushes Valkey-buffered `ai_usage_ledger` batches into Postgres.
+ */
+export function startBackgroundMaintenance(deps: {
+  db: Db;
+  valkey?: ValkeyClient | null;
+  photos: PhotoStore;
+  cleanupIntervalMs?: number;
+  flushIntervalMs?: number;
+}): { runMaintenanceOnce: () => Promise<void>; stop: () => Promise<void> } {
+  const { db, valkey, photos } = deps;
+
+  const runMaintenanceOnce = async () => {
+    await Promise.all([
+      photos.purgeExpired().catch((err: unknown) => {
+        console.error("[maintenance] photo purge failed", err);
+      }),
+      purgeExpiredLookupCache(db).catch((err: unknown) => {
+        console.error("[maintenance] lookup_cache purge failed", err);
+      }),
+      purgeOldAuditRows(db).catch((err: unknown) => {
+        console.error("[maintenance] audit row purge failed", err);
+      }),
+      flushAiUsageBuffer(db, valkey),
+    ]);
+  };
+
+  const cleanupTimer = setInterval(() => {
+    void runMaintenanceOnce();
+  }, deps.cleanupIntervalMs ?? CLEANUP_INTERVAL_MS);
+  cleanupTimer.unref();
+
+  const flushTimer = valkey
+    ? setInterval(() => {
+        void flushAiUsageBuffer(db, valkey);
+      }, deps.flushIntervalMs ?? FLUSH_INTERVAL_MS)
+    : null;
+  flushTimer?.unref();
+
+  return {
+    runMaintenanceOnce,
+    async stop() {
+      clearInterval(cleanupTimer);
+      if (flushTimer) clearInterval(flushTimer);
+      await flushAiUsageBuffer(db, valkey);
+    },
+  };
+}

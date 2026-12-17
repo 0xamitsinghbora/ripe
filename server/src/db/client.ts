@@ -31,7 +31,7 @@ export const MIGRATIONS_DIR = resolveMigrationsDir();
  */
 export async function openDb(
   databaseUrl: string,
-  options: { runMigrations?: boolean; max?: number } = {},
+  options: { runMigrations?: boolean; max?: number; prepare?: boolean } = {},
 ): Promise<DbHandle> {
   if (!databaseUrl) {
     throw new Error(
@@ -40,6 +40,7 @@ export async function openDb(
   }
   const client = postgres(databaseUrl, {
     max: options.max ?? 10,
+    prepare: options.prepare ?? true,
     idle_timeout: 20,
     connect_timeout: 10,
   });

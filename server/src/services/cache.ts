@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, lt } from "drizzle-orm";
 import { first, type Db } from "../db/client";
 import { lookupCache } from "../db/schema";
 import type { ValkeyClient } from "./valkey";
@@ -11,6 +11,45 @@ export type LookupCache = {
 };
 
 const HOT_CACHE_TTL_SEC = 3_600;
+const inFlightByCache = new WeakMap<LookupCache, Map<string, Promise<unknown>>>();
+
+/**
+ * Reads `key` from `cache`, or computes it once across concurrent callers
+ * (singleflight) and stores the result when `shouldCache` allows it.
+ */
+export async function coalesceLookup<T>(
+  cache: LookupCache,
+  key: string,
+  maxAgeMs: number,
+  compute: () => Promise<T>,
+  shouldCache: (value: T) => boolean = (value) => value !== null && value !== undefined,
+): Promise<T> {
+  const cached = await cache.get<T>(key, maxAgeMs);
+  if (cached !== null) return cached;
+
+  let inflight = inFlightByCache.get(cache);
+  if (!inflight) {
+    inflight = new Map();
+    inFlightByCache.set(cache, inflight);
+  }
+  const existing = inflight.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+
+  const task = (async () => {
+    const secondCheck = await cache.get<T>(key, maxAgeMs);
+    if (secondCheck !== null) return secondCheck;
+    const value = await compute();
+    if (shouldCache(value)) {
+      await cache.set(key, value);
+    }
+    return value;
+  })().finally(() => {
+    inflight.delete(key);
+  });
+
+  inflight.set(key, task);
+  return task;
+}
 
 export function createLookupCache(db: Db, valkey?: ValkeyClient | null): LookupCache {
   return {
@@ -53,4 +92,18 @@ export function createLookupCache(db: Db, valkey?: ValkeyClient | null): LookupC
       }
     },
   };
+}
+
+/** Deletes expired entries from Postgres `lookup_cache` to prevent unbounded table growth. */
+export async function purgeExpiredLookupCache(
+  db: Db,
+  maxAgeMs = 30 * 24 * 60 * 60 * 1000,
+  nowMs = Date.now(),
+): Promise<number> {
+  const cutoff = new Date(nowMs - maxAgeMs);
+  const deleted = await db
+    .delete(lookupCache)
+    .where(lt(lookupCache.createdAt, cutoff))
+    .returning({ key: lookupCache.key });
+  return deleted.length;
 }

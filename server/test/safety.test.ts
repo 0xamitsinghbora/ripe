@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { activeLifestyleConditions, hasLifestyleConditions, type Profile, type ProfileData } from "@/shared/domain";
-import buildNutritionInputs from "./buildNutritionInputs";
-import { getPlanUpdate } from "./checkIn";
-import computeNutritionTargets, { computeEnergy } from "./computeNutritionTargets";
+import { activeLifestyleConditions, hasLifestyleConditions, type Profile, type ProfileData } from "../../shared/domain";
+import buildNutritionInputs from "../../shared/nutrition/buildNutritionInputs";
+import { getPlanUpdate } from "../src/nutrition/checkIn";
+import computeNutritionTargets, { computeEnergy } from "../../shared/nutrition/computeNutritionTargets";
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = new Date(2026, 5, 30).getTime();

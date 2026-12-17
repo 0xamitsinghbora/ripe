@@ -130,14 +130,18 @@ export default function VoiceWorkoutLogScreen() {
       const workoutDate = dayKey(new Date());
 
       try {
-        const result = await parseVoiceWorkout({
-          transcript: clean,
-          ...(voice.alternatives.length > 0 ? { alternatives: voice.alternatives } : {}),
-          preferred_unit: preferredUnit,
-          workout_date: workoutDate,
-          recent_exercises: recentExercises,
-          exercise_aliases: exerciseAliases,
-        });
+        const local = parseLocal(clean, workoutDate);
+        const result =
+          local.exercises.length > 0 && local.ambiguities.length === 0
+            ? local
+            : await parseVoiceWorkout({
+                transcript: clean,
+                ...(voice.alternatives.length > 0 ? { alternatives: voice.alternatives } : {}),
+                preferred_unit: preferredUnit,
+                workout_date: workoutDate,
+                recent_exercises: recentExercises,
+                exercise_aliases: exerciseAliases,
+              });
         if (queueId) {
           removeQueuedVoiceWorkout(queueId);
           refreshQueue();

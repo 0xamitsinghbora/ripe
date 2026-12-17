@@ -7,8 +7,8 @@
  * Run: `npx tsx scripts/recipes/seasonalDrops.ts [--month=12] [--live]`
  */
 import { pathToFileURL } from "node:url";
-import { indianSeasonForMonth } from "../../../shared/planning/mealEngine";
-import { generateSeasonalDrops, type SeasonalDropRecipe } from "../../../shared/planning/seasonalDrops";
+import { indianSeasonForMonth } from "../../src/plans/engine/mealEngine";
+import { generateSeasonalDrops, type SeasonalDropRecipe } from "../../src/plans/engine/seasonalDrops";
 import { findPlanFoodByName, MEAL_TIMES, type MealTime } from "../../../shared/plans/regionalDatabases";
 import macrosToKcal from "../../../shared/nutrition/macrosToKcal";
 import { createGemini } from "../../src/ai/gemini";

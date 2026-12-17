@@ -20,7 +20,8 @@ import {
   batchPrepPrompt,
   cravingRecipePrompt,
   importRecipeTextPrompt,
-  mealRecipePrompt,
+  mealRecipeSystemPrompt,
+  mealRecipeUserPrompt,
 } from "../ai/prompts";
 import {
   BATCH_PREP_SCHEMA,
@@ -56,8 +57,8 @@ import {
   type StoredRecipe,
   unitKind,
 } from "../plans/recipes/scaleRecipe";
-import type { LookupCache } from "./cache";
 import { findPlanFoodByName, INDIAN_FOOD_DATABASE } from "../../../shared/plans/regionalDatabases";
+import { coalesceLookup, type LookupCache } from "./cache";
 
 /** Recipes don't go stale; the version in the key retires old ones. This only bounds what is kept. */
 const RECIPE_CACHE_MS = 365 * DAY_MS;
@@ -139,7 +140,7 @@ export function createRecipeService(deps: {
   ): Promise<CachedRecipe> {
     await beforeModelCall?.();
     const reply = await ai.json(
-      mealRecipePrompt({
+      mealRecipeUserPrompt({
         name: request.meal.name,
         mealType: request.meal.mealType,
         foods: meal.foods,
@@ -147,7 +148,12 @@ export function createRecipeService(deps: {
         kitchen: meal.kitchen,
         allergies: meal.allergies,
       }),
-      { timeoutMs: 45_000, schema: RECIPE_SCHEMA, maxOutputTokens: 4096 }
+      {
+        systemInstruction: mealRecipeSystemPrompt(),
+        timeoutMs: 45_000,
+        schema: RECIPE_SCHEMA,
+        maxOutputTokens: 4096,
+      }
     );
     const recipe = normalizeRecipeReply(reply, meal.foods.length);
     if (!recipe) throw new ApiError("ai_unavailable", "Couldn't write a recipe for this meal");
@@ -174,31 +180,40 @@ export function createRecipeService(deps: {
       return { recipe: mergeRating(cached, ratingState), generatedByModel: false };
     }
 
-    let raw: unknown = null;
-    if (opts.allowModel) {
-      try {
-        await opts.beforeModelCall?.();
-        raw = await opts.promptModel();
-      } catch {
-        raw = null;
-      }
-    }
-
-    const { recipe, usedModel } = finalizeCatalogRecipe({
-      id: opts.id,
-      fallbackTitle: opts.fallbackTitle,
-      raw,
-      rawText: opts.rawText,
-      source: opts.source,
-      targetCalories: opts.targetCalories,
-      maxBudgetInr: opts.maxBudgetInr,
-      allergies: opts.allergies,
-      resolveFood,
-    });
-    // Only cache AI-generated recipes under cacheKey so offline/error fallbacks never overwrite model lookups.
-    if (usedModel) await cache.set(opts.cacheKey, recipe);
-    await cache.set(`recipe-catalog:${recipe.id}`, recipe);
-    return { recipe, generatedByModel: usedModel };
+    const modelBox = { used: false };
+    const recipe = await coalesceLookup(
+      cache,
+      opts.cacheKey,
+      RECIPE_CACHE_MS,
+      async () => {
+        let raw: unknown = null;
+        if (opts.allowModel) {
+          try {
+            await opts.beforeModelCall?.();
+            raw = await opts.promptModel();
+          } catch {
+            raw = null;
+          }
+        }
+        const finalized = finalizeCatalogRecipe({
+          id: opts.id,
+          fallbackTitle: opts.fallbackTitle,
+          raw,
+          rawText: opts.rawText,
+          source: opts.source,
+          targetCalories: opts.targetCalories,
+          maxBudgetInr: opts.maxBudgetInr,
+          allergies: opts.allergies,
+          resolveFood,
+        });
+        modelBox.used = finalized.usedModel;
+        await cache.set(`recipe-catalog:${finalized.recipe.id}`, finalized.recipe);
+        return finalized.recipe;
+      },
+      // Only cache AI-generated recipes under cacheKey so offline/error fallbacks never overwrite model lookups.
+      () => modelBox.used,
+    );
+    return { recipe, generatedByModel: modelBox.used };
   }
 
   return {
@@ -221,12 +236,21 @@ export function createRecipeService(deps: {
           key = baseKey;
           found = base;
         } else {
-          const entry = await writeRecipe(request, meal, beforeModelCall);
           key = allergyKey ?? baseKey;
-          await cache.set(key, entry);
-          // Written without the allergens, it suits everyone else too: the first of its meal becomes the shared one.
-          if (allergyKey && !base) await cache.set(baseKey, entry);
-          found = { entry, source: "model" };
+          const sourceBox: { value: RecipeSource } = { value: "cache" };
+          const entry = await coalesceLookup(
+            cache,
+            key,
+            RECIPE_CACHE_MS,
+            async () => {
+              const created = await writeRecipe(request, meal, beforeModelCall);
+              sourceBox.value = "model";
+              // Written without the allergens, it suits everyone else too: the first of its meal becomes the shared one.
+              if (allergyKey && !base) await cache.set(baseKey, created);
+              return created;
+            },
+          );
+          found = { entry, source: sourceBox.value };
         }
       }
       counts[`recipe_${found.source}`]++;
@@ -245,22 +269,20 @@ export function createRecipeService(deps: {
         throw new ApiError("bad_request", "No cooked meals supplied for batch prep");
       }
       const key = batchPrepCacheKey(normalized);
-      const cached = await cache.get<BatchPrepTimeline>(key, RECIPE_CACHE_MS);
-      if (cached) return cached;
-
-      await beforeModelCall?.();
-      const reply = await ai.json(
-        batchPrepPrompt({
-          meals: normalized.meals,
-          diet: normalized.diet,
-          kitchen: normalized.kitchen,
-        }),
-        { timeoutMs: 45_000, schema: BATCH_PREP_SCHEMA, maxOutputTokens: 4096 }
-      );
-      const timeline = normalizeBatchPrepReply(reply);
-      if (!timeline) throw new ApiError("ai_unavailable", "Couldn't synthesize a Sunday batch-prep timeline");
-      await cache.set(key, timeline);
-      return timeline;
+      return coalesceLookup(cache, key, RECIPE_CACHE_MS, async () => {
+        await beforeModelCall?.();
+        const reply = await ai.json(
+          batchPrepPrompt({
+            meals: normalized.meals,
+            diet: normalized.diet,
+            kitchen: normalized.kitchen,
+          }),
+          { timeoutMs: 45_000, schema: BATCH_PREP_SCHEMA, maxOutputTokens: 4096 }
+        );
+        const timeline = normalizeBatchPrepReply(reply);
+        if (!timeline) throw new ApiError("ai_unavailable", "Couldn't synthesize a Sunday batch-prep timeline");
+        return timeline;
+      });
     },
     async cravingRecipe(request, { beforeModelCall, allowModel = true } = {}) {
       const prompt = request.prompt.trim().replace(/\s+/g, " ").slice(0, 240);

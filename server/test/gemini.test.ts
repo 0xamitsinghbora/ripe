@@ -140,4 +140,36 @@ describe("Gemini AI adapter", () => {
     assert.equal(photoModel({ AI_MODEL: "text-model" }), "text-model");
     assert.equal(photoModel({ AI_MODEL: "text-model", AI_PHOTO_MODEL: "photo-model" }), "photo-model");
   });
+
+  test("explicitCache creates cachedContent once for repeated large system prompts and falls back cleanly on 400", async () => {
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    const bigSystem = "A".repeat(4000);
+    const ai = createGemini({
+      apiKey: "k",
+      model: "gemini-2.5-flash-lite",
+      explicitCache: true,
+      fetch: (input, init) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+        const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Record<string, unknown>;
+        calls.push({ url, body });
+        if (url.includes("/cachedContents")) {
+          return Promise.resolve(jsonResponse({ name: "cachedContents/test-prefix-1" }));
+        }
+        return Promise.resolve(
+          jsonResponse({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [{ text: "{}" }] } }] }),
+        );
+      },
+    });
+
+    await ai.json("first user turn", { systemInstruction: bigSystem });
+    await ai.json("second user turn", { systemInstruction: bigSystem });
+
+    const cacheCalls = calls.filter((c) => c.url.includes("/cachedContents"));
+    const genCalls = calls.filter((c) => !c.url.includes("/cachedContents"));
+    assert.equal(cacheCalls.length, 1);
+    assert.equal(genCalls.length, 2);
+    assert.equal(genCalls[0].body.cachedContent, "cachedContents/test-prefix-1");
+    assert.equal(genCalls[1].body.cachedContent, "cachedContents/test-prefix-1");
+    assert.equal(genCalls[0].body.systemInstruction, undefined);
+  });
 });

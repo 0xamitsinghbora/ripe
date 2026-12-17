@@ -6,7 +6,6 @@ import type { ProductSwap } from "@/shared/nutrition/productSwaps";
 import {
   productFactsFromBarcode,
   productFactsFromLabel,
-  productVerdict,
   type ProductFacts,
   type ProductVerdict,
 } from "@/shared/nutrition/productVerdict";
@@ -20,7 +19,7 @@ import "../ocr/initOcr";
 import { storage } from "../storage/mmkv";
 import { getUserLocaleInfo } from "../units/localization";
 import logError from "../utils/logError";
-import { loadProductSwaps } from "./loadProductSwaps";
+import { evaluateProductCheck } from "./loadProductSwaps";
 import { verdictProfileOf } from "./verdictProfile";
 
 /** What was scanned: a barcode, or a photo of the nutrition table. */
@@ -58,8 +57,8 @@ function lookupMessage(error: unknown): string {
 }
 
 /**
- * Reads a scanned product, rates it for this person on the phone, then fetches
- * swaps. The verdict shows as soon as the pack is read; swaps follow.
+ * Reads a scanned product, evaluates its verdict and swaps on the server
+ * (with minimal diet/allergy safety fallback offline).
  */
 export default function useProductCheck(source: ProductSource): ProductCheck {
   const profileData = useProfile().data;
@@ -69,6 +68,7 @@ export default function useProductCheck(source: ProductSource): ProductCheck {
 
   const [found, setFound] = useState<Found | null>(null);
   const [failure, setFailure] = useState<ProductCheckFailure | null>(null);
+  const [verdict, setVerdict] = useState<ProductVerdict | null>(null);
   const [swaps, setSwaps] = useState<ProductSwap[] | null>(null);
 
   const barcode = source.kind === "barcode" ? source.barcode : undefined;
@@ -120,20 +120,20 @@ export default function useProductCheck(source: ProductSource): ProductCheck {
     }
   }, [photoUri, ocrError, failure, found]);
 
-  const verdict = useMemo(() => (found ? productVerdict(found.facts, profile) : null), [found, profile]);
-
   useEffect(() => {
-    if (!found || !verdict) return;
+    if (!found) return;
     let cancelled = false;
-    // Barcode scans stay completely off Gemini: verdict and swaps run deterministically on-device.
-    const fetchSwaps = barcode ? undefined : api.suggestProductSwaps;
-    void loadProductSwaps(found.facts, verdict, profile, fetchSwaps).then((list) => {
-      if (!cancelled) setSwaps(list);
+    // Barcode scans keep AI disabled (deterministic server swaps only).
+    const includeAiSwaps = !barcode;
+    void evaluateProductCheck(found.facts, profile, includeAiSwaps, api.checkProduct).then((evaluated) => {
+      if (cancelled) return;
+      setVerdict(evaluated.verdict);
+      setSwaps(evaluated.swaps);
     });
     return () => {
       cancelled = true;
     };
-  }, [barcode, found, verdict, profile]);
+  }, [barcode, found, profile]);
 
   if (failure) return { status: "failed", failure };
   if (!found || !verdict) return { status: "loading" };

@@ -1,13 +1,21 @@
 import * as api from "../api/client";
 import { readAuthSession } from "../auth/sessionStore";
 import { storage } from "../storage/mmkv";
-import { applySyncPayload, buildSyncPayload, hasLocalProfileOnboarded } from "./syncPayload";
+import {
+  applySyncPayload,
+  buildDeltaSyncPayload,
+  buildSyncPayload,
+  hasLocalProfileOnboarded,
+  recordSyncedSectionHashes,
+} from "./syncPayload";
 
-/** Uploads the current local MMKV snapshot to Postgres when signed in. */
+/** Uploads only changed MMKV sections to Postgres when signed in. */
 export async function pushCloudSync(): Promise<boolean> {
   if (!readAuthSession(storage)) return false;
-  const payload = buildSyncPayload(storage);
+  const { payload, hasChanges } = buildDeltaSyncPayload(storage);
+  if (!hasChanges) return true;
   await api.putSyncState(payload);
+  recordSyncedSectionHashes(storage, payload);
   return true;
 }
 
@@ -17,6 +25,7 @@ export async function pullCloudSync(): Promise<boolean> {
   const remote = await api.getSyncState();
   if (!remote.updatedAt) return false;
   applySyncPayload(storage, remote);
+  recordSyncedSectionHashes(storage, remote);
   return true;
 }
 
@@ -31,8 +40,11 @@ export async function syncOnSignIn(): Promise<"restored" | "backed_up" | "skippe
   const localOnboarded = hasLocalProfileOnboarded(storage);
   if (!localOnboarded && remote.updatedAt && remote.profile) {
     applySyncPayload(storage, remote);
+    recordSyncedSectionHashes(storage, remote);
     return "restored";
   }
-  await api.putSyncState(buildSyncPayload(storage));
+  const full = buildSyncPayload(storage);
+  await api.putSyncState(full);
+  recordSyncedSectionHashes(storage, full);
   return "backed_up";
 }

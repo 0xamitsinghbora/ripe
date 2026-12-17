@@ -4,7 +4,7 @@
  * a meal's name never mentions a food it doesn't contain.
  * See .scratch/deterministic-plans/spec.md §D2 step 2.
  */
-import type { DietaryPreference, FoodCategory, MealTime } from "../plans/regionalDatabases";
+import type { DietaryPreference, FoodCategory, MealTime } from "../../../../shared/plans/regionalDatabases";
 
 export const CUISINES = ["indian"] as const;
 export type ResolvedCulinary = (typeof CUISINES)[number];

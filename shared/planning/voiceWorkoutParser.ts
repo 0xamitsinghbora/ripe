@@ -334,7 +334,7 @@ export function resolveCanonicalExercise(
   }
   if (bestMeta) return bestMeta;
 
-  // 6. Stage 2 Levenshtein fuzzy fallback for 1-2 character STT typos (e.g. "benc press", "rdl")
+  // 6. Stage 2 Levenshtein fuzzy fallback against both built-in aliases and canonical library names
   if (key.length >= 4) {
     let bestDist = Infinity;
     let fuzzyMeta: CanonicalMeta | null = null;
@@ -348,6 +348,16 @@ export function resolveCanonicalExercise(
           bestDist = dist;
           fuzzyMeta = meta;
         }
+      }
+    }
+    for (const ex of EXERCISE_LIBRARY) {
+      const exKey = cleanAliasKey(ex.name);
+      if (Math.abs(exKey.length - key.length) > 3) continue;
+      const dist = levenshteinDistance(key, exKey);
+      const maxAllowed = Math.max(1, Math.floor(Math.max(key.length, exKey.length) * 0.25));
+      if (dist <= maxAllowed && dist < bestDist) {
+        bestDist = dist;
+        fuzzyMeta = toMeta(ex);
       }
     }
     if (fuzzyMeta) return fuzzyMeta;

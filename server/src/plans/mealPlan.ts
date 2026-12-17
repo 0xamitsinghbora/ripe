@@ -1,17 +1,30 @@
 import { randomUUID } from "node:crypto";
 import type { MealPlanRequest, MealSwapRequest } from "../../../shared/api";
 import type { DietPlan, DietPlanMeal } from "../../../shared/plans";
-import { makeMealPlan, makeMealSwaps, type EngineDeps } from "../../../shared/planning";
+import type { EngineDeps } from "../../../shared/planning/deps";
+import { makeMealPlan, makeMealSwaps } from "./engine";
+import { seasonalDropFoodNames } from "./engine/seasonalDrops";
 
 const productionDeps: EngineDeps = { newId: randomUUID, now: Date.now };
 
 /**
- * Generates a meal plan with the shared rules engine (`shared/planning/`):
- * the same request always gives the same plan, with no model call.
- * The app runs the same engine when it can't reach the server.
+ * Generates a meal plan exclusively on the server: the same request always
+ * gives the same plan, with no model call.
  */
 export function generateMealPlan(options: MealPlanRequest, deps: EngineDeps = productionDeps): DietPlan {
-  const { plan, violations } = makeMealPlan(options, deps);
+  const month = options.month ?? new Date(deps.now()).getMonth() + 1;
+  const enriched: MealPlanRequest =
+    options.bandit?.newThisWeekFoods !== undefined
+      ? { ...options, month }
+      : {
+          ...options,
+          month,
+          bandit: {
+            ...options.bandit,
+            newThisWeekFoods: seasonalDropFoodNames(month),
+          },
+        };
+  const { plan, violations } = makeMealPlan(enriched, deps);
   if (violations.length > 0) {
     console.warn(JSON.stringify({ event: "plan_quality_miss", kind: "meal", violations }));
   }

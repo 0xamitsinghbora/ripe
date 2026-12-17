@@ -12,10 +12,9 @@ import type {
   MealFeasibilityResult,
   MealPlanRequest,
   MealSwapRequest,
-  ParsePlanConstraintsResponse,
   PlanBanditContext,
   PlanLocale,
-} from "../api";
+} from "../../../../shared/api";
 import {
   CITY_TIER_MULTIPLIER,
   CITY_TIERS,
@@ -23,7 +22,6 @@ import {
   COOKING_MINUTES,
   DEFAULT_KITCHEN_APPLIANCES,
   INDIAN_REGIONS,
-  KITCHEN_APPLIANCES,
   LIFESTYLE_CONDITIONS,
   MEAL_COOKS,
   MENOPAUSE_STAGES,
@@ -41,10 +39,10 @@ import {
   type PantryStaple,
   type PricedStaple,
   type StaplePrices,
-} from "../domain";
-import { cookSpec, foodMinutes, mealMinutes } from "../plans/cookTime";
-import { canCook, kitchenRestricts } from "../plans/kitchen";
-import { foodMatchesPantry } from "../plans/pantry";
+} from "../../../../shared/domain";
+import { cookSpec, foodMinutes, mealMinutes } from "../../../../shared/plans/cookTime";
+import { canCook, kitchenRestricts } from "../../../../shared/plans/kitchen";
+import { foodMatchesPantry } from "../../../../shared/plans/pantry";
 import type {
   DietPlan,
   DietPlanMeal,
@@ -56,7 +54,7 @@ import type {
   Micronutrient,
   PlanNutrition,
   Texture,
-} from "../plans";
+} from "../../../../shared/plans";
 import {
   addNutrients,
   aminoAcidScore,
@@ -74,7 +72,7 @@ import {
   type NutrientTargets,
   type PlanNutrientKey,
   type PlanNutrients,
-} from "../plans/nutrients";
+} from "../../../../shared/plans/nutrients";
 import {
   adaptationState,
   adaptationStateForWeek,
@@ -85,8 +83,8 @@ import {
   rampedMealProteinSpread,
   rampedPrebioticMinG,
   type AdaptationWeek,
-} from "../plans/adaptation";
-import { FORTIFIABLE } from "../plans/foodNutrients";
+} from "../../../../shared/plans/adaptation";
+import { FORTIFIABLE } from "../../../../shared/plans/foodNutrients";
 import {
   type BudgetTier,
   type FoodCategory,
@@ -95,8 +93,9 @@ import {
   INDIAN_FOOD_DATABASE,
   type IndianSeason,
   isFoodAllowed,
-} from "../plans/regionalDatabases";
-import type { EngineDeps } from "./deps";
+} from "../../../../shared/plans/regionalDatabases";
+import { computeStepFloor } from "../../../../shared/planning/constraintParsers";
+import type { EngineDeps } from "../../../../shared/planning/deps";
 import {
   daySlots,
   MEAL_ARCHETYPES,
@@ -107,10 +106,10 @@ import {
   type ResolvedCulinary,
   type RoleSpec,
 } from "./mealArchetypes";
-import { foodUnit } from "../food/foodUnits";
-import { clamp, round1 } from "../math";
-import macrosToKcal from "../nutrition/macrosToKcal";
-import { hash32, mulberry32, pickTopK, stableStringify, weightedPick, type Rng } from "./random";
+import { foodUnit } from "../../../../shared/food/foodUnits";
+import { clamp, round1 } from "../../../../shared/math";
+import macrosToKcal from "../../../../shared/nutrition/macrosToKcal";
+import { hash32, mulberry32, pickTopK, stableStringify, weightedPick, type Rng } from "../../../../shared/planning/random";
 
 /** Bump whenever the output for the same input changes on purpose. */
 export const MEAL_ENGINE_VERSION = 23;
@@ -868,12 +867,7 @@ function antiCravingSlotIndex(req: Pick<NormalizedMealRequest, "mealsPerDay" | "
   return req.mealsPerDay === 4 ? 2 : 3;
 }
 
-/** Daily NEAT step floor paired with diet calories. */
-export function computeStepFloor(profile?: { activityLevel?: string; dailyMovement?: string }): number {
-  if (profile?.dailyMovement === "desk" || profile?.activityLevel === "sedentary") return 9000;
-  if (profile?.activityLevel === "lightly_active" || profile?.dailyMovement === "walking") return 8500;
-  return 8000;
-}
+export { computeStepFloor };
 
 /** A dish at most this many days a week. */
 export const MAX_WEEK_REPEATS = 2;
@@ -1945,7 +1939,7 @@ function sizeMeals(
 // --- Fibre and gut health --------------------------------------------------------------
 
 // The fibre band (a hard rule) lives in shared/plans/nutrients.ts, so the app reads the same limits.
-export { fiberBand } from "../plans/nutrients";
+export { fiberBand } from "../../../../shared/plans/nutrients";
 
 function baseFiberPer1000(req: Pick<NormalizedMealRequest, "lifestyleConditions">): number {
   return req.lifestyleConditions?.length ? LIFESTYLE_FIBER_PER_1000_KCAL : FIBER_PER_1000_KCAL;
@@ -2781,62 +2775,6 @@ export function checkMealPlanFeasibility(request: MealPlanRequest): MealFeasibil
       { action: "lower_protein", value: achievableProteinAtBudgetG },
       ...(avoid.length > 0 ? [{ action: "relax_exclusion" as const }] : []),
     ],
-  };
-}
-
-/** Deterministic offline fallback parser for natural-language dietary/kitchen notes. */
-export function parsePlanConstraintNote(note: string, isIndianRegion = true): ParsePlanConstraintsResponse {
-  const lower = note.toLowerCase();
-  const avoidFoods: string[] = [];
-  const candidates = [
-    "onion", "garlic", "paneer", "tofu", "soya", "soy", "egg", "eggs", "chicken",
-    "fish", "mushroom", "curd", "milk", "peanut", "peanuts", "oats", "rice", "roti", "wheat",
-  ];
-  for (const term of candidates) {
-    if (new RegExp(`\\b(no|without|avoid|skip|don'?t\\s+eat|dislike)\\b[^.,;]{0,32}\\b${term}\\b`, "i").test(note)) {
-      if (!avoidFoods.includes(term)) avoidFoods.push(term);
-    }
-  }
-  if (/onion\s*(?:and|\/|&)\s*garlic/i.test(note)) {
-    for (const term of ["onion", "garlic"]) if (!avoidFoods.includes(term)) avoidFoods.push(term);
-  }
-  const dayMap: [RegExp, number][] = [
-    [/\bsunday/i, 0],
-    [/\bmonday/i, 1],
-    [/\btuesday/i, 2],
-    [/\bwednesday/i, 3],
-    [/\bthursday/i, 4],
-    [/\bfriday/i, 5],
-    [/\bsaturday/i, 6],
-  ];
-  const meatFreeWeekdays: number[] = [];
-  if (/(veg(?:etarian)?\s+on|no\s+(?:meat|non-?veg|chicken|egg)|fasting\s+on)/i.test(note)) {
-    for (const [rx, d] of dayMap) if (rx.test(note)) meatFreeWeekdays.push(d);
-  }
-  let kitchenAppliances: KitchenAppliance[] | undefined;
-  if (/\b(?:only|just)\b[^.,;]{0,25}\bkettle\b/i.test(lower)) {
-    kitchenAppliances = ["kettle"];
-  } else if (/\bno\s+stove\b|\bhostel\b|\bpg\b/i.test(lower)) {
-    kitchenAppliances = lower.includes("microwave") ? ["kettle", "microwave"] : ["kettle"];
-  } else {
-    const mentioned = KITCHEN_APPLIANCES.filter((a) => lower.includes(a.replace("_", " ")));
-    if (/\bonly\b/.test(lower) && mentioned.length > 0) kitchenAppliances = mentioned;
-  }
-  const summaryParts: string[] = [];
-  if (avoidFoods.length > 0) summaryParts.push(`Avoid: ${avoidFoods.join(", ")}`);
-  if (meatFreeWeekdays.length > 0) summaryParts.push(`Veg days updated (${meatFreeWeekdays.length})`);
-  if (kitchenAppliances) summaryParts.push(`Appliances: ${kitchenAppliances.join(", ")}`);
-  return {
-    avoidFoods,
-    ...(meatFreeWeekdays.length > 0 ? { meatFreeWeekdays } : {}),
-    ...(kitchenAppliances ? { kitchenAppliances } : {}),
-    summary:
-      summaryParts.length > 0
-        ? summaryParts.join(" · ")
-        : isIndianRegion
-          ? "No explicit exclusions or appliance changes detected."
-          : "No dietary constraint changes detected.",
-    generatedByModel: false,
   };
 }
 

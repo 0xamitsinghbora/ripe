@@ -1,22 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import assessBody from "@/lib/body/assessBody";
-import type { Profile, ProfileData } from "@/shared/domain";
-import { simulateWeeks } from "./bodyProjection";
-import buildNutritionInputs from "./buildNutritionInputs";
-import {
-  buildWeeklyCheckInSummary,
-  countReadings,
-  evaluateAdaptiveTdee,
-  formatCheckInFallbackNarrative,
-  getInsufficientCheckInSummary,
-  getPlanUpdate,
-  getTrendWeight,
-  needsWeighIn,
-  TREND_SMOOTHING,
-} from "./checkIn";
-import { computeCalorieTargetWithMeta } from "./computeCalorieTarget";
-import computeNutritionTargets, { computeEnergy } from "./computeNutritionTargets";
+import assessBody from "../../shared/body/assessBody";
+import type { Profile, ProfileData } from "../../shared/domain";
+import { simulateWeeks } from "../../shared/nutrition/bodyProjection";
+import buildNutritionInputs from "../../shared/nutrition/buildNutritionInputs";
+import { getAdaptationStepUpdate } from "../src/nutrition/adaptation";
+import { buildWeeklyCheckInSummary, countReadings, evaluateAdaptiveTdee, formatCheckInFallbackNarrative, getInsufficientCheckInSummary, getPlanUpdate, getTrendWeight, needsWeighIn, TREND_SMOOTHING } from "../src/nutrition/checkIn";
+import { computeCalorieTargetWithMeta } from "../../shared/nutrition/computeCalorieTarget";
+import computeNutritionTargets, { computeEnergy } from "../../shared/nutrition/computeNutritionTargets";
 
 function measureEnergyFactor(params: Parameters<typeof evaluateAdaptiveTdee>[0]): number | undefined {
   const res = evaluateAdaptiveTdee(params);
@@ -577,4 +568,30 @@ void test("high weight variance auto-selects 21-day window & weekly insufficient
   assert.ok(notice);
   assert.equal(notice.status, "insufficient_data");
   assert.equal(notice.reason, "low_log_coverage");
+});
+
+test("getAdaptationStepUpdate advances targets on Week 2+ and respects custom macroSplit", () => {
+  const start = now;
+  const w1Data: ProfileData = {
+    ...base,
+    phaseStartedAt: start,
+    adaptationStartedAt: start,
+    resistanceTrainingExperience: "none",
+  };
+  const w1Targets = computeNutritionTargets(buildNutritionInputs(w1Data, start));
+  const profile: Profile = {
+    data: w1Data,
+    targets: w1Targets,
+    hasCompletedOnboarding: true,
+  };
+
+  assert.equal(getAdaptationStepUpdate({ profile, now: start + 2 * DAY }), undefined);
+
+  const w2Step = getAdaptationStepUpdate({ profile, now: start + 7 * DAY });
+  assert.ok(w2Step !== undefined);
+  assert.equal(w2Step.week, 2);
+  assert.ok(w2Step.targets.protein > w1Targets.protein);
+
+  const customProfile: Profile = { ...profile, macroSplit: { protein: 30, fat: 25 } };
+  assert.equal(getAdaptationStepUpdate({ profile: customProfile, now: start + 7 * DAY }), undefined);
 });

@@ -1,4 +1,5 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { computePhotoPerceptualHash } from "./perceptualHash";
 import type { MealAnalysis, PersonalContext } from "../../../shared/api";
 import { barcodeProductToFood, type BarcodeProduct } from "../../../shared/barcode";
 import { LOW_CONFIDENCE, type Food, type MealAlternative, type MealItemInput, type MealItemReview } from "../../../shared/domain";
@@ -7,7 +8,7 @@ import { nutritionLabelToFood, type NutritionLabel } from "../../../shared/nutri
 import buildMealItemInput from "../../../shared/nutrition/buildMealItemInput";
 import buildPlanMealItemInput from "../../../shared/nutrition/buildPlanMealItemInput";
 import macrosToKcal from "../../../shared/nutrition/macrosToKcal";
-import { DAY_MS, normalizeName, round1, titleCase } from "../../../shared/math";
+import { DAY_MS, fnv1a32, normalizeName, round1, titleCase } from "../../../shared/math";
 import { nutrientsOf } from "../../../shared/plans/nutrients";
 import { findPlanFoodByName, INDIAN_FOOD_DATABASE, type FoodTemplate } from "../../../shared/plans/regionalDatabases";
 import type { Ai, ModelImage } from "../ai/model";
@@ -41,9 +42,10 @@ import { densityOf, portionRange } from "../food/meal/portionPriors";
 import { rankAcceptableCandidates } from "../food/meal/rankCandidates";
 import { cleanBarcode, fetchOpenFoodFactsProduct } from "../food/off/openFoodFacts";
 import { ApiError } from "../http";
-import type { LookupCache } from "./cache";
+import { coalesceLookup, type LookupCache } from "./cache";
 
 const LOOKUP_MAX_AGE_MS = 30 * DAY_MS;
+const MIN_CACHEABLE_PHOTO_BYTES = 1024;
 const PHOTO_TIMEOUT_MS = 120_000;
 const PHOTO_MAX_OUTPUT_TOKENS = 3072;
 const SMALL_JSON_MAX_OUTPUT_TOKENS = 1024;
@@ -53,7 +55,7 @@ const MAX_ITEM_GRAMS = 1500;
 const INDIAN_PLAN_FOODS = new Set<FoodTemplate>(INDIAN_FOOD_DATABASE);
 
 /** Past these, a photo's first answer gets a second look (see `photoProblems`). */
-const PHOTO_CHECKS = { itemGrams: 800, mealKcal: 2500, confidence: 0.5 } as const;
+const PHOTO_CHECKS = { itemGrams: 800, mealKcal: 2500, confidence: 0.45 } as const;
 
 /** How a correction was read: by the rules, or by the model when the rules couldn't. */
 type CorrectionMethod = "rules" | "model";
@@ -122,6 +124,8 @@ export function createFoodService(deps: {
    *. Off until the weighed-plate eval shows it helps.
    */
   scalePortions?: boolean;
+  /** Start meal photo analysis at low mediaResolution (~280 img tokens) and escalate to medium on retry. */
+  twoPassPhotoResolution?: boolean;
   cache: LookupCache;
 }) {
   const { store, india, ai, cache } = deps;
@@ -248,7 +252,9 @@ export function createFoodService(deps: {
       // A guessed amount: the user's usual portion of this food wins;
       // otherwise a photo guess far outside a normal portion is clamped and
       // flagged for a glance.
-      const usual = item.estimated ? portions[normalizeName(resolved.food.name)] : undefined;
+      const usual = item.estimated
+        ? (portions[normalizeName(resolved.food.name)] ?? portions[normalizeName(item.name)])
+        : undefined;
       if (usual !== undefined && usual > 0 && usual <= MAX_ITEM_GRAMS) {
         grams = Math.round(usual);
       } else if (options.clamp && item.estimated) {
@@ -509,12 +515,14 @@ export function createFoodService(deps: {
     if (!clean) throw new ApiError("bad_request", "Barcode must contain digits");
 
     const cacheKey = `barcode:${clean}`;
-    const cached = await cache.get<BarcodeProduct>(cacheKey, LOOKUP_MAX_AGE_MS);
-    if (cached) return cached;
-
-    const product = await fetchOpenFoodFactsProduct(clean, locale);
+    const product = await coalesceLookup(
+      cache,
+      cacheKey,
+      LOOKUP_MAX_AGE_MS,
+      () => fetchOpenFoodFactsProduct(clean, locale),
+      (hit) => hit !== null,
+    );
     if (!product) throw new ApiError("not_found", "No product found for this barcode");
-    await cache.set(cacheKey, product);
     return product;
   }
 
@@ -557,31 +565,39 @@ export function createFoodService(deps: {
       let cached = await cache.get<CachedTextDecompose>(cacheKey, LOOKUP_MAX_AGE_MS);
       if (!cached && options?.allowModel) {
         try {
-          await options.beforeModelCall?.();
-          const raw = await ai.json(textDecomposePrompt(description), {
-            timeoutMs: 25_000,
-            schema: TEXT_DECOMPOSE_SCHEMA,
-            maxOutputTokens: SMALL_JSON_MAX_OUTPUT_TOKENS,
-          });
-          if (raw && typeof raw === "object" && Array.isArray((raw as Record<string, unknown>).items)) {
-            const r = raw as Record<string, unknown>;
-            const parsedItems = (r.items as unknown[])
-              .map((it) => {
-                const o = (it ?? {}) as Record<string, unknown>;
-                const itemName = typeof o.name === "string" ? o.name.trim().slice(0, 120) : "";
-                const grams = num(o.grams);
-                return itemName && grams > 0 ? { name: itemName, grams: Math.min(MAX_ITEM_GRAMS, Math.round(grams)) } : null;
-              })
-              .filter((x): x is { name: string; grams: number } => x !== null)
-              .slice(0, 12);
-            if (parsedItems.length > 0) {
-              cached = {
-                mealName: typeof r.mealName === "string" ? r.mealName.trim() : undefined,
-                items: parsedItems,
-              };
-              await cache.set(cacheKey, cached);
-            }
-          }
+          cached = await coalesceLookup<CachedTextDecompose | null>(
+            cache,
+            cacheKey,
+            LOOKUP_MAX_AGE_MS,
+            async () => {
+              await options.beforeModelCall?.();
+              const raw = await ai.json(textDecomposePrompt(description), {
+                timeoutMs: 25_000,
+                schema: TEXT_DECOMPOSE_SCHEMA,
+                maxOutputTokens: SMALL_JSON_MAX_OUTPUT_TOKENS,
+              });
+              if (raw && typeof raw === "object" && Array.isArray((raw as Record<string, unknown>).items)) {
+                const r = raw as Record<string, unknown>;
+                const parsedItems = (r.items as unknown[])
+                  .map((it) => {
+                    const o = (it ?? {}) as Record<string, unknown>;
+                    const itemName = typeof o.name === "string" ? o.name.trim().slice(0, 120) : "";
+                    const grams = num(o.grams);
+                    return itemName && grams > 0 ? { name: itemName, grams: Math.min(MAX_ITEM_GRAMS, Math.round(grams)) } : null;
+                  })
+                  .filter((x): x is { name: string; grams: number } => x !== null)
+                  .slice(0, 12);
+                if (parsedItems.length > 0) {
+                  return {
+                    mealName: typeof r.mealName === "string" ? r.mealName.trim() : undefined,
+                    items: parsedItems,
+                  };
+                }
+              }
+              return null;
+            },
+            (val) => val !== null && val.items.length > 0,
+          );
         } catch {
           cached = null;
         }
@@ -652,6 +668,53 @@ export function createFoodService(deps: {
     },
 
     /**
+     * Checks cached photo analysis by client-supplied SHA-256 or dHash before any bytes are uploaded.
+     * Applies caller `personal` renames/portions locally on cache hit.
+     */
+    async checkPhotoHash(request: {
+      sha256?: string;
+      dHash?: string;
+      personal?: PersonalContext;
+    }): Promise<{ hit: true; analysis: MealAnalysis } | { hit: false }> {
+      const containersHash = fnv1a32(
+        JSON.stringify(
+          (request.personal?.containers ?? [])
+            .map((c) => ({ n: normalizeName(c.name), k: c.kind, m: Math.round(c.ml) }))
+            .sort((a, b) => a.n.localeCompare(b.n)),
+        ),
+      );
+      const shaKey = request.sha256 ? `photo-reply:v1:${request.sha256.toLowerCase()}:${containersHash}` : null;
+      const dHashKey = request.dHash ? `photo-dhash:v1:${request.dHash.toLowerCase()}:${containersHash}` : null;
+
+      let cachedReply = shaKey ? await cache.get<PhotoReply>(shaKey, LOOKUP_MAX_AGE_MS) : null;
+      if (!cachedReply && dHashKey) {
+        cachedReply = await cache.get<PhotoReply>(dHashKey, LOOKUP_MAX_AGE_MS);
+      }
+      if (!cachedReply || !cachedReply.isFood || cachedReply.kind !== "food") {
+        return { hit: false };
+      }
+      const resolved = resolvePhoto(cachedReply, request.personal);
+      if (resolved.items.length === 0) return { hit: false };
+      const mealName = renamer(request.personal)(cachedReply.name);
+      const alternatives: MealAlternative[] = cachedReply.alternatives
+        .filter((alt) => normalizeName(alt) !== normalizeName(cachedReply.name) && normalizeName(alt) !== normalizeName(mealName))
+        .slice(0, MAX_ALTERNATIVES)
+        .map((alt, rank) => ({ label: alt.trim().toLowerCase(), score: cachedReply.confidence * (1 - (rank + 1) * 0.15) }));
+      return {
+        hit: true,
+        analysis: {
+          name: mealName ? titleCase(mealName) : UNIDENTIFIED_MEAL_NAME,
+          items: resolved.items,
+          unmatched: resolved.unmatched,
+          alternatives,
+          confidence: cachedReply.confidence,
+          resolutionTier: 3,
+          gutHealth: computeMealGutHealth(resolved.items),
+        },
+      };
+    },
+
+    /**
      * Identifies a photo's contents automatically: barcode, nutrition label, or
      * food (including kitchen-scale weight/unit and discrete piece counts).
      * Throws `not_food` when there are none.
@@ -659,18 +722,44 @@ export function createFoodService(deps: {
     async analyzePhoto(
       image: ModelImage,
       personal?: PersonalContext,
-      options: { locale?: string } = {}
+      options: { locale?: string; beforeModelCall?: () => void | Promise<void> } = {}
     ): Promise<MealAnalysis> {
-      const first = readPhotoReply(
-        await photoAi.json(promptFor(personal), {
-          systemInstruction: PHOTO_SYSTEM_PROMPT,
-          images: [image],
-          timeoutMs: PHOTO_TIMEOUT_MS,
-          schema: PHOTO_SCHEMA,
-          maxOutputTokens: PHOTO_MAX_OUTPUT_TOKENS,
-        }),
-        personal
+      const canCacheBytes = image.data.byteLength >= MIN_CACHEABLE_PHOTO_BYTES;
+      const containersHash = fnv1a32(
+        JSON.stringify(
+          (personal?.containers ?? [])
+            .map((c) => ({ n: normalizeName(c.name), k: c.kind, m: Math.round(c.ml) }))
+            .sort((a, b) => a.n.localeCompare(b.n)),
+        ),
       );
+      const photoCacheKey = canCacheBytes
+        ? `photo-reply:v1:${createHash("sha256").update(image.data).digest("hex")}:${containersHash}`
+        : null;
+      const dHash = canCacheBytes ? computePhotoPerceptualHash(image.data) : null;
+      const photoDHashKey = dHash ? `photo-dhash:v1:${dHash}:${containersHash}` : null;
+
+      let cachedReply = photoCacheKey ? await cache.get<PhotoReply>(photoCacheKey, LOOKUP_MAX_AGE_MS) : null;
+      if (!cachedReply && photoDHashKey) {
+        cachedReply = await cache.get<PhotoReply>(photoDHashKey, LOOKUP_MAX_AGE_MS);
+      }
+      const fromCache = cachedReply !== null;
+      let first: PhotoReply;
+      if (cachedReply) {
+        first = cachedReply;
+      } else {
+        await options.beforeModelCall?.();
+        first = readPhotoReply(
+          await photoAi.json(promptFor(personal), {
+            systemInstruction: PHOTO_SYSTEM_PROMPT,
+            images: [image],
+            timeoutMs: PHOTO_TIMEOUT_MS,
+            schema: PHOTO_SCHEMA,
+            maxOutputTokens: PHOTO_MAX_OUTPUT_TOKENS,
+            ...(deps.twoPassPhotoResolution ? { mediaResolution: "low" } : {}),
+          }),
+          personal
+        );
+      }
       if (!first.isFood) throw new ApiError("not_food", "There's no food in this photo. Try another one.");
 
       const locale = options.locale ?? "en-IN";
@@ -679,6 +768,7 @@ export function createFoodService(deps: {
       if ((first.kind === "barcode" || (first.detected.length === 0 && !first.label)) && first.barcode) {
         const product = await lookupBarcode(first.barcode, locale).catch(() => null);
         if (product && !product.noNutrition) {
+          if (photoCacheKey && !fromCache) await cache.set(photoCacheKey, first);
           const count = first.label?.count ?? 1;
           const grams = Math.round((product.servingGrams > 0 ? product.servingGrams : 100) * count);
           const item = buildMealItemInput(barcodeProductToFood(product), grams);
@@ -711,6 +801,7 @@ export function createFoodService(deps: {
 
       // 2. Nutrition label detected in the photo: convert extracted label nutrients directly.
       if ((first.kind === "label" || first.detected.length === 0) && first.label) {
+        if (photoCacheKey && !fromCache) await cache.set(photoCacheKey, first);
         const { productName, count, label } = first.label;
         const resolvedName = renamer(personal)(productName);
         const food = nutritionLabelToFood(label, resolvedName, `label:${first.barcode ?? randomUUID()}`);
@@ -730,30 +821,39 @@ export function createFoodService(deps: {
       // 3. Food / meal (with optional scale reading and piece counts).
       let answer = first;
       let resolved = resolvePhoto(first, personal);
-      const problems = photoProblems(resolved.items, resolved.unmatched, first.confidence, first.scaleGrams !== undefined);
-      if (problems.length > 0) {
-        const note = photoReviewNote(
-          resolved.items.map((item) => ({ name: item.name, grams: item.grams, kcal: itemKcal(item) })),
-          problems
-        );
-        try {
-          const second = readPhotoReply(
-            await photoAi.json(promptFor(personal, note), {
-              systemInstruction: PHOTO_SYSTEM_PROMPT,
-              images: [image],
-              timeoutMs: PHOTO_TIMEOUT_MS,
-              schema: PHOTO_SCHEMA,
-              maxOutputTokens: PHOTO_MAX_OUTPUT_TOKENS,
-            }),
-            personal
+      if (!fromCache) {
+        const problems = photoProblems(resolved.items, resolved.unmatched, first.confidence, first.scaleGrams !== undefined);
+        if (problems.length > 0) {
+          const note = photoReviewNote(
+            resolved.items.map((item) => ({ name: item.name, grams: item.grams, kcal: itemKcal(item) })),
+            problems
           );
-          const reviewed = second.isFood ? resolvePhoto(second, personal) : null;
-          if (reviewed && reviewed.items.length > 0) {
-            answer = second;
-            resolved = reviewed;
+          try {
+            const second = readPhotoReply(
+              await photoAi.json(promptFor(personal, note), {
+                systemInstruction: PHOTO_SYSTEM_PROMPT,
+                images: [image],
+                timeoutMs: PHOTO_TIMEOUT_MS,
+                schema: PHOTO_SCHEMA,
+                maxOutputTokens: PHOTO_MAX_OUTPUT_TOKENS,
+                ...(deps.twoPassPhotoResolution ? { mediaResolution: "medium" } : {}),
+              }),
+              personal
+            );
+            const reviewed = second.isFood ? resolvePhoto(second, personal) : null;
+            if (reviewed && reviewed.items.length > 0) {
+              answer = second;
+              resolved = reviewed;
+            }
+          } catch {
+            // Best effort: keep the first answer.
           }
-        } catch {
-          // Best effort: keep the first answer.
+        }
+        if (resolved.items.length > 0) {
+          if (photoCacheKey) await cache.set(photoCacheKey, answer);
+          if (photoDHashKey && answer.confidence >= 0.8) {
+            await cache.set(photoDHashKey, answer);
+          }
         }
       }
 

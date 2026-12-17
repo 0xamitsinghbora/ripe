@@ -5,7 +5,11 @@ import type {
   BatchPrepRequest,
   BatchPrepResponse,
   BatchPrepTimeline,
+  BodyRecalibrateRequest,
+  BodyRecalibrateResponse,
   CheckInNarrateRequest,
+  CheckInRecalibrateRequest,
+  CheckInRecalibrateResponse,
   CoachAskRequest,
   CoachAskResponse,
   CheckInNarrateResponse,
@@ -19,6 +23,8 @@ import type {
   MealSwapRequest,
   MealSwapResponse,
   ParsePlanConstraintsRequest,
+  ProductCheckRequest,
+  ProductCheckResponse,
   ProductSwapsRequest,
   ProductSwapsResponse,
   ParsePlanConstraintsResponse,
@@ -34,14 +40,18 @@ import type {
   FoodRequest,
   FoodReportRequest,
   HealthResponse,
+  MealFeasibilityResult,
   PersonalContext,
   PhotoAnalysis,
+  PhotoHashCheckResponse,
   SyncStatePayload,
   SyncStateResponse,
   VoiceWorkoutParseRequest,
   VoiceWorkoutParseResponse,
   WorkoutPlanRequest,
   WorkoutPlanResponse,
+  WorkoutProgressionRequest,
+  WorkoutProgressionResponse,
 } from "@/shared/api";
 import type { BarcodeProduct } from "@/shared/barcode";
 import type { DietPlan, DietPlanMeal, WorkoutPlan } from "@/shared/plans";
@@ -49,6 +59,33 @@ import { readAuthSession } from "../auth/sessionStore";
 import { storage } from "../storage/mmkv";
 import { apiConfig } from "./config";
 import { ApiRequestError, parseError } from "./errors";
+import {
+  API_CACHE_BUCKETS,
+  batchPrepFlightKey,
+  canCacheCatalogRecipe,
+  canCacheCheckInNarrative,
+  canCachePlanConstraints,
+  canCacheProductCheck,
+  canCacheProductSwaps,
+  canCacheVoiceWorkout,
+  canCacheWorkoutConstraints,
+  checkInNarrativeCacheKey,
+  checkInRecalibrateCacheKey,
+  coalesceInFlight,
+  cravingRecipeCacheKey,
+  importRecipeCacheKey,
+  mealFeasibilityCacheKey,
+  mealRecipeFlightKey,
+  planConstraintsCacheKey,
+  productCheckCacheKey,
+  productSwapsCacheKey,
+  readCachedEntry,
+  textAnalysisCacheKey,
+  voiceWorkoutCacheKey,
+  withClientCache,
+  workoutConstraintsCacheKey,
+  workoutProgressionCacheKey,
+} from "./responseCache";
 import { timeoutSignal } from "./timeout";
 
 /**
@@ -127,13 +164,39 @@ async function uploadToPresignedUrl(uploadUrl: string, photoUri: string): Promis
   }
 }
 
+async function computeFileSha256(photoUri: string): Promise<string | undefined> {
+  try {
+    const [{ File }, crypto] = await Promise.all([import("expo-file-system"), import("expo-crypto")]);
+    const bytes = await new File(photoUri).bytes();
+    if (bytes.byteLength < 1024) return undefined;
+    const digest = await crypto.digest(crypto.CryptoDigestAlgorithm.SHA256, bytes);
+    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return undefined;
+  }
+}
+
 export async function analyzePhoto(
   photoUri: string,
   personal?: PersonalContext,
   locale?: string,
-  bytes?: number
+  bytes?: number,
+  options?: { persistOnServer?: boolean },
 ): Promise<PhotoAnalysis> {
-  if (bytes && bytes > 0) {
+  const sha256 = await computeFileSha256(photoUri);
+  if (sha256) {
+    try {
+      const precheck = await request<PhotoHashCheckResponse>("/v1/analyze/photo/check-hash", {
+        body: { sha256, personal, locale },
+        timeoutMs: 4_000,
+      });
+      if (precheck.hit) return precheck.analysis;
+    } catch {
+      // Pre-check is best-effort; continue to upload on network/validation miss.
+    }
+  }
+
+  if (options?.persistOnServer && bytes && bytes > 0) {
     try {
       const presigned = await presignPhoto({ contentType: "image/jpeg", bytes });
       await uploadToPresignedUrl(presigned.uploadUrl, photoUri);
@@ -154,11 +217,20 @@ export async function analyzePhoto(
   form.append("photo", { uri: photoUri, type: "image/jpeg", name: "meal.jpg" } as unknown as Blob);
   if (personal) form.append("personal", JSON.stringify(personal));
   if (locale) form.append("locale", locale);
-  return request("/v1/analyze/photo", { form, timeoutMs: apiConfig.uploadTimeoutMs });
+  const endpoint = options?.persistOnServer ? "/v1/analyze/photo" : "/v1/analyze/photo?ephemeral=1";
+  return request(endpoint, { form, timeoutMs: apiConfig.uploadTimeoutMs });
 }
 
 export function analyzeText(description: string, personal?: PersonalContext): Promise<MealAnalysis> {
-  return request("/v1/analyze/text", { body: { description, personal } });
+  const body = { description, personal };
+  return withClientCache({
+    store: storage,
+    bucketKey: API_CACHE_BUCKETS.text,
+    entryKey: textAnalysisCacheKey(body),
+    maxEntries: 120,
+    shouldCache: (res) => res.items.length > 0,
+    fetcher: () => request<MealAnalysis>("/v1/analyze/text", { body }),
+  });
 }
 
 export function analyzeCorrection(
@@ -185,10 +257,12 @@ export function analyzeLabel(label: string, personal?: PersonalContext): Promise
 }
 
 export async function lookupBarcode(barcode: string, locale: string): Promise<BarcodeProduct> {
-  const { product } = await request<BarcodeResponse>(
-    `/v1/foods/barcode/${encodeURIComponent(barcode)}?locale=${encodeURIComponent(locale)}`
-  );
-  return product;
+  return coalesceInFlight(storage, `barcode:${barcode}:${locale}`, async () => {
+    const { product } = await request<BarcodeResponse>(
+      `/v1/foods/barcode/${encodeURIComponent(barcode)}?locale=${encodeURIComponent(locale)}`
+    );
+    return product;
+  });
 }
 
 /** Tells the server about a food search couldn't find. */
@@ -205,29 +279,112 @@ export async function suggestMealSwaps(options: MealSwapRequest): Promise<DietPl
 
 /** How to cook a plan meal; the model writes it, so allow it the plan timeout. */
 export async function getMealRecipe(options: MealRecipeRequest): Promise<MealRecipe> {
-  const { recipe } = await request<MealRecipeResponse>("/v1/plans/meal/recipe", {
-    body: options,
-    timeoutMs: apiConfig.planTimeoutMs,
+  return coalesceInFlight(storage, mealRecipeFlightKey(options), async () => {
+    const { recipe } = await request<MealRecipeResponse>("/v1/plans/meal/recipe", {
+      body: options,
+      timeoutMs: apiConfig.planTimeoutMs,
+    });
+    return recipe;
   });
-  return recipe;
 }
 
 /** Synthesizes repeated weekly meals into a parallel 60-90 min Sunday batch-prep timeline. */
 export async function getBatchPrepTimeline(options: BatchPrepRequest): Promise<BatchPrepTimeline> {
-  const { timeline } = await request<BatchPrepResponse>("/v1/plans/prep/batch", {
-    body: options,
-    timeoutMs: apiConfig.planTimeoutMs,
+  return coalesceInFlight(storage, batchPrepFlightKey(options), async () => {
+    const { timeline } = await request<BatchPrepResponse>("/v1/plans/prep/batch", {
+      body: options,
+      timeoutMs: apiConfig.planTimeoutMs,
+    });
+    return timeline;
   });
-  return timeline;
+}
+
+export function readCachedCheckInNarrative(summary: CheckInNarrateRequest["summary"]): string | null {
+  const cached = readCachedEntry(
+    storage,
+    API_CACHE_BUCKETS.checkin,
+    checkInNarrativeCacheKey(summary),
+  ) as CheckInNarrateResponse | null;
+  return cached?.narrative.trim() || null;
 }
 
 export function narrateCheckIn(body: CheckInNarrateRequest): Promise<CheckInNarrateResponse> {
-  return request<CheckInNarrateResponse>("/v1/nutrition/checkin/narrate", { body });
+  return withClientCache({
+    store: storage,
+    bucketKey: API_CACHE_BUCKETS.checkin,
+    entryKey: checkInNarrativeCacheKey(body.summary),
+    maxEntries: 20,
+    shouldCache: canCacheCheckInNarrative,
+    fetcher: () => request<CheckInNarrateResponse>("/v1/nutrition/checkin/narrate", { body }),
+  });
+}
+
+const LAST_RECALIBRATE_KEY = "api_cache:last_checkin_recalibrate";
+
+export function readCachedCheckInRecalibration(
+  body: CheckInRecalibrateRequest,
+  dayBucket: number,
+): CheckInRecalibrateResponse | null {
+  return readCachedEntry(
+    storage,
+    API_CACHE_BUCKETS.checkInEval,
+    checkInRecalibrateCacheKey(body, dayBucket),
+  ) as CheckInRecalibrateResponse | null;
+}
+
+export function readLastCheckInRecalibration(): CheckInRecalibrateResponse | null {
+  const raw = storage.getString(LAST_RECALIBRATE_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as CheckInRecalibrateResponse;
+  } catch {
+    return null;
+  }
+}
+
+export function recalibrateCheckIn(
+  body: CheckInRecalibrateRequest,
+  dayBucket: number,
+): Promise<CheckInRecalibrateResponse> {
+  return withClientCache({
+    store: storage,
+    bucketKey: API_CACHE_BUCKETS.checkInEval,
+    entryKey: checkInRecalibrateCacheKey(body, dayBucket),
+    maxEntries: 10,
+    fetcher: async () => {
+      const res = await request<CheckInRecalibrateResponse>("/v1/nutrition/recalibrate", { body });
+      storage.set(LAST_RECALIBRATE_KEY, JSON.stringify(res));
+      return res;
+    },
+  });
+}
+
+export function recalibrateBody(body: BodyRecalibrateRequest): Promise<BodyRecalibrateResponse> {
+  return request<BodyRecalibrateResponse>("/v1/body/recalibrate", { body });
+}
+
+/** Server-authoritative product verdict + curated/AI swaps in one call. */
+export function checkProduct(body: ProductCheckRequest): Promise<ProductCheckResponse> {
+  return withClientCache({
+    store: storage,
+    bucketKey: API_CACHE_BUCKETS.productCheck,
+    entryKey: productCheckCacheKey(body),
+    maxEntries: 60,
+    shouldCache: (res) => canCacheProductCheck(res, body.includeAiSwaps !== false),
+    fetcher: () => request<ProductCheckResponse>("/v1/products/check", { body, timeoutMs: apiConfig.planTimeoutMs }),
+  });
 }
 
 /** Better picks than a scanned pack; the model writes them, so allow it the plan timeout. */
 export function suggestProductSwaps(body: ProductSwapsRequest): Promise<ProductSwapsResponse> {
-  return request<ProductSwapsResponse>("/v1/products/swaps", { body, timeoutMs: apiConfig.planTimeoutMs });
+  return withClientCache({
+    store: storage,
+    bucketKey: API_CACHE_BUCKETS.swaps,
+    entryKey: productSwapsCacheKey(body),
+    maxEntries: 60,
+    shouldCache: canCacheProductSwaps,
+    fetcher: () => request<ProductSwapsResponse>("/v1/products/swaps", { body, timeoutMs: apiConfig.planTimeoutMs }),
+  });
 }
 
 /** One answer from the in-app coach; the model writes it, so allow it the plan timeout. */
@@ -237,23 +394,61 @@ export async function askCoach(body: CoachAskRequest): Promise<string> {
 }
 
 export function parsePlanConstraints(body: ParsePlanConstraintsRequest): Promise<ParsePlanConstraintsResponse> {
-  return request<ParsePlanConstraintsResponse>("/v1/plans/constraints/parse", { body });
+  return withClientCache({
+    store: storage,
+    bucketKey: API_CACHE_BUCKETS.planConstraints,
+    entryKey: planConstraintsCacheKey(body),
+    maxEntries: 40,
+    shouldCache: canCachePlanConstraints,
+    fetcher: () => request<ParsePlanConstraintsResponse>("/v1/plans/constraints/parse", { body }),
+  });
 }
 
 export function parseWorkoutConstraints(body: ParseWorkoutConstraintsRequest): Promise<ParseWorkoutConstraintsResponse> {
-  return request<ParseWorkoutConstraintsResponse>("/v1/plans/workout/constraints/parse", { body });
+  return withClientCache({
+    store: storage,
+    bucketKey: API_CACHE_BUCKETS.workoutConstraints,
+    entryKey: workoutConstraintsCacheKey(body),
+    maxEntries: 40,
+    shouldCache: canCacheWorkoutConstraints,
+    fetcher: () => request<ParseWorkoutConstraintsResponse>("/v1/plans/workout/constraints/parse", { body }),
+  });
 }
 
-export function parseVoiceWorkout(body: VoiceWorkoutParseRequest): Promise<VoiceWorkoutParseResponse> {
-  return request<VoiceWorkoutParseResponse>("/v1/workout/voice/parse", { body });
+export async function parseVoiceWorkout(body: VoiceWorkoutParseRequest): Promise<VoiceWorkoutParseResponse> {
+  const result = await withClientCache({
+    store: storage,
+    bucketKey: API_CACHE_BUCKETS.voiceWorkout,
+    entryKey: voiceWorkoutCacheKey(body),
+    maxEntries: 40,
+    shouldCache: canCacheVoiceWorkout,
+    fetcher: () => request<VoiceWorkoutParseResponse>("/v1/workout/voice/parse", { body }),
+  });
+  return body.workout_date && result.workout_date !== body.workout_date
+    ? { ...result, workout_date: body.workout_date }
+    : result;
 }
 
 export function generateCravingRecipe(body: RecipeCravingRequest): Promise<RecipeCatalogResponse> {
-  return request<RecipeCatalogResponse>("/v1/recipes/craving", { body, timeoutMs: apiConfig.planTimeoutMs });
+  return withClientCache({
+    store: storage,
+    bucketKey: API_CACHE_BUCKETS.recipeCatalog,
+    entryKey: cravingRecipeCacheKey(body),
+    maxEntries: 40,
+    shouldCache: canCacheCatalogRecipe,
+    fetcher: () => request<RecipeCatalogResponse>("/v1/recipes/craving", { body, timeoutMs: apiConfig.planTimeoutMs }),
+  });
 }
 
 export function importRecipeUrl(body: RecipeImportUrlRequest): Promise<RecipeCatalogResponse> {
-  return request<RecipeCatalogResponse>("/v1/recipes/import-url", { body, timeoutMs: apiConfig.planTimeoutMs });
+  return withClientCache({
+    store: storage,
+    bucketKey: API_CACHE_BUCKETS.recipeCatalog,
+    entryKey: importRecipeCacheKey(body),
+    maxEntries: 40,
+    shouldCache: canCacheCatalogRecipe,
+    fetcher: () => request<RecipeCatalogResponse>("/v1/recipes/import-url", { body, timeoutMs: apiConfig.planTimeoutMs }),
+  });
 }
 
 export function rateCatalogRecipe(body: RecipeRateRequest): Promise<RecipeRateResponse> {
@@ -268,12 +463,48 @@ export async function generateMealPlan(options: MealPlanRequest): Promise<DietPl
   return plan;
 }
 
+export function readCachedMealPlanFeasibility(options: MealPlanRequest): MealFeasibilityResult | null {
+  return readCachedEntry(
+    storage,
+    API_CACHE_BUCKETS.planFeasibility,
+    mealFeasibilityCacheKey(options),
+  ) as MealFeasibilityResult | null;
+}
+
+export function checkMealPlanFeasibility(options: MealPlanRequest): Promise<MealFeasibilityResult> {
+  return withClientCache({
+    store: storage,
+    bucketKey: API_CACHE_BUCKETS.planFeasibility,
+    entryKey: mealFeasibilityCacheKey(options),
+    maxEntries: 20,
+    fetcher: () => request<MealFeasibilityResult>("/v1/plans/meal/feasibility", { body: options }),
+  });
+}
+
 export async function generateWorkoutPlan(options: WorkoutPlanRequest): Promise<WorkoutPlan> {
   const { plan } = await request<WorkoutPlanResponse>("/v1/plans/workout", {
     body: options,
     timeoutMs: apiConfig.planTimeoutMs,
   });
   return plan;
+}
+
+export function readCachedWorkoutProgression(body: WorkoutProgressionRequest): WorkoutProgressionResponse | null {
+  return readCachedEntry(
+    storage,
+    API_CACHE_BUCKETS.workoutEval,
+    workoutProgressionCacheKey(body),
+  ) as WorkoutProgressionResponse | null;
+}
+
+export function evaluateWorkoutProgression(body: WorkoutProgressionRequest): Promise<WorkoutProgressionResponse> {
+  return withClientCache({
+    store: storage,
+    bucketKey: API_CACHE_BUCKETS.workoutEval,
+    entryKey: workoutProgressionCacheKey(body),
+    maxEntries: 20,
+    fetcher: () => request<WorkoutProgressionResponse>("/v1/workouts/progression", { body }),
+  });
 }
 
 // --- Account & Sync -----------------------------------------------------------

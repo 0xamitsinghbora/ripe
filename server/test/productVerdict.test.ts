@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { BarcodeProduct } from "../barcode";
-import { productFactsFromBarcode, productVerdict, type ProductFacts } from "./productVerdict";
+import type { BarcodeProduct } from "../../shared/barcode";
+import { productFactsFromBarcode, type ProductFacts } from "../../shared/nutrition/productVerdict";
+import { productVerdict } from "../src/nutrition/productVerdict";
 
 /** A cream biscuit: sugary, saturated fat, refined flour. */
 const biscuit: ProductFacts = {

@@ -12,7 +12,7 @@ export async function readNutritionLabel(uri: string, ocr: (uri: string) => Prom
 }
 
 /** The label as a meal item: one printed serve, or 100 g when no serve size is printed. */
-export function labelToMealItem(label: NutritionLabel): MealItemInput {
-  const food = nutritionLabelToFood(label, "Packaged food (label)", generateId());
+export function labelToMealItem(label: NutritionLabel, productName = "Packaged food (label)"): MealItemInput {
+  const food = nutritionLabelToFood(label, productName, generateId());
   return buildMealItemInput(food, label.servingGrams ?? 100);
 }

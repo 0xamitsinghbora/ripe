@@ -1,15 +1,18 @@
+import { useState } from "react";
+import { useRouter } from "expo-router";
 import LookGrid from "@/components/body/LookGrid";
 import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
-import { updateFromLook } from "@/lib/body/replan";
+import { Toast } from "@/components/ui/Toast";
+import { recalibrateBody } from "@/lib/api/client";
 import { useProfile } from "@/lib/db/hooks";
 import { applyPlanUpdate } from "@/lib/db/repositories/profileRepository";
-import { useRouter } from "expo-router";
 
-/** Asked when a step of the plan ends: one tap checks the goal weight. */
+/** Asked when a step of the plan ends: one tap checks the goal weight via the server. */
 export default function LookScreen() {
   const router = useRouter();
   const profile = useProfile();
   const { data } = profile;
+  const [saving, setSaving] = useState(false);
 
   return (
     <ScreenMain edges={[]}>
@@ -21,9 +24,20 @@ export default function LookScreen() {
           <LookGrid
             data={data}
             onSelect={(key) => {
+              if (saving) return;
+              setSaving(true);
               const answered = { ...data, look: { key, weight: data.weight } };
-              applyPlanUpdate(updateFromLook(profile, answered, Date.now()));
-              router.back();
+              void recalibrateBody({ mode: "look", profile, data: answered, now: Date.now() })
+                .then((res) => {
+                  applyPlanUpdate(res);
+                  router.back();
+                })
+                .catch(() => {
+                  Toast.show({ text: "Could not reach server to update your plan. Try again online.", variant: "error" });
+                })
+                .finally(() => {
+                  setSaving(false);
+                });
             }}
           />
         )}

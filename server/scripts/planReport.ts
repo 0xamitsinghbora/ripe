@@ -16,7 +16,7 @@ import { INDIAN_FOOD_DATABASE } from "../../shared/plans/regionalDatabases";
 import { generateMealPlan } from "../src/plans/mealPlan";
 import { generateWorkoutPlan } from "../src/plans/workoutPlan";
 import { mealMatrix, weekMatrix, workoutMatrix } from "../test/planMatrix";
-import { dailyBudgetInr, MAX_WEEK_REPEATS, repeatsFreely, TIME_SLACK, TOLERANCE } from "../../shared/planning/mealEngine";
+import { dailyBudgetInr, MAX_WEEK_REPEATS, repeatsFreely, TIME_SLACK, TOLERANCE } from "../src/plans/engine/mealEngine";
 import macrosToKcal from "../../shared/nutrition/macrosToKcal";
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);

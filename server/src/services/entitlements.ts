@@ -290,8 +290,66 @@ export async function checkAndConsumeAiQuota(params: {
   };
 }
 
+const AI_USAGE_BUFFER_KEY = "ai_usage:buffer";
+const AI_USAGE_FLUSH_THRESHOLD = 25;
+
+type BufferedAiUsageRow = {
+  userId: string | null;
+  endpoint: string;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  thinkingTokens: number;
+};
+
+/** Flushes buffered AI usage events from Valkey into Postgres in a single bulk insert. */
+export async function flushAiUsageBuffer(db: Db, valkey: ValkeyClient | null | undefined): Promise<number> {
+  if (!valkey) return 0;
+  try {
+    const rawItems = await valkey.lrange(AI_USAGE_BUFFER_KEY, 0, 199);
+    if (rawItems.length === 0) return 0;
+    const rows: BufferedAiUsageRow[] = [];
+    for (const raw of rawItems) {
+      try {
+        rows.push(JSON.parse(raw) as BufferedAiUsageRow);
+      } catch {
+        // Ignore malformed buffered entry.
+      }
+    }
+    if (rows.length > 0) {
+      await db.insert(aiUsageLedger).values(rows);
+    }
+    await valkey.ltrim(AI_USAGE_BUFFER_KEY, rawItems.length, -1);
+    return rows.length;
+  } catch (err) {
+    console.error("[ai_usage_ledger] buffered flush failed", err);
+    return 0;
+  }
+}
+
+/** Soft daily circuit breaker across all users to prevent runaway Gemini billing. */
+export async function checkGlobalDailyAiBudget(params: {
+  valkey: ValkeyClient | null | undefined;
+  limit: number | undefined;
+  now?: Date;
+}): Promise<void> {
+  if (!params.valkey || !params.limit || params.limit <= 0) return;
+  try {
+    const key = `global:ai_calls:${utcDayKey(params.now)}`;
+    const used = await params.valkey.incr(key);
+    if (used === 1) await params.valkey.expire(key, 86_400);
+    if (used > params.limit) {
+      throw new ApiError("ai_unavailable", "AI daily budget reached; using deterministic mode.");
+    }
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    // Fail open on Valkey network hiccups so real traffic isn't dropped.
+  }
+}
+
 export async function recordAiUsage(params: {
   db: Db;
+  valkey?: ValkeyClient | null;
   userId?: string;
   endpoint: string;
   model: string;
@@ -299,16 +357,28 @@ export async function recordAiUsage(params: {
   outputTokens?: number;
   thinkingTokens?: number;
 }): Promise<void> {
+  const row: BufferedAiUsageRow = {
+    userId: params.userId ?? null,
+    endpoint: params.endpoint,
+    model: params.model,
+    inputTokens: params.inputTokens ?? 0,
+    outputTokens: params.outputTokens ?? 0,
+    thinkingTokens: params.thinkingTokens ?? 0,
+  };
+  if (params.valkey) {
+    try {
+      const len = await params.valkey.rpush(AI_USAGE_BUFFER_KEY, JSON.stringify(row));
+      if (len >= AI_USAGE_FLUSH_THRESHOLD) {
+        await flushAiUsageBuffer(params.db, params.valkey);
+      }
+      return;
+    } catch {
+      // Fall back to direct Postgres write on Valkey hiccup.
+    }
+  }
   await params.db
     .insert(aiUsageLedger)
-    .values({
-      userId: params.userId ?? null,
-      endpoint: params.endpoint,
-      model: params.model,
-      inputTokens: params.inputTokens ?? 0,
-      outputTokens: params.outputTokens ?? 0,
-      thinkingTokens: params.thinkingTokens ?? 0,
-    })
+    .values(row)
     .catch((err: unknown) => {
       console.error("[ai_usage_ledger] insert failed", err);
     });

@@ -23,6 +23,7 @@ import { startWidgets } from "@/lib/widgets/widgets";
 import { startMinVersionCheck } from "@/lib/updates/minVersion";
 import { storage } from "@/lib/storage/mmkv";
 import { migrateStorage } from "@/lib/storage/migrations";
+import { pruneExpiredMealPhotos } from "@/lib/meal/pruneExpiredMealPhotos";
 import AppErrorBoundary from "./errors/AppErrorBoundary";
 import UpdateRequiredGate from "./errors/UpdateRequiredGate";
 
@@ -35,6 +36,7 @@ void SplashScreen.preventAutoHideAsync();
 export default function RootLayoutProvider({ children }: Props) {
   useEffect(() => {
     migrateStorage(storage);
+    pruneExpiredMealPhotos();
     const stopUpdates = startUpdates();
     const stopNotifications = startNotifications();
     const stopHealth = startHealth();

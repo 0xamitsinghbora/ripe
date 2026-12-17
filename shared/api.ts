@@ -7,11 +7,11 @@
  */
 
 import type { BarcodeProduct } from "./barcode";
-import type { Goal, KitchenAppliance, LearnedUnit, MacroNutrients, MealAlternative, MealItemInput, ProfileData, WeeklyCheckInSummary, WorkoutEquipment, WorkoutInjury, WeightUnit } from "./domain";
+import type { Goal, KitchenAppliance, LearnedUnit, MacroNutrients, MealAlternative, MealItemInput, Profile, ProfileData, Targets, WeeklyCheckInSummary, WorkoutEquipment, WorkoutInjury, WeightUnit } from "./domain";
 import type { CulinaryPreference, DietaryPreference, DietPlan, DietPlanMeal, WorkoutPlan } from "./plans";
 import type { AdaptationWeek } from "./plans/adaptation";
 import type { ProductSwap } from "./nutrition/productSwaps";
-import type { ProductFacts, VerdictProfile } from "./nutrition/productVerdict";
+import type { ProductFacts, ProductVerdict, VerdictProfile } from "./nutrition/productVerdict";
 
 // --- Errors ------------------------------------------------------------------
 
@@ -72,8 +72,8 @@ export type MealAnalysis = {
 };
 
 export type PhotoAnalysis = MealAnalysis & {
-  /** Server copy of the uploaded photo (see `GET /v1/photos/:id`). */
-  photoId: string;
+  /** Server copy of the uploaded photo (see `GET /v1/photos/:id`); omitted when `?ephemeral=1`. */
+  photoId?: string;
 };
 
 /** Containers the user saved with their size. */
@@ -627,4 +627,131 @@ export type AnalyzePhotoKeyRequest = {
   photoId: string;
   personal?: PersonalContext;
   locale?: string;
+};
+
+export type PhotoHashCheckRequest = {
+  sha256?: string;
+  dHash?: string;
+  personal?: PersonalContext;
+  locale?: string;
+};
+
+export type PhotoHashCheckResponse =
+  | { hit: true; analysis: PhotoAnalysis }
+  | { hit: false };
+
+// --- Server-Side Adaptive Engines (Moat Endpoints) ----------------------------
+
+export type WorkoutProgressionSet = {
+  weightKg: number;
+  reps: number;
+  rpe?: number;
+  completed?: boolean;
+};
+
+export type WorkoutProgressionAction = "increase_weight" | "increase_reps" | "hold" | "trim_load";
+
+export type DoubleProgressionRecommendation = {
+  action: WorkoutProgressionAction;
+  nextTargetWeightKg: number;
+  nextTargetReps: number;
+  deltaKg: number;
+  reason: string;
+};
+
+export type DeloadEvaluation = {
+  deloadRecommended: boolean;
+  setScale: number;
+  loadScale: number;
+  sevenDayAvgRpe?: number;
+  stagnantPrimaryLifts: number;
+  reason?: string;
+};
+
+export type WorkoutProgressionRequest = {
+  exercises?: {
+    key: string;
+    compound: boolean;
+    primary: string[];
+    targetRepRange: string;
+    sessions: { dateMs: number; sets: WorkoutProgressionSet[] }[];
+  }[];
+  mesocycleWeek?: number;
+  nowMs?: number;
+  recentSessions?: {
+    dateMs: number;
+    exercises: {
+      exerciseName: string;
+      primaryCompound?: boolean;
+      sets: WorkoutProgressionSet[];
+    }[];
+  }[];
+};
+
+export type WorkoutProgressionResponse = {
+  targets: Record<string, DoubleProgressionRecommendation>;
+  deload: DeloadEvaluation;
+};
+
+export type ProductCheckRequest = {
+  product: ProductFacts;
+  profile: VerdictProfile;
+  includeAiSwaps?: boolean;
+};
+
+export type ProductCheckResponse = {
+  verdict: ProductVerdict;
+  swaps: ProductSwap[];
+  generatedByModel: boolean;
+};
+
+export type CheckInRecalibrateMealInput = {
+  status: string;
+  createdAt: number;
+  totalMacros?: { calories: number; protein: number };
+  totalMicros?: { fiber?: number };
+};
+
+export type CheckInRecalibrateRequest = {
+  profile: Profile;
+  weighIns?: { at: number; kg: number; isWaterDay?: boolean }[];
+  meals?: CheckInRecalibrateMealInput[];
+  useSyncedLogs?: boolean;
+  cycleWaterActive?: boolean;
+  now?: number;
+  lastLogAt?: number;
+};
+
+export type CheckInRecalibrateResponse = {
+  calibrationLeft: number;
+  planUpdate?: {
+    data: ProfileData;
+    targets: Targets;
+    notice: NonNullable<Profile["planNotice"]>;
+  };
+  adaptationUpdate?: {
+    targets: Targets;
+    week: AdaptationWeek;
+  };
+  insufficientCheckIn?: WeeklyCheckInSummary;
+  askForWeight: boolean;
+  wantsTape: boolean;
+  trendWeight?: number;
+  burn?: {
+    kcal: number;
+    isMeasured: boolean;
+  };
+};
+
+export type BodyRecalibrateRequest = {
+  mode: "look" | "tape";
+  profile: Profile;
+  data: ProfileData;
+  now?: number;
+};
+
+export type BodyRecalibrateResponse = {
+  data: ProfileData;
+  targets: Targets;
+  notice?: Profile["planNotice"];
 };

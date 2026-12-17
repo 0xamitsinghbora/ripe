@@ -1,12 +1,13 @@
-import assessBody, { getCurrentLook } from "@/lib/body/assessBody";
-import { planFields } from "@/lib/body/goalPlan";
-import { ADULT_AGE } from "@/lib/body/goals";
-import { round1 } from "@/shared/math";
-import type { Profile, ProfileData } from "@/shared/domain";
-import { getLossRate, getMinBodyFat, projectBody, UNDERWEIGHT_BMI } from "@/lib/nutrition/bodyProjection";
-import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
-import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
-import { syncJourney } from "@/lib/nutrition/checkpoints";
+import assessBody, { getCurrentLook } from "../../../shared/body/assessBody";
+import { planFields } from "../../../shared/body/goalPlan";
+import { round1 } from "../../../shared/math";
+import type { Profile, ProfileData } from "../../../shared/domain";
+import { getLossRate, getMinBodyFat, projectBody, UNDERWEIGHT_BMI } from "../../../shared/nutrition/bodyProjection";
+import buildNutritionInputs from "../../../shared/nutrition/buildNutritionInputs";
+import computeNutritionTargets from "../../../shared/nutrition/computeNutritionTargets";
+import { syncJourney } from "../../../shared/nutrition/checkpoints";
+
+const ADULT_AGE = 18;
 
 /**
  * A scale can't tell fat from muscle, so a goal weight can be off. These put it

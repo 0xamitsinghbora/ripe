@@ -13,7 +13,7 @@ import {
   repeatsFreely,
   suggestRulesMealSwaps,
   TIME_SLACK,
-} from "../../shared/planning/mealEngine";
+} from "../src/plans/engine/mealEngine";
 import { cookSpec, foodMinutes, hasOwnCookSpec, mealMinutes } from "../../shared/plans/cookTime";
 import { INDIAN_FOOD_DATABASE, isFoodAllowed } from "../../shared/plans/regionalDatabases";
 import { weekMatrix } from "./planMatrix";

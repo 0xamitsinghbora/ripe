@@ -21,7 +21,8 @@
     "food-db:pins": "tsx scripts/food-db/pinCatalog.ts",
     "food-db:verify": "tsx scripts/food-db/verify.ts",
     "india-foods:build": "tsx scripts/india-foods/build.ts",
-    "recipes:prebuild": "tsx --env-file-if-exists=.env scripts/recipes/prebuild.ts"
+    "recipes:prebuild": "tsx --env-file-if-exists=.env scripts/recipes/prebuild.ts",
+    "cache:warm": "tsx --env-file-if-exists=.env scripts/cache/warmCommon.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1192.0",
