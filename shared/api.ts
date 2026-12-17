@@ -806,3 +806,28 @@ export type UpdateRegionResponse = {
   region: string;
   quota: MeResponse["quota"];
 };
+
+export type AuthProvidersResponse = {
+  emailOtp: boolean;
+  apple: boolean;
+  google: boolean;
+  appleNativeBundleId?: string;
+};
+
+export type OAuthExchangeRequest = {
+  code: string;
+};
+
+export type OAuthExchangeResponse = {
+  token: string;
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    region: string;
+  };
+};
+
+export type DeleteAccountResponse = {
+  deleted: true;
+};
