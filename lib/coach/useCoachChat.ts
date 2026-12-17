@@ -3,6 +3,11 @@ import { askCoach } from "@/lib/api/client";
 import { ApiRequestError } from "@/lib/api/errors";
 import { useProfile } from "@/lib/db/hooks";
 import { useNotificationSettings } from "@/lib/notifications/notifications";
+import {
+  getPaywallGateReason,
+  recordLocalAiScan,
+  refreshEntitlementFromServer,
+} from "@/lib/pricing/entitlementStore";
 import { storage, useStoredJson } from "@/lib/storage/mmkv";
 import type { CoachMessage } from "@/shared/api";
 import { coachPersona } from "./persona";
@@ -28,6 +33,7 @@ export default function useCoachChat() {
   const [thread, setThread] = useStoredJson<CoachTurn[]>(THREAD_KEY, NO_TURNS);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [upgradeRequired, setUpgradeRequired] = useState(false);
 
   const save = (turns: CoachTurn[]) => {
     setThread(turns.slice(-KEEP));
@@ -40,6 +46,7 @@ export default function useCoachChat() {
     const asked: CoachTurn[] = [...thread, { role: "user", text, at: Date.now() }];
     save(asked);
     setError(null);
+    setUpgradeRequired(false);
     setPending(true);
     try {
       const answer = await askCoach({
@@ -56,16 +63,28 @@ export default function useCoachChat() {
         },
         context,
       });
+      recordLocalAiScan();
+      void refreshEntitlementFromServer().catch(() => undefined);
       save([...asked, { role: "coach", text: answer, at: Date.now() }]);
     } catch (e) {
       const code = e instanceof ApiRequestError ? e.code : undefined;
-      setError(
-        code === "offline" || code === "timeout"
-          ? "You're offline. Ask again when you're connected."
-          : code === "rate_limited"
-            ? "That's a lot of questions for now. Try again in a while."
-            : "I couldn't answer that just now."
-      );
+      const gate = getPaywallGateReason(e);
+      if (gate) {
+        setUpgradeRequired(true);
+        setError(
+          e instanceof ApiRequestError && e.message
+            ? e.message
+            : "You've reached your free AI limit. Upgrade to Ripe Pro to keep chatting.",
+        );
+      } else {
+        setError(
+          code === "offline" || code === "timeout"
+            ? "You're offline. Ask again when you're connected."
+            : code === "rate_limited"
+              ? "That's a lot of questions for now. Try again in a while."
+              : "I couldn't answer that just now."
+        );
+      }
     } finally {
       setPending(false);
     }
@@ -82,7 +101,8 @@ export default function useCoachChat() {
   const clear = () => {
     storage.delete(THREAD_KEY);
     setError(null);
+    setUpgradeRequired(false);
   };
 
-  return { thread, pending, error, ask, retry, clear };
+  return { thread, pending, error, upgradeRequired, ask, retry, clear };
 }

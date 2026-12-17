@@ -16,6 +16,7 @@ import { storage } from "../storage/mmkv";
 import logError from "../utils/logError";
 import { personalContext, rememberRename } from "../food/personal";
 import { labelToMealItem } from "../nutrition/readNutritionLabel";
+import { recordLocalAiScan, refreshEntitlementFromServer } from "../pricing/entitlementStore";
 import type { NutritionLabel } from "@/shared/nutritionLabel";
 import { tryOnDevicePhotoAnalysis } from "./onDevicePhotoGate";
 
@@ -54,6 +55,8 @@ async function runPhotoAnalysis(
 ): Promise<void> {
   try {
     const result = await api.analyzePhoto(photoUri, personalContext(), locale, bytes);
+    recordLocalAiScan();
+    void refreshEntitlementFromServer().catch(() => undefined);
     replaceMealItems(mealId, result.items);
     updateMeal(mealId, {
       status: "done",

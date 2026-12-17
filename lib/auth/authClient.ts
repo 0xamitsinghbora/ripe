@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { MeResponse } from "@/shared/api";
 import * as api from "../api/client";
 import { apiConfig } from "../api/config";
+import { clearCachedEntitlement, writeCachedEntitlement } from "../pricing/entitlementStore";
+import { identifyPurchasesUser, resetPurchasesUser } from "../pricing/purchases";
 import { storage, subscribeToKey } from "../storage/mmkv";
 import { syncOnSignIn } from "../sync/cloudSync";
 import {
@@ -73,6 +75,8 @@ export async function verifyEmailOtp(
 
   const syncResult = await syncOnSignIn().catch(() => "skipped" as const);
   const me = await api.getMe();
+  writeCachedEntitlement(storage, { entitlement: me.entitlement, quota: me.quota });
+  void identifyPurchasesUser(session.user.id);
   return { session, me, syncResult };
 }
 
@@ -81,6 +85,8 @@ export async function signOut(): Promise<void> {
   if (session?.token) {
     await authPost("/api/auth/sign-out", {}, session.token).catch(() => undefined);
   }
+  clearCachedEntitlement(storage);
+  void resetPurchasesUser();
   clearAuthSession(storage);
 }
 
