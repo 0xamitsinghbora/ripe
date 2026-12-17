@@ -25,6 +25,7 @@ export type ApiErrorBody = {
 
 export type ApiErrorCode =
   | "bad_request"
+  | "unauthorized"
   | "forbidden"
   | "not_found"
   | "rate_limited"
@@ -568,3 +569,62 @@ export type CoachAskRequest = {
 };
 
 export type CoachAskResponse = { answer: string };
+
+// --- Auth, Entitlements, Cloud Sync & Direct Photo Upload -------------------
+
+export type MeResponse = {
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    region: string;
+    createdAt: string;
+  };
+  entitlement: {
+    isPaid: boolean;
+    plan: string | null;
+    source: string | null;
+    status: string;
+    expiresAt: string | null;
+  };
+  quota: {
+    tier: "paid" | "tier3_free" | "tier1_free";
+    used: number;
+    limit: number;
+    remaining: number;
+    window: "daily" | "lifetime";
+  };
+};
+
+export type SyncStatePayload = {
+  profile?: unknown;
+  mealLogs?: unknown;
+  workoutLogs?: unknown;
+  bodyweightLogs?: unknown;
+  mealPlan?: unknown;
+  workoutPlan?: unknown;
+  settings?: unknown;
+  schemaVersion?: number;
+};
+
+export type SyncStateResponse = SyncStatePayload & {
+  updatedAt: string | null;
+};
+
+export type PresignPhotoRequest = {
+  contentType: "image/jpeg" | "image/png" | "image/webp" | "image/gif";
+  bytes: number;
+};
+
+export type PresignPhotoResponse = {
+  photoId: string;
+  uploadUrl: string;
+  key: string;
+  expiresInSeconds: number;
+};
+
+export type AnalyzePhotoKeyRequest = {
+  photoId: string;
+  personal?: PersonalContext;
+  locale?: string;
+};
