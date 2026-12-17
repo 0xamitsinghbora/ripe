@@ -153,22 +153,22 @@ void test("no plan ends underweight or in an odd place", () => {
         }
 });
 
-void test("look picker always shows one picture per look-alike group, leanest first", () => {
-  // Every body type is on screen whatever the estimate.
+void test("look picker narrows to 2–3 closest look-alike groups, leanest first", () => {
+  // Mid-range users get 3 closest options centered around their estimate.
   const mid = getLookOptions(facts("male", 30, 78, 1.75));
-  assert.equal(mid.length, 4);
-  // Obese and severely obese look alike at card size, so only one is offered:
-  // the one nearest the estimate.
+  assert.deepEqual(mid, ["fit", "average", "obese"]);
+  // Heavy users only see the heavier groups, with the nearest obese variant.
   const heavy = getLookOptions(facts("male", 40, 140, 1.7));
-  assert.deepEqual(heavy, ["lean", "fit", "average", "severely_obese"]);
+  assert.deepEqual(heavy, ["average", "severely_obese"]);
+  // Thin users only see the leaner groups.
   const thin = getLookOptions(facts("male", 22, 50, 1.75));
-  assert.equal(thin[0], "ultra_lean");
-  // Lean and fit women look alike: one of them.
+  assert.deepEqual(thin, ["ultra_lean", "fit"]);
+  // Lean and fit women look alike: one of them, narrowed to lean options for a very light build.
   const light = getLookOptions(facts("female", 25, 42, 1.65));
-  assert.deepEqual(light, ["ultra_lean", "lean", "average", "obese"]);
-  // A picked picture takes its group's place.
-  assert.deepEqual(getLookOptions(facts("male", 40, 140, 1.7), "obese"), ["lean", "fit", "average", "obese"]);
-  assert.deepEqual(getLookOptions(facts("male", 40, 140, 1.7), "ultra_lean")[0], "ultra_lean");
+  assert.deepEqual(light, ["ultra_lean", "lean"]);
+  // A picked picture stays included and takes its group's place.
+  assert.deepEqual(getLookOptions(facts("male", 40, 140, 1.7), "obese"), ["average", "obese"]);
+  assert.equal(getLookOptions(facts("male", 40, 140, 1.7), "ultra_lean")[0], "ultra_lean");
 });
 
 void test("a picked picture stands for its whole look-alike group", () => {
