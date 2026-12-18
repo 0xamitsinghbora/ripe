@@ -223,21 +223,31 @@ export type TypeVariant =
 type TypeStyle = {
   fontSize: number;
   lineHeight: number;
-  fontWeight: "400" | "500" | "600" | "700";
+  fontWeight: "400" | "500" | "600" | "700" | "800";
   letterSpacing?: number;
 };
 
-/** Editorial serif display paired with clean sans-serif body text styles. */
+/**
+ * Plus Jakarta Sans throughout. Nothing is smaller than 11 (overline), and
+ * only overline is under 12. Numbers that change use `numeric` on `Text`.
+ */
 export const typeScale: Record<TypeVariant, TypeStyle> = {
-  display: { fontSize: 56, lineHeight: 60, fontWeight: "400", letterSpacing: -0.8 },
-  title1: { fontSize: 30, lineHeight: 36, fontWeight: "400", letterSpacing: -0.4 },
-  title2: { fontSize: 20, lineHeight: 26, fontWeight: "600", letterSpacing: -0.3 },
-  headline: { fontSize: 17, lineHeight: 22, fontWeight: "600" },
-  body: { fontSize: 16, lineHeight: 22, fontWeight: "400" },
-  subhead: { fontSize: 14, lineHeight: 20, fontWeight: "400" },
-  caption: { fontSize: 12, lineHeight: 16, fontWeight: "500" },
-  /** Small-caps section label: the editorial "nutrition label" voice. Uppercase the string. */
-  overline: { fontSize: 11, lineHeight: 14, fontWeight: "600", letterSpacing: 1.1 },
+  /** The hero number (calories left). */
+  display: { fontSize: 54, lineHeight: 56, fontWeight: "800", letterSpacing: -2 },
+  /** Screen titles ("Good evening", "Food"). */
+  title1: { fontSize: 30, lineHeight: 36, fontWeight: "800", letterSpacing: -0.6 },
+  /** Card and question titles (28/34 via `Title size="question"`). */
+  title2: { fontSize: 22, lineHeight: 28, fontWeight: "800", letterSpacing: -0.4 },
+  /** Section headings ("Eaten today"). */
+  headline: { fontSize: 17, lineHeight: 22, fontWeight: "800" },
+  /** Row titles; names use 600 or 700. */
+  body: { fontSize: 16, lineHeight: 22, fontWeight: "500" },
+  /** Supporting text. */
+  subhead: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
+  /** Meta lines ("Lunch · 1:30 PM"). */
+  caption: { fontSize: 13, lineHeight: 18, fontWeight: "500" },
+  /** Small-caps labels ("UP NEXT · DINNER"). Uppercased by `Text`. */
+  overline: { fontSize: 11, lineHeight: 14, fontWeight: "800", letterSpacing: 1 },
 };
 
 /** Restrained CSS `boxShadow` elevation levels (surfaces separate by tone, not heavy shadows). */

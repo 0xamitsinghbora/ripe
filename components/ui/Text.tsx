@@ -77,10 +77,8 @@ export default function Text({
   const fontSize = v.fontSize;
   const fontWeight = weight ?? v.fontWeight;
   const lineHeight = v.lineHeight;
-  // The display face is the voice: hero numbers and screen titles only.
-  // Section titles (title2) read at size, so they use the text face.
-  const role: FontRole =
-    v === typeScale.display || v === typeScale.title1 ? "display" : "text";
+  // One family for every role now; the role is kept for resolveFontFamily's signature.
+  const role: FontRole = v === typeScale.display || v === typeScale.title1 ? "display" : "text";
   return (
     <TextWrapper
       {...rest}

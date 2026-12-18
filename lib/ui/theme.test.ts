@@ -56,6 +56,21 @@ describe("families", () => {
   });
 });
 
+describe("typeScale", () => {
+  it("never goes below 11, and only overline is under 12", () => {
+    for (const [name, style] of Object.entries(typeScale)) {
+      assert.ok(style.fontSize >= (name === "overline" ? 11 : 12), name);
+      assert.ok(style.lineHeight >= style.fontSize, name);
+    }
+  });
+
+  it("uses 800 for titles and the hero number", () => {
+    for (const name of ["display", "title1", "title2", "headline", "overline"] as const) {
+      assert.equal(typeScale[name].fontWeight, "800", name);
+    }
+  });
+});
+
 describe("radius and type scale keys", () => {
   it("keep their names", () => {
     for (const key of ["xxs", "xs", "sm", "md", "lg", "xl", "full"] as const) assert.equal(typeof radius[key], "number");
