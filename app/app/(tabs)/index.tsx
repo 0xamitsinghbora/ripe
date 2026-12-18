@@ -24,13 +24,11 @@ import { haptic } from "@/lib/ui/haptics";
 import { gutter, space } from "@/lib/ui/tokens";
 import { dayRollover } from "@/shared/domain";
 import { format, isSameDay } from "date-fns";
-import { type ReactNode, useState } from "react";
-import { type LayoutChangeEvent, ScrollView, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 
 const DAYS = 7;
-/** Most extra room (dp) one gap between Home's first-screen cards takes. */
-const MAX_EXTRA_GAP = 28;
 
 export default function HomeScreen() {
   const bottomInset = useTabScreenBottomInset();
@@ -103,40 +101,12 @@ export default function HomeScreen() {
   const stripSwipe = makeDaySwipe();
   const listSwipe = makeDaySwipe();
 
-  // The trends either fit whole on the first screen or start just below it:
-  // a section header peeking over the tab bar reads as clutter, not content.
-  const [viewportH, setViewportH] = useState(0);
-  const [stripEnd, setStripEnd] = useState(0);
-  const [trendsH, setTrendsH] = useState(0);
-  const [heights, setHeights] = useState<Record<string, number>>({});
-  const measure = (key: string) => (e: LayoutChangeEvent) => {
-    const h = e.nativeEvent.layout.height;
-    setHeights((prev) => (prev[key] === h ? prev : { ...prev, [key]: h }));
-  };
-  const blocks = Object.values(heights).filter((h) => h > 0);
-  const aboveEnd = stripEnd + blocks.reduce((sum, h) => sum + h, 0);
-  const free = viewportH - aboveEnd;
-  const pushTrends =
-    isToday && viewportH > 0 && trendsH > 0 && aboveEnd + trendsH > viewportH && free > 0;
-  // Past this, the spacing would look loose: let the trends peek instead.
-  const perGap = pushTrends ? free / (blocks.length + 1) : 0;
-  const extra = perGap <= MAX_EXTRA_GAP ? perGap : 0;
-  /** A first-screen block: measured bare, then given its share of the room. */
-  const slot = (key: string, children: ReactNode) => (
-    <View style={{ marginTop: (heights[key] ?? 0) > 0 ? extra : 0 }} onLayout={measure(key)}>
-      {children}
-    </View>
-  );
-
   return (
     <SafeArea testID="screen-tabs-index" edges={["top"]} style={styles.screen}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.scrollView, { paddingBottom: bottomInset }]}
         showsVerticalScrollIndicator={false}
-        onLayout={(e) => {
-          setViewportH(e.nativeEvent.layout.height);
-        }}
       >
         <SafeArea edges={["left", "right"]} style={styles.header}>
           <View style={styles.greetingWrap}>
@@ -152,12 +122,7 @@ export default function HomeScreen() {
         </SafeArea>
 
         <GestureDetector gesture={stripSwipe}>
-          <View
-            collapsable={false}
-            onLayout={(e) => {
-              setStripEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height);
-            }}
-          >
+          <View collapsable={false}>
             <HomeDaySelector
               today={today}
               selectedDay={selectedDay}
@@ -167,74 +132,47 @@ export default function HomeScreen() {
           </View>
         </GestureDetector>
 
-        {slot(
-          "summary",
-          <HomeDailySummary
-            totalMacros={dayTotals.macros}
-            totalMicros={dayTotals.micros}
-            date={selectedDate}
-            fiberTarget={adaptation ? Math.round(adaptation.fiberBand.min) : undefined}
-          />,
-        )}
+        <HomeDailySummary
+          totalMacros={dayTotals.macros}
+          totalMicros={dayTotals.micros}
+          date={selectedDate}
+          fiberTarget={adaptation ? Math.round(adaptation.fiberBand.min) : undefined}
+        />
 
-        {slot(
-          "bento",
-          hasBentoGrid ? (
-            <View style={styles.bentoSection}>
-              {showPlanBanner ? <HomeMealPlanCard inset={false} /> : null}
-              {showWorkoutBento || showWaterBento ? (
-                <View style={styles.bentoRow}>
-                  {showWorkoutBento ? (
-                    <View style={styles.bentoCol}>
-                      <HomeWorkoutCard inset={false} />
-                    </View>
-                  ) : null}
-                  {showWaterBento ? <HomeWaterBentoCard date={selectedDate} /> : null}
-                </View>
-              ) : null}
-            </View>
-          ) : null,
-        )}
+        {hasBentoGrid ? (
+          <View style={styles.bentoSection}>
+            {showPlanBanner ? <HomeMealPlanCard inset={false} /> : null}
+            {showWorkoutBento || showWaterBento ? (
+              <View style={styles.bentoRow}>
+                {showWorkoutBento ? (
+                  <View style={styles.bentoCol}>
+                    <HomeWorkoutCard inset={false} />
+                  </View>
+                ) : null}
+                {showWaterBento ? <HomeWaterBentoCard date={selectedDate} /> : null}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
 
-        {slot(
-          "meals",
-          <GestureDetector gesture={listSwipe}>
-            <View collapsable={false}>
-              <HomeRecentlyLogged
-                meals={dayMeals}
-                mode={isToday ? "next" : "all"}
-                next={next}
-              />
-            </View>
-          </GestureDetector>,
-        )}
+        <GestureDetector gesture={listSwipe}>
+          <View collapsable={false}>
+            <HomeRecentlyLogged meals={dayMeals} mode={isToday ? "next" : "all"} next={next} />
+          </View>
+        </GestureDetector>
 
-        {slot("checkIn", isToday ? <HomeCheckIn /> : null)}
+        {isToday ? <HomeCheckIn /> : null}
 
-        {slot(
-          "dayComplete",
-          selectedDay < todayIndex ? (
-            <HomeDayComplete day={selectedDate.getTime()} />
-          ) : null,
-        )}
+        {selectedDay < todayIndex ? <HomeDayComplete day={selectedDate.getTime()} /> : null}
 
-        {slot(
-          "journey",
-          isToday && hasJourney ? (
-            <SafeArea edges={["left", "right"]} style={styles.block}>
-              <HomeJourneyCard />
-            </SafeArea>
-          ) : null,
-        )}
+        {isToday && hasJourney ? (
+          <SafeArea edges={["left", "right"]} style={styles.block}>
+            <HomeJourneyCard />
+          </SafeArea>
+        ) : null}
 
         {isToday ? (
-          <SafeArea
-            edges={["left", "right"]}
-            style={[styles.block, { marginTop: extra }]}
-            onLayout={(e) => {
-              setTrendsH(e.nativeEvent.layout.height);
-            }}
-          >
+          <SafeArea edges={["left", "right"]} style={styles.block}>
             <HomeTrends />
           </SafeArea>
         ) : null}

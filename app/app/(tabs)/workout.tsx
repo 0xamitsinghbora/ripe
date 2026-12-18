@@ -8,6 +8,7 @@ import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { PlusIcon, TriangleAlertIcon } from "lucide-react-native";
 
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import EmptyState, { GhostCard } from "@/components/ui/EmptyState";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Surface from "@/components/ui/Surface";
@@ -194,7 +195,7 @@ export default function WorkoutScreen() {
           <WorkoutPlanHeader />
         ) : (
           <View style={styles.headerRow}>
-            <Text variant="title1">Workout</Text>
+            <Title variant="title1">Workout</Title>
           </View>
         )}
 

@@ -1,19 +1,16 @@
 import { isSameDay } from "date-fns";
 import { useRouter } from "expo-router";
 import { ChevronRightIcon } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
-  FadeIn,
-  FadeOut,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import { getTargets } from "@/config/nutrientsConfig";
-import HomeWaterAdd, { canAddWater, WATER_ADD_SIZE, WaterSheet } from "@/components/home/HomeWaterAdd";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import PressableScale from "@/components/ui/PressableScale";
 import ProgressRing from "@/components/ui/ProgressRing";
@@ -30,7 +27,6 @@ import {
 } from "@/lib/progress/healthOsScore";
 import { continuousCurve, duration, gutter, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
-import { haptic } from "@/lib/ui/haptics";
 import { planToday } from "@/lib/workout/planToday";
 import type { Macros, Micros } from "@/shared/domain";
 
@@ -51,7 +47,6 @@ function Stat({
   valueText,
   targetText,
   tint,
-  accessory,
 }: {
   name: string;
   value: number;
@@ -59,23 +54,12 @@ function Stat({
   valueText: string;
   targetText: string;
   tint: string;
-  /** A small button on the label's line (water's one-tap add). */
-  accessory?: React.ReactNode;
 }) {
   return (
     <View style={styles.stat}>
-      <View style={styles.statLabel}>
-        <Text
-          variant="caption"
-          tone="textSecondary"
-          numberOfLines={1}
-          style={accessory ? styles.statNameRoom : undefined}
-        >
-          {name}
-        </Text>
-        {/* Out of the flow: the label line keeps its height, so the three columns stay level. */}
-        {accessory ? <View style={styles.accessory}>{accessory}</View> : null}
-      </View>
+      <Text variant="caption" tone="textSecondary" numberOfLines={1}>
+        {name}
+      </Text>
       <Text variant="headline" numeric numberOfLines={1}>
         {valueText}
         <Text variant="subhead" tone="textTertiary" numeric>
@@ -111,63 +95,19 @@ function Bar({ ratio, tint }: { ratio: number; tint: string }) {
   );
 }
 
-/**
- * The day's calories as one bar, split by where they came from: protein,
- * carbs and fat segments laid end to end against the goal.
- */
-function CalorieBar({
-  ratio,
-  parts,
-}: {
-  ratio: number;
-  parts: { key: string; kcal: number; tint: string }[];
-}) {
+/** The day's calories against the goal: Diet orange, danger once over. */
+function CalorieBar({ ratio }: { ratio: number }) {
   const { color } = useColors();
-  const total = parts.reduce((sum, p) => sum + p.kcal, 0);
-  const filled = Math.min(1, ratio);
   return (
-    <View style={[styles.calorieTrack, { backgroundColor: color("fill"), flexDirection: "row" }]}>
-      {total > 0
-        ? parts
-            .filter((p) => p.kcal > 0)
-            .map((p) => (
-              <View
-                key={p.key}
-                style={{
-                  width: `${(p.kcal / total) * filled * 100}%`,
-                  backgroundColor: ratio > 1 ? color("danger") : p.tint,
-                }}
-              />
-            ))
-        : null}
+    <View style={[styles.calorieTrack, { backgroundColor: color("fill") }]}>
+      <View
+        style={{
+          width: `${Math.min(1, ratio) * 100}%`,
+          backgroundColor: ratio > 1 ? color("danger") : color("diet"),
+          borderRadius: radius.full,
+        }}
+      />
     </View>
-  );
-}
-
-/**
- * What the calorie bar's colours are, shown while the card is held:
- * a dot in each segment's colour, its name and its calories.
- */
-function CalorieLegend({
-  parts,
-}: {
-  parts: { key: string; name: string; kcal: number; tint: string }[];
-}) {
-  return (
-    <Animated.View
-      entering={FadeIn.duration(duration.fast)}
-      exiting={FadeOut.duration(duration.fast)}
-      style={styles.legend}
-    >
-      {parts.map((p) => (
-        <View key={p.key} style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: p.tint }]} />
-          <Text variant="caption" tone="textSecondary" numeric numberOfLines={1}>
-            {`${p.name} ${Math.round(p.kcal).toLocaleString()} kcal`}
-          </Text>
-        </View>
-      ))}
-    </Animated.View>
   );
 }
 
@@ -196,17 +136,6 @@ function PillarTile({ item, active }: { item: PillarBreakdownItem; active: boole
           {active || item.score > 0 ? item.score : "–"}
         </Text>
       </View>
-      <View style={[styles.pillarTrack, { backgroundColor: color(item.tone, 0.2) }]}>
-        <View
-          style={[
-            styles.pillarFill,
-            {
-              width: `${Math.min(100, Math.max(0, item.score))}%`,
-              backgroundColor: tint,
-            },
-          ]}
-        />
-      </View>
       <Text variant="caption" tone="textTertiary" numeric numberOfLines={1}>
         {item.detail}
       </Text>
@@ -232,15 +161,12 @@ export default function HomeDailySummary({
   const workoutPlan = useWorkoutPlan();
   const { workoutHistory, activeSession } = useWorkoutSession();
   const weighIns = useWeighIns();
-  const [waterSheet, setWaterSheet] = useState(false);
-  const [legend, setLegend] = useState(false);
 
   const left = Math.round(targets.calories - totalMacros.calories);
   const over = left < 0;
   const calorieRatio = targets.calories > 0 ? totalMacros.calories / targets.calories : 0;
   const calorieLabel = over ? "Calories over" : "Calories left";
   const qualityScore = Math.round(totalMicros.score);
-  const hasFood = totalMacros.calories > 0;
   const fiberGoal = fiberTarget ?? getTargets("carbs", "fiber")[0];
   const waterValue = formatFluidParts(water.totalMl, water.system).value;
   const waterTarget = formatFluidParts(water.targetMl, water.system);
@@ -278,12 +204,6 @@ export default function HomeDailySummary({
     tone: p.tone,
   }));
 
-  const barParts = [
-    { key: "protein", name: "Protein", kcal: totalMacros.protein * 4, tint: color("protein") },
-    { key: "carbs", name: "Carbs", kcal: totalMacros.carbs * 4, tint: color("carbs") },
-    { key: "fat", name: "Fat", kcal: totalMacros.fat * 9, tint: color("fat") },
-  ];
-
   const openNutrients = () => {
     router.push({ pathname: "/app/(home)/nutrients", params: { day: String(date.getTime()) } });
   };
@@ -295,21 +215,14 @@ export default function HomeDailySummary({
           feedback="light"
           scaleTo={0.99}
           accessibilityRole="button"
-          accessibilityLabel={`HealthOS score ${healthOs.hasActivity ? healthOs.score : "none"}. ${Math.abs(left).toLocaleString()} ${calorieLabel}, Protein ${Math.round(totalMacros.protein)} g, Fiber ${Math.round(totalMicros.fiber)} g, Water ${waterValue} ${waterTarget.unit}`}
+          accessibilityLabel={`Daily score ${healthOs.hasActivity ? healthOs.score : "none"}. ${Math.abs(left).toLocaleString()} ${calorieLabel}, Protein ${Math.round(totalMacros.protein)} g, Fiber ${Math.round(totalMicros.fiber)} g, Water ${waterValue} ${waterTarget.unit}`}
           accessibilityHint="All nutrients"
           onPress={openNutrients}
-          onLongPress={() => {
-            haptic.selection();
-            setLegend(true);
-          }}
-          onPressOut={() => {
-            setLegend(false);
-          }}
         >
           <View style={styles.hero}>
             <View style={styles.heroHeader}>
               <Text variant="overline" tone="textSecondary">
-                HealthOS index
+                Daily score
               </Text>
               <View style={styles.nutrientsHint}>
                 <Text variant="caption" weight="600" tone="textSecondary">
@@ -368,22 +281,8 @@ export default function HomeDailySummary({
                     {over ? "kcal over" : "kcal left"}
                   </Text>
                 </View>
-                <View style={[styles.qualityBadge, { backgroundColor: color("fill") }]}>
-                  <Text variant="caption" tone="textSecondary">
-                    Quality{" "}
-                  </Text>
-                  <Text
-                    variant="caption"
-                    weight="700"
-                    numeric
-                    tone={hasFood ? "success" : "textTertiary"}
-                  >
-                    {hasFood ? `${qualityScore}` : "–"}
-                  </Text>
-                </View>
               </View>
-              <CalorieBar ratio={calorieRatio} parts={barParts} />
-              {legend ? <CalorieLegend parts={barParts} /> : null}
+              <CalorieBar ratio={calorieRatio} />
             </View>
           </View>
 
@@ -413,33 +312,10 @@ export default function HomeDailySummary({
               valueText={waterValue}
               targetText={`${waterTarget.value} ${waterTarget.unit}`}
               tint={color("sleep")}
-              accessory={
-                canAddWater(date) ? (
-                  <HomeWaterAdd
-                    date={date}
-                    system={water.system}
-                    targetMl={water.targetMl}
-                    onHold={() => {
-                      setWaterSheet(true);
-                    }}
-                  />
-                ) : undefined
-              }
             />
           </View>
         </PressableScale>
       </Surface>
-
-      {/* Outside the card's pressable, so a touch on the sheet can't open the nutrients screen. */}
-      <WaterSheet
-        visible={waterSheet}
-        date={date}
-        system={water.system}
-        targetMl={water.targetMl}
-        onClose={() => {
-          setWaterSheet(false);
-        }}
-      />
     </View>
   );
 }
@@ -509,15 +385,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  pillarTrack: {
-    height: 3,
-    borderRadius: radius.full,
-    overflow: "hidden",
-  },
-  pillarFill: {
-    height: "100%",
-    borderRadius: radius.full,
-  },
   caloriesBlock: {
     gap: space.xs,
   },
@@ -532,35 +399,11 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     gap: space.xs,
   },
-  qualityBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: space.sm,
-    paddingVertical: 3,
-    borderRadius: radius.full,
-  },
   calorieTrack: {
     height: 8,
     borderRadius: radius.full,
     overflow: "hidden",
-    gap: 2,
     marginTop: 2,
-  },
-  legend: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    columnGap: space.md,
-    rowGap: space.xs,
-  },
-  legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-  },
-  legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: radius.full,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
@@ -583,19 +426,5 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     gap: space.xs,
-  },
-  statLabel: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  statNameRoom: {
-    flexShrink: 1,
-    paddingEnd: WATER_ADD_SIZE + space.xs,
-  },
-  accessory: {
-    position: "absolute",
-    end: 0,
-    top: "50%",
-    marginTop: -WATER_ADD_SIZE / 2,
   },
 });

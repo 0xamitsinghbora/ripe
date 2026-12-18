@@ -95,7 +95,7 @@ const dark: SemanticColors = {
   border: [72, 72, 78], // #48484E crisp hairline
   text: [246, 246, 248], // #F6F6F8 primary foreground
   textSecondary: [168, 168, 176], // #A8A8B0
-  textTertiary: [118, 118, 126], // #76767E
+  textTertiary: [154, 154, 162], // #9A9AA2 (5.1:1 on surface)
   accent: [255, 138, 43], // #FF8A2B Orange primary accent
   accentSoft: [58, 37, 20], // #3A2514
   onAccent: [27, 27, 29], // #1B1B1D Night ink on Orange
@@ -106,7 +106,7 @@ const dark: SemanticColors = {
   sleep: [59, 121, 242], // #3B79F2 Blue (Sleep)
   protein: [245, 138, 192], // #F58AC0 Pink
   carbs: [255, 138, 43], // #FF8A2B Orange
-  fat: [59, 121, 242], // #3B79F2 Blue
+  fat: [110, 155, 255], // #6E9BFF Blue (5.3:1 on surface as text; Sleep stays #3B79F2)
   success: [74, 201, 138], // #4AC98A
   warning: [240, 170, 60], // #F0AA3C
   danger: [255, 102, 92], // #FF665C

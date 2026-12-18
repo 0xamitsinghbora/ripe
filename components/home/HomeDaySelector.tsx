@@ -1,3 +1,4 @@
+import { PlusIcon } from "lucide-react-native";
 import { Dispatch, SetStateAction } from "react";
 import { StyleSheet, View } from "react-native";
 import { format } from "date-fns";
@@ -41,6 +42,14 @@ function dayStatus(calories: number, target: number): DayStatus {
   return "under";
 }
 
+const DAY_RING_STATUS_LABELS: Record<DayStatus, string> = {
+  empty: "nothing logged",
+  under: "under your target",
+  onTarget: "on target (within 100 kcal)",
+  near: "100–200 kcal over",
+  over: "more than 200 kcal over",
+};
+
 type DaySelectorItemProps = {
   day: DayData;
   isSelected: boolean;
@@ -67,6 +76,7 @@ function DaySelectorItem({ day, isSelected, isToday, onPress, onLongPress }: Day
     `${day.label} ${day.number}`,
     isToday ? "Today" : null,
     `${Math.round(day.ratio * 100)}%`,
+    DAY_RING_STATUS_LABELS[day.status],
   ]
     .filter(Boolean)
     .join(", ");
@@ -109,6 +119,12 @@ function DaySelectorItem({ day, isSelected, isToday, onPress, onLongPress }: Day
         >
           {day.number}
         </Text>
+        {/* Over the goal: a "+" badge, so the ring's colour isn't the only sign. */}
+        {day.status === "near" || day.status === "over" ? (
+          <View style={[styles.overBadge, { backgroundColor: ringColor, borderColor: color("surface") }]}>
+            <PlusIcon size={8} strokeWidth={3.5} color={color("onAccent")} />
+          </View>
+        ) : null}
       </View>
     </PressableScale>
   );
@@ -136,14 +152,6 @@ export default function HomeDaySelector({
   const { targets } = useProfile();
   const count = weekTotalMacros.length;
   const todayIndex = count - 1;
-
-  const DAY_RING_STATUS_LABELS: Record<DayStatus, string> = {
-    empty: "nothing logged",
-    under: "under your target",
-    onTarget: "on target (within 100 kcal)",
-    near: "100–200 kcal over",
-    over: "more than 200 kcal over",
-  };
 
   const weekDays: DayData[] = Array.from({ length: count }, (_, index) => {
     const date = new Date(addLocalDays(today, index - todayIndex));
@@ -235,5 +243,16 @@ const styles = StyleSheet.create({
   },
   number: {
     position: "absolute",
+  },
+  overBadge: {
+    position: "absolute",
+    top: -space.xs,
+    end: -space.xs,
+    width: 14,
+    height: 14,
+    borderRadius: radius.full,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

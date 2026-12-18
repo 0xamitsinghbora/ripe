@@ -40,7 +40,7 @@ Import alias: `@/` = repo root (e.g., `@/lib/meal/mealTypes`, `@/shared/api`).
 
 ## 3. UI & Design System
 
-Visual style is defined in `.agents/skills/healthos-style/SKILL.md`; layout and information hierarchy are defined in `docs/layout-reference.md`.
+Visual style, layout and information hierarchy are defined in `.agents/skills/healthos-style/SKILL.md`; tokens live in `lib/ui/theme.ts`.
 
 - **Aesthetic:** Deep dark canvas, high-contrast rounded bento cards, editorial serif display headers (with color-highlighted status pills) paired with clean sans-serif body/numbers, and a floating dark pill `TabBar`.
 - **Color discipline:** Use semantic pillar tokens in `lib/ui/tokens.ts` (distinct vibrant accents for Diet, Workout, Recovery, and Sleep/Hydration). Never hard-code hex values, never use generic purple/blue gradients, and never add `✦` AI sparkles.
