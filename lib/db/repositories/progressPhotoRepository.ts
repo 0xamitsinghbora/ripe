@@ -1,5 +1,5 @@
 import { Directory, File, Paths } from "expo-file-system";
-import { readJson, writeJson } from "../../storage/mmkv";
+import { readJson, useStoredJson, writeJson } from "../../storage/mmkv";
 import generateId from "../id";
 import type { PhotoPose, ProgressPhoto } from "@/lib/progress/progressPhotos";
 
@@ -8,6 +8,11 @@ export const PROGRESS_PHOTOS_KEY = "progress_photos";
 
 export function getProgressPhotos(): ProgressPhoto[] {
   return readJson<ProgressPhoto[]>(PROGRESS_PHOTOS_KEY, []);
+}
+
+/** Every progress photo, updating when one is added or deleted. */
+export function useProgressPhotos(): ProgressPhoto[] {
+  return useStoredJson<ProgressPhoto[]>(PROGRESS_PHOTOS_KEY, [])[0];
 }
 
 /** Copies a captured photo into app storage and records it. */

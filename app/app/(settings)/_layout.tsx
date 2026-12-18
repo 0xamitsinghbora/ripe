@@ -13,6 +13,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="cycle" options={{ title: "Period tracking" }} />
       <Stack.Screen name="generateMacroTargets" options={{ headerShown: false }} />
       <Stack.Screen name="health" options={{ title: "Health Connect" }} />
+      <Stack.Screen name="family" options={{ title: "Family" }} />
       <Stack.Screen name="household" options={{ title: "Household kitchen" }} />
       {/* The screen's own big question is its title; the bar just holds Back. */}
       <Stack.Screen name="look" options={{ title: "" }} />

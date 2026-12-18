@@ -17,7 +17,9 @@ These screens have no mockup yet. Build them from the shared components (F-07 to
 
 **Not in a family:** `Title size="question"` "Plan meals for the whole family". Lead "Everyone keeps their own plan. You cook once." Two cards: "Start a family" / "You'll get a code to share" (asks the family name and what to call you, then `createFamily`), "Join with a code" / "From the person who set it up" (code field, 8 characters, letters and numbers, then `joinFamily`). Save the returned family with `saveFamily(family)`. Not signed in: `openAuthSheet({ reason: "Sign in to link your family." })`.
 
-**In a family:** header with the family name. Card of members, the head first: 40 round tint circle with the first letter of their display name (this is a name the member chose for the family, not the account name), name 16/600, a role pill "Head" / "Cook", and for the head only a status line from `familyStatusLevel(member.status, today)`: "On track" (fiber), "Behind on protein" (protein; when `proteinPct` < 60), "Not logged yet" (grey), "No update today" (grey), plus "Workout done" with a check when `workoutDone`. Percentages only, never grams of anything.
+**In a family:** header with the family name. Card of members, the head first: a person icon (never a name initial), the name 16/600, and a subtitle of roles ("Head", "Cook") and, for the head only, the line from `memberStatusLine(member, today)` (`lib/family/familyView.ts`): "On track", "Protein at 45%", "Calories at 130%", "Nothing logged yet", "No update today" or "Keeps their day private", plus "Workout done". Percentages only, never grams or weight.
+
+**Built (first version, current tokens):** `app/app/(settings)/family.tsx`, `components/family/` (`FamilyStart`, `FamilyHome`, `FamilyMeSection`, `FamilyInviteCard`), `lib/family/useFamilyAction.ts`. When Phase 00 lands, restyle these with the new components; keep the behaviour.
 
 **Your settings card:** "Show my day to the head" `Switch` (`updateFamilyMe({ shareStatus })`, on by default, subtitle "Calories, protein and water as a percent, and workouts. Never your weight."); "I cook for the family" `Switch` (`isCook`); "Name in the family" row.
 
@@ -39,6 +41,8 @@ After any change, call `pushFamilyUpdates(Date.now(), true)`.
 
 **Empty:** "Nothing planned yet" / "Plans show up here once family members make a meal plan." No error when one member has no plan; their name just isn't on any dish.
 
+**Built (first version, current tokens):** `app/app/(mealPlan)/family-prep.tsx`, `components/family/` (`FamilyPrepMeals`, `FamilyShoppingCard`, `FamilyCookCard` on the Food tab), `lib/family/familyPrepView.ts` and `useFamilyPrep.ts`. The Food card reads "Cooking for the family" / "4 people · one list for everyone" (no network call on the Food tab). Outside a family the screen shows "Link your family first" with "Set up family". "(Jain Friendly)" stays on dish names here, since it changes how the dish is cooked.
+
 ---
 
 ## NF-03 · Progress photos (looks like TD-20 and TD-05)
@@ -51,7 +55,9 @@ After any change, call `pushFamilyUpdates(Date.now(), true)`.
 
 **Taking one:** primary "Take a photo" opens the camera (front-facing allowed, a 3-second timer button, an outline guide). Save with `addProgressPhoto(uri, pose, latestWeighInKg)`. When `photoDue(photos, now)` is true, TD-20's row says "Time for a new photo".
 
-**Delete:** long press a photo in the strip → "Delete photo" → deleted at once with a toast (no Undo: the file is gone; say "Photo deleted").
+**Delete:** long press a photo in the strip (or the screen reader's "Delete photo" action) → confirmation "Delete this photo?" / "It's deleted from this phone and can't be brought back." → toast "Photo deleted". A confirmation, not Undo, because the file is gone for good.
+
+**Built (first version, current tokens):** `app/app/(home)/photos.tsx`, `components/progress/` (`PhotoCompare`, `PhotoStrip`), `lib/progress/captureProgressPhoto.ts`, `useProgressPhotos`, `weightForPhoto` (a weigh-in from the last 3 days, or none). Photos are taken with the phone's own camera app (it has the front camera and a self-timer) or picked from the gallery, instead of a custom camera screen. Reached from "Progress photos" on the You tab until TD-20 is built.
 
 ---
 

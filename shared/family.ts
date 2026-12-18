@@ -7,6 +7,14 @@
 import { normalizeName } from "./math";
 
 export const FAMILY_MAX_MEMBERS = 8;
+/** Longest family name or name in the family. */
+export const FAMILY_NAME_MAX = 40;
+export const FAMILY_INVITE_CODE_LENGTH = 8;
+
+/** What the user typed, as stored: "abcd-2345 " → "ABCD2345". */
+export function normalizeInviteCode(input: string): string {
+  return input.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
 export const FAMILY_ROLES = ["head", "member"] as const;
 export type FamilyRole = (typeof FAMILY_ROLES)[number];
 

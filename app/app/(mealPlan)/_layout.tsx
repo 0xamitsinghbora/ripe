@@ -12,6 +12,7 @@ export default function MealPlanLayout() {
       <Stack.Screen name="index" options={{ title: "Meal plan" }} />
       <Stack.Screen name="craving" options={{ title: "Craving & import" }} />
       <Stack.Screen name="prep" options={{ title: "Prep list" }} />
+      <Stack.Screen name="family-prep" options={{ title: "Cooking for the family" }} />
       <Stack.Screen name="recipe" options={{ title: "" }} />
       <Stack.Screen name="shopping" options={{ title: "Shopping list" }} />
       <Stack.Screen name="nutrition" options={{ title: "Nutrition breakdown" }} />

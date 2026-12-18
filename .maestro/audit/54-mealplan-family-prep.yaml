@@ -1,0 +1,12 @@
+# Meal plan: the cook's list (NF-02). Not in a family: the set-up prompt.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(mealPlan)/family-prep"
+      SCREEN: "screen-mealPlan-family-prep"
+- extendedWaitUntil:
+    visible: "Link your family first"
+    timeout: 15000

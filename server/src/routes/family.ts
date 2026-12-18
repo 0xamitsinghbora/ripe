@@ -6,7 +6,7 @@ import type {
   FamilyPrepResponse,
   FamilyResponse,
 } from "../../../shared/api";
-import { combineFamilyPrep, FAMILY_MAX_MEMBERS, type FamilyPrepMeal } from "../../../shared/family";
+import { combineFamilyPrep, FAMILY_MAX_MEMBERS, FAMILY_NAME_MAX, type FamilyPrepMeal } from "../../../shared/family";
 import type { RipeAuth } from "../auth/auth";
 import type { Db } from "../db/client";
 import { families, familyMembers } from "../db/schema";
@@ -14,7 +14,7 @@ import { inviteCodeFrom, nextHead, normalizeInviteCode, viewFamily, type MemberR
 import { ApiError, readJson } from "../http";
 import { resolveOptionalUser } from "./authAndSync";
 
-const name = z.string().trim().min(1).max(40);
+const name = z.string().trim().min(1).max(FAMILY_NAME_MAX);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const pct = z.number().min(0).max(1000).optional();
 const mealType = z.enum(["breakfast", "lunch", "dinner", "snack"]);

@@ -41,11 +41,28 @@ export function comparePair(
 /** Caption under a comparison: "6 weeks apart · −3.2 kg". */
 export function compareCaption(before: ProgressPhoto, after: ProgressPhoto): string {
   const days = Math.round((after.takenAt - before.takenAt) / DAY_MS);
-  const span = days >= 14 ? `${Math.round(days / 7)} weeks apart` : days === 1 ? "1 day apart" : `${days} days apart`;
+  const span =
+    days >= 14
+      ? `${Math.round(days / 7)} weeks apart`
+      : days === 0
+        ? "Same day"
+        : days === 1
+          ? "1 day apart"
+          : `${days} days apart`;
   if (before.weightKg === undefined || after.weightKg === undefined) return span;
   const change = Math.round((after.weightKg - before.weightKg) * 10) / 10;
   const kg = change === 0 ? "same weight" : `${change > 0 ? "+" : "−"}${Math.abs(change).toFixed(1)} kg`;
   return `${span} · ${kg}`;
+}
+
+/** A weigh-in older than this says nothing about how a new photo looks. */
+const PHOTO_WEIGHT_MAX_AGE_DAYS = 3;
+
+/** The weight to keep with a new photo: the latest weigh-in, if it's recent. */
+export function weightForPhoto(weighIns: readonly { at: number; kg: number }[], now: number): number | undefined {
+  const recent = weighIns.filter((w) => w.at <= now && now - w.at <= PHOTO_WEIGHT_MAX_AGE_DAYS * DAY_MS);
+  if (recent.length === 0) return undefined;
+  return recent.reduce((a, b) => (b.at > a.at ? b : a)).kg;
 }
 
 /** True when a new photo is worth suggesting: none yet, or the last is 2 weeks old. */

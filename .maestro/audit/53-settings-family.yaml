@@ -1,0 +1,12 @@
+# Settings: family (NF-01). Not in a family: the start screen.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/family"
+      SCREEN: "screen-settings-family"
+- extendedWaitUntil:
+    visible: "Plan meals for the whole family"
+    timeout: 15000
