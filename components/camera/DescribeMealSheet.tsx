@@ -1,3 +1,4 @@
+import { isQueuedTextMeal } from "@/lib/db/repositories/textMealQueueRepository";
 import { useEffect, useMemo, useState } from "react";
 import { Keyboard, Platform, StyleSheet, View } from "react-native";
 
@@ -82,6 +83,9 @@ export default function DescribeMealSheet({ visible, onClose, onLogged }: Props)
         description: trimmed,
       });
       haptic.success();
+      if (isQueuedTextMeal(mealId)) {
+        Toast.show({ text: "Saved. We'll count it when you're back online." });
+      }
       setDescription("");
       onClose();
       onLogged(mealId);

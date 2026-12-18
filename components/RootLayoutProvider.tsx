@@ -25,6 +25,7 @@ import { startMinVersionCheck } from "@/lib/updates/minVersion";
 import { storage } from "@/lib/storage/mmkv";
 import { migrateStorage } from "@/lib/storage/migrations";
 import { pruneExpiredMealPhotos } from "@/lib/meal/pruneExpiredMealPhotos";
+import { startTextMealQueue } from "@/lib/meal/logDescriptionMeal";
 import { registerAttestationProvider } from "@/lib/auth/registerAttestation";
 import { refreshEntitlementFromServer } from "@/lib/pricing/entitlementStore";
 import { configurePurchases } from "@/lib/pricing/purchases";
@@ -59,6 +60,7 @@ export default function RootLayoutProvider({ children }: Props) {
     const stopHealth = startHealth();
     const stopWidgets = startWidgets();
     const stopMinVersion = startMinVersionCheck();
+    const stopTextMealQueue = startTextMealQueue();
     return () => {
       stopAutoSync();
       stopMinVersion();
@@ -66,6 +68,7 @@ export default function RootLayoutProvider({ children }: Props) {
       stopNotifications();
       stopHealth();
       stopWidgets();
+      stopTextMealQueue();
     };
   }, []);
 
