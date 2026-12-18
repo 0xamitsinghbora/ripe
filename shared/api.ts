@@ -586,7 +586,11 @@ export type CoachAskRequest = {
   context: CoachContext;
 };
 
-export type CoachAskResponse = { answer: string };
+/**
+ * `answer` may mark its one key number or action as **bold**; nothing else.
+ * `followUps`: up to 3 short questions the user might ask next, in their voice.
+ */
+export type CoachAskResponse = { answer: string; followUps?: string[] };
 
 // --- Auth, Entitlements, Cloud Sync & Direct Photo Upload -------------------
 
