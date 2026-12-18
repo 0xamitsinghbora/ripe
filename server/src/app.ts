@@ -221,6 +221,7 @@ const MealPlanSchema = PlanPreferencesSchema.extend({
   bandit: z.looseObject({}).optional(),
   weekendBanking: z.boolean().optional(),
   ramzanMode: z.boolean().optional(),
+  skipBreakfast: z.boolean().optional(),
   adaptationWeek: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
 });
 

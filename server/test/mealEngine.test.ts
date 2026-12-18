@@ -1348,3 +1348,36 @@ describe("swap filter chips", () => {
     assert.deepEqual(suggestRulesMealSwaps(swap, counterDeps()), suggestRulesMealSwaps(swap, counterDeps()));
   });
 });
+
+describe("skipping breakfast", () => {
+  const indian = (extra: Partial<MealPlanRequest> = {}) =>
+    ({ ...request({ culinaryPreference: "indian", locale: IN, dietaryPreference: "vegetarian", goal: "maintain" }), ...extra });
+
+  test("three meals start at lunch, with an evening snack", () => {
+    const p = plan(indian({ mealsPerDay: 3, skipBreakfast: true }));
+    for (const day of p.days) {
+      assert.deepEqual(day.meals.map((m) => m.mealType), ["lunch", "snack", "dinner"]);
+    }
+  });
+
+  test("two meals are lunch and dinner, and the day still hits its calories", () => {
+    const r = indian({ mealsPerDay: 2, skipBreakfast: true });
+    const p = plan(r);
+    const target = r.targetCalories ?? 0;
+    for (const day of p.days) {
+      assert.deepEqual(day.meals.map((m) => m.mealType), ["lunch", "dinner"]);
+      if (target > 0) assert.ok(Math.abs(day.totalCalories - target) / target < 0.1, `${day.totalCalories} vs ${target}`);
+    }
+  });
+
+  test("the profile's choice counts, and it is ignored with four meals or in Ramzan", () => {
+    const fromProfile = plan({ ...indian({ mealsPerDay: 3 }), profile: { ...indian().profile, skipBreakfast: true } as MealPlanRequest["profile"] });
+    assert.equal(fromProfile.days[0].meals[0].mealType, "lunch");
+    assert.equal(plan(indian({ mealsPerDay: 4, skipBreakfast: true })).days[0].meals[0].mealType, "breakfast");
+    assert.equal(plan(indian({ mealsPerDay: 3, skipBreakfast: true, ramzanMode: true })).days[0].meals[0].mealType, "breakfast");
+  });
+
+  test("leaving it off keeps today's plans exactly", () => {
+    assert.deepEqual(plan(indian({ mealsPerDay: 3 })), plan(indian({ mealsPerDay: 3, skipBreakfast: false })));
+  });
+});

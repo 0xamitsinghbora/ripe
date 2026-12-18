@@ -192,6 +192,8 @@ type NormalizedMealRequest = {
   weekendBanking?: true;
   /** Ramzan schedule (Sehri / Iftar / optional Post-Taraweeh Snack). */
   ramzanMode?: true;
+  /** Only when it applies (2 or 3 meals, not Ramzan), so other plans keep their seeds. */
+  skipBreakfast?: true;
   /** Coupled NEAT daily step floor. */
   stepFloor: number;
   /** Gradual adaptation week (1–3 ramp; omitted when 4 / full targets so existing seeds stay stable). */
@@ -284,6 +286,9 @@ export function normalizeMealRequest(request: MealPlanRequest, now?: number): No
   const ramzanMode =
     (request.ramzanMode === true || request.profile?.ramzanMode === true) &&
     request.fast !== "fasting";
+  const mealCount = request.mealsPerDay === 2 ? 2 : request.mealsPerDay === 4 ? 4 : (request.mealsPerDay ?? 3) >= 5 ? 5 : 3;
+  const skipBreakfast =
+    (request.skipBreakfast ?? request.profile?.skipBreakfast) === true && !ramzanMode && mealCount <= 3;
   const stepFloor = computeStepFloor(request.profile);
   const startAt = request.profile?.adaptationStartedAt ?? request.profile?.phaseStartedAt;
   const adaptationWeek: AdaptationWeek =
@@ -335,6 +340,7 @@ export function normalizeMealRequest(request: MealPlanRequest, now?: number): No
     ...(lifestyleConditions && lifestyleConditions.length > 0 ? { lifestyleConditions } : {}),
     ...(weekendBanking ? { weekendBanking: true as const } : {}),
     ...(ramzanMode ? { ramzanMode: true as const } : {}),
+    ...(skipBreakfast ? { skipBreakfast: true as const } : {}),
     stepFloor,
     ...(adaptationWeek < 4 ? { adaptationWeek } : {}),
   };
@@ -950,7 +956,7 @@ const isPortable = (f: FoodTemplate) => {
 
 /** Whether any meal slot on the day is bought from a mess, canteen, tiffin, or restaurant. */
 function hasBoughtSlot(req: NormalizedMealRequest): boolean {
-  return daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode).some((s) =>
+  return daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode, req.skipBreakfast).some((s) =>
     isBought(cookOf(req, s.mealType)),
   );
 }
@@ -1509,7 +1515,7 @@ function chooseDay(ctx: Context, rng: Rng): { meals: DraftMeal[]; missing: MealT
   const usedToday = new Set<string>();
   const meals: DraftMeal[] = [];
   const missing: MealType[] = [];
-  const slots = daySlots(ctx.req.cuisine, ctx.req.mealsPerDay, ctx.req.ramzanMode);
+  const slots = daySlots(ctx.req.cuisine, ctx.req.mealsPerDay, ctx.req.ramzanMode, ctx.req.skipBreakfast);
   const { spread } = rampedMealProteinSpread(adaptationStateForWeek(ctx.req.adaptationWeek ?? 4));
   slots.forEach(({ mealType, calorieRatio }, slotIndex) => {
     const chosen = chooseMeal(ctx, slotIndex, mealType, usedToday, rng);
@@ -2163,10 +2169,10 @@ function cooksCacheKey(req: NormalizedMealRequest): string {
 /** Whether the day can have a food with prebiotic fibre (legumes, oats, onions) in any of its meals. */
 function prebioticPossible(req: NormalizedMealRequest): boolean {
   if (req.fasting) return false;
-  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
+  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}${req.skipBreakfast ? "-nobf" : ""}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
   let possible = prebioticCache.get(key);
   if (possible === undefined) {
-    const mealTypes = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode).map((s) => s.mealType);
+    const mealTypes = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode, req.skipBreakfast).map((s) => s.mealType);
     possible = poolFor(req).some(
       (f) =>
         f.profile.gut.includes("prebiotic") &&
@@ -2183,10 +2189,10 @@ function prebioticPossible(req: NormalizedMealRequest): boolean {
  * main). Jain with a dairy allergy, for one, has none.
  */
 export function probioticPossible(req: NormalizedMealRequest): boolean {
-  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}|${req.fasting ? "fasting" : ""}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
+  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}${req.skipBreakfast ? "-nobf" : ""}|${req.fasting ? "fasting" : ""}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
   let possible = probioticCache.get(key);
   if (possible === undefined) {
-    const mealTypes = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode).map((s) => s.mealType);
+    const mealTypes = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode, req.skipBreakfast).map((s) => s.mealType);
     possible = poolFor(req).some(
       (f) =>
         f.profile.gut.includes("probiotic") &&
@@ -2790,7 +2796,7 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
   if (mealCalories <= 0) return [];
 
   const req = normalizeMealRequest({ ...request, days: undefined, targetMacros: target, mealsPerDay: request.mealsPerDay }, deps.now());
-  const slots = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode);
+  const slots = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode, req.skipBreakfast);
   const slotIndex = Math.min(Math.max(0, request.slotIndex), slots.length - 1);
   const mealType = meal.mealType ?? slots[slotIndex].mealType;
   const avoid = [...new Set([...(req.avoid ?? []), ...meal.foods.map((f) => f.name.toLowerCase())])].sort();
