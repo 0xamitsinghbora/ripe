@@ -270,4 +270,9 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     group: "mealPlan",
     routes: ["app/app/(mealPlan)/family-prep.tsx"],
   },
+  {
+    id: "55-home-photos",
+    group: "home",
+    routes: ["app/app/(home)/photos.tsx"],
+  },
 ];

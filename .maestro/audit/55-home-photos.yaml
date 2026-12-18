@@ -1,0 +1,12 @@
+# Progress photos (NF-03). No photos yet: the empty comparison.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(home)/photos"
+      SCREEN: "screen-home-photos"
+- extendedWaitUntil:
+    visible: "Take your first photo to start."
+    timeout: 15000

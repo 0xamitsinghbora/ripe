@@ -2,6 +2,7 @@ import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
 import TravelSheet from "@/components/travel/TravelSheet";
 import { useFamily } from "@/lib/family/familySync";
+import { useProgressPhotos } from "@/lib/db/repositories/progressPhotoRepository";
 import { formatHeight } from "@/lib/units/localization";
 import type { Profile } from "@/shared/domain";
 import { Link } from "expo-router";
@@ -24,6 +25,7 @@ export default function ProfilePlanSection({
   const data = profile.data;
   const [travelOpen, setTravelOpen] = useState(false);
   const family = useFamily();
+  const photoCount = useProgressPhotos().length;
 
   const aboutSummary = data
     ? formatHeight(data.height, data.measurementSystem)
@@ -42,6 +44,12 @@ export default function ProfilePlanSection({
         ) : null}
         <Link href={"/app/(settings)/tape"} asChild>
           <ListRow title="Make my plan more accurate" />
+        </Link>
+        <Link href={"/app/(home)/photos"} asChild>
+          <ListRow
+            title="Progress photos"
+            value={photoCount > 0 ? `${photoCount} ${photoCount === 1 ? "photo" : "photos"}` : undefined}
+          />
         </Link>
         {/* Opt-in and on this phone only: reads a weight jump around a period as water. */}
         {data?.sex === "female" ? (
