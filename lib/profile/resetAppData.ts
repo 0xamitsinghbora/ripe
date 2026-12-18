@@ -14,6 +14,7 @@ import { resetDayTargets } from "@/lib/db/repositories/dayTargetRepository";
 import { saveFamily } from "@/lib/family/familySync";
 import { resetMilestones } from "@/lib/db/repositories/milestoneRepository";
 import { resetSkippedDays } from "@/lib/db/repositories/skippedDaysRepository";
+import { resetFestivals } from "@/lib/db/repositories/festivalRepository";
 import { resetPlanLog } from "@/lib/db/repositories/planLogRepository";
 import { resetProfile } from "@/lib/db/repositories/profileRepository";
 import { resetRecipes } from "@/lib/db/repositories/recipeRepository";
@@ -44,6 +45,7 @@ export function scheduleAppDataReset(resetWorkoutSessions: () => void): void {
     saveFamily(null);
     resetMilestones();
     resetSkippedDays();
+    resetFestivals();
     resetPlanLog();
     resetRecipes();
     resetFavouriteFoods();
