@@ -4,6 +4,7 @@ import { useMMKVString } from "react-native-mmkv";
 import { useMemo } from "react";
 import { parseJson, readJson, storage, writeJson } from "@/lib/storage/mmkv";
 import { kindsToMute, newlyDelivered, pruneHistory, type Delivery } from "./ignored";
+import { readCachedEntitlement } from "@/lib/pricing/entitlementLogic";
 import { DAY_MS } from "@/shared/math";
 import { getAllMeals } from "@/lib/db/repositories/mealRepository";
 import { getProfile } from "@/lib/db/repositories/profileRepository";
@@ -129,6 +130,16 @@ export async function canNotify(): Promise<boolean> {
   }
 }
 
+// --- Trial ---------------------------------------------------------------------------
+
+/** When the user's free trial ends, from the cached entitlement; undefined when not on one. */
+function trialEndsAt(): number | undefined {
+  const entitlement = readCachedEntitlement(storage)?.entitlement;
+  if (entitlement?.status !== "trialing" || !entitlement.expiresAt) return undefined;
+  const ends = Date.parse(entitlement.expiresAt);
+  return Number.isFinite(ends) ? ends : undefined;
+}
+
 // --- Ignored reminders -----------------------------------------------------------
 
 /** What the last run scheduled, to tell later which reminders went out. */
@@ -231,6 +242,7 @@ async function doReschedule(): Promise<void> {
       rolloverMinutes: rollover,
       ramzanMode: data?.ramzanMode,
       voice: resolveNotificationVoice(data, settings.nudgeTone),
+      trialEndsAt: trialEndsAt(),
     });
 
     // The coach's own reminders come from the coach: "Arjun · Tonight's prep".

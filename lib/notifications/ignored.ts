@@ -20,7 +20,7 @@ const IGNORE_WINDOW_MS = 7 * DAY;
 const MIN_IGNORED = 4;
 
 /** Kinds that must never be muted this way: they are rare and the user asked for them. */
-const NEVER_MUTE: ReadonlySet<NotificationKind> = new Set<NotificationKind>(["weekly"]);
+const NEVER_MUTE: ReadonlySet<NotificationKind> = new Set<NotificationKind>(["weekly", "trial"]);
 
 function answered(delivery: Delivery, opens: readonly number[]): boolean {
   return opens.some((t) => t >= delivery.at && t - delivery.at <= ANSWER_WINDOW_MS);
