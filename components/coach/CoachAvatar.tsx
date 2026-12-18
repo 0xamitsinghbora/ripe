@@ -81,7 +81,7 @@ export default function CoachAvatar({
     transform: [{ scale: 1 + pulse.value * 0.08 }],
   }));
 
-  const ringColor = thinking ? color("accent", 0.5) : color("white", 0.16);
+  const ringColor = thinking ? color("accent", 0.65) : color("border", 0.8);
 
   return (
     <View style={[styles.wrap, { width: size, height: size }]}>
@@ -96,7 +96,7 @@ export default function CoachAvatar({
       <View
         style={[
           styles.disc,
-          { width: size, height: size, backgroundColor: color("text") },
+          { width: size, height: size, backgroundColor: color("surfaceRaised") },
         ]}
       >
         {showPortrait ? (
@@ -123,7 +123,7 @@ export default function CoachAvatar({
           <Text
             variant="headline"
             weight="700"
-            style={{ color: color("bg"), fontSize: size * 0.44, lineHeight: size * 0.56 }}
+            style={{ color: color("accent"), fontSize: size * 0.44, lineHeight: size * 0.56 }}
             maxFontSizeMultiplier={1}
           >
             {initial}

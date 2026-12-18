@@ -21,6 +21,68 @@ export type SecretStoreLike = {
   deleteItem: (key: string) => void;
 };
 
+export type AsyncDeleteSecretBackend = {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+  deleteItemAsync: (key: string) => Promise<void>;
+};
+
+/**
+ * Wraps backends whose delete API is asynchronous (`expo-secure-store`) so an
+ * in-flight `deleteItemAsync` never overwrites a subsequent synchronous `setItem`.
+ */
+export function createAsyncDeleteSecretStore(
+  backend: AsyncDeleteSecretBackend,
+): SecretStoreLike {
+  const epochs = new Map<string, number>();
+  const pendingDeletes = new Map<string, Promise<void>>();
+  const desiredValues = new Map<string, string>();
+
+  return {
+    getItem: (key: string): string | null => {
+      try {
+        return backend.getItem(key);
+      } catch {
+        return null;
+      }
+    },
+    setItem: (key: string, value: string): void => {
+      const nextEpoch = (epochs.get(key) ?? 0) + 1;
+      epochs.set(key, nextEpoch);
+      desiredValues.set(key, value);
+      backend.setItem(key, value);
+      if (!pendingDeletes.has(key)) {
+        desiredValues.delete(key);
+      }
+    },
+    deleteItem: (key: string): void => {
+      const nextEpoch = (epochs.get(key) ?? 0) + 1;
+      epochs.set(key, nextEpoch);
+      desiredValues.delete(key);
+      const deletePromise = backend
+        .deleteItemAsync(key)
+        .catch(() => undefined)
+        .finally(() => {
+          if (pendingDeletes.get(key) === deletePromise) {
+            pendingDeletes.delete(key);
+          }
+          const latest = desiredValues.get(key);
+          if (latest !== undefined && epochs.get(key) !== nextEpoch) {
+            try {
+              backend.setItem(key, latest);
+            } catch {
+              // Non-fatal; cachedToken/MMKV state already reflects the latest session.
+            }
+          }
+          if (epochs.get(key) === nextEpoch) {
+            desiredValues.delete(key);
+          }
+        });
+      pendingDeletes.set(key, deletePromise);
+    },
+  };
+}
+
 type PersistedAuthRecord = {
   user?: AuthUser;
   token?: string;

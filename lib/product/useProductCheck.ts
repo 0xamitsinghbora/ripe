@@ -41,6 +41,8 @@ export type ProductCheck =
       verdict: ProductVerdict;
       /** Null while the swaps load. */
       swaps: ProductSwap[] | null;
+      requiresAuth?: boolean;
+      recheck: () => void;
       product?: BarcodeProduct;
       label?: NutritionLabel;
     };
@@ -70,6 +72,8 @@ export default function useProductCheck(source: ProductSource): ProductCheck {
   const [failure, setFailure] = useState<ProductCheckFailure | null>(null);
   const [verdict, setVerdict] = useState<ProductVerdict | null>(null);
   const [swaps, setSwaps] = useState<ProductSwap[] | null>(null);
+  const [requiresAuth, setRequiresAuth] = useState(false);
+  const [recheckSeq, setRecheckSeq] = useState(0);
 
   const barcode = source.kind === "barcode" ? source.barcode : undefined;
   const photoUri = source.kind === "label" ? source.photoUri : undefined;
@@ -129,13 +133,27 @@ export default function useProductCheck(source: ProductSource): ProductCheck {
       if (cancelled) return;
       setVerdict(evaluated.verdict);
       setSwaps(evaluated.swaps);
+      setRequiresAuth(Boolean(evaluated.requiresAuth));
     });
     return () => {
       cancelled = true;
     };
-  }, [barcode, found, profile]);
+  }, [barcode, found, profile, recheckSeq]);
 
   if (failure) return { status: "failed", failure };
   if (!found || !verdict) return { status: "loading" };
-  return { status: "ready", facts: found.facts, verdict, swaps, product: found.product, label: found.label };
+  return {
+    status: "ready",
+    facts: found.facts,
+    verdict,
+    swaps,
+    requiresAuth,
+    recheck: () => {
+      setSwaps(null);
+      setRequiresAuth(false);
+      setRecheckSeq((n) => n + 1);
+    },
+    product: found.product,
+    label: found.label,
+  };
 }

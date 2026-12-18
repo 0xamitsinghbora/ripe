@@ -255,4 +255,9 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     group: "settings",
     routes: ["app/app/(settings)/pro.tsx"],
   },
+  {
+    id: "52-auth-sheet",
+    group: "settings",
+    routes: ["app/app/(tabs)/profile.tsx"],
+  },
 ];

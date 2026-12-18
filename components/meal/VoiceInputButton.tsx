@@ -2,7 +2,7 @@ import { StyleSheet } from "react-native";
 import { MicIcon, SquareIcon } from "lucide-react-native";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
-import { radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 type Props = {
@@ -25,6 +25,7 @@ export default function VoiceInputButton({ isListening, onPress, disabled = fals
       accessibilityState={{ selected: isListening, disabled }}
       style={[
         styles.pill,
+        continuousCurve,
         isListening
           ? {
               backgroundColor: color("danger", 0.14),
@@ -32,8 +33,8 @@ export default function VoiceInputButton({ isListening, onPress, disabled = fals
               borderWidth: 1,
             }
           : {
-              backgroundColor: color("fill"),
-              borderColor: color("border"),
+              backgroundColor: color("surface"),
+              borderColor: color("border", 0.65),
               borderWidth: 1,
             },
       ]}
@@ -60,6 +61,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "flex-start",
     gap: space.sm,
+    minHeight: minTouch - 4,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
     borderRadius: radius.full,

@@ -33,23 +33,25 @@ import ErrorBanner from "@/components/ui/ErrorBanner";
 import PressableScale from "@/components/ui/PressableScale";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import useCoachNudges, { type CoachNudge, type CoachNudgeKind } from "@/lib/coach/nudges";
 import { coachPersona, type CoachPersona } from "@/lib/coach/persona";
 import useCoachChat from "@/lib/coach/useCoachChat";
 import { useProfile } from "@/lib/db/hooks";
 import { useNotificationSettings } from "@/lib/notifications/notifications";
 import { fontFamilyFor } from "@/lib/ui/fonts";
+import type { ColorName } from "@/lib/ui/getColor";
 import { haptic } from "@/lib/ui/haptics";
-import { gutter, minTouch, radius, space, typeScale } from "@/lib/ui/tokens";
+import { continuousCurve, gutter, minTouch, radius, space, typeScale } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
-const NUDGE_ICONS: Record<CoachNudgeKind, LucideIcon> = {
-  prep: ListChecksIcon,
-  meal: UtensilsIcon,
-  log: PlusIcon,
-  protein: DrumstickIcon,
-  water: DropletIcon,
-  weigh: ScaleIcon,
+const NUDGE_META: Record<CoachNudgeKind, { icon: LucideIcon; tone: ColorName }> = {
+  prep: { icon: ListChecksIcon, tone: "diet" },
+  meal: { icon: UtensilsIcon, tone: "diet" },
+  log: { icon: PlusIcon, tone: "diet" },
+  protein: { icon: DrumstickIcon, tone: "workout" },
+  water: { icon: DropletIcon, tone: "sleep" },
+  weigh: { icon: ScaleIcon, tone: "recovery" },
 };
 
 /**
@@ -111,9 +113,12 @@ export default function CoachScreen() {
           accessibilityRole="button"
           accessibilityLabel="Close"
           onPress={close}
-          style={styles.iconBtn}
+          style={[
+            styles.iconBtn,
+            { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
+          ]}
         >
-          <ChevronDownIcon size={24} color={color("text")} />
+          <ChevronDownIcon size={22} color={color("text")} />
         </PressableScale>
         <CoachIdentity persona={persona} thinking={pending} avatarSize={44} />
         {thread.length > 0 ? (
@@ -125,9 +130,12 @@ export default function CoachScreen() {
               haptic.selection();
               clear();
             }}
-            style={styles.iconBtn}
+            style={[
+              styles.iconBtn,
+              { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
+            ]}
           >
-            <RotateCcwIcon size={20} color={color("textSecondary")} />
+            <RotateCcwIcon size={18} color={color("textSecondary")} />
           </PressableScale>
         ) : null}
       </View>
@@ -144,13 +152,20 @@ export default function CoachScreen() {
           <View style={styles.coachRow}>
             <Surface style={[styles.bubble, styles.coachBubble, styles.introCard]}>
               <View style={styles.introHeader}>
-                <CoachIdentity persona={persona} thinking={pending} avatarSize={52} />
+                <CoachIdentity persona={persona} thinking={pending} avatarSize={52} editorial />
               </View>
               <Text variant="body">{persona.intro}</Text>
               {persona.tags.length > 0 ? (
                 <View style={styles.tagRow}>
                   {persona.tags.map((tag) => (
-                    <View key={tag} style={[styles.tagPill, { backgroundColor: color("fill") }]}>
+                    <View
+                      key={tag}
+                      style={[
+                        styles.tagPill,
+                        continuousCurve,
+                        { backgroundColor: color("fill"), borderColor: color("border", 0.65) },
+                      ]}
+                    >
                       <Text variant="caption" tone="textSecondary">
                         {tag}
                       </Text>
@@ -171,12 +186,20 @@ export default function CoachScreen() {
                 {"For you now".toUpperCase()}
               </Text>
               {nudges.map((nudge, i) => {
-                const Icon = NUDGE_ICONS[nudge.kind];
+                const meta = NUDGE_META[nudge.kind];
+                const Icon = meta.icon;
+                const tint = color(meta.tone);
                 return (
                   <Animated.View key={nudge.id} entering={FadeInDown.delay(i * 40)}>
                     <Surface style={styles.nudge}>
-                      <View style={[styles.nudgeIcon, { backgroundColor: color("accentSoft") }]}>
-                        <Icon size={18} strokeWidth={2} color={color("accent")} />
+                      <View
+                        style={[
+                          styles.nudgeIcon,
+                          continuousCurve,
+                          { backgroundColor: color(meta.tone, 0.16) },
+                        ]}
+                      >
+                        <Icon size={18} strokeWidth={2} color={tint} />
                       </View>
                       <View style={styles.nudgeBody}>
                         <Text variant="headline">{nudge.title}</Text>
@@ -193,10 +216,10 @@ export default function CoachScreen() {
                             }}
                             style={styles.nudgeAction}
                           >
-                            <Text variant="subhead" weight="600" tone="accent">
+                            <Text variant="subhead" weight="600" color={tint}>
                               {nudge.action.label}
                             </Text>
-                            <ChevronRightIcon size={16} strokeWidth={2.25} color={color("accent")} />
+                            <ChevronRightIcon size={16} strokeWidth={2.25} color={tint} />
                           </PressableScale>
                         ) : null}
                       </View>
@@ -222,8 +245,15 @@ export default function CoachScreen() {
           {thread.map((turn, i) =>
             turn.role === "user" ? (
               <Animated.View key={`${turn.at}-${i}`} entering={FadeIn} style={styles.userRow}>
-                <View style={[styles.bubble, styles.userBubble, { backgroundColor: color("text") }]}>
-                  <Text variant="body" style={{ color: color("bg") }}>
+                <View
+                  style={[
+                    styles.bubble,
+                    styles.userBubble,
+                    continuousCurve,
+                    { backgroundColor: color("accent") },
+                  ]}
+                >
+                  <Text variant="body" weight="500" style={{ color: color("onAccent") }}>
                     {turn.text}
                   </Text>
                 </View>
@@ -276,7 +306,11 @@ export default function CoachScreen() {
                   onPress={() => {
                     send(suggestion.ask);
                   }}
-                  style={[styles.chip, { borderColor: color("border") }]}
+                  style={[
+                    styles.chip,
+                    continuousCurve,
+                    { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
+                  ]}
                 >
                   <Text variant="subhead">{suggestion.label}</Text>
                 </PressableScale>
@@ -285,8 +319,19 @@ export default function CoachScreen() {
           ) : null}
         </ScrollView>
 
-        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, space.sm), borderTopColor: color("border") }]}>
-          <View style={[styles.inputWrap, { backgroundColor: color("surface") }]}>
+        <View
+          style={[
+            styles.composer,
+            { paddingBottom: Math.max(insets.bottom, space.sm), borderTopColor: color("border", 0.65) },
+          ]}
+        >
+          <View
+            style={[
+              styles.inputWrap,
+              continuousCurve,
+              { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
+            ]}
+          >
             <TextInput
               value={draft}
               onChangeText={setDraft}
@@ -351,18 +396,26 @@ function CoachIdentity({
   persona,
   thinking,
   avatarSize,
+  editorial = false,
 }: {
   persona: Pick<CoachPersona, "initial" | "portrait" | "name" | "title">;
   thinking: boolean;
   avatarSize: number;
+  editorial?: boolean;
 }) {
   return (
     <>
       <CoachAvatar initial={persona.initial} portrait={persona.portrait} thinking={thinking} size={avatarSize} />
       <View style={styles.flex}>
-        <Text variant="headline" numberOfLines={1}>
-          {persona.name}
-        </Text>
+        {editorial ? (
+          <Title variant="title2" serif numberOfLines={1}>
+            {persona.name}
+          </Title>
+        ) : (
+          <Text variant="headline" numberOfLines={1}>
+            {persona.name}
+          </Text>
+        )}
         <Text variant="caption" tone="textSecondary" numberOfLines={1}>
           {persona.title}
         </Text>
@@ -399,12 +452,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
-    paddingHorizontal: space.sm,
+    paddingHorizontal: gutter,
     paddingVertical: space.sm,
   },
   iconBtn: {
-    width: minTouch,
-    height: minTouch,
+    width: minTouch - 6,
+    height: minTouch - 6,
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -448,6 +503,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.sm,
     paddingVertical: 3,
     borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   userBubble: {
     borderRadius: radius.lg,
@@ -510,6 +566,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     gap: space.sm,
     borderRadius: radius.xl,
+    borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: space.lg,
     padding: space.xs,
   },

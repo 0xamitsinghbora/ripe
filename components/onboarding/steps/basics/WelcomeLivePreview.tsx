@@ -7,7 +7,6 @@ import {
   PlusIcon,
   SaladIcon,
   SoupIcon,
-  SparklesIcon,
   UtensilsIcon,
   type LucideIcon,
 } from "lucide-react-native";
@@ -468,7 +467,7 @@ export default function WelcomeLivePreview() {
                 },
               ]}
             >
-              <SparklesIcon size={14} color={color("accent")} />
+              <UtensilsIcon size={14} color={color("accent")} />
               <View style={styles.promptTextWrap}>
                 {isTyping ? (
                   <View style={styles.typingLine}>

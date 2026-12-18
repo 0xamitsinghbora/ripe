@@ -36,7 +36,10 @@ export default function OnboardingBirthDate() {
 
   return (
     <OnboardingStep
+      eyebrow="Age"
       title="What year were you born?"
+      highlight="born"
+      highlightTone="accent"
       description="Your age changes how many calories you burn."
       inputLow
     >

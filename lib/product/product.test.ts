@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ProfileData } from "../../shared/domain";
 import type { ProductFacts } from "../../shared/nutrition/productVerdict";
+import { ApiRequestError } from "../api/errors";
 import { evaluateProductCheck } from "./loadProductSwaps";
 import { verdictProfileOf } from "./verdictProfile";
 
@@ -38,4 +39,14 @@ void test("evaluateProductCheck uses server verdict and swaps, falling back to b
   );
   assert.equal(offline.verdict.level, "avoid");
   assert.deepEqual(offline.swaps, []);
+  assert.equal(offline.requiresAuth, undefined);
+
+  const unauth = await evaluateProductCheck(
+    cola,
+    {},
+    true,
+    () => Promise.reject(new ApiRequestError("unauthorized", "Sign in required", 401)),
+  );
+  assert.equal(unauth.requiresAuth, true);
+  assert.deepEqual(unauth.swaps, []);
 });

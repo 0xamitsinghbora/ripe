@@ -44,6 +44,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: gutter,
     paddingTop: space.md,
     paddingBottom: space["2xl"],
-    gap: space.xl,
+    gap: space.lg,
   },
 });

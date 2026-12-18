@@ -12,7 +12,7 @@ import { addLocalDays } from "@/lib/progress/streaks";
 import { useProfile } from "@/lib/db/hooks";
 import useProgress from "@/lib/hooks/reanimated/useProgress";
 import { haptic } from "@/lib/ui/haptics";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 type DayStatus = "empty" | "under" | "onTarget" | "near" | "over";
@@ -83,8 +83,8 @@ function DaySelectorItem({ day, isSelected, isToday, onPress, onLongPress }: Day
     >
       <Text
         variant="caption"
-        tone={isToday ? "accent" : isSelected ? "text" : "textSecondary"}
-        style={isSelected || isToday ? styles.bold : null}
+        weight={isSelected || isToday ? "600" : "500"}
+        tone={isSelected ? "accent" : isToday ? "text" : "textTertiary"}
       >
         {day.label}
       </Text>
@@ -94,17 +94,18 @@ function DaySelectorItem({ day, isSelected, isToday, onPress, onLongPress }: Day
           <CircularProgress
             progress={ringProgress}
             color={ringColor}
-            trackColor={color(day.status === "under" ? "accent" : "fill", day.status === "under" ? 0.15 : 1)}
+            trackColor={color(day.status === "under" ? "accent" : "fill", day.status === "under" ? 0.16 : 1)}
             strokeWidth={2.5}
-            size={38}
+            size={34}
           />
         )}
         <Text
           variant="subhead"
+          weight={isSelected || isToday ? "700" : "500"}
           color={isSelected ? color("onAccent") : undefined}
           tone="text"
           numeric
-          style={[styles.number, (isSelected || isToday) && styles.bold]}
+          style={styles.number}
         >
           {day.number}
         </Text>
@@ -122,9 +123,8 @@ type Props = {
 };
 
 /**
- * The last seven days, today on the trailing edge: short weekday, date in a
- * ring showing how the day went. No future days: what's planned is in Diet.
- * A long press says what a day's ring color means, with its numbers.
+ * Compact 7-day strip, today on the trailing edge: short weekday, date in a
+ * ring showing how the day went. Long press explains the day's ring numbers.
  */
 export default function HomeDaySelector({
   today,
@@ -132,6 +132,7 @@ export default function HomeDaySelector({
   setSelectedDay,
   weekTotalMacros,
 }: Props) {
+  const { color, scheme } = useColors();
   const { targets } = useProfile();
   const count = weekTotalMacros.length;
   const todayIndex = count - 1;
@@ -160,66 +161,79 @@ export default function HomeDaySelector({
   });
 
   return (
-    <SafeArea edges={["left", "right"]} style={styles.row}>
-      {weekDays.map((day) => {
-        const status = day.status;
-        return (
-          <DaySelectorItem
-            key={`day-${day.weekDay}-${day.number}`}
-            day={day}
-            isSelected={selectedDay === day.weekDay}
-            isToday={day.weekDay === todayIndex}
-            onPress={() => {
-              if (selectedDay !== day.weekDay) haptic.selection();
-              setSelectedDay(day.weekDay);
-            }}
-            // What the ring's color means, said for that day: "Wednesday 9: 1,520 of 1,891 kcal, under your target".
-            onLongPress={() => {
-              haptic.selection();
-              Toast.show({
-                text: `${day.longLabel}: ${Math.round(day.calories).toLocaleString()} of ${Math.round(targets.calories).toLocaleString()} kcal, ${DAY_RING_STATUS_LABELS[status]}`,
-              });
-            }}
-          />
-        );
-      })}
+    <SafeArea edges={["left", "right"]} style={styles.safeArea}>
+      <View
+        style={[
+          styles.strip,
+          continuousCurve,
+          {
+            backgroundColor: color("surface"),
+            borderColor: scheme === "dark" ? color("border", 0.6) : color("border"),
+          },
+        ]}
+      >
+        {weekDays.map((day) => {
+          const status = day.status;
+          return (
+            <DaySelectorItem
+              key={`day-${day.weekDay}-${day.number}`}
+              day={day}
+              isSelected={selectedDay === day.weekDay}
+              isToday={day.weekDay === todayIndex}
+              onPress={() => {
+                if (selectedDay !== day.weekDay) haptic.selection();
+                setSelectedDay(day.weekDay);
+              }}
+              onLongPress={() => {
+                haptic.selection();
+                Toast.show({
+                  text: `${day.longLabel}: ${Math.round(day.calories).toLocaleString()} of ${Math.round(targets.calories).toLocaleString()} kcal, ${DAY_RING_STATUS_LABELS[status]}`,
+                });
+              }}
+            />
+          );
+        })}
+      </View>
     </SafeArea>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
+  safeArea: {
     flex: 0,
     backgroundColor: "transparent",
+  },
+  strip: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingBottom: space.xs,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: space.xs,
+    paddingVertical: space.xs,
   },
   day: {
     flex: 1,
     maxWidth: 48,
     minHeight: minTouch,
     alignItems: "center",
-    gap: space.xs,
-    paddingVertical: space.xs,
+    justifyContent: "center",
+    gap: 2,
+    paddingVertical: 2,
   },
   circle: {
-    width: 38,
-    height: 38,
+    width: 34,
+    height: 34,
     alignItems: "center",
     justifyContent: "center",
   },
   /** The selected day: a solid disc, inset so a ring can still circle it. */
   disc: {
     position: "absolute",
-    width: 32,
-    height: 32,
+    width: 28,
+    height: 28,
     borderRadius: radius.full,
   },
   number: {
     position: "absolute",
-  },
-  bold: {
-    fontWeight: "600",
   },
 });

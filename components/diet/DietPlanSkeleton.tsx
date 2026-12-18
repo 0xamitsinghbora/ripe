@@ -1,7 +1,9 @@
 import { StyleSheet, View } from "react-native";
 import ListSection from "@/components/ui/ListSection";
 import Skeleton from "@/components/ui/Skeleton";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import { radius, space } from "@/lib/ui/tokens";
 
 type Props = {
@@ -10,20 +12,27 @@ type Props = {
 };
 
 /**
- * The meal plan while it's being made: the same title, totals line and meal
- * rows as DietPlanView, as placeholders. The plan replaces it when it lands.
+ * The meal plan while it's being made: the same editorial title, bento totals
+ * card, and meal rows as DietPlanView, as placeholders.
  */
 export default function DietPlanSkeleton({ meals = 4 }: Props) {
   return (
     <View style={styles.section} accessibilityRole="progressbar" accessibilityLabel="Building your meal plan">
       <View style={styles.header}>
-        <Text variant="title1" numberOfLines={1}>
+        <Title variant="title1" numberOfLines={1}>
           Today’s meals
-        </Text>
+        </Title>
         <Text variant="subhead" tone="textSecondary" numberOfLines={1}>
           Building your meal plan…
         </Text>
       </View>
+
+      <Surface padding="md" style={styles.totalsCard}>
+        <Skeleton style={{ height: 12, width: 108 }} />
+        <Skeleton style={{ height: 26, width: "64%" }} />
+        <Skeleton style={{ height: 6, width: "100%", borderRadius: radius.full }} />
+      </Surface>
+
       <ListSection>
         {Array.from({ length: meals }, (_, i) => (
           <View key={i} style={styles.row}>
@@ -48,7 +57,9 @@ const styles = StyleSheet.create({
     gap: space.xs,
     paddingTop: space.xs,
   },
-  // Same box as DietMealRow's row, so nothing jumps when the plan lands.
+  totalsCard: {
+    gap: space.sm,
+  },
   row: {
     flexDirection: "row",
     alignItems: "flex-start",

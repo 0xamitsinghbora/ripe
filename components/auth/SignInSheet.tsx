@@ -7,8 +7,11 @@ import ErrorBanner from "@/components/ui/ErrorBanner";
 import ModalSheet from "@/components/ui/ModalSheet";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
+import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
 import { useTheme } from "@/context/ThemeContext";
+import { trackEvent } from "@/lib/analytics";
+import { ApiRequestError } from "@/lib/api/errors";
 import {
   fetchAuthProviders,
   sendEmailOtp,
@@ -17,7 +20,8 @@ import {
   verifyEmailOtp,
   type SignInResult,
 } from "@/lib/auth/authClient";
-import { radius, space } from "@/lib/ui/tokens";
+import { normalizeOtpInput } from "@/lib/auth/authHelpers";
+import { minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import type { AuthProvidersResponse } from "@/shared/api";
 
@@ -60,9 +64,17 @@ export default function SignInSheet({
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) {
+      setStep("email");
+      setOtp("");
+      setBusy(false);
+      setError(null);
+      setResendCooldown(0);
+      return;
+    }
     setError(null);
     let active = true;
     void fetchAuthProviders().then((p) => {
@@ -80,6 +92,16 @@ export default function SignInSheet({
     };
   }, [visible]);
 
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [resendCooldown]);
+
   const finishSignIn = (res: SignInResult) => {
     setOtp("");
     setStep("email");
@@ -87,7 +109,9 @@ export default function SignInSheet({
       text:
         res.syncResult === "restored"
           ? "Signed in and restored your cloud backup."
-          : "Signed in and backed up your data.",
+          : res.syncResult === "backed_up"
+            ? "Signed in and backed up your data."
+            : "Signed in.",
       variant: "success",
     });
     onSignedIn?.(res);
@@ -98,10 +122,22 @@ export default function SignInSheet({
     if (busy) return;
     setBusy(true);
     setError(null);
+    trackEvent("auth_started", { provider: "apple" });
     try {
       const res = await signInWithApple(region);
-      if (res) finishSignIn(res);
+      if (res) {
+        trackEvent("auth_succeeded", {
+          provider: "apple",
+          sync_result: res.syncResult,
+          region: res.session.user.region,
+        });
+        finishSignIn(res);
+      }
     } catch (err) {
+      trackEvent("auth_failed", {
+        provider: "apple",
+        error_code: err instanceof ApiRequestError ? err.code : "unknown",
+      });
       setError(err instanceof Error ? err.message : "Could not sign in with Apple.");
     } finally {
       setBusy(false);
@@ -112,10 +148,22 @@ export default function SignInSheet({
     if (busy) return;
     setBusy(true);
     setError(null);
+    trackEvent("auth_started", { provider: "google" });
     try {
       const res = await signInWithGoogle(region);
-      if (res) finishSignIn(res);
+      if (res) {
+        trackEvent("auth_succeeded", {
+          provider: "google",
+          sync_result: res.syncResult,
+          region: res.session.user.region,
+        });
+        finishSignIn(res);
+      }
     } catch (err) {
+      trackEvent("auth_failed", {
+        provider: "google",
+        error_code: err instanceof ApiRequestError ? err.code : "unknown",
+      });
       setError(err instanceof Error ? err.message : "Could not sign in with Google.");
     } finally {
       setBusy(false);
@@ -129,12 +177,33 @@ export default function SignInSheet({
     }
     setBusy(true);
     setError(null);
+    trackEvent("auth_started", { provider: "email_otp" });
     try {
       await sendEmailOtp(email);
       setStep("otp");
+      setResendCooldown(30);
       Toast.show({ text: "Verification code sent to your email.", variant: "success" });
     } catch (err) {
+      trackEvent("auth_failed", {
+        provider: "email_otp",
+        error_code: err instanceof ApiRequestError ? err.code : "otp_send_failed",
+      });
       setError(err instanceof Error ? err.message : "Could not send code.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (busy || resendCooldown > 0) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await sendEmailOtp(email);
+      setResendCooldown(30);
+      Toast.show({ text: "New verification code sent.", variant: "success" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not resend code.");
     } finally {
       setBusy(false);
     }
@@ -149,8 +218,17 @@ export default function SignInSheet({
     setError(null);
     try {
       const res = await verifyEmailOtp(email, otp, region);
+      trackEvent("auth_succeeded", {
+        provider: "email_otp",
+        sync_result: res.syncResult,
+        region: res.session.user.region,
+      });
       finishSignIn(res);
     } catch (err) {
+      trackEvent("auth_failed", {
+        provider: "email_otp",
+        error_code: err instanceof ApiRequestError ? err.code : "otp_verify_failed",
+      });
       setError(err instanceof Error ? err.message : "Invalid or expired code.");
     } finally {
       setBusy(false);
@@ -159,6 +237,8 @@ export default function SignInSheet({
 
   const showAppleNative = Platform.OS === "ios" && appleNativeAvailable;
   const showAppleOAuth = !showAppleNative && providers.apple;
+  const showGoogle = providers.google;
+  const hasSocialProviders = showAppleNative || showAppleOAuth || showGoogle;
 
   return (
     <ModalSheet visible={visible} onClose={onClose}>
@@ -168,9 +248,17 @@ export default function SignInSheet({
         contentContainerStyle={styles.sheetContent}
       >
         <View style={styles.header}>
-          <Text variant="title2">
-            {step === "email" ? "Sign in to Ripe" : "Enter verification code"}
+          <Text variant="overline" tone="diet">
+            Account & sync
           </Text>
+          <Title
+            variant="title1"
+            serif
+            highlight={step === "email" ? "Ripe" : "code"}
+            highlightTone="diet"
+          >
+            {step === "email" ? "Sign in to Ripe" : "Enter verification code"}
+          </Title>
           <Text variant="subhead" tone="textSecondary">
             {step === "email"
               ? subtitle ?? "Back up your meals, workouts, and Ripe Pro across devices."
@@ -180,48 +268,54 @@ export default function SignInSheet({
 
         {step === "email" ? (
           <>
-            <View style={styles.socialStack}>
-              {showAppleNative ? (
-                <View pointerEvents={busy ? "none" : "auto"} style={busy ? styles.disabled : undefined}>
-                  <AppleAuthentication.AppleAuthenticationButton
-                    buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-                    buttonStyle={
-                      scheme === "dark"
-                        ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
-                        : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
-                    }
-                    cornerRadius={radius.md}
-                    style={styles.appleButton}
-                    onPress={() => {
-                      void handleApple();
-                    }}
-                  />
+            {hasSocialProviders ? (
+              <>
+                <View style={styles.socialStack}>
+                  {showAppleNative ? (
+                    <View pointerEvents={busy ? "none" : "auto"} style={busy ? styles.disabled : undefined}>
+                      <AppleAuthentication.AppleAuthenticationButton
+                        buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+                        buttonStyle={
+                          scheme === "dark"
+                            ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+                            : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+                        }
+                        cornerRadius={radius.md}
+                        style={styles.appleButton}
+                        onPress={() => {
+                          void handleApple();
+                        }}
+                      />
+                    </View>
+                  ) : showAppleOAuth ? (
+                    <Button variant="outline" disabled={busy} onPress={() => void handleApple()}>
+                      Continue with Apple
+                    </Button>
+                  ) : null}
+
+                  {showGoogle ? (
+                    <Button
+                      variant="outline"
+                      disabled={busy}
+                      icon={<GoogleMark fill={color("text")} />}
+                      onPress={() => {
+                        void handleGoogle();
+                      }}
+                    >
+                      Continue with Google
+                    </Button>
+                  ) : null}
                 </View>
-              ) : showAppleOAuth ? (
-                <Button variant="outline" disabled={busy} onPress={() => void handleApple()}>
-                  Continue with Apple
-                </Button>
-              ) : null}
 
-              <Button
-                variant="outline"
-                disabled={busy}
-                icon={<GoogleMark fill={color("text")} />}
-                onPress={() => {
-                  void handleGoogle();
-                }}
-              >
-                Continue with Google
-              </Button>
-            </View>
-
-            <View style={styles.dividerRow}>
-              <View style={[styles.dividerLine, { backgroundColor: color("border") }]} />
-              <Text variant="caption" tone="textTertiary">
-                or continue with email
-              </Text>
-              <View style={[styles.dividerLine, { backgroundColor: color("border") }]} />
-            </View>
+                <View style={styles.dividerRow}>
+                  <View style={[styles.dividerLine, { backgroundColor: color("border") }]} />
+                  <Text variant="caption" tone="textTertiary">
+                    or continue with email
+                  </Text>
+                  <View style={[styles.dividerLine, { backgroundColor: color("border") }]} />
+                </View>
+              </>
+            ) : null}
 
             <TextInput
               label="Email"
@@ -238,9 +332,13 @@ export default function SignInSheet({
           <TextInput
             label="6-digit code"
             value={otp}
-            onChangeText={setOtp}
+            onChangeText={(text) => {
+              setOtp(normalizeOtpInput(text));
+            }}
             placeholder="123456"
             keyboardType="number-pad"
+            autoComplete="one-time-code"
+            textContentType="oneTimeCode"
             maxLength={6}
             editable={!busy}
           />
@@ -266,10 +364,19 @@ export default function SignInSheet({
                 {busy ? "Verifying…" : "Verify & sign in"}
               </Button>
               <Button
+                variant="outline"
+                disabled={busy || resendCooldown > 0}
+                onPress={() => void handleResendOtp()}
+              >
+                {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : "Resend code"}
+              </Button>
+              <Button
                 variant="ghost"
                 disabled={busy}
                 onPress={() => {
                   setStep("email");
+                  setOtp("");
+                  setResendCooldown(0);
                   setError(null);
                 }}
               >
@@ -296,7 +403,7 @@ const styles = StyleSheet.create({
   },
   appleButton: {
     width: "100%",
-    height: 52,
+    height: minTouch + space.xs,
   },
   disabled: {
     opacity: 0.4,

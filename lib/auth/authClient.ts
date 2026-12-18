@@ -6,19 +6,32 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import type { AuthProvidersResponse, MeResponse } from "@/shared/api";
+import {
+  getAnalyticsCorrelationHeaders,
+  identifyAnalyticsUser,
+  resetAnalyticsUser,
+  trackEvent,
+} from "../analytics";
 import * as api from "../api/client";
-import { getAttestationHeaders } from "../api/client";
+import { getAttestationHeaders, notifySessionExpired } from "../api/client";
 import { apiConfig } from "../api/config";
+import { ApiRequestError } from "../api/errors";
+import { timeoutSignal } from "../api/timeout";
 import { clearCachedEntitlement, writeCachedEntitlement } from "../pricing/entitlementStore";
 import { identifyPurchasesUser, resetPurchasesUser } from "../pricing/purchases";
 import { storage, subscribeToKey } from "../storage/mmkv";
 import { syncOnSignIn } from "../sync/cloudSync";
-import { SYNC_SECTION_HASHES_KEY } from "../sync/syncPayload";
+import { clearSyncMetadata, SYNC_SECTION_HASHES_KEY } from "../sync/syncPayload";
 import {
   buildOAuthStartUrl,
+  createOAuthExchangeCoalescer,
   formatAppleFullName,
+  isAuthRequiredError,
   parseOAuthCallbackUrl,
+  resolveNativeGoogleSignInConfig,
+  resolvePersistedSessionUser,
   resolveSessionUpdates,
+  shouldFallbackNativeGoogleError,
 } from "./authHelpers";
 import "./secureTokenStorage";
 import {
@@ -34,15 +47,20 @@ WebBrowser.maybeCompleteAuthSession();
 
 export type SignInResult = {
   session: StoredAuthSession;
-  me: MeResponse;
+  me?: MeResponse;
   syncResult: "restored" | "backed_up" | "skipped";
 };
 
-function getGoogleWebClientId(): string | undefined {
+function getGoogleSignInConfig(): { webClientId: string; iosClientId?: string } | null {
   const extra = Constants.expoConfig?.extra as
-    | { google?: { webClientId?: string } }
+    | { google?: { webClientId?: string; iosClientId?: string; iosUrlScheme?: string } }
     | undefined;
-  return extra?.google?.webClientId?.trim() || undefined;
+  return resolveNativeGoogleSignInConfig({
+    platform: Platform.OS,
+    webClientId: extra?.google?.webClientId,
+    iosClientId: extra?.google?.iosClientId,
+    iosUrlScheme: extra?.google?.iosUrlScheme,
+  });
 }
 
 async function authPostRaw(
@@ -54,20 +72,51 @@ async function authPostRaw(
     Accept: "application/json",
     "Content-Type": "application/json",
     Origin: "ripe://",
+    ...getAnalyticsCorrelationHeaders(),
     ...(await getAttestationHeaders(path)),
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(`${apiConfig.baseUrl}${path}`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(body),
-  });
+  const timeout = timeoutSignal(apiConfig.timeoutMs);
+  let res: Response;
+  try {
+    res = await fetch(`${apiConfig.baseUrl}${path}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      ...(typeof document !== "undefined" ? { credentials: "include" as const } : {}),
+      signal: timeout.signal,
+    });
+  } catch (error) {
+    throw new ApiRequestError(
+      timeout.timedOut() ? "timeout" : "offline",
+      error instanceof Error ? error.message : "Network error",
+    );
+  } finally {
+    timeout.clear();
+  }
+
   const data = (await res.json().catch(() => null)) as
-    | ({ message?: string; error?: { message?: string } } & Record<string, unknown>)
+    | ({ message?: string; error?: { code?: string; message?: string } } & Record<string, unknown>)
     | null;
   if (!res.ok) {
-    throw new Error(data?.error?.message ?? data?.message ?? `Auth failed (${res.status})`);
+    if (res.status === 401 && token) {
+      clearCachedEntitlement(storage);
+      clearAuthSession(storage);
+      notifySessionExpired();
+    }
+    const message = data?.error?.message ?? data?.message ?? `Auth failed (${res.status})`;
+    const code =
+      res.status === 401
+        ? "unauthorized"
+        : res.status === 403
+          ? "forbidden"
+          : res.status === 429
+            ? "rate_limited"
+            : res.status >= 500
+              ? "internal"
+              : "bad_request";
+    throw new ApiRequestError(code, message, res.status);
   }
   return { data: data ?? {}, headers: res.headers };
 }
@@ -90,15 +139,33 @@ async function finalizeSession(params: {
     displayName: params.displayName,
   });
 
+  let updateSucceeded = false;
   if (Object.keys(updates).length > 0) {
-    await authPostRaw("/api/auth/update-user", updates, params.token).catch(() => undefined);
+    try {
+      await authPostRaw("/api/auth/update-user", updates, params.token);
+      updateSucceeded = true;
+    } catch (err) {
+      if (isAuthRequiredError(err)) {
+        throw err;
+      }
+      updateSucceeded = false;
+    }
   }
+
+  const persisted = resolvePersistedSessionUser({
+    existingEmail: params.user.email,
+    existingName: params.user.name,
+    existingRegion: params.user.region,
+    nextName,
+    nextRegion,
+    updateSucceeded,
+  });
 
   const user: AuthUser = {
     id: params.user.id,
     email: params.user.email,
-    name: nextName,
-    region: nextRegion,
+    name: persisted.name,
+    region: persisted.region,
   };
   const session: StoredAuthSession = { token: params.token, user };
   writeAuthSession(storage, session);
@@ -107,9 +174,25 @@ async function finalizeSession(params: {
   if (rcIdentified) {
     await api.syncBillingEntitlement({ source: "revenuecat" }).catch(() => undefined);
   }
+  let me: MeResponse | undefined;
+  try {
+    me = await api.getMe();
+    writeCachedEntitlement(storage, { entitlement: me.entitlement, quota: me.quota });
+  } catch (err) {
+    if (isAuthRequiredError(err)) {
+      clearCachedEntitlement(storage);
+      clearAuthSession(storage);
+      throw err;
+    }
+    // Keep the verified local session if /v1/me hits a transient network failure.
+  }
   const syncResult = await syncOnSignIn().catch(() => "skipped" as const);
-  const me = await api.getMe();
-  writeCachedEntitlement(storage, { entitlement: me.entitlement, quota: me.quota });
+  identifyAnalyticsUser(
+    session.user.id,
+    undefined,
+    me?.entitlement,
+    session.user.region,
+  );
   return { session, me, syncResult };
 }
 
@@ -186,6 +269,8 @@ async function signInWithIdToken(params: {
   });
 }
 
+const coalesceOAuthExchange = createOAuthExchangeCoalescer<SignInResult>();
+
 async function signInWithOAuthBrowser(
   provider: "google" | "apple",
   region?: string,
@@ -216,11 +301,21 @@ async function signInWithOAuthBrowser(
     throw new Error("Missing sign-in confirmation code");
   }
 
-  const exchanged = await api.exchangeOAuthCode({ code: parsed.code });
-  return finalizeSession({
-    token: exchanged.token,
-    user: exchanged.user,
-    region,
+  return completeOAuthCodeExchange(parsed.code, region);
+}
+
+/** Completes an OAuth handoff code, coalescing concurrent browser + deep-link deliveries. */
+export function completeOAuthCodeExchange(
+  code: string,
+  region?: string,
+): Promise<SignInResult> {
+  return coalesceOAuthExchange(code, async (trimmed) => {
+    const exchanged = await api.exchangeOAuthCode({ code: trimmed });
+    return finalizeSession({
+      token: exchanged.token,
+      user: exchanged.user,
+      region,
+    });
   });
 }
 
@@ -261,8 +356,8 @@ async function getNativeAppleToken(): Promise<
 async function tryNativeGoogleToken(): Promise<
   { status: "ok"; idToken: string } | { status: "cancelled" } | { status: "unavailable" }
 > {
-  const webClientId = getGoogleWebClientId();
-  if (!webClientId || (Platform.OS !== "ios" && Platform.OS !== "android")) {
+  const config = getGoogleSignInConfig();
+  if (!config) {
     return { status: "unavailable" };
   }
   let mod: typeof import("@react-native-google-signin/google-signin");
@@ -272,7 +367,7 @@ async function tryNativeGoogleToken(): Promise<
     return { status: "unavailable" };
   }
   try {
-    mod.GoogleSignin.configure({ webClientId });
+    mod.GoogleSignin.configure(config);
     await mod.GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     const response = await mod.GoogleSignin.signIn();
     if (mod.isCancelledResponse(response)) {
@@ -288,8 +383,7 @@ async function tryNativeGoogleToken(): Promise<
     if (mod.isErrorWithCode(err) && err.code === mod.statusCodes.SIGN_IN_CANCELLED) {
       return { status: "cancelled" };
     }
-    const msg = err instanceof Error ? err.message : "";
-    if (msg.includes("RNGoogleSignin") || msg.includes("TurboModule")) {
+    if (shouldFallbackNativeGoogleError(err, mod.statusCodes.PLAY_SERVICES_NOT_AVAILABLE)) {
       return { status: "unavailable" };
     }
     throw err;
@@ -398,19 +492,20 @@ export async function linkGoogleAccount(): Promise<MeResponse | null> {
 }
 
 async function signOutNativeGoogle(): Promise<void> {
-  const webClientId = getGoogleWebClientId();
-  if (!webClientId || (Platform.OS !== "ios" && Platform.OS !== "android")) return;
+  const config = getGoogleSignInConfig();
+  if (!config) return;
   try {
     const mod = await import("@react-native-google-signin/google-signin");
-    mod.GoogleSignin.configure({ webClientId });
+    mod.GoogleSignin.configure(config);
     await mod.GoogleSignin.signOut();
   } catch {
     // Non-fatal if native Google Sign-In wasn't initialized or isn't linked in binary.
   }
 }
 
-export async function signOut(): Promise<void> {
+export async function signOut(reason: "user" | "reset" = "user"): Promise<void> {
   const session = readAuthSession(storage);
+  trackEvent("auth_signed_out", { reason });
   if (session?.token) {
     await authPostRaw("/api/auth/sign-out", {}, session.token).catch(() => undefined);
   }
@@ -419,15 +514,23 @@ export async function signOut(): Promise<void> {
   void resetPurchasesUser();
   void signOutNativeGoogle();
   clearAuthSession(storage);
+  resetAnalyticsUser({ clearMilestones: reason === "reset" });
+}
+
+export async function revokeOtherSessions(): Promise<number> {
+  const { revokedCount } = await api.revokeOtherSessions();
+  return revokedCount;
 }
 
 export async function deleteAccount(): Promise<void> {
   await api.deleteAccount();
+  trackEvent("account_deleted", { source: "client" });
   clearCachedEntitlement(storage);
-  storage.delete(SYNC_SECTION_HASHES_KEY);
+  clearSyncMetadata(storage);
   void resetPurchasesUser();
   void signOutNativeGoogle();
   clearAuthSession(storage);
+  resetAnalyticsUser({ clearMilestones: true });
 }
 
 export function useAuthSession() {

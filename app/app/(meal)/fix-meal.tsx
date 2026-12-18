@@ -2,6 +2,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { correctMeal } from "@/lib/meal/analyzeMeal";
+import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
+import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import { mealConfig } from "@/lib/meal/config";
 import { useVoiceInput } from "@/lib/meal/useVoiceInput";
 import VoiceInputButton from "@/components/meal/VoiceInputButton";
@@ -27,7 +29,16 @@ export default function FixMealScreen() {
     if (!mealId || !correction.trim()) return;
     voice.stop();
 
-    void correctMeal(mealId, correction).catch(() => {
+    void correctMeal(mealId, correction).catch((error: unknown) => {
+      if (handleAuthRequiredError(error, "Sign in to refine meal results with AI.")) return;
+      if (getPaywallGateReason(error)) {
+        Toast.show({
+          text: error instanceof Error ? error.message : "Free AI limit reached.",
+          variant: "error",
+        });
+        router.push({ pathname: "/app/(settings)/pro", params: { reason: "quota" } });
+        return;
+      }
       Toast.show({
         text: "Something went wrong. Please try again.",
         variant: "error",

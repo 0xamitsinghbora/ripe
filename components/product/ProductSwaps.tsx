@@ -1,19 +1,27 @@
 import { StyleSheet, View } from "react-native";
 import { ArrowRightLeftIcon } from "lucide-react-native";
 
-import ListRow from "@/components/ui/ListRow";
-import ListSection from "@/components/ui/ListSection";
+import Button from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
 import Skeleton from "@/components/ui/Skeleton";
-import { space } from "@/lib/ui/tokens";
+import Surface from "@/components/ui/Surface";
+import Text from "@/components/ui/Text";
+import { openAuthSheet } from "@/lib/auth/authModalBus";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import type { ProductSwap } from "@/shared/nutrition/productSwaps";
 
 type Props = {
   /** Null while they load. */
   swaps: ProductSwap[] | null;
+  requiresAuth?: boolean;
+  onSignedIn?: () => void;
 };
 
-/** "Try instead": better picks for the same need. Nothing when there are none. */
-export default function ProductSwaps({ swaps }: Props) {
+/** "Try instead": better picks for the same need, or a sign-in cue when 401-gated. */
+export default function ProductSwaps({ swaps, requiresAuth, onSignedIn }: Props) {
+  const { color } = useColors();
+
   if (swaps === null) {
     return (
       <View style={styles.loading} accessibilityLabel="Finding better picks">
@@ -23,26 +31,104 @@ export default function ProductSwaps({ swaps }: Props) {
       </View>
     );
   }
-  if (swaps.length === 0) return null;
+  if (swaps.length === 0) {
+    if (!requiresAuth) return null;
+    return (
+      <Surface style={styles.authCard}>
+        <Text variant="subhead" tone="textSecondary">
+          Sign in to unlock full Nutri-Score checks and healthier swaps.
+        </Text>
+        <Button
+          variant="outline"
+          size="sm"
+          onPress={() => {
+            openAuthSheet({
+              reason: "Sign in to get full product verdicts and healthier swaps.",
+              onSignedIn: () => {
+                onSignedIn?.();
+              },
+            });
+          }}
+        >
+          Sign in
+        </Button>
+      </Surface>
+    );
+  }
 
   return (
-    <ListSection title="Try instead">
-      {swaps.map((swap) => (
-        <ListRow key={swap.name} icon={ArrowRightLeftIcon} title={swap.name} subtitle={swap.why} />
-      ))}
-    </ListSection>
+    <View style={styles.section}>
+      <Text variant="overline" tone="textSecondary" style={styles.title}>
+        Try instead
+      </Text>
+      <Surface padding="none" style={styles.card}>
+        {swaps.map((swap, index) => (
+          <View
+            key={swap.name}
+            style={[
+              styles.row,
+              index > 0 ? [styles.divider, { borderTopColor: color("border") }] : null,
+            ]}
+          >
+            <View style={[styles.badge, { backgroundColor: color("success", 0.14) }]}>
+              <Icon icon={ArrowRightLeftIcon} size="sm" tone="success" />
+            </View>
+            <View style={styles.rowText}>
+              <Text variant="headline">{swap.name}</Text>
+              <Text variant="subhead" tone="textSecondary">
+                {swap.why}
+              </Text>
+            </View>
+          </View>
+        ))}
+      </Surface>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  section: {
+    gap: space.sm,
+  },
+  title: {
+    paddingHorizontal: space.xs,
+  },
+  card: {
+    overflow: "hidden",
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: space.md,
+    padding: space.lg,
+  },
+  divider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  badge: {
+    width: space.xl + space.sm,
+    height: space.xl + space.sm,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: space.xs / 2,
+  },
+  rowText: {
+    flex: 1,
+    gap: space.xs,
+  },
   loading: {
     gap: space.sm,
   },
   titleSkeleton: {
-    width: 96,
-    height: 16,
+    width: space["3xl"] * 2,
+    height: space.lg,
   },
   rowSkeleton: {
-    height: 56,
+    height: space["3xl"] + space.sm,
+    borderRadius: radius.lg,
+  },
+  authCard: {
+    gap: space.sm,
   },
 });

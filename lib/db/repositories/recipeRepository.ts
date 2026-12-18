@@ -6,6 +6,7 @@ import generateId from "../id";
 import buildPlanMealItemInput from "@/shared/nutrition/buildPlanMealItemInput";
 import type { MealRecipe, RecipeCatalogSource } from "@/shared/api";
 import type { DietPlanMeal } from "@/shared/plans";
+import { recordMealLoggedEvent } from "@/lib/meal/trackMeal";
 import {
   getMealWithItems,
   logCompletedMeal,
@@ -213,6 +214,7 @@ export function logRecipe(recipeId: string, mealType?: MealType): string {
   if (!recipe) throw new Error(`No recipe ${recipeId}`);
 
   const mealId = logCompletedMeal({ name: recipe.name, mealType: mealType ?? recipe.mealType, items: recipe.items });
+  recordMealLoggedEvent(mealId, "recipe");
 
   const now = Date.now();
   writeRecipes(

@@ -6,6 +6,7 @@ import { DAY_MS, HOUR_MS, round1 } from "@/shared/math";
 import { addWeighIns, getWeighIns } from "@/lib/db/repositories/bodyweightRepository";
 import { getAllMeals } from "@/lib/db/repositories/mealRepository";
 import type { Meal, MealType } from "@/shared/domain";
+import { trackEvent } from "@/lib/analytics";
 import logError from "@/lib/utils/logError";
 
 /**
@@ -101,17 +102,29 @@ async function init(): Promise<ConnectResult | null> {
 }
 
 export async function connectHealth(): Promise<ConnectResult> {
-  if (!isHealthSupported) return "unavailable";
+  if (!isHealthSupported) {
+    trackEvent("health_connect_attempted", { result: "unavailable" });
+    return "unavailable";
+  }
   try {
     const blocked = await init();
-    if (blocked) return blocked;
+    if (blocked) {
+      trackEvent("health_connect_attempted", { result: blocked });
+      return blocked;
+    }
     const granted = await hc().requestPermission(PERMISSIONS);
-    if (granted.length === 0) return "denied";
+    if (granted.length === 0) {
+      trackEvent("health_connect_attempted", { result: "denied" });
+      return "denied";
+    }
     setHealthState({ connected: true });
+    trackEvent("health_connect_attempted", { result: "connected" });
+    trackEvent("health_connect_connected", { platform: Platform.OS });
     void syncHealth();
     return "connected";
   } catch (error) {
     logError("connectHealth error", error);
+    trackEvent("health_connect_attempted", { result: "unavailable" });
     return "unavailable";
   }
 }
@@ -119,6 +132,7 @@ export async function connectHealth(): Promise<ConnectResult> {
 export function disconnectHealth(): void {
   setHealthState({ connected: false });
   storage.delete(TODAY_KEY);
+  trackEvent("health_connect_disconnected", {});
   if (!isHealthSupported) return;
   void hc()
     .revokeAllPermissions()
@@ -205,6 +219,9 @@ async function importWeights(): Promise<void> {
     seen.add(r.id);
   }
   addWeighIns(added);
+  if (added.length > 0) {
+    trackEvent("bodyweight_logged", { unit: "kg", source: "health_connect", count: added.length });
+  }
   // Keep the id list bounded; older ids are outside any future read window.
   setHealthState({
     weightsImportedUntil: now,

@@ -6,9 +6,11 @@ import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
+import Surface from "@/components/ui/Surface";
 import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
+import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
 import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
 import { useProfile } from "@/lib/db/hooks";
@@ -135,58 +137,65 @@ export default function HouseholdScreen() {
 
         {enabled ? (
           <View style={styles.form}>
-            <Text variant="subhead" weight="600" tone="textSecondary">
-              Partner’s name
-            </Text>
-            <TextInput
-              key={`hh-name-${formSeed}`}
-              defaultValue={nameRef.current}
-              onChangeText={(txt) => {
-                nameRef.current = txt;
-              }}
-              placeholder="e.g. Priya"
-            />
+            <Surface padding="lg" style={styles.card}>
+              <Title variant="title2" serif>
+                Partner kitchen
+              </Title>
 
-            <Text variant="subhead" weight="600" tone="textSecondary">
-              Partner’s diet
-            </Text>
-            <View style={styles.chips}>
-              {PARTNER_DIETS.map((option) => (
-                <Chip
-                  key={option}
-                  label={getDietaryPreferenceLabel(option)}
-                  selected={diet === option}
-                  accessibilityRole="radio"
-                  onPress={() => {
-                    haptic.selection();
-                    setDiet(option);
-                  }}
-                />
-              ))}
-            </View>
+              <Text variant="overline" tone="textSecondary">
+                Partner’s name
+              </Text>
+              <TextInput
+                key={`hh-name-${formSeed}`}
+                defaultValue={nameRef.current}
+                onChangeText={(txt) => {
+                  nameRef.current = txt;
+                }}
+                placeholder="e.g. Priya"
+              />
 
-            <Text variant="subhead" weight="600" tone="textSecondary">
-              Partner’s daily calories (optional)
-            </Text>
-            <TextInput
-              key={`hh-cal-${formSeed}`}
-              defaultValue={caloriesRef.current}
-              onChangeText={(txt) => {
-                caloriesRef.current = txt;
-              }}
-              keyboardType="numeric"
-              placeholder="1600"
-            />
+              <Text variant="overline" tone="textSecondary">
+                Partner’s diet
+              </Text>
+              <View style={styles.chips}>
+                {PARTNER_DIETS.map((option) => (
+                  <Chip
+                    key={option}
+                    label={getDietaryPreferenceLabel(option)}
+                    selected={diet === option}
+                    selectedTone="diet"
+                    accessibilityRole="radio"
+                    onPress={() => {
+                      haptic.selection();
+                      setDiet(option);
+                    }}
+                  />
+                ))}
+              </View>
 
-            <Text variant="caption" tone="textSecondary">
-              {`Shared family pot uses a ${getDietaryPreferenceLabel(base)} base; separate add-ons stay 1× for you.`}
-            </Text>
+              <Text variant="overline" tone="textSecondary">
+                Partner’s daily calories (optional)
+              </Text>
+              <TextInput
+                key={`hh-cal-${formSeed}`}
+                defaultValue={caloriesRef.current}
+                onChangeText={(txt) => {
+                  caloriesRef.current = txt;
+                }}
+                keyboardType="numeric"
+                placeholder="1600"
+              />
 
-            <Button onPress={saveForm}>Save</Button>
+              <Text variant="caption" tone="textSecondary">
+                {`Shared family pot uses a ${getDietaryPreferenceLabel(base)} base; separate add-ons stay 1× for you.`}
+              </Text>
 
-            <View style={styles.codeBlock}>
-              <Text variant="subhead" weight="600" tone="textSecondary">
-                Or link via partner kitchen code
+              <Button onPress={saveForm}>Save</Button>
+            </Surface>
+
+            <Surface tone="raised" padding="lg" style={styles.card}>
+              <Text variant="overline" tone="textSecondary">
+                Link via partner kitchen code
               </Text>
               <TextInput
                 key={`hh-code-${formSeed}`}
@@ -210,7 +219,7 @@ export default function HouseholdScreen() {
                   Share my code
                 </Button>
               </View>
-            </View>
+            </Surface>
           </View>
         ) : null}
       </ScreenMainScrollView>
@@ -222,15 +231,14 @@ const styles = StyleSheet.create({
   form: {
     paddingTop: space.xl,
     paddingBottom: space["2xl"],
+    gap: space.lg,
+  },
+  card: {
     gap: space.md,
   },
   chips: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: space.sm,
-  },
-  codeBlock: {
-    paddingTop: space.md,
     gap: space.sm,
   },
   codeActions: {

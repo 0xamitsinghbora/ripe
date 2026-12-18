@@ -2,10 +2,10 @@ import Select from "@/components/ui/Select";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { MOTIVATIONS, type Motivation } from "@/shared/domain";
 import {
+  AwardIcon,
   CalendarHeartIcon,
   DumbbellIcon,
   HeartPulseIcon,
-  SparklesIcon,
   SwordsIcon,
   UsersIcon,
 } from "lucide-react-native";
@@ -15,7 +15,7 @@ import { toggleInOrder } from "@/lib/utils/toggleInOrder";
 const ICONS: Record<Motivation, typeof HeartPulseIcon> = {
   health: HeartPulseIcon,
   family: UsersIcon,
-  confidence: SparklesIcon,
+  confidence: AwardIcon,
   strength: DumbbellIcon,
   event: CalendarHeartIcon,
   prove: SwordsIcon,
@@ -54,7 +54,15 @@ export default function OnboardingMotivation() {
   const selected = data.motivations ?? [];
 
   return (
-    <OnboardingStep title="Why are you really doing this?" description="Be honest, and pick all that apply. On the days you want to quit, we'll remind you." inputLow>
+    <OnboardingStep
+      eyebrow="Motivation"
+      eyebrowTone="diet"
+      title="Why are you really doing this?"
+      highlight="doing this"
+      highlightTone="diet"
+      description="Be honest, and pick all that apply. On the days you want to quit, we'll remind you."
+      inputLow
+    >
       <Select
         options={MOTIVATIONS.map((m) => ({
           name: m,

@@ -1,5 +1,5 @@
 import { format, startOfDay } from "date-fns";
-import { CheckIcon, PlusIcon } from "lucide-react-native";
+import { CheckIcon, DropletIcon, PlusIcon } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Keyboard, Platform, StyleSheet, View } from "react-native";
 import { useMMKVNumber } from "react-native-mmkv";
@@ -9,9 +9,11 @@ import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
 import { Toast } from "@/components/ui/Toast";
+import { trackEvent } from "@/lib/analytics";
 import {
   flOzToMl,
   formatFluid,
+  formatFluidParts,
   getDailyHydration,
   getQuickWaterMl,
   QUICK_WATER_KEY,
@@ -19,11 +21,12 @@ import {
   removeHydrationLog,
   setQuickWaterMl,
 } from "@/lib/nutrition/hydration";
+import useDayWater from "@/lib/nutrition/useDayWater";
 import type { MeasurementSystem } from "@/shared/domain";
 import { parseLocaleFloat } from "@/shared/math";
 import { storage } from "@/lib/storage/mmkv";
 import { haptic } from "@/lib/ui/haptics";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 /** The disc's size; hitSlop takes the touch area to minTouch. */
@@ -36,14 +39,23 @@ function addWater(
   amountMl: number,
   date: Date,
   system: MeasurementSystem,
-  targetMl: number
+  targetMl: number,
+  source: "home_quick" | "home_sheet",
 ) {
   const dayKey = format(date, "yyyy-MM-dd");
   const before = getDailyHydration(dayKey).totalMl;
   const log = logHydration(amountMl, dayKey);
   const entryId = log.entries[0]?.id;
-  if (before < targetMl && log.totalMl >= targetMl) haptic.success();
+  const goalReached = log.totalMl >= targetMl;
+  if (before < targetMl && goalReached) haptic.success();
   else haptic.light();
+  trackEvent("water_logged", {
+    amount_ml: Math.round(amountMl),
+    total_ml: Math.round(log.totalMl),
+    target_ml: Math.round(targetMl),
+    goal_reached: goalReached,
+    source,
+  });
   Toast.show({
     text: `Logged ${formatFluid(amountMl, system)} water`,
     action: entryId
@@ -97,16 +109,102 @@ export default function HomeWaterAdd({ date, system, targetMl, onHold }: Props &
         if (e.nativeEvent.actionName === "longpress") onHold();
       }}
       onPress={() => {
-        addWater(quickMl, date, system, targetMl);
+        addWater(quickMl, date, system, targetMl, "home_quick");
       }}
       onLongPress={() => {
         haptic.medium();
         onHold();
       }}
-      style={[styles.disc, { backgroundColor: color("info", 0.14) }]}
+      style={[styles.disc, { backgroundColor: color("sleep", 0.18) }]}
     >
-      <PlusIcon size={16} strokeWidth={2.5} color={color("info")} />
+      <PlusIcon size={16} strokeWidth={2.5} color={color("sleep")} />
     </PressableScale>
+  );
+}
+
+/**
+ * Vibrant Hydration-pillar bento card for the Home bento grid.
+ * Tap logs the usual glass (`quickMl`) with an undo toast; hold or tap Sizes opens `WaterSheet`.
+ */
+export function HomeWaterBentoCard({ date }: { date: Date }) {
+  const { color } = useColors();
+  const water = useDayWater(date);
+  const quickMl = useQuickWaterMl(water.system);
+  const [sheetVisible, setSheetVisible] = useState(false);
+
+  if (!canAddWater(date)) return null;
+
+  const valueParts = formatFluidParts(water.totalMl, water.system);
+  const targetParts = formatFluidParts(water.targetMl, water.system);
+  const ratio = water.targetMl > 0 ? Math.min(1, water.totalMl / water.targetMl) : 0;
+  const fg = color("white");
+  const fgMuted = color("white", 0.82);
+  const badgeBg = color("white", 0.18);
+
+  return (
+    <View style={styles.bentoWrap}>
+      <PressableScale
+        scaleTo={0.98}
+        delayLongPress={350}
+        accessibilityRole="button"
+        accessibilityLabel={`Hydration: ${valueParts.value} of ${targetParts.value} ${targetParts.unit}. Tap to add ${formatFluid(quickMl, water.system)}`}
+        accessibilityHint="Hold to choose another water amount"
+        onPress={() => {
+          addWater(quickMl, date, water.system, water.targetMl, "home_quick");
+        }}
+        onLongPress={() => {
+          haptic.medium();
+          setSheetVisible(true);
+        }}
+        style={[
+          styles.bentoCard,
+          continuousCurve,
+          { backgroundColor: color("sleep") },
+        ]}
+      >
+        <View style={styles.bentoTop}>
+          <View style={[styles.bentoIconTile, continuousCurve, { backgroundColor: badgeBg }]}>
+            <DropletIcon size={17} strokeWidth={2.2} color={fg} />
+          </View>
+          <View style={[styles.bentoQuickPill, { backgroundColor: badgeBg }]}>
+            <PlusIcon size={13} strokeWidth={2.5} color={fg} />
+            <Text variant="caption" weight="700" color={fg} numeric>
+              {formatFluid(quickMl, water.system)}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.bentoBody}>
+          <Text variant="overline" color={fgMuted} numberOfLines={1}>
+            Hydration
+          </Text>
+          <Text variant="title2" weight="700" color={fg} numeric numberOfLines={1}>
+            {valueParts.value}
+            <Text variant="subhead" color={fgMuted} numeric>
+              {` / ${targetParts.value} ${targetParts.unit}`}
+            </Text>
+          </Text>
+          <View style={[styles.bentoTrack, { backgroundColor: color("white", 0.24) }]}>
+            <View
+              style={[
+                styles.bentoFill,
+                { width: `${Math.round(ratio * 100)}%`, backgroundColor: fg },
+              ]}
+            />
+          </View>
+        </View>
+      </PressableScale>
+
+      <WaterSheet
+        visible={sheetVisible}
+        date={date}
+        system={water.system}
+        targetMl={water.targetMl}
+        onClose={() => {
+          setSheetVisible(false);
+        }}
+      />
+    </View>
   );
 }
 
@@ -173,7 +271,7 @@ export function WaterSheet({
   const onPick = (amountMl: number) => {
     setQuickWaterMl(amountMl);
     close();
-    addWater(amountMl, date, system, targetMl);
+    addWater(amountMl, date, system, targetMl, "home_sheet");
   };
 
   const parsed = parseLocaleFloat(other);
@@ -325,5 +423,50 @@ const styles = StyleSheet.create({
   },
   otherInput: {
     flex: 1,
+  },
+  bentoWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  bentoCard: {
+    flex: 1,
+    padding: space.lg,
+    borderRadius: radius.lg,
+    justifyContent: "space-between",
+    gap: space.md,
+    minHeight: 132,
+  },
+  bentoTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+  },
+  bentoIconTile: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bentoQuickPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
+    borderRadius: radius.full,
+  },
+  bentoBody: {
+    gap: space.sm,
+  },
+  bentoTrack: {
+    height: 5,
+    borderRadius: radius.full,
+    overflow: "hidden",
+  },
+  bentoFill: {
+    height: "100%",
+    borderRadius: radius.full,
   },
 });

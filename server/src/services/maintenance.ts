@@ -1,7 +1,7 @@
 import { lt } from "drizzle-orm";
 import { DAY_MS, HOUR_MS } from "../../../shared/math";
 import type { Db } from "../db/client";
-import { aiUsageLedger, foodRequests, mealCorrections } from "../db/schema";
+import { aiUsageLedger, foodRequests, mealCorrections, session, verification } from "../db/schema";
 import { purgeExpiredLookupCache } from "./cache";
 import { flushAiUsageBuffer } from "./entitlements";
 import type { PhotoStore } from "./photos";
@@ -10,6 +10,16 @@ import type { ValkeyClient } from "./valkey";
 const CLEANUP_INTERVAL_MS = 6 * HOUR_MS;
 const FLUSH_INTERVAL_MS = 5 * 60 * 1000;
 export const AUDIT_RETENTION_DAYS = 90;
+
+/** Prunes expired auth sessions and verification/OTP tokens from Postgres. */
+export async function purgeExpiredAuthRows(db: Db, nowMs = Date.now()): Promise<number> {
+  const cutoff = new Date(nowMs);
+  const [sessions, verifications] = await Promise.all([
+    db.delete(session).where(lt(session.expiresAt, cutoff)).returning({ id: session.id }),
+    db.delete(verification).where(lt(verification.expiresAt, cutoff)).returning({ id: verification.id }),
+  ]);
+  return sessions.length + verifications.length;
+}
 
 /** Prunes old telemetry/correction rows (>90 days) so Postgres stays lean at scale. */
 export async function purgeOldAuditRows(db: Db, nowMs = Date.now()): Promise<number> {
@@ -24,7 +34,7 @@ export async function purgeOldAuditRows(db: Db, nowMs = Date.now()): Promise<num
 
 /**
  * Periodically prunes expired (>7d) photos, expired (`>30d`) `lookup_cache` rows,
- * old audit logs (>90d), and flushes Valkey-buffered `ai_usage_ledger` batches into Postgres.
+ * expired auth sessions/verifications, old audit logs (>90d), and flushes Valkey-buffered `ai_usage_ledger` batches into Postgres.
  */
 export function startBackgroundMaintenance(deps: {
   db: Db;
@@ -42,6 +52,9 @@ export function startBackgroundMaintenance(deps: {
       }),
       purgeExpiredLookupCache(db).catch((err: unknown) => {
         console.error("[maintenance] lookup_cache purge failed", err);
+      }),
+      purgeExpiredAuthRows(db).catch((err: unknown) => {
+        console.error("[maintenance] auth row purge failed", err);
       }),
       purgeOldAuditRows(db).catch((err: unknown) => {
         console.error("[maintenance] audit row purge failed", err);

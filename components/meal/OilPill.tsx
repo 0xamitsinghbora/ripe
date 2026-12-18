@@ -36,6 +36,7 @@ export default function OilPill({ itemId, level }: Props) {
             key={option}
             label={label}
             selected={selected}
+            selectedTone="diet"
             compact
             weight={selected ? "700" : "400"}
             accessibilityRole="radio"

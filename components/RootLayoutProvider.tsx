@@ -24,9 +24,12 @@ import { startMinVersionCheck } from "@/lib/updates/minVersion";
 import { storage } from "@/lib/storage/mmkv";
 import { migrateStorage } from "@/lib/storage/migrations";
 import { pruneExpiredMealPhotos } from "@/lib/meal/pruneExpiredMealPhotos";
+import { registerAttestationProvider } from "@/lib/auth/registerAttestation";
 import { refreshEntitlementFromServer } from "@/lib/pricing/entitlementStore";
 import { configurePurchases } from "@/lib/pricing/purchases";
+import { startCloudAutoSync } from "@/lib/sync/autoSync";
 import AppErrorBoundary from "./errors/AppErrorBoundary";
+import AnalyticsProvider from "./analytics/AnalyticsProvider";
 import AuthPromptHost from "./auth/AuthPromptHost";
 import UpdateRequiredGate from "./errors/UpdateRequiredGate";
 
@@ -38,16 +41,19 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayoutProvider({ children }: Props) {
   useEffect(() => {
+    registerAttestationProvider();
     migrateStorage(storage);
     pruneExpiredMealPhotos();
     void configurePurchases();
     void refreshEntitlementFromServer().catch(() => undefined);
+    const stopAutoSync = startCloudAutoSync();
     const stopUpdates = startUpdates();
     const stopNotifications = startNotifications();
     const stopHealth = startHealth();
     const stopWidgets = startWidgets();
     const stopMinVersion = startMinVersionCheck();
     return () => {
+      stopAutoSync();
       stopMinVersion();
       stopUpdates();
       stopNotifications();
@@ -57,30 +63,32 @@ export default function RootLayoutProvider({ children }: Props) {
   }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-        <KeyboardProvider>
-          <ThemeProvider>
-            <BottomSheetModalProvider>
-              <WorkoutSessionProvider>
-                <OnboardingContextProvider>
-                  <SplashScreenController>
-                    <StatusBar style="auto" />
-                    <AppErrorBoundary>
-                      <UpdateRequiredGate>{children}</UpdateRequiredGate>
-                    </AppErrorBoundary>
-                    <ActiveWorkoutModal />
-                    <WorkoutCompletedModal />
-                    <AuthPromptHost />
-                    <ToastProvider />
-                    <PortalHost />
-                  </SplashScreenController>
-                </OnboardingContextProvider>
-              </WorkoutSessionProvider>
-            </BottomSheetModalProvider>
-          </ThemeProvider>
-        </KeyboardProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <AnalyticsProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+          <KeyboardProvider>
+            <ThemeProvider>
+              <BottomSheetModalProvider>
+                <WorkoutSessionProvider>
+                  <OnboardingContextProvider>
+                    <SplashScreenController>
+                      <StatusBar style="auto" />
+                      <AppErrorBoundary>
+                        <UpdateRequiredGate>{children}</UpdateRequiredGate>
+                      </AppErrorBoundary>
+                      <ActiveWorkoutModal />
+                      <WorkoutCompletedModal />
+                      <AuthPromptHost />
+                      <ToastProvider />
+                      <PortalHost />
+                    </SplashScreenController>
+                  </OnboardingContextProvider>
+                </WorkoutSessionProvider>
+              </BottomSheetModalProvider>
+            </ThemeProvider>
+          </KeyboardProvider>
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    </AnalyticsProvider>
   );
 }

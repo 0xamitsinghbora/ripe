@@ -9,7 +9,7 @@ import { computeNutritionTargetsDetail } from "@/lib/nutrition/computeNutritionT
 import assessBody from "@/lib/body/assessBody";
 import { addPlanTime, formatPlanTime, getPlanTimeRange, weightOnDate } from "@/lib/nutrition/planTime";
 import { getCheckpoints, getDisplayCheckpoints } from "@/lib/nutrition/checkpoints";
-import { space, radius } from "@/lib/ui/tokens";
+import { continuousCurve, space, radius } from "@/lib/ui/tokens";
 import { kgToLbs } from "@/lib/units/conversions";
 import { formatWeight } from "@/lib/units/localization";
 import { formatLocalDate } from "@/lib/units/temporal";
@@ -108,21 +108,26 @@ export default function OnboardingPlan() {
   })();
 
   const macros = [
-    { name: "Protein", grams: protein, color: color("protein") },
-    { name: "Carbs", grams: carbs, color: color("carbs") },
-    { name: "Fat", grams: fat, color: color("fat") },
+    { name: "Protein", grams: protein, color: color("protein"), kcal: protein * 4 },
+    { name: "Carbs", grams: carbs, color: color("carbs"), kcal: carbs * 4 },
+    { name: "Fat", grams: fat, color: color("fat"), kcal: fat * 9 },
   ];
+  const macroKcalTotal = macros.reduce((sum, m) => sum + m.kcal, 0);
 
   return (
-    <OnboardingStep title={revealKind === "updated" ? "Your plan is updated" : "Your plan is ready"}>
+    <OnboardingStep
+      eyebrow="Your blueprint"
+      eyebrowTone="diet"
+      title={revealKind === "updated" ? "Your plan is updated" : "Your plan is ready"}
+    >
       <View style={styles.container}>
-        {/* The day's target as one figure and three macros: four rings in
-            bordered tiles said the same thing louder. */}
         <Surface style={styles.card}>
           <View style={styles.header}>
-            <Text variant="subhead" tone="textSecondary">
-              Your daily target
-            </Text>
+            <View style={[styles.targetPill, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+              <Text variant="overline" tone="diet">
+                Your daily target
+              </Text>
+            </View>
             <PlanInfoSheet />
           </View>
           <View style={styles.calories}>
@@ -130,6 +135,21 @@ export default function OnboardingPlan() {
             <Text variant="headline" tone="textSecondary">
               kcal
             </Text>
+          </View>
+          <View style={[styles.macroTrack, { backgroundColor: color("fill") }]}>
+            {macroKcalTotal > 0
+              ? macros
+                  .filter((m) => m.kcal > 0)
+                  .map((m) => (
+                    <View
+                      key={m.name}
+                      style={{
+                        width: `${(m.kcal / macroKcalTotal) * 100}%`,
+                        backgroundColor: m.color,
+                      }}
+                    />
+                  ))
+              : null}
           </View>
           <View style={[styles.divider, { backgroundColor: color("border") }]} />
           <View style={styles.macroRow}>
@@ -365,13 +385,26 @@ const makeStyles = (color: ReturnType<typeof useColors>["color"]) =>
     paddingBottom: space.md,
   },
   header: {
-    minHeight: 24,
+    minHeight: 28,
     justifyContent: "center",
+  },
+  targetPill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: space.sm,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
   },
   calories: {
     flexDirection: "row",
     alignItems: "baseline",
     gap: space.sm,
+  },
+  macroTrack: {
+    height: 6,
+    borderRadius: radius.full,
+    overflow: "hidden",
+    flexDirection: "row",
+    gap: 2,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

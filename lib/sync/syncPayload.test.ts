@@ -5,11 +5,15 @@ import {
   applySyncPayload,
   buildDeltaSyncPayload,
   buildSyncPayload,
+  clearSyncedUserData,
   hasLocalProfileOnboarded,
+  readSyncOwnerUserId,
   recordSyncedSectionHashes,
+  resolveSignInSyncAction,
+  writeSyncOwnerUserId,
 } from "./syncPayload";
 
-function memoryStore(initial: Record<string, string | number> = {}): StorageLike {
+function memoryStore(initial: Record<string, string | number> = {}): StorageLike & { getAllKeys: () => string[] } {
   const map = new Map<string, string | number | boolean>(Object.entries(initial));
   return {
     getString: (k) => {
@@ -22,6 +26,7 @@ function memoryStore(initial: Record<string, string | number> = {}): StorageLike
     },
     set: (k, v) => map.set(k, v),
     delete: (k) => map.delete(k),
+    getAllKeys: () => [...map.keys()],
   };
 }
 
@@ -31,6 +36,8 @@ describe("cloud sync payload builder", () => {
       profile: JSON.stringify({ hasCompletedOnboarding: true, targets: { calories: 2100 } }),
       meals: JSON.stringify([{ id: "m1", name: "Dal Chawal" }]),
       meal_items: JSON.stringify([{ id: "i1", mealId: "m1", grams: 200 }]),
+      workout_history: JSON.stringify([{ id: "w1", title: "Push Day" }]),
+      workout_routines: JSON.stringify([{ id: "r1", title: "Upper A" }]),
       weigh_ins: JSON.stringify([{ date: "2026-12-17", kg: 72.5 }]),
       first_day_of_week_preference: "monday",
     });
@@ -45,6 +52,8 @@ describe("cloud sync payload builder", () => {
     assert.equal(hasLocalProfileOnboarded(freshDevice), true);
     assert.equal(freshDevice.getString("first_day_of_week_preference"), "monday");
     assert.equal(JSON.parse(freshDevice.getString("meals") ?? "[]").length, 1);
+    assert.equal(JSON.parse(freshDevice.getString("workout_history") ?? "[]")[0].id, "w1");
+    assert.equal(JSON.parse(freshDevice.getString("workout_routines") ?? "[]")[0].id, "r1");
     assert.equal(JSON.parse(freshDevice.getString("weigh_ins") ?? "[]")[0].kg, 72.5);
   });
 
@@ -73,5 +82,72 @@ describe("cloud sync payload builder", () => {
     assert.equal(updated.payload.profile, undefined);
     assert.equal(updated.payload.mealLogs, undefined);
     assert.ok(updated.payload.bodyweightLogs !== undefined);
+  });
+
+  test("isolates multi-account sign-in so a new user never overwrites their cloud backup with a previous user's local data", () => {
+    assert.equal(
+      resolveSignInSyncAction({
+        localOnboarded: false,
+        ownerUserId: undefined,
+        signingInUserId: "u_a",
+        hasRemoteBackup: true,
+      }),
+      "restore",
+    );
+    assert.equal(
+      resolveSignInSyncAction({
+        localOnboarded: true,
+        ownerUserId: "u_a",
+        signingInUserId: "u_a",
+        hasRemoteBackup: true,
+      }),
+      "backup",
+    );
+    assert.equal(
+      resolveSignInSyncAction({
+        localOnboarded: true,
+        ownerUserId: "u_a",
+        signingInUserId: "u_b",
+        hasRemoteBackup: true,
+      }),
+      "switch_and_restore",
+    );
+    assert.equal(
+      resolveSignInSyncAction({
+        localOnboarded: true,
+        ownerUserId: "u_a",
+        signingInUserId: "u_b",
+        hasRemoteBackup: false,
+      }),
+      "skip_foreign_local",
+    );
+
+    const store = memoryStore({
+      profile: JSON.stringify({ hasCompletedOnboarding: true }),
+      meals: JSON.stringify([{ id: "m_a" }]),
+      "coach.thread": JSON.stringify([{ role: "user", text: "User A question" }]),
+      recipes: JSON.stringify([{ id: "r_a" }]),
+      cycle_log: JSON.stringify({ enabled: true, periods: [] }),
+      workout_active_session: JSON.stringify({ id: "active_a" }),
+      "api_cache:text": JSON.stringify({ k: { value: 1, at: 1 } }),
+      "api_cache:last_checkin_recalibrate": JSON.stringify({ calibrationLeft: 1 }),
+      "plan_log_2026-12-17": JSON.stringify({ slot1: { status: "eaten" } }),
+      "hydration_log_2026-12-17": JSON.stringify({ totalMl: 500 }),
+      mmkv_schema_version: 1,
+    });
+    writeSyncOwnerUserId(store, "u_a");
+    assert.equal(readSyncOwnerUserId(store), "u_a");
+    clearSyncedUserData(store);
+    assert.equal(hasLocalProfileOnboarded(store), false);
+    assert.equal(store.getString("meals"), undefined);
+    assert.equal(store.getString("coach.thread"), undefined);
+    assert.equal(store.getString("recipes"), undefined);
+    assert.equal(store.getString("cycle_log"), undefined);
+    assert.equal(store.getString("workout_active_session"), undefined);
+    assert.equal(store.getString("api_cache:text"), undefined);
+    assert.equal(store.getString("api_cache:last_checkin_recalibrate"), undefined);
+    assert.equal(store.getString("plan_log_2026-12-17"), undefined);
+    assert.equal(store.getString("hydration_log_2026-12-17"), undefined);
+    assert.equal(store.getNumber("mmkv_schema_version"), 1);
   });
 });

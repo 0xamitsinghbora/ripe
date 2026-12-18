@@ -2,6 +2,7 @@ import { DAY_MS } from "@/shared/math";
 import { readJson, storage, writeJson } from "../../storage/mmkv";
 import { isLogged } from "../../progress/streaks";
 import type { FoodIdentity, Meal, MealItem, MealItemInput, MealType } from "@/shared/domain";
+import { recordMealLoggedEvent } from "@/lib/meal/trackMeal";
 import { getMealWithItems, logCompletedMeal } from "./mealRepository";
 
 /**
@@ -136,7 +137,9 @@ export function logFood(
   item: MealItemInput,
   mealType?: MealType,
 ): string {
-  return logCompletedMeal({ name: item.name, mealType, items: [item] });
+  const mealId = logCompletedMeal({ name: item.name, mealType, items: [item] });
+  recordMealLoggedEvent(mealId, "quick_food");
+  return mealId;
 }
 
 /**
@@ -147,12 +150,14 @@ export function copyMeal(mealId: string, mealType?: MealType): string {
   const found = getMealWithItems(mealId);
   if (!found || found.mealItems.length === 0) throw new Error(`Nothing to copy in meal ${mealId}`);
   const { meal, mealItems } = found;
-  return logCompletedMeal({
+  const newMealId = logCompletedMeal({
     name: meal.name ?? mealItems.map((i) => i.name).join(", "),
     mealType: mealType ?? meal.mealType,
     items: mealItems.map(toInput),
     servings: meal.servings,
   });
+  recordMealLoggedEvent(newMealId, "copied");
+  return newMealId;
 }
 
 export function resetFavouriteFoods(): void {

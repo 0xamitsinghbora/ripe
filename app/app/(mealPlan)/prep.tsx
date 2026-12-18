@@ -13,7 +13,9 @@ import SafeArea from "@/components/ui/SafeArea";
 import Skeleton from "@/components/ui/Skeleton";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import { getBatchPrepTimeline } from "@/lib/api/client";
+import { trackEvent } from "@/lib/analytics";
 import { isAuthRequiredError } from "@/lib/auth/authHelpers";
 import { openAuthSheet } from "@/lib/auth/authModalBus";
 import { useMealPlan, useProfile } from "@/lib/db/hooks";
@@ -28,7 +30,7 @@ import {
 } from "@/lib/mealPlan/batchPrepStore";
 import { weekPrep } from "@/lib/mealPlan/prep";
 import useFoodName from "@/lib/mealPlan/useFoodName";
-import { gutter, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, gutter, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import type { BatchPrepRequest, BatchPrepTimeline } from "@/shared/api";
 
@@ -108,6 +110,10 @@ export default function PrepListScreen() {
       const next = await getBatchPrepTimeline(batchRequest);
       writeCachedBatchPrep(cacheKey, next);
       setTimeline(next);
+      trackEvent("batch_prep_generated", {
+        meal_count: batchRequest.meals.length,
+        total_minutes: next.totalMinutes,
+      });
     } catch (error) {
       if (isAuthRequiredError(error)) {
         openAuthSheet({ reason: "Sign in to view Ripe Pro batch prep timelines." });
@@ -156,15 +162,28 @@ export default function PrepListScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View style={styles.headerBlock}>
+              <View style={styles.heroIntro}>
+                <View style={[styles.dietBadge, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+                  <Text variant="overline" tone="diet">
+                    Prep schedule
+                  </Text>
+                </View>
+                <Title variant="title1">Prep ahead</Title>
+                <Text variant="subhead" tone="textSecondary">
+                  What to soak, sprout, ferment, set, or marinate for the week.
+                </Text>
+              </View>
               {aiAllowed ? (
                 <Surface style={styles.batchCard}>
                   <View style={styles.batchHeader}>
                     <View style={styles.batchTitleRow}>
-                      <ChefHatIcon
-                        size={16}
-                        strokeWidth={2}
-                        color={color("accent")}
-                      />
+                      <View style={[styles.batchIcon, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+                        <ChefHatIcon
+                          size={16}
+                          strokeWidth={2}
+                          color={color("diet")}
+                        />
+                      </View>
                       <Text
                         variant="headline"
                         style={styles.flex}
@@ -237,7 +256,7 @@ export default function PrepListScreen() {
                                 weight="600"
                                 style={[
                                   styles.batchMetaLabel,
-                                  { color: color("accent") },
+                                  { color: color("diet") },
                                 ]}
                                 numeric
                                 numberOfLines={1}
@@ -332,8 +351,8 @@ export default function PrepListScreen() {
               ) : null}
 
               {evenings.length > 0 ? (
-                <Text variant="subhead" tone="textSecondary">
-                  What to do each evening for the meals ahead.
+                <Text variant="overline" tone="textSecondary">
+                  Evening checklist
                 </Text>
               ) : null}
             </View>
@@ -390,7 +409,25 @@ const styles = StyleSheet.create({
     gap: space.xl,
   },
   headerBlock: {
-    gap: space.xl,
+    gap: space.lg,
+  },
+  heroIntro: {
+    gap: space.xs,
+    paddingTop: space.xs,
+  },
+  dietBadge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: space.sm,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+    marginBottom: 2,
+  },
+  batchIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.sm,
+    alignItems: "center",
+    justifyContent: "center",
   },
   section: {
     gap: space.sm,

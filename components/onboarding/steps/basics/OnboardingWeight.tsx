@@ -62,7 +62,14 @@ export default function OnboardingWeight() {
   const lbsLabel = "Pounds";
 
   return (
-    <OnboardingStep title="How much do you weigh?" inputLow>
+    <OnboardingStep
+      eyebrow="Body metrics"
+      eyebrowTone="diet"
+      title="How much do you weigh?"
+      highlight="weigh"
+      highlightTone="diet"
+      inputLow
+    >
       <View style={styles.container}>
         <SegmentedControl
           size="md"

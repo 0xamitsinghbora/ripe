@@ -13,6 +13,7 @@ import PressableScale from "@/components/ui/PressableScale";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
 import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
 import { CYCLE_SYMPTOMS, FLOWS, cycleConcern, cycleLength, dayKeyOf, nextPeriodStart, type CycleSymptom, type Flow } from "@/lib/body/cycle";
@@ -141,7 +142,7 @@ export default function CycleScreen() {
         </ListSection>
 
         <View style={styles.stageBox}>
-          <Text variant="subhead" weight="600" tone="textSecondary">
+          <Text variant="overline" tone="textSecondary">
             Life stage
           </Text>
           <SegmentedControl
@@ -154,8 +155,19 @@ export default function CycleScreen() {
             }}
           />
           {stage ? (
-            <Surface padding="md" style={styles.stageNote}>
-              <Text variant="headline">{STAGE_GUIDE[stage].title}</Text>
+            <Surface
+              padding="md"
+              style={[
+                styles.stageNote,
+                {
+                  borderColor: color("recovery", 0.4),
+                  backgroundColor: color("recovery", 0.1),
+                },
+              ]}
+            >
+              <Text variant="headline" tone="recovery">
+                {STAGE_GUIDE[stage].title}
+              </Text>
               <Text variant="subhead" tone="textSecondary">
                 {STAGE_GUIDE[stage].body}
               </Text>
@@ -164,8 +176,20 @@ export default function CycleScreen() {
         </View>
 
         {concern ? (
-          <Surface padding="md" style={styles.concern} accessibilityRole="summary">
-            <Text variant="headline">{CONCERN_COPY[concern].title}</Text>
+          <Surface
+            padding="md"
+            style={[
+              styles.concern,
+              {
+                borderColor: color("warning", 0.45),
+                backgroundColor: color("warning", 0.1),
+              },
+            ]}
+            accessibilityRole="summary"
+          >
+            <Text variant="headline" tone="warning">
+              {CONCERN_COPY[concern].title}
+            </Text>
             <Text variant="subhead" tone="textSecondary">
               {CONCERN_COPY[concern].body}
             </Text>
@@ -173,9 +197,11 @@ export default function CycleScreen() {
         ) : null}
 
         {log.enabled ? (
-          <View style={styles.form}>
-            <Text variant="title2">Log a period</Text>
-            <Text variant="subhead" tone="textSecondary">
+          <Surface padding="lg" style={styles.form}>
+            <Title variant="title2" serif>
+              Log a period
+            </Title>
+            <Text variant="overline" tone="textSecondary">
               It started
             </Text>
             <View style={styles.chips}>
@@ -186,7 +212,7 @@ export default function CycleScreen() {
                     key={key}
                     label={dayLabel(date, i)}
                     selected={key === start}
-                    selectedTone="accent"
+                    selectedTone="recovery"
                     weight="400"
                     accessibilityRole="radio"
                     onPress={() => {
@@ -197,7 +223,7 @@ export default function CycleScreen() {
               })}
             </View>
 
-            <Text variant="subhead" tone="textSecondary">
+            <Text variant="overline" tone="textSecondary">
               Flow
             </Text>
             <SegmentedControl
@@ -208,7 +234,7 @@ export default function CycleScreen() {
               }}
             />
 
-            <Text variant="subhead" tone="textSecondary">
+            <Text variant="overline" tone="textSecondary">
               Anything else? (optional)
             </Text>
             <View style={styles.chips}>
@@ -219,7 +245,7 @@ export default function CycleScreen() {
                     key={s}
                     label={SYMPTOM_LABELS[s]}
                     selected={selected}
-                    selectedTone="accent"
+                    selectedTone="recovery"
                     weight="400"
                     onPress={() => {
                       setSymptoms((prev) => (selected ? prev.filter((x) => x !== s) : [...prev, s]));
@@ -232,16 +258,20 @@ export default function CycleScreen() {
             <Button onPress={save}>Save</Button>
 
             {next ? (
-              <Text variant="subhead" tone="textSecondary">
-                {`Next period expected around ${longDate(dayKeyOf(next))} (your usual cycle: ${cycleLength(log.periods, stage)} days).`}
-              </Text>
+              <Surface tone="raised" padding="md">
+                <Text variant="subhead" tone="textSecondary">
+                  {`Next period expected around ${longDate(dayKeyOf(next))} (your usual cycle: ${cycleLength(log.periods, stage)} days).`}
+                </Text>
+              </Surface>
             ) : null}
-          </View>
+          </Surface>
         ) : null}
 
         {log.periods.length > 0 ? (
           <View style={styles.history}>
-            <Text variant="title2">Logged periods</Text>
+            <Title variant="title2" serif>
+              Logged periods
+            </Title>
             <ListSection>
               {[...log.periods]
                 .reverse()
@@ -259,7 +289,7 @@ export default function CycleScreen() {
                       <PressableScale
                         accessibilityRole="button"
                         accessibilityLabel={`Delete the period of ${longDate(p.start)}`}
-                        hitSlop={12}
+                        hitSlop={space.md}
                         onPress={() => {
                           haptic.warning();
                           deletePeriod(p.start);
@@ -297,7 +327,7 @@ export default function CycleScreen() {
 const styles = StyleSheet.create({
   form: {
     gap: space.md,
-    paddingTop: space.xl,
+    marginTop: space.xl,
   },
   concern: {
     gap: space.xs,

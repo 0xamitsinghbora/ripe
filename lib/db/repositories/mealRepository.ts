@@ -14,6 +14,7 @@ import { getProfile } from "./profileRepository";
 import { type Macros, type Meal, type MealItem, type MealStatus, type MealType, type MealItemInput, type MealWithItems, type Micros, type Nutrients, dayRollover } from "@/shared/domain";
 import { withOilLevel, type OilLevel } from "@/lib/food/oilLevel";
 import { rememberPortion, rememberUnitCorrection } from "@/lib/food/personal";
+import { trackEvent } from "@/lib/analytics";
 
 /**
  * MMKV-backed persistence for the user's meal log.
@@ -158,8 +159,13 @@ export function updateMeal(
 }
 
 export function deleteMeal(mealId: string): void {
-  writeMeals(readMeals().filter((m) => m.id !== mealId));
+  const meals = readMeals();
+  const target = meals.find((m) => m.id === mealId);
+  writeMeals(meals.filter((m) => m.id !== mealId));
   writeMealItems(readMealItems().filter((i) => i.mealId !== mealId));
+  if (target?.status === "done") {
+    trackEvent("meal_deleted", { meal_type: target.mealType });
+  }
 }
 
 /**

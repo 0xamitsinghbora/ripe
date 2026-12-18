@@ -9,7 +9,7 @@ import DietPlanSkeleton from "@/components/diet/DietPlanSkeleton";
 import PlanGenerationErrorBanner from "@/components/plans/PlanGenerationErrorBanner";
 import { usePlanGeneration } from "@/lib/plans/planGeneration";
 import SafeArea from "@/components/ui/SafeArea";
-import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import { useAllMeals, useMealPlan, usePlanDay, useProfile } from "@/lib/db/hooks";
 import HomeRecentlyLogged from "@/components/home/HomeRecentlyLogged";
 import { dayKey } from "@/lib/mealPlan/planDay";
@@ -49,9 +49,9 @@ export default function DietTabScreen() {
   // Without a plan the screen keeps its own "Diet" title.
   const header = (
     <View style={styles.header}>
-      <Text variant="title1" numberOfLines={1} ellipsizeMode="tail" style={styles.headerTitle}>
+      <Title variant="title1" numberOfLines={1} ellipsizeMode="tail" style={styles.headerTitle}>
         Diet
-      </Text>
+      </Title>
     </View>
   );
 

@@ -307,13 +307,32 @@ describe("Stage 1 auth, quotas, billing webhooks, and cloud sync", () => {
       assert.equal(linkStart.status, 302);
       assert.ok((linkStart.headers.get("location") ?? "").startsWith("https://accounts.google.com/o/oauth2/v2/auth"));
 
-      // Link completion redirects with linked=1 even when the system browser has no session cookie.
-      const linkComplete = await server.call(
+      // Link completion requires a valid pending ticket and a verified linked account row.
+      const unverifiedLinkComplete = await server.call(
         "GET",
         "/v1/auth/oauth/complete?mode=link&redirect_uri=ripe%3A%2F%2Fauth%2Fcallback",
       );
-      assert.equal(linkComplete.status, 302);
-      assert.equal(linkComplete.headers.get("location"), "ripe://auth/callback?linked=1");
+      assert.equal(unverifiedLinkComplete.status, 302);
+      assert.equal(
+        unverifiedLinkComplete.headers.get("location"),
+        "ripe://auth/callback?error=Could%20not%20confirm%20account%20link",
+      );
+
+      // Revoking other sessions keeps the current session active.
+      const secondSignIn = await server.signInWithOtp("tombstone@example.com", "US");
+      const revokeRes = await server.call(
+        "POST",
+        "/v1/auth/sessions/revoke-others",
+        undefined,
+        { Authorization: `Bearer ${secondSignIn.token}` },
+      );
+      assert.equal(revokeRes.status, 200);
+      assert.equal(revokeRes.json.revokedCount, 1);
+      assert.equal((await server.call("GET", "/v1/me", undefined, reregHeader)).status, 401);
+      assert.equal(
+        (await server.call("GET", "/v1/me", undefined, { Authorization: `Bearer ${secondSignIn.token}` })).status,
+        200,
+      );
 
       const linkErr = await server.call(
         "GET",

@@ -2,15 +2,15 @@ import type { ReactNode } from "react";
 import { StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space, type PillarKey } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 type Props = {
   label: string;
   selected?: boolean;
   onPress: () => void;
-  /** Selected background token: `"text"` (default, monochrome) or `"accent"`. */
-  selectedTone?: "text" | "accent";
+  /** Selected background token: `"text"` (default, monochrome), `"accent"`, or a pillar accent. */
+  selectedTone?: "text" | "accent" | PillarKey;
   /** Unselected background token: `"fill"` (default, stronger contrast) or `"surface"`. */
   unselectedTone?: "fill" | "surface";
   weight?: "400" | "600" | "700";
@@ -36,14 +36,26 @@ export default function Chip({
   style,
   textStyle,
 }: Props) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
   const bg = selected ? color(selectedTone) : color(unselectedTone);
-  const fg = selected ? color(selectedTone === "accent" ? "onAccent" : "bg") : color("text");
+  const fg = !selected
+    ? color("text")
+    : selectedTone === "text"
+      ? color("bg")
+      : selectedTone === "accent"
+        ? color("onAccent")
+        : selectedTone === "sleep"
+          ? color("white")
+          : scheme === "dark"
+            ? color("onAccent")
+            : color("onColor");
+  const borderColor = selected ? bg : color("border", 0.7);
 
   return (
     <PressableScale
       onPress={onPress}
       feedback="selection"
+      hitSlop={compact ? { top: 6, bottom: 6, left: 4, right: 4 } : undefined}
       accessibilityRole={accessibilityRole}
       accessibilityState={
         accessibilityRole === "button"
@@ -55,8 +67,9 @@ export default function Chip({
       accessibilityLabel={accessibilityLabel ?? label}
       style={[
         styles.chip,
+        continuousCurve,
         compact ? styles.compact : styles.regular,
-        { backgroundColor: bg, borderColor: bg },
+        { backgroundColor: bg, borderColor },
         style,
       ]}
     >

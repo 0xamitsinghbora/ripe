@@ -5,6 +5,7 @@ import Button from "@/components/ui/Button";
 import ModalSheet from "@/components/ui/ModalSheet";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
+import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
 import VoicePermissionBanner from "@/components/ui/VoicePermissionBanner";
 import VoiceInputButton from "@/components/meal/VoiceInputButton";
@@ -114,7 +115,14 @@ export default function DescribeMealSheet({ visible, onClose, onLogged }: Props)
 
   return (
     <ModalSheet visible={visible} onClose={handleClose}>
-      <Text variant="title2">Describe food</Text>
+      <View style={styles.header}>
+        <Title variant="title1" serif highlight="food" highlightTone="diet">
+          Describe food
+        </Title>
+        <Text variant="subhead" tone="textSecondary">
+          Type a quick note or speak naturally — we estimate portions and macros.
+        </Text>
+      </View>
       <TextInput
         label="What did you eat?"
         placeholder="e.g. 2 roti, 1 katori dal, 1 apple"
@@ -150,8 +158,11 @@ export default function DescribeMealSheet({ visible, onClose, onLogged }: Props)
 }
 
 const styles = StyleSheet.create({
+  header: {
+    gap: space.xs,
+  },
   textarea: {
-    minHeight: 96,
+    minHeight: space["3xl"] * 2,
     textAlignVertical: "top",
   },
   actions: {

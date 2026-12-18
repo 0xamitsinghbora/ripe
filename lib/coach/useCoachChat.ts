@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 import { askCoach } from "@/lib/api/client";
 import { ApiRequestError } from "@/lib/api/errors";
 import { isAuthRequiredError } from "@/lib/auth/authHelpers";
@@ -68,14 +69,17 @@ export default function useCoachChat() {
       recordLocalAiScan();
       void refreshEntitlementFromServer().catch(() => undefined);
       save([...asked, { role: "coach", text: answer, at: Date.now() }]);
+      trackEvent("coach_asked", { status: "answered" });
     } catch (e) {
       const code = e instanceof ApiRequestError ? e.code : undefined;
       if (isAuthRequiredError(e)) {
+        trackEvent("coach_asked", { status: "auth_required", error_code: code });
         openAuthSheet({ reason: "Sign in to ask your AI coach." });
         setError("Sign in to ask your coach.");
       } else {
         const gate = getPaywallGateReason(e);
         if (gate) {
+          trackEvent("coach_asked", { status: "quota_gated", error_code: code });
           setUpgradeRequired(true);
           setError(
             e instanceof ApiRequestError && e.message
@@ -83,6 +87,7 @@ export default function useCoachChat() {
               : "You've reached your free AI limit. Upgrade to Ripe Pro to keep chatting.",
           );
         } else {
+          trackEvent("coach_asked", { status: "error", error_code: code ?? "unknown" });
           setError(
             code === "offline" || code === "timeout"
               ? "You're offline. Ask again when you're connected."

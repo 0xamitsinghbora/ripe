@@ -53,7 +53,11 @@ export default function OnboardingWaist() {
 
   return (
     <OnboardingStep
+      eyebrow="Body composition"
+      eyebrowTone="diet"
       title="What waist size are your jeans or trousers?"
+      highlight="waist"
+      highlightTone="diet"
       description="The number on the label, like 32. It tells us how much of your weight is fat and how much is muscle."
       inputLow
     >

@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { ScreenMain } from "@/components/ui/screen/ScreenMain";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import { NutrientMetric, nutrientsData } from "@/config/nutrientsConfig";
 import { isOptionalNutrient } from "@/shared/nutrition/nutrientShape";
 import type { Nutrients as NutrientsData } from "@/shared/domain";
@@ -25,6 +26,7 @@ type MetricProps = {
   metric: NutrientMetric;
   /** Undefined when no food had a value: shown as "No data", not 0. */
   value: number | undefined;
+  showDivider?: boolean;
 };
 
 /**
@@ -33,7 +35,7 @@ type MetricProps = {
  * green inside the range, amber above it.
  */
 // Plain bars, no per-row animation: ~70 animated rows held the screen back ~2 s.
-const Metric = memo(function Metric({ metric, value }: MetricProps) {
+const Metric = memo(function Metric({ metric, value, showDivider = false }: MetricProps) {
   const { color } = useColors();
   const noData = value === undefined;
   const scaledValue = (value ?? 0) * unitScaleMap[metric.unit];
@@ -54,7 +56,12 @@ const Metric = memo(function Metric({ metric, value }: MetricProps) {
         : Math.round(scaledValue * 100) / 100;
 
   return (
-    <View style={styles.metric}>
+    <View
+      style={[
+        styles.metric,
+        showDivider ? [styles.metricDivider, { borderTopColor: color("border") }] : null,
+      ]}
+    >
       <View style={styles.metricTop}>
         <Text variant="body" style={styles.flex} numberOfLines={1}>
           {metric.label}
@@ -64,6 +71,7 @@ const Metric = memo(function Metric({ metric, value }: MetricProps) {
         </Text>
         <Text
           variant="subhead"
+          weight="600"
           numeric
           tone={
             noData || (pctOfTarget === null && status !== "over")
@@ -84,7 +92,7 @@ const Metric = memo(function Metric({ metric, value }: MetricProps) {
           style={[
             styles.band,
             {
-              backgroundColor: color("success", 0.18),
+              backgroundColor: color("success", 0.2),
               left: `${targetPercent[0]}%`,
               right: `${Math.max(0, 100 - targetPercent[1])}%`,
             },
@@ -122,9 +130,16 @@ const Section = memo(function Section({
 }) {
   return (
     <View style={styles.section}>
-      <Text variant="headline">{section.categoryLabel}</Text>
+      <View style={styles.sectionHeader}>
+        <Title variant="title2" serif>
+          {section.categoryLabel}
+        </Title>
+        <Text variant="overline" tone="textTertiary">
+          % target
+        </Text>
+      </View>
       <Surface padding="none" style={styles.metricsContainer}>
-        {section.metrics.map((metric) => {
+        {section.metrics.map((metric, index) => {
           const override =
             section.id === "carbs" && metric.id === "fiber"
               ? targetOverrides?.fiber
@@ -135,7 +150,14 @@ const Section = memo(function Section({
           const raw = (nutrients?.[section.id] as Record<string, number | undefined> | undefined)?.[metric.id];
           // Optional minerals keep "no data" apart from 0.
           const value = isOptionalNutrient(section.id, metric.id) ? raw : (raw ?? 0);
-          return <Metric key={`summary-metric-${metric.label}`} metric={effectiveMetric} value={value} />;
+          return (
+            <Metric
+              key={`summary-metric-${metric.label}`}
+              metric={effectiveMetric}
+              value={value}
+              showDivider={index > 0}
+            />
+          );
         })}
       </Surface>
       {section.id === "minerals" ? (
@@ -165,7 +187,10 @@ export default function Nutrients({ nutrients, title, targetOverrides, notes }: 
         )}
         ListHeaderComponent={
           notes?.length ? (
-            <Surface style={styles.notes}>
+            <Surface tone="raised" padding="lg" style={styles.notes}>
+              <Text variant="overline" tone="textSecondary">
+                Daily notes
+              </Text>
               {notes.map((note) => (
                 <Text key={note.text} variant="subhead" tone={note.warning ? "warning" : "textSecondary"}>
                   {note.text}
@@ -196,13 +221,22 @@ const styles = StyleSheet.create({
   section: {
     gap: space.sm,
   },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    paddingHorizontal: space.xs,
+  },
   metricsContainer: {
     paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
+    paddingVertical: space.xs,
   },
   metric: {
     paddingVertical: space.md,
     gap: space.sm,
+  },
+  metricDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   metricTop: {
     flexDirection: "row",
@@ -219,11 +253,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xs,
   },
   pct: {
-    width: 48,
+    width: space["3xl"],
     textAlign: "right",
   },
   track: {
-    height: 5,
+    height: space.xs + 2,
     borderRadius: radius.full,
     overflow: "hidden",
   },

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
 import ProgressRing from "../ui/ProgressRing";
+import Surface from "../ui/Surface";
 import Text from "../ui/Text";
 import { space } from "@/lib/ui/tokens";
 
@@ -13,18 +14,16 @@ const STAGES = [
 ] as const;
 const STAGE_MS = 1600;
 
-/**
- * Staged progress for meal analysis (Cal AI style) — a ring creeping toward
- * done and a status line that advances, instead of a bare spinner. The
- * percentage is an honest-looking estimate: it eases toward 90% and the real
- * result replaces this component when it lands.
- */
 type Props = {
   /** Status lines, shown in turn; the last stays up. Defaults to meal analysis. */
   stages?: readonly string[];
   hint?: string;
 };
 
+/**
+ * Staged progress for meal analysis — a Diet-tinted ring creeping toward
+ * done and a status line that advances inside a rounded bento card.
+ */
 export default function AnalysingStatus({
   stages = STAGES,
   hint = "You can leave. It keeps going in the background.",
@@ -45,30 +44,34 @@ export default function AnalysingStatus({
   const progress = 0.9 * (1 - Math.exp(-elapsed / 4000));
 
   return (
-    <View style={styles.row}>
-      <ProgressRing progress={progress} size={44} strokeWidth={4}>
-        <Text variant="caption" numeric>
-          {Math.round(progress * 100)}%
-        </Text>
-      </ProgressRing>
-      <View style={styles.text}>
-        <Animated.View key={stage} entering={FadeInDown.duration(220)} exiting={FadeOutUp.duration(160)}>
-          <Text variant="headline">{stages[stage]}</Text>
-        </Animated.View>
-        <Text variant="subhead" tone="textSecondary">
-          {hint}
-        </Text>
+    <Surface padding="md" style={styles.card}>
+      <View style={styles.row}>
+        <ProgressRing progress={progress} size={46} strokeWidth={4} tone="diet">
+          <Text variant="caption" weight="700" numeric>
+            {Math.round(progress * 100)}%
+          </Text>
+        </ProgressRing>
+        <View style={styles.text}>
+          <Animated.View key={stage} entering={FadeInDown.duration(220)} exiting={FadeOutUp.duration(160)}>
+            <Text variant="headline">{stages[stage]}</Text>
+          </Animated.View>
+          <Text variant="subhead" tone="textSecondary">
+            {hint}
+          </Text>
+        </View>
       </View>
-    </View>
+    </Surface>
   );
 }
 
 const styles = StyleSheet.create({
+  card: {
+    marginBottom: space.lg,
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
-    paddingBottom: space.lg,
   },
   text: {
     flex: 1,

@@ -13,6 +13,8 @@ export {
   pressScale,
   pressOpacity,
   minTouch,
+  pillarColors,
+  type PillarKey,
   routineColors,
   shadows,
 } from "./theme";

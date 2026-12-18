@@ -5,6 +5,7 @@ import type { MealType } from "@/shared/domain";
 import logError from "../utils/logError";
 import { personalContext } from "../food/personal";
 import { recordLocalAiScan, refreshEntitlementFromServer } from "../pricing/entitlementStore";
+import { recordMealLoggedEvent } from "./trackMeal";
 
 type DescriptionMealInput = {
   mealType?: MealType;
@@ -50,12 +51,19 @@ export async function logDescriptionMeal(input: DescriptionMealInput): Promise<s
 
     replaceMealItems(meal.id, mealItems);
     updateMeal(meal.id, { status: "done", name: result.name, unmatched: result.unmatched ?? [] });
+    recordMealLoggedEvent(meal.id, "description");
     return meal.id;
   } catch (error) {
     logError("logDescriptionMeal error", error);
-    // Unreachable: the server never saw it, so there's nothing to keep; a
-    // stuck "Meal" row in the day would only need deleting.
-    if (error instanceof ApiRequestError && (error.code === "offline" || error.code === "timeout")) {
+    // Unreachable or rejected before parsing: nothing usable to retry, so remove placeholder row.
+    if (
+      error instanceof ApiRequestError &&
+      (error.code === "offline" ||
+        error.code === "timeout" ||
+        error.code === "unauthorized" ||
+        error.code === "forbidden" ||
+        error.code === "rate_limited")
+    ) {
       deleteMeal(meal.id);
     } else {
       updateMeal(meal.id, { status: "error" });

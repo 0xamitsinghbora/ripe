@@ -1,7 +1,7 @@
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
 import coverRect from "@/lib/meal/coverRect";
-import { radius } from "@/lib/ui/tokens";
+import { continuousCurve, radius } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -74,6 +74,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     borderWidth: 1.5,
     borderRadius: radius.md,
+    ...continuousCurve,
   },
   label: {
     position: "absolute",
@@ -83,5 +84,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: radius.sm,
+    ...continuousCurve,
   },
 });

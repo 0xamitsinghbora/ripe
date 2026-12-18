@@ -8,8 +8,9 @@ import useColors from "@/lib/ui/useColors";
 import PressableScale from "../ui/PressableScale";
 import Surface from "../ui/Surface";
 import Text from "../ui/Text";
+import Title from "../ui/Title";
 import WithSkeleton from "../ui/WithSkeleton";
-import { radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 import { formatAmount } from "@/lib/food/formatAmount";
 
 type Item = {
@@ -50,7 +51,9 @@ export default function MealItems({
 
   return (
     <View style={styles.section}>
-      <Text variant="title2">Ingredients</Text>
+      <Title variant="title2" serif>
+        Ingredients
+      </Title>
       <View style={styles.list}>
         {Array.from({ length: count }).map((_, i) => {
           const item: Item | undefined = items.at(i);
@@ -149,7 +152,8 @@ const styles = StyleSheet.create({
     gap: space.lg,
     paddingHorizontal: space.lg,
     paddingVertical: space.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
+    ...continuousCurve,
   },
   left: {
     flex: 1,

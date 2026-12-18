@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import PressableScale from "../ui/PressableScale";
 import Text from "../ui/Text";
 import { haptic } from "@/lib/ui/haptics";
-import { radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 type Props = {
@@ -30,7 +30,11 @@ export default function AmountStepper({ label, onStep, canLess, canMore }: Props
         Amount
       </Text>
       <View
-        style={[styles.pill, { backgroundColor: color("fill") }]}
+        style={[
+          styles.pill,
+          continuousCurve,
+          { backgroundColor: color("fill"), borderColor: color("border", 0.65) },
+        ]}
         accessibilityRole="adjustable"
         accessibilityLabel="Amount"
         accessibilityValue={{ text: label }}
@@ -47,7 +51,11 @@ export default function AmountStepper({ label, onStep, canLess, canMore }: Props
           }}
           accessibilityRole="button"
           accessibilityLabel="Less"
-          style={[styles.btn, { backgroundColor: color("surface") }, !canLess && styles.dim]}
+          style={[
+            styles.btn,
+            { backgroundColor: color("surfaceRaised") },
+            !canLess && styles.dim,
+          ]}
         >
           <MinusIcon size={16} color={color("text")} />
         </PressableScale>
@@ -62,7 +70,11 @@ export default function AmountStepper({ label, onStep, canLess, canMore }: Props
           }}
           accessibilityRole="button"
           accessibilityLabel="More"
-          style={[styles.btn, { backgroundColor: color("surface") }, !canMore && styles.dim]}
+          style={[
+            styles.btn,
+            { backgroundColor: color("surfaceRaised") },
+            !canMore && styles.dim,
+          ]}
         >
           <PlusIcon size={16} color={color("text")} />
         </PressableScale>
@@ -82,6 +94,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     padding: space.xs,
   },
   // Filled pill, white round keys: reads as a control, not a wireframe.

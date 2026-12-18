@@ -832,3 +832,7 @@ export type OAuthExchangeResponse = {
 export type DeleteAccountResponse = {
   deleted: true;
 };
+
+export type RevokeOtherSessionsResponse = {
+  revokedCount: number;
+};

@@ -3,6 +3,8 @@ import { TriangleAlertIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import EmptyState from "../ui/EmptyState";
 import SafeArea from "../ui/SafeArea";
+import Surface from "../ui/Surface";
+import { gutter } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 export function CenteredErrorScreen(props: ComponentProps<typeof EmptyState>) {
@@ -10,7 +12,9 @@ export function CenteredErrorScreen(props: ComponentProps<typeof EmptyState>) {
   return (
     <View style={[styles.fill, { backgroundColor: color("bg") }]}>
       <SafeArea style={styles.center}>
-        <EmptyState {...props} />
+        <Surface tone="raised" padding="lg">
+          <EmptyState {...props} />
+        </Surface>
       </SafeArea>
     </View>
   );
@@ -36,5 +40,9 @@ export default function ErrorFallback({ onRetry }: Props) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  center: { flex: 1, justifyContent: "center" },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: gutter,
+  },
 });

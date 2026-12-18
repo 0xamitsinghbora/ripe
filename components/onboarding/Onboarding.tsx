@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useOnboardingContext } from "@/context/OnboardingContext";
+import { trackEvent } from "@/lib/analytics";
 import { planSteps, revealStep, type OnboardingStepType } from "./planSteps";
 import OnboardingWelcome from "./steps/basics/OnboardingWelcome";
 import { useRouter } from "expo-router";
@@ -40,8 +41,17 @@ export default function Onboarding() {
   } = useWizardSlide();
 
   const [step, setStep] = useState(0);
+  const startedTrackedRef = useRef(false);
 
   const [isCompletingOnboarding, setIsCompletingOnboarding] = useState(false);
+
+  useEffect(() => {
+    if (!startedTrackedRef.current) {
+      startedTrackedRef.current = true;
+      trackEvent("onboarding_started", { step_count: steps.length });
+    }
+    trackEvent("onboarding_step_viewed", { step_index: step });
+  }, [step]);
 
   const currentStep = steps.at(step);
   const isCurrentStepComplete = currentStep?.completed(context) ?? true;
@@ -120,6 +130,16 @@ export default function Onboarding() {
     }
 
     saveOnboarding({ data: withStart, targets: calculatedTargets });
+    trackEvent("onboarding_completed", {
+      goal: withStart.goal,
+      diet: withStart.dietaryPreference ?? "none",
+      country: withStart.country,
+      measurement_system: withStart.measurementSystem,
+      activity_level: withStart.activityLevel,
+      weekly_workouts: withStart.weeklyWorkouts,
+      target_calories: Math.round(calculatedTargets.calories),
+      target_protein_g: Math.round(calculatedTargets.protein),
+    });
 
     if (router.canDismiss()) router.dismissAll();
     router.replace("/app/(tabs)");

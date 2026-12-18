@@ -1,6 +1,7 @@
 import { PeekCarousel } from "@/components/ui/Carousel";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import assessBody, { getLookBand, getLookOptions, type BodyFacts, type LookKey } from "@/lib/body/assessBody";
 import { getAvatar } from "@/lib/body/avatars";
 import { haptic } from "@/lib/ui/haptics";
@@ -41,7 +42,7 @@ const LOOK_COPY: Record<"male" | "female", Record<LookKey, { name: string; hint:
   },
 };
 
-const DOT_SPACE = 8 + space.sm;
+const DOT_SPACE = space.sm + space.sm;
 
 export default function LookGrid({ data, selected, onSelect }: Props) {
   const { color, scheme } = useColors();
@@ -57,7 +58,7 @@ export default function LookGrid({ data, selected, onSelect }: Props) {
   const dotsSpace = looks.length > 1 ? DOT_SPACE : 0;
   const maxImageHeight =
     areaHeight > 0
-      ? Math.max(200, areaHeight - captionSpace - dotsSpace - 8)
+      ? Math.max(200, areaHeight - captionSpace - dotsSpace - space.sm)
       : Number.POSITIVE_INFINITY;
   const imageHeight = Math.min(Math.round(clamp(screenHeight * 0.4, 230, 300)), maxImageHeight);
 
@@ -116,7 +117,7 @@ export default function LookGrid({ data, selected, onSelect }: Props) {
               style={[
                 styles.card,
                 {
-                  backgroundColor: color("surface"),
+                  backgroundColor: isSelected ? color("surfaceRaised") : color("surface"),
                   boxShadow: scheme === "dark" ? undefined : shadows.card,
                   borderColor: scheme === "dark" ? color("border") : undefined,
                   borderWidth: scheme === "dark" ? 1 : 0,
@@ -128,9 +129,9 @@ export default function LookGrid({ data, selected, onSelect }: Props) {
                 style={[styles.image, { height: imageHeight }]}
               />
               <View style={styles.caption}>
-                <Text variant="title2" weight="700" style={styles.centered}>
+                <Title variant="title1" serif style={styles.centered}>
                   {copy.name}
-                </Text>
+                </Title>
                 <Text variant="caption" tone="textSecondary" style={styles.centered}>
                   {copy.hint}
                 </Text>
@@ -140,7 +141,7 @@ export default function LookGrid({ data, selected, onSelect }: Props) {
                   tone="accent"
                   style={[styles.centered, styles.action, !isActive && styles.hiddenAction]}
                 >
-                  Choose →
+                  {isSelected ? "Selected" : "Choose →"}
                 </Text>
               </View>
               {isSelected && (
@@ -174,7 +175,7 @@ const styles = StyleSheet.create({
   caption: {
     paddingVertical: space.md,
     paddingHorizontal: space.md,
-    gap: 2,
+    gap: space.xs,
   },
   centered: {
     textAlign: "center",
@@ -189,6 +190,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     borderRadius: radius.lg,
     ...continuousCurve,
-    borderWidth: 2.5,
+    borderWidth: 2,
   },
 });

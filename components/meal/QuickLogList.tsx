@@ -30,7 +30,7 @@ function itemMacros(item: MealItemInput): Macros {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text variant="subhead" tone="textSecondary" style={styles.sectionTitle}>
+      <Text variant="overline" tone="textSecondary" style={styles.sectionTitle}>
         {title}
       </Text>
       <View style={styles.list}>{children}</View>
@@ -163,7 +163,6 @@ const styles = StyleSheet.create({
     marginTop: space.md,
   },
   sectionTitle: {
-    fontWeight: "600",
     marginBottom: space.xs,
   },
   list: {

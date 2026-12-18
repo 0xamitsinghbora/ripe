@@ -6,6 +6,7 @@ import SingleSelectSection from "@/components/settings/SingleSelectSection";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
 import PressableScale from "@/components/ui/PressableScale";
+import Surface from "@/components/ui/Surface";
 import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";
 import Button from "@/components/ui/Button";
@@ -22,7 +23,7 @@ import {
   useNotificationSettings,
 } from "@/lib/notifications/notifications";
 import type { MealSlot, NudgeTone } from "@/lib/notifications/planner";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { formatTime } from "@/lib/units/temporal";
 import { dayRollover } from "@/shared/domain";
@@ -52,15 +53,21 @@ function TimeStepper({ minutes, onChange, label }: { minutes: number; onChange: 
   const step = (dir: 1 | -1) => {
     onChange((minutes + dir * STEP_MINUTES + 24 * 60) % (24 * 60));
   };
+  const stepSize = space["2xl"];
+  const hitMargin = (minTouch - stepSize) / 2;
+
   return (
     <View style={styles.stepper}>
       <PressableScale
         feedback="selection"
         accessibilityRole="button"
-        hitSlop={(minTouch - 30) / 2}
+        hitSlop={hitMargin}
         onPress={() => { step(-1); }}
         accessibilityLabel={`${label} reminder earlier`}
-        style={[styles.stepButton, { backgroundColor: color("fill") }]}
+        style={[
+          styles.stepButton,
+          { backgroundColor: color("fill"), borderColor: color("border") },
+        ]}
       >
         <MinusIcon size={16} color={color("text")} />
       </PressableScale>
@@ -70,10 +77,13 @@ function TimeStepper({ minutes, onChange, label }: { minutes: number; onChange: 
       <PressableScale
         feedback="selection"
         accessibilityRole="button"
-        hitSlop={(minTouch - 30) / 2}
+        hitSlop={hitMargin}
         onPress={() => { step(1); }}
         accessibilityLabel={`${label} reminder later`}
-        style={[styles.stepButton, { backgroundColor: color("fill") }]}
+        style={[
+          styles.stepButton,
+          { backgroundColor: color("fill"), borderColor: color("border") },
+        ]}
       >
         <PlusIcon size={16} color={color("text")} />
       </PressableScale>
@@ -82,6 +92,7 @@ function TimeStepper({ minutes, onChange, label }: { minutes: number; onChange: 
 }
 
 export default function NotificationSettingsScreen() {
+  const { color } = useColors();
   const { demo } = useLocalSearchParams<{ demo?: string }>();
   const profileData = useProfile().data;
   const rollover = dayRollover(profileData);
@@ -157,14 +168,23 @@ export default function NotificationSettingsScreen() {
           </ListSection>
 
           {settings.enabled && !allowed ? (
-            <View style={styles.blocked}>
-              <Text variant="subhead" tone="textSecondary">
+            <Surface
+              padding="md"
+              style={[
+                styles.blocked,
+                {
+                  borderColor: color("warning", 0.4),
+                  backgroundColor: color("warning", 0.1),
+                },
+              ]}
+            >
+              <Text variant="subhead" tone="text">
                 Notifications are turned off for Ripe in your phone’s settings.
               </Text>
               <Button size="sm" variant="secondary" onPress={() => void Linking.openSettings()}>
                 Open settings
               </Button>
-            </View>
+            </Surface>
           ) : null}
 
           {isOn ? (
@@ -354,6 +374,7 @@ const styles = StyleSheet.create({
   groups: {
     gap: space.xl,
     marginTop: space.md,
+    paddingBottom: space.xl,
   },
   blocked: {
     gap: space.sm,
@@ -370,14 +391,16 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   stepButton: {
-    width: 30,
-    height: 30,
+    width: space["2xl"],
+    height: space["2xl"],
     borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
+    ...continuousCurve,
   },
   time: {
-    minWidth: 64,
+    minWidth: space["3xl"] + space.lg,
     textAlign: "center",
   },
 });

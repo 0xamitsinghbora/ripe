@@ -3,6 +3,7 @@ import { PeekCarousel } from "@/components/ui/Carousel";
 import PressableScale from "@/components/ui/PressableScale";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import assessBody, { getCurrentLook } from "@/lib/body/assessBody";
 import { getAvatar, getTwinAsset } from "@/lib/body/avatars";
@@ -172,7 +173,12 @@ export default function OnboardingTwinGoal() {
   );
 
   return (
-    <OnboardingStep title="Which body do you want?" fill>
+    <OnboardingStep
+      eyebrow="Target physique"
+      eyebrowTone="workout"
+      title="Which body do you want?"
+      fill
+    >
       <View style={styles.container}>
         {body.age < ADULT_AGE && (
           <Text variant="subhead" tone="textSecondary">
@@ -225,30 +231,30 @@ export default function OnboardingTwinGoal() {
                   accessibilityRole="radio"
                   accessibilityState={{ checked: isSelected }}
                   accessibilityLabel={isRecommended ? `${title}, Recommended` : title}
-                  style={[
-                    styles.card,
-                    {
-                      minHeight: cardHeight,
-                      backgroundColor: color("surface"),
-                      boxShadow: scheme === "dark" ? undefined : shadows.card,
-                      borderColor: scheme === "dark" ? color("border") : undefined,
-                      borderWidth: scheme === "dark" ? 1 : 0,
-                    },
-                  ]}
-                >
+                    style={[
+                      styles.card,
+                      {
+                        minHeight: cardHeight,
+                        backgroundColor: color("surface"),
+                        boxShadow: scheme === "dark" ? undefined : shadows.card,
+                        borderColor: scheme === "dark" ? color("border", 0.65) : undefined,
+                        borderWidth: scheme === "dark" ? StyleSheet.hairlineWidth : 0,
+                      },
+                    ]}
+                  >
                   <FilledImage source={picture} style={[styles.image, { width: imageWidth }]} />
                   <View style={styles.cardBody}>
                     <View style={styles.topGroup}>
                       {isRecommended && (
-                        <View style={[styles.badge, { backgroundColor: color("accent") }]}>
+                        <View style={[styles.badge, continuousCurve, { backgroundColor: color("accent") }]}>
                           <Text variant="caption" weight="600" tone="onAccent">
                             Recommended
                           </Text>
                         </View>
                       )}
-                      <Text variant="title2" weight="700">
+                      <Title variant="title2" serif>
                         {title}
-                      </Text>
+                      </Title>
                       <Text variant="caption" tone="textSecondary">
                         {GOAL_OPTION_SUBTITLES[option.key]}
                       </Text>

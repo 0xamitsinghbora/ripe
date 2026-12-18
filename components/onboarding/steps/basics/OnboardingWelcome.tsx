@@ -1,14 +1,15 @@
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import Button from "@/components/ui/Button";
-import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
+import { Toast } from "@/components/ui/Toast";
 import { openAuthSheet } from "@/lib/auth/authModalBus";
 import { space } from "@/lib/ui/tokens";
 import WelcomeLivePreview from "./WelcomeLivePreview";
 
 /**
  * The first screen: a live preview of Ripe in action inside a slender phone
- * frame, paired with one crisp headline right above "Let's start".
+ * frame, paired with an editorial serif headline right above "Let's start".
  */
 export default function OnboardingWelcome() {
   const router = useRouter();
@@ -20,9 +21,19 @@ export default function OnboardingWelcome() {
       </View>
 
       <View style={styles.bottomBlock}>
-        <Text variant="title1" style={styles.headline}>
-          {"Eat what you love.\nReach your goal."}
-        </Text>
+        <View style={styles.headlineWrap}>
+          <Title variant="title1" style={styles.headline}>
+            Eat what you love.
+          </Title>
+          <Title
+            variant="title1"
+            highlight="goal"
+            highlightTone="diet"
+            style={styles.headline}
+          >
+            Reach your goal.
+          </Title>
+        </View>
         <Button
           variant="text"
           size="sm"
@@ -33,6 +44,11 @@ export default function OnboardingWelcome() {
                 if (res.syncResult === "restored") {
                   if (router.canDismiss()) router.dismissAll();
                   router.replace("/app");
+                } else {
+                  Toast.show({
+                    text: "Signed in! Finish setup to build your plan.",
+                    variant: "success",
+                  });
                 }
               },
             });
@@ -63,8 +79,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space.xs,
   },
+  headlineWrap: {
+    alignItems: "center",
+    paddingHorizontal: space.md,
+  },
   headline: {
     textAlign: "center",
-    paddingHorizontal: space.md,
   },
 });

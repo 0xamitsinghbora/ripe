@@ -124,7 +124,11 @@ export default function CoachFab({ bottom }: { bottom: number }) {
           accessibilityLabel={`Open ${persona.name}, your ${persona.title}`}
           accessibilityHint={count ? String(count) : undefined}
           onAccessibilityTap={open}
-          style={[styles.fab, getShadow("floating"), { borderColor: color("bg"), backgroundColor: color("text") }]}
+          style={[
+            styles.fab,
+            getShadow("floating"),
+            { borderColor: color("border", 0.8), backgroundColor: color("surfaceRaised") },
+          ]}
         >
           <CoachAvatar
             initial={persona.initial}

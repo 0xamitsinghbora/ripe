@@ -7,7 +7,8 @@ export type { ColorName, ColorScheme };
 function resolveInitialScheme(): ColorScheme {
   const stored = storage.getString("theme_preference");
   if (stored === "light" || stored === "dark") return stored;
-  return Appearance.getColorScheme() ?? "light";
+  if (stored === "system") return Appearance.getColorScheme() ?? "dark";
+  return "dark";
 }
 
 export default function getColor(

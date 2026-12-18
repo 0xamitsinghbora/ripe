@@ -1,16 +1,17 @@
 import { Pressable, type ScrollViewProps, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import useColors from "@/lib/ui/useColors";
-import { minTouch, radius, space, spring } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space, spring } from "@/lib/ui/tokens";
 import { Edge } from "react-native-safe-area-context";
 import { ScreenHeader } from "../ui/screen/ScreenHeader";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
 import { ScreenMainScrollView } from "../ui/screen/ScreenMain";
 import SafeArea from "../ui/SafeArea";
+import Text from "../ui/Text";
 import { useEffect } from "react";
 import { ArrowLeftIcon } from "lucide-react-native";
 
-/** Thin continuous bar (Cal AI) that springs to the current step. */
+/** Crisp continuous progress track that springs to the current step. */
 function ProgressBar({ value }: { value: number }) {
   const { color } = useColors();
   const width = useSharedValue(value);
@@ -22,7 +23,12 @@ function ProgressBar({ value }: { value: number }) {
   const fillStyle = useAnimatedStyle(() => ({ width: `${width.value * 100}%` }));
 
   return (
-    <View style={[styles.track, { backgroundColor: color("fill") }]}>
+    <View
+      style={[
+        styles.track,
+        { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
+      ]}
+    >
       <Animated.View style={[styles.fill, { backgroundColor: color("accent") }, fillStyle]} />
     </View>
   );
@@ -39,17 +45,26 @@ type Props = {
   onBack?: () => void;
 };
 
-/** Top-left back arrow: 48dp to touch, drawn without a background. */
+/** Top-left back button inside a subtle Graphite pill, keeping a >= 48dp hit target. */
 function BackButton({ onPress }: { onPress: () => void }) {
   const { color } = useColors();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Back"
+      hitSlop={6}
       onPress={onPress}
-      style={({ pressed }) => [styles.backButton, { opacity: pressed ? 0.5 : 1 }]}
+      style={({ pressed }) => [
+        styles.backButton,
+        continuousCurve,
+        {
+          backgroundColor: color("surface"),
+          borderColor: color("border", 0.65),
+          opacity: pressed ? 0.6 : 1,
+        },
+      ]}
     >
-      <ArrowLeftIcon size={24} color={color("text")} />
+      <ArrowLeftIcon size={20} color={color("text")} />
     </Pressable>
   );
 }
@@ -63,22 +78,36 @@ export default function OnboardingStepLayout({
   keyboardShouldPersistTaps,
   onBack,
 }: Props) {
+  const { color } = useColors();
   const contentEdges: Edge[] = showHeader
     ? ["left", "right"]
     : ["top", "left", "right"];
   const { scrollY, onScroll } = useScrollY();
+  const stepRatio = numSteps > 0 ? Math.min(1, Math.max(0, (currentStep + 1) / numSteps)) : 0;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: color("bg") }]}>
       {showHeader && (
         <ScreenHeader scrollY={scrollY} safeAreaStyle={styles.headerSafeArea}>
-          {/* Back and progress only: the question below says where you are. */}
           <View style={styles.headerContainer}>
             <View style={styles.progressRow}>
               {onBack ? <BackButton onPress={onBack} /> : null}
               <View style={styles.progress}>
-                <ProgressBar value={numSteps > 0 ? (currentStep + 1) / numSteps : 0} />
+                <ProgressBar value={stepRatio} />
               </View>
+              {numSteps > 0 ? (
+                <View
+                  style={[
+                    styles.stepBadge,
+                    continuousCurve,
+                    { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
+                  ]}
+                >
+                  <Text variant="caption" weight="600" tone="textSecondary" numeric>
+                    {`${Math.min(currentStep + 1, numSteps)}/${numSteps}`}
+                  </Text>
+                </View>
+              ) : null}
             </View>
           </View>
         </ScreenHeader>
@@ -114,13 +143,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     minHeight: minTouch,
-    gap: space.sm,
+    gap: space.md,
   },
   backButton: {
-    width: minTouch,
-    height: minTouch,
-    // Line the arrow up with the screen's edge, not the padded touch area.
-    marginStart: -space.md,
+    width: 38,
+    height: 38,
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -128,12 +157,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   track: {
-    height: 4,
+    height: 6,
     borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },
   fill: {
     height: "100%",
     borderRadius: radius.full,
+  },
+  stepBadge: {
+    paddingHorizontal: space.sm,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
   },
 });

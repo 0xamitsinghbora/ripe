@@ -1,10 +1,113 @@
 import type { SyncStatePayload, SyncStateResponse } from "@/shared/api";
 import { fnv1a32 } from "@/shared/math";
+import { API_CACHE_BUCKETS } from "../api/responseCache";
 import { CURRENT_MMKV_SCHEMA_VERSION, type StorageLike } from "../storage/migrations";
 
 export const SYNC_SECTION_HASHES_KEY = "sync_section_hashes";
+export const SYNC_OWNER_USER_ID_KEY = "sync_owner_user_id";
 
-const SYNC_SECTIONS = ["profile", "mealLogs", "bodyweightLogs", "mealPlan", "workoutPlan", "settings"] as const;
+export const SYNCED_STORAGE_KEYS = [
+  "profile",
+  "meals",
+  "meal_items",
+  "workout_history",
+  "workout_routines",
+  "weigh_ins",
+  "active_meal_plan",
+  "active_workout_plan",
+  "first_day_of_week_preference",
+  "time_format_preference",
+] as const;
+
+const USER_LOCAL_ONLY_KEYS = [
+  "coach.thread",
+  "workout_active_session",
+  "recipes",
+  "favourite_foods",
+  "food_memory",
+  "cycle_log",
+  "hydration_quick_ml",
+  "meal_recipes",
+  "shopping_checked",
+  "travel_home_meal_backup",
+  "travel_home_workout_backup",
+  "pricing.entitlement_cache",
+  "pricing.local_ai_usage",
+  "api_cache:last_checkin_recalibrate",
+  ...Object.values(API_CACHE_BUCKETS),
+] as const;
+
+const USER_LOCAL_KEY_PREFIXES = ["plan_log_", "hydration_log_"] as const;
+
+export type SignInSyncAction =
+  | "restore"
+  | "backup"
+  | "switch_and_restore"
+  | "skip_foreign_local";
+
+export function readSyncOwnerUserId(store: StorageLike): string | undefined {
+  const val = store.getString(SYNC_OWNER_USER_ID_KEY)?.trim();
+  return val || undefined;
+}
+
+export function writeSyncOwnerUserId(store: StorageLike, userId: string): void {
+  store.set(SYNC_OWNER_USER_ID_KEY, userId);
+}
+
+export function clearSyncMetadata(store: StorageLike): void {
+  store.delete(SYNC_SECTION_HASHES_KEY);
+  store.delete(SYNC_OWNER_USER_ID_KEY);
+}
+
+export function clearSyncedUserData(
+  store: StorageLike & { getAllKeys?: () => string[] },
+): void {
+  for (const key of SYNCED_STORAGE_KEYS) {
+    store.delete(key);
+  }
+  for (const key of USER_LOCAL_ONLY_KEYS) {
+    store.delete(key);
+  }
+  if (typeof store.getAllKeys === "function") {
+    for (const key of store.getAllKeys()) {
+      if (USER_LOCAL_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+        store.delete(key);
+      }
+    }
+  }
+  store.delete(SYNC_SECTION_HASHES_KEY);
+}
+
+/**
+ * Prevents a newly signed-in user on a shared device from overwriting their
+ * own cloud backup with a previous signed-out user's local MMKV data.
+ */
+export function resolveSignInSyncAction(params: {
+  localOnboarded: boolean;
+  ownerUserId?: string;
+  signingInUserId: string;
+  hasRemoteBackup: boolean;
+}): SignInSyncAction {
+  const isDifferentOwner =
+    Boolean(params.ownerUserId) && params.ownerUserId !== params.signingInUserId;
+  if (isDifferentOwner) {
+    return params.hasRemoteBackup ? "switch_and_restore" : "skip_foreign_local";
+  }
+  if (!params.localOnboarded && params.hasRemoteBackup) {
+    return "restore";
+  }
+  return "backup";
+}
+
+const SYNC_SECTIONS = [
+  "profile",
+  "mealLogs",
+  "workoutLogs",
+  "bodyweightLogs",
+  "mealPlan",
+  "workoutPlan",
+  "settings",
+] as const;
 type SyncSection = (typeof SYNC_SECTIONS)[number];
 
 function readJsonSafe(store: StorageLike, key: string): unknown {
@@ -21,6 +124,8 @@ export function buildSyncPayload(store: StorageLike): SyncStatePayload {
   const profile = readJsonSafe(store, "profile");
   const meals = readJsonSafe(store, "meals");
   const mealItems = readJsonSafe(store, "meal_items");
+  const workoutHistory = readJsonSafe(store, "workout_history");
+  const workoutRoutines = readJsonSafe(store, "workout_routines");
   const weighIns = readJsonSafe(store, "weigh_ins");
   const mealPlan = readJsonSafe(store, "active_meal_plan");
   const workoutPlan = readJsonSafe(store, "active_workout_plan");
@@ -32,6 +137,9 @@ export function buildSyncPayload(store: StorageLike): SyncStatePayload {
     ...(profile !== undefined ? { profile } : {}),
     ...(meals !== undefined || mealItems !== undefined
       ? { mealLogs: { meals: meals ?? [], mealItems: mealItems ?? [] } }
+      : {}),
+    ...(workoutHistory !== undefined || workoutRoutines !== undefined
+      ? { workoutLogs: { history: workoutHistory ?? [], routines: workoutRoutines ?? [] } }
       : {}),
     ...(weighIns !== undefined ? { bodyweightLogs: weighIns } : {}),
     ...(mealPlan !== undefined ? { mealPlan } : {}),
@@ -94,6 +202,13 @@ export function applySyncPayload(store: StorageLike, remote: SyncStateResponse):
     const ml = remote.mealLogs as { meals?: unknown; mealItems?: unknown };
     if (Array.isArray(ml.meals)) store.set("meals", JSON.stringify(ml.meals));
     if (Array.isArray(ml.mealItems)) store.set("meal_items", JSON.stringify(ml.mealItems));
+  }
+  if (Array.isArray(remote.workoutLogs)) {
+    store.set("workout_history", JSON.stringify(remote.workoutLogs));
+  } else if (remote.workoutLogs && typeof remote.workoutLogs === "object") {
+    const wl = remote.workoutLogs as { history?: unknown; routines?: unknown };
+    if (Array.isArray(wl.history)) store.set("workout_history", JSON.stringify(wl.history));
+    if (Array.isArray(wl.routines)) store.set("workout_routines", JSON.stringify(wl.routines));
   }
   if (remote.bodyweightLogs !== undefined) {
     store.set("weigh_ins", JSON.stringify(remote.bodyweightLogs));

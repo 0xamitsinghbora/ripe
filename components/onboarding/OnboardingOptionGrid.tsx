@@ -64,7 +64,7 @@ export default function OnboardingOptionGrid({
                   styles.tile,
                   {
                     backgroundColor: isSelected ? color("accent") : color("surface"),
-                    borderColor: isSelected ? color("accent") : color("border"),
+                    borderColor: isSelected ? color("accent") : color("border", 0.65),
                   },
                 ]}
               >
@@ -124,8 +124,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tile: {
-    minHeight: 58,
-    borderRadius: radius.md,
+    minHeight: 60,
+    borderRadius: radius.lg,
     ...continuousCurve,
     borderWidth: 1.5,
     paddingHorizontal: space.sm,

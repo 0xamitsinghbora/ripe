@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { trackEvent } from "@/lib/analytics";
 import logError from "@/lib/utils/logError";
 
 /**
@@ -54,6 +55,7 @@ export function runPlanGeneration<T>(kind: PlanKind, job: Job<T>): Promise<PlanG
       if (latest[kind] !== token) return "superseded";
       latest[kind] = null;
       logError(`${kind} plan generation failed`, error);
+      trackEvent("plan_generation_failed", { kind });
       setState(kind, {
         status: "failed",
         errorMessage: job.errorMessage,

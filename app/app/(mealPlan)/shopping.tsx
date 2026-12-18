@@ -9,7 +9,9 @@ import { CheckIcon, ShoppingBasketIcon } from "lucide-react-native";
 import EmptyState from "@/components/ui/EmptyState";
 import PressableScale from "@/components/ui/PressableScale";
 import SafeArea from "@/components/ui/SafeArea";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import Button from "@/components/ui/Button";
 import { useMealPlan, useProfile } from "@/lib/db/hooks";
 import { buildShoppingList, SHOPPING_DAYS } from "@/lib/mealPlan/shoppingList";
@@ -25,7 +27,7 @@ import { storage } from "@/lib/storage/mmkv";
 import { formatAmount } from "@/lib/food/formatAmount";
 import { haptic } from "@/lib/ui/haptics";
 import { listExiting, listLayout } from "@/lib/ui/motion";
-import { gutter, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, gutter, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import useFoodName from "@/lib/mealPlan/useFoodName";
 
@@ -65,7 +67,8 @@ const ShoppingAisleRow = memo(function ShoppingAisleRow({
   return (
     <Animated.View exiting={listExiting}>
       <Text
-        variant="headline"
+        variant="overline"
+        tone="textSecondary"
         style={[styles.aisleHeader, !firstSection && styles.sectionTop]}
       >
         {AISLE_LABELS[aisle] ?? aisle}
@@ -93,7 +96,7 @@ const ShoppingItemRow = memo(function ShoppingItemRow({
   lastInSection: boolean;
   onToggle: (key: string, nextChecked: boolean) => void;
 }) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
   const foodName = useFoodName();
 
   return (
@@ -107,12 +110,20 @@ const ShoppingItemRow = memo(function ShoppingItemRow({
         accessibilityState={{ checked: isChecked }}
         style={[
           styles.row,
+          continuousCurve,
           { backgroundColor: color("surface"), overflow: "hidden" },
+          scheme === "dark" && {
+            borderLeftWidth: StyleSheet.hairlineWidth,
+            borderRightWidth: StyleSheet.hairlineWidth,
+            borderColor: color("border", 0.65),
+          },
           firstInSection && styles.cardTop,
+          firstInSection && scheme === "dark" && { borderTopWidth: StyleSheet.hairlineWidth },
           lastInSection && styles.cardBottom,
+          lastInSection && scheme === "dark" && { borderBottomWidth: StyleSheet.hairlineWidth },
           !firstInSection && {
             borderTopWidth: StyleSheet.hairlineWidth,
-            borderColor: color("border"),
+            borderTopColor: color("border"),
           },
         ]}
       >
@@ -121,8 +132,8 @@ const ShoppingItemRow = memo(function ShoppingItemRow({
             styles.box,
             isChecked
               ? {
-                  backgroundColor: color("accent"),
-                  borderColor: color("accent"),
+                  backgroundColor: color("diet"),
+                  borderColor: color("diet"),
                 }
               : { borderColor: color("textTertiary") },
           ]}
@@ -168,6 +179,7 @@ const ShoppingItemRow = memo(function ShoppingItemRow({
 
 /** A week of groceries for the meal plan, by aisle, with items to tick off. */
 export default function ShoppingListScreen() {
+  const { color } = useColors();
   const router = useRouter();
   const plan = useMealPlan();
   const profile = useProfile();
@@ -272,60 +284,84 @@ export default function ShoppingListScreen() {
 
   const listHeader = useMemo(() => {
     if (!plan) return null;
+    const progressRatio = total > 0 ? Math.min(1, done / total) : 0;
     return (
-      <View style={styles.summary}>
-        <Text variant="subhead" tone="textSecondary">
-          {household?.enabled && household.partner
-            ? `Next ${SHOPPING_DAYS} days · ${total} items (for you & ${household.partner.name})`
-            : total === 1 ? `Next ${SHOPPING_DAYS} days · ${total} item` : `Next ${SHOPPING_DAYS} days · ${total} items`}
-        </Text>
-        <View style={styles.summaryActions}>
-          {unmarkedPantryKeys.length > 0 ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              haptics={false}
-              onPress={() => {
-                haptic.light();
-                setCheckedKeys(plan, unmarkedPantryKeys, true);
-              }}
-            >
-              Mark at home
-            </Button>
+      <View style={styles.summaryWrap}>
+        <Surface padding="md" style={styles.summaryCard}>
+          <View style={styles.summaryTopRow}>
+            <View style={[styles.dietPill, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+              <Text variant="overline" tone="diet">
+                Groceries
+              </Text>
+            </View>
+            <Text variant="caption" weight="700" numeric tone="textSecondary">
+              {`${done} / ${total} checked`}
+            </Text>
+          </View>
+          <Title variant="title1">Shopping list</Title>
+          <Text variant="subhead" tone="textSecondary">
+            {household?.enabled && household.partner
+              ? `Next ${SHOPPING_DAYS} days · ${total} items (for you & ${household.partner.name})`
+              : total === 1
+                ? `Next ${SHOPPING_DAYS} days · ${total} item`
+                : `Next ${SHOPPING_DAYS} days · ${total} items`}
+          </Text>
+          <View style={[styles.progressTrack, { backgroundColor: color("fill") }]}>
+            <View
+              style={[
+                styles.progressFill,
+                { width: `${Math.round(progressRatio * 100)}%`, backgroundColor: color("diet") },
+              ]}
+            />
+          </View>
+          {unmarkedPantryKeys.length > 0 || done > 0 || hideChecked ? (
+            <View style={styles.summaryActions}>
+              {unmarkedPantryKeys.length > 0 ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  haptics={false}
+                  onPress={() => {
+                    haptic.light();
+                    setCheckedKeys(plan, unmarkedPantryKeys, true);
+                  }}
+                >
+                  Mark at home
+                </Button>
+              ) : null}
+              {done > 0 || hideChecked ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  haptics={false}
+                  onPress={() => {
+                    haptic.light();
+                    setHideChecked((prev) => !prev);
+                  }}
+                >
+                  {hideChecked ? "Show checked" : "Hide checked"}
+                </Button>
+              ) : null}
+              {done > 0 ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  haptics={false}
+                  onPress={() => {
+                    haptic.light();
+                    setHideChecked(false);
+                    clearChecked();
+                  }}
+                >
+                  Untick all
+                </Button>
+              ) : null}
+            </View>
           ) : null}
-          {done > 0 || hideChecked ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              haptics={false}
-              onPress={() => {
-                haptic.light();
-                setHideChecked((prev) => !prev);
-              }}
-            >
-              {hideChecked
-                ? "Show checked"
-                : "Hide checked"}
-            </Button>
-          ) : null}
-          {done > 0 ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              haptics={false}
-              onPress={() => {
-                haptic.light();
-                setHideChecked(false);
-                clearChecked();
-              }}
-            >
-              Untick all
-            </Button>
-          ) : null}
-        </View>
+        </Surface>
       </View>
     );
-  }, [done, hideChecked, household, plan, total, unmarkedPantryKeys]);
+  }, [color, done, hideChecked, household, plan, total, unmarkedPantryKeys]);
 
   const listEmpty = useMemo(
     () =>
@@ -456,15 +492,38 @@ const styles = StyleSheet.create({
     paddingHorizontal: gutter,
     paddingBottom: space["2xl"],
   },
-  summary: {
-    gap: space.sm,
+  summaryWrap: {
     marginBottom: space.xl,
+  },
+  summaryCard: {
+    gap: space.sm,
+  },
+  summaryTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  dietPill: {
+    paddingHorizontal: space.sm,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: radius.full,
+    overflow: "hidden",
+    marginTop: 2,
+  },
+  progressFill: {
+    height: "100%",
+    borderRadius: radius.full,
   },
   summaryActions: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
     gap: space.xs,
+    paddingTop: space.xs,
   },
   sectionTop: {
     marginTop: space.xl,

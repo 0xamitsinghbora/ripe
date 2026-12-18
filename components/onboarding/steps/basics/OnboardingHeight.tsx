@@ -68,7 +68,14 @@ export default function OnboardingHeight() {
   );
 
   return (
-    <OnboardingStep title="How tall are you?" inputLow>
+    <OnboardingStep
+      eyebrow="Body metrics"
+      eyebrowTone="diet"
+      title="How tall are you?"
+      highlight="tall"
+      highlightTone="diet"
+      inputLow
+    >
       <View style={styles.container}>
         <SegmentedControl
           size="md"

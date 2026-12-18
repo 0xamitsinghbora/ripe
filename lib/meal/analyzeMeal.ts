@@ -18,6 +18,8 @@ import { personalContext, rememberRename } from "../food/personal";
 import { labelToMealItem } from "../nutrition/readNutritionLabel";
 import { recordLocalAiScan, refreshEntitlementFromServer } from "../pricing/entitlementStore";
 import type { NutritionLabel } from "@/shared/nutritionLabel";
+import { trackEvent } from "../analytics";
+import { recordMealLoggedEvent } from "./trackMeal";
 import { tryOnDevicePhotoAnalysis } from "./onDevicePhotoGate";
 
 /**
@@ -66,6 +68,7 @@ async function runPhotoAnalysis(
       unmatched: result.unmatched ?? [],
       confidence: result.confidence,
     });
+    recordMealLoggedEvent(mealId, "photo");
   } catch (error) {
     // No food or unresolvable barcode in the photo: nothing to retry, so the meal goes.
     if (isUnrecoverablePhotoError(error)) {
@@ -88,6 +91,7 @@ export async function analyzeMealPhoto(photoUri: string, locale?: string): Promi
     if (onDevice) {
       replaceMealItems(meal.id, onDevice.items);
       updateMeal(meal.id, { status: "done", name: onDevice.name });
+      recordMealLoggedEvent(meal.id, "photo_on_device");
       return meal.id;
     }
 
@@ -125,6 +129,7 @@ export async function analyzeMealBarcode(barcode: string, locale: string): Promi
     const item = buildMealItemInput(barcodeProductToFood(product), product.servingGrams > 0 ? product.servingGrams : 100);
     replaceMealItems(meal.id, [item]);
     updateMeal(meal.id, { status: "done", name: product.name });
+    recordMealLoggedEvent(meal.id, "barcode");
     return meal.id;
   } catch (error) {
     // Nothing to retry when the product has no nutrition: no failed meal on Today.
@@ -141,7 +146,9 @@ export async function analyzeMealBarcode(barcode: string, locale: string): Promi
 /** Logs a packaged food from its printed nutrition table, read on the device. */
 export function logNutritionLabel(label: NutritionLabel): string {
   const item = labelToMealItem(label);
-  return logCompletedMeal({ name: item.name, items: [item] });
+  const mealId = logCompletedMeal({ name: item.name, items: [item] });
+  recordMealLoggedEvent(mealId, "label");
+  return mealId;
 }
 
 export async function correctMeal(mealId: string, correction: string): Promise<void> {
@@ -163,6 +170,10 @@ export async function correctMeal(mealId: string, correction: string): Promise<v
       existing.meal.name && existing.meal.name !== UNIDENTIFIED_MEAL_NAME ? existing.meal.name : result.name;
     // The user has checked it now: no "not sure" prompt any more.
     updateMeal(mealId, { status: "done", name, unmatched: result.unmatched ?? [], confidence: undefined });
+    trackEvent("meal_corrected", {
+      method: "ai",
+      has_photo: Boolean(existing.meal.photoId),
+    });
   } catch (error) {
     logError("correctMeal error", error);
     updateMeal(mealId, { status: "done" });
@@ -193,6 +204,7 @@ export async function reidentifyMeal(mealId: string, label: string): Promise<voi
     });
     // Next time this dish is recognized, it's logged as the user's pick.
     if (previousName && previousName !== UNIDENTIFIED_MEAL_NAME) rememberRename(previousName, label);
+    trackEvent("meal_reidentified", { selected_label: label });
   } catch (error) {
     logError("reidentifyMeal error", error);
     updateMeal(mealId, { status: "done" });

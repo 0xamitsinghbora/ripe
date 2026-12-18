@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 
 import Text from "@/components/ui/Text";
 import type { LoadedPlate } from "@/lib/workout/equipment";
-import { radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 type Props = {
@@ -74,6 +74,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     justifyContent: "center",
     overflow: "hidden",
+    ...continuousCurve,
   },
   row: {
     flexDirection: "row",
@@ -82,33 +83,34 @@ const styles = StyleSheet.create({
     minWidth: "100%",
   },
   shaft: {
-    width: 32,
-    height: 14,
-    borderTopLeftRadius: 3,
-    borderBottomLeftRadius: 3,
+    width: space["2xl"],
+    height: space.md + 2,
+    borderTopLeftRadius: radius.xxs,
+    borderBottomLeftRadius: radius.xxs,
   },
   collar: {
-    width: 12,
-    height: 56,
-    borderRadius: 3,
+    width: space.md,
+    height: space["3xl"] + space.sm,
+    borderRadius: radius.xxs,
   },
   sleeve: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
-    paddingStart: 2,
+    gap: space.xs / 2,
+    paddingStart: space.xs / 2,
   },
   sleeveBar: {
     position: "absolute",
     start: 0,
     end: 0,
-    height: 18,
-    borderRadius: 3,
+    height: space.lg + 2,
+    borderRadius: radius.xxs,
   },
   plate: {
-    borderRadius: 4,
+    borderRadius: radius.xs,
     alignItems: "center",
     justifyContent: "center",
+    ...continuousCurve,
   },
   plateLabel: {
     fontSize: 9,
@@ -118,6 +120,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   sleeveTip: {
-    width: 48,
+    width: space["3xl"],
   },
 });

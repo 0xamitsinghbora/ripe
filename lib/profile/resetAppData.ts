@@ -1,4 +1,6 @@
 import { clearAllApiResponseCaches, clearLastCheckInRecalibrationKey } from "@/lib/api/responseCache";
+import { trackEvent } from "@/lib/analytics";
+import { signOut } from "@/lib/auth/authClient";
 import { deleteCycleData } from "@/lib/body/cycleStore";
 import { storage } from "@/lib/storage/mmkv";
 import { resetWeighIns } from "@/lib/db/repositories/bodyweightRepository";
@@ -13,6 +15,7 @@ import { resetPersonal } from "@/lib/food/personal";
 import { resetHydration } from "@/lib/nutrition/hydration";
 import { resetMealRecipes } from "@/lib/mealPlan/mealRecipes";
 import { clearChecked } from "@/lib/mealPlan/shoppingChecked";
+import { clearSyncMetadata } from "@/lib/sync/syncPayload";
 import { clearTravelBackups } from "@/lib/travel/travelMode";
 
 const RESET_AFTER_DIALOG_MS = 300;
@@ -48,6 +51,9 @@ export function scheduleAppDataReset(resetWorkoutSessions: () => void): void {
     clearTravelBackups();
     resetWeighIns();
     resetWorkoutSessions();
+    trackEvent("app_data_reset", {});
+    void signOut("reset");
+    clearSyncMetadata(storage);
     resetProfile();
   }, RESET_AFTER_DIALOG_MS);
 }

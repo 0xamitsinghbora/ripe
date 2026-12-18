@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { eq } from "drizzle-orm";
-import { aiUsageLedger, foodRequests, lookupCache, mealCorrections, photos } from "../src/db/schema";
+import { aiUsageLedger, foodRequests, lookupCache, mealCorrections, photos, session, user, verification } from "../src/db/schema";
 import { purgeExpiredLookupCache } from "../src/services/cache";
 import { checkGlobalDailyAiBudget, flushAiUsageBuffer, recordAiUsage } from "../src/services/entitlements";
-import { AUDIT_RETENTION_DAYS, purgeOldAuditRows } from "../src/services/maintenance";
+import { AUDIT_RETENTION_DAYS, purgeExpiredAuthRows, purgeOldAuditRows } from "../src/services/maintenance";
 import { createPhotoStore, PHOTO_RETENTION_DAYS, PHOTO_RETENTION_MS } from "../src/services/photos";
 import type { ValkeyClient } from "../src/services/valkey";
 import { openTestDb } from "./helpers";
@@ -88,6 +88,19 @@ describe("maintenance, photo 7-day TTL, lookup_cache purge & buffered usage", ()
     const deleted = await purgeOldAuditRows(db);
     assert.equal(deleted, 2);
     assert.equal((await db.select().from(foodRequests)).length, 1);
+
+    await db.insert(user).values({ id: "u_maint", name: "Maint", email: "maint@example.com" });
+    await db.insert(session).values([
+      { id: "s_old", token: "tok_old", userId: "u_maint", expiresAt: new Date(Date.now() - 60_000) },
+      { id: "s_new", token: "tok_new", userId: "u_maint", expiresAt: new Date(Date.now() + 60_000) },
+    ]);
+    await db.insert(verification).values([
+      { id: "v_old", identifier: "maint@example.com", value: "123456", expiresAt: new Date(Date.now() - 60_000) },
+    ]);
+    const purgedAuth = await purgeExpiredAuthRows(db);
+    assert.equal(purgedAuth, 2);
+    assert.equal((await db.select().from(session)).length, 1);
+    assert.equal((await db.select().from(verification)).length, 0);
 
     let count = 0;
     const valkey = {

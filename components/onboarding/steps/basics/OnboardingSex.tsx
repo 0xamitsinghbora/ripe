@@ -22,7 +22,13 @@ export default function OnboardingSex() {
   };
 
   return (
-    <OnboardingStep title="What's your sex?" inputLow>
+    <OnboardingStep
+      eyebrow="About you"
+      title="What's your sex?"
+      highlight="sex"
+      highlightTone="accent"
+      inputLow
+    >
       <Select
         options={options}
         selectedOptions={selectedOptions}

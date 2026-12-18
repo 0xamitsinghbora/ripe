@@ -22,7 +22,15 @@ export default function OnboardingDailyMovement() {
   const advance = useAdvanceAfterPick();
 
   return (
-    <OnboardingStep title="What's your day like?" description="Apart from exercise. Walking and work burn more than most workouts." inputLow>
+    <OnboardingStep
+      eyebrow="Daily NEAT"
+      eyebrowTone="sleep"
+      title="What's your day like?"
+      highlight="day"
+      highlightTone="sleep"
+      description="Apart from exercise. Walking and work burn more than most workouts."
+      inputLow
+    >
       <Select
         options={DAILY_MOVEMENTS.map((m) => ({
           name: m,

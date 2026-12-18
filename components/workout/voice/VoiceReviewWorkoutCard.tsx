@@ -9,8 +9,8 @@ import {
   ArrowLeftRightIcon,
   CheckIcon,
   MessageSquareTextIcon,
+  MicIcon,
   PlusIcon,
-  SparklesIcon,
   Trash2Icon,
   TriangleAlertIcon,
 } from "lucide-react-native";
@@ -178,7 +178,7 @@ export default function VoiceReviewWorkoutCard({
         <View style={styles.summaryTop}>
           <View style={styles.flex}>
             <View style={styles.sourceRow}>
-              <SparklesIcon size={13} color={color("accent")} />
+              <MicIcon size={13} color={color("accent")} />
               <Text variant="caption" tone="accent" weight="600">
                 {workout.generatedByModel ? "AI Parsed" : "Offline parsed"}
               </Text>

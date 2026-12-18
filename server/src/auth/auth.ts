@@ -13,10 +13,14 @@ export type AuthConfig = {
   baseURL: string;
   resendApiKey?: string;
   emailFrom?: string;
+  /** When false (production), refuses to log OTPs to stdout if `resendApiKey` is missing. */
+  allowLocalOtpFallback?: boolean;
   apple?: { clientId: string; clientSecret?: string; appBundleIdentifier?: string };
   google?: { clientId: string; clientSecret: string };
   /** In local dev/tests when Resend is unconfigured, captures or logs OTPs. */
   onLocalOtp?: (email: string, otp: string, type: string) => void;
+  /** Called after a new user row is created. */
+  onUserCreated?: (user: { id: string; email: string; name: string; region?: string | null }) => void;
 };
 
 export type AuthSessionUser = {
@@ -29,10 +33,11 @@ export type AuthSessionUser = {
 
 /**
  * Sends OTP via Resend when configured, or logs to stdout in local dev
- * so email sign-in works with zero external SaaS keys.
+ * so email sign-in works with zero external SaaS keys. Fails closed in
+ * production if `RESEND_API_KEY` is missing.
  */
-async function sendOtpEmail(
-  config: AuthConfig,
+export async function sendOtpEmail(
+  config: Pick<AuthConfig, "resendApiKey" | "emailFrom" | "allowLocalOtpFallback" | "onLocalOtp">,
   params: { email: string; otp: string; type: string },
 ): Promise<void> {
   if (config.resendApiKey) {
@@ -56,7 +61,15 @@ async function sendOtpEmail(
     return;
   }
 
-  config.onLocalOtp?.(params.email, params.otp, params.type);
+  if (config.onLocalOtp) {
+    config.onLocalOtp(params.email, params.otp, params.type);
+    return;
+  }
+
+  if (config.allowLocalOtpFallback === false) {
+    throw new Error("Email OTP delivery is not configured (missing RESEND_API_KEY)");
+  }
+
   console.log(`[auth:dev] OTP for ${params.email} (${params.type}): ${params.otp}`);
 }
 
@@ -93,10 +106,16 @@ export function createAuth(config: AuthConfig) {
       provider: "pg",
       schema: { user, session, account, verification },
     }),
+    session: {
+      expiresIn: 60 * 60 * 24 * 30,
+      updateAge: 60 * 60 * 24,
+    },
     trustedOrigins: [
       "ripe://",
       "http://localhost:8000",
       "http://localhost:8081",
+      "http://127.0.0.1:8081",
+      "http://localhost:19006",
       "exp://",
       ...(baseOrigin ? [baseOrigin] : []),
     ],
@@ -119,6 +138,7 @@ export function createAuth(config: AuthConfig) {
       accountLinking: {
         enabled: true,
         trustedProviders: ["google", "apple", "email-otp"],
+        allowDifferentEmails: true,
       },
     },
     databaseHooks: {
@@ -134,6 +154,17 @@ export function createAuth(config: AuthConfig) {
             }).catch((err: unknown) => {
               console.error("[auth] quota tombstone restore failed", err);
             });
+            try {
+              const region = (created as typeof created & { region?: string | null }).region;
+              config.onUserCreated?.({
+                id: created.id,
+                email: created.email,
+                name: created.name,
+                region,
+              });
+            } catch {
+              // Non-fatal analytics hook.
+            }
           },
         },
       },

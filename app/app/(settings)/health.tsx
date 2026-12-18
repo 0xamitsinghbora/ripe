@@ -4,6 +4,7 @@ import { ActivityIcon, FootprintsIcon, ScaleIcon, UtensilsIcon } from "lucide-re
 import Button from "@/components/ui/Button";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
 import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
@@ -15,7 +16,8 @@ import {
   syncHealth,
   useHealthState,
 } from "@/lib/health/healthConnect";
-import { space } from "@/lib/ui/tokens";
+import { radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 
 const CONNECT_ERRORS: Record<string, string> = {
   denied: "No permissions were granted.",
@@ -24,6 +26,7 @@ const CONNECT_ERRORS: Record<string, string> = {
 };
 
 export default function HealthScreen() {
+  const { color } = useColors();
   const { connected } = useHealthState();
   const [busy, setBusy] = useState(false);
 
@@ -45,6 +48,37 @@ export default function HealthScreen() {
         <ScreenMainTitle description="Share data with Health Connect so Ripe sees your activity and weigh-ins, and other apps see what you eat." />
 
         <View style={styles.groups}>
+          <Surface
+            padding="md"
+            style={[
+              styles.statusCard,
+              connected
+                ? { borderColor: color("success", 0.4), backgroundColor: color("success", 0.08) }
+                : undefined,
+            ]}
+          >
+            <View style={styles.statusRow}>
+              <View
+                style={[
+                  styles.statusDot,
+                  { backgroundColor: connected ? color("success") : color("textTertiary") },
+                ]}
+              />
+              <View style={styles.statusText}>
+                <Text variant="overline" tone="textSecondary">
+                  Connection status
+                </Text>
+                <Text variant="headline" tone={connected ? "success" : "text"}>
+                  {!isHealthSupported
+                    ? "Android only"
+                    : connected
+                      ? "Connected to Health Connect"
+                      : "Not connected"}
+                </Text>
+              </View>
+            </View>
+          </Surface>
+
           <ListSection title="What's shared">
             <ListRow icon={FootprintsIcon} title="Steps and active calories" subtitle="Shown on Today" />
             <ListRow icon={ActivityIcon} title="Workouts" />
@@ -53,9 +87,11 @@ export default function HealthScreen() {
           </ListSection>
 
           {!isHealthSupported ? (
-            <Text variant="subhead" tone="textSecondary">
-              Health Connect is available on Android.
-            </Text>
+            <Surface tone="raised" padding="md">
+              <Text variant="subhead" tone="textSecondary">
+                Health Connect is available on Android.
+              </Text>
+            </Surface>
           ) : connected ? (
             <View style={styles.buttons}>
               <Button
@@ -90,6 +126,24 @@ const styles = StyleSheet.create({
   groups: {
     gap: space.xl,
     marginTop: space.md,
+    paddingBottom: space.xl,
+  },
+  statusCard: {
+    gap: space.xs,
+  },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+  },
+  statusDot: {
+    width: space.sm + 2,
+    height: space.sm + 2,
+    borderRadius: radius.full,
+  },
+  statusText: {
+    flex: 1,
+    gap: space.xs / 2,
   },
   buttons: {
     gap: space.sm,

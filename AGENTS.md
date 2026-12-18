@@ -1,60 +1,102 @@
 # Ripe
 
-Nutrition + training app for Android and iOS. Expo (SDK 54) / React Native 0.81 / expo-router app, with a
-Node API server in `server/` (Hono + Drizzle/Postgres + Gemini). The two share code only via `shared/`.
+Nutrition + training (HealthOS) app for Android and iOS. Expo (SDK 54) / React Native 0.81 / expo-router app with a Node API server in `server/` (Hono + Drizzle/Postgres + Gemini). The two share code **only** via `shared/`.
 
-## Map — where things live
+---
 
-| Path                    | What                                                                                                              | Rule                                                                                          |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `app/`                  | expo-router screens. Real screens are under `app/app/(group)/`; `app/onboarding/` is the first-run flow           | Screens stay thin: compose components + hooks, no business logic                              |
-| `components/<feature>/` | UI per feature (`meal`, `mealPlan`, `workout`, `onboarding`, …)                                                   | Generic primitives go in `components/ui/` — check there before writing a new Button/Sheet/Row |
-| `lib/<feature>/`        | App logic, hooks, stores per feature. Pure functions get a sibling `*.test.ts`                                    | No JSX here                                                                                   |
-| `lib/db/repositories/`  | Local persistence (MMKV, `lib/storage/mmkv.ts`)                                                                   | All reads/writes go through a repository                                                      |
-| `lib/api/client.ts`     | The only HTTP client to the server                                                                                |                                                                                               |
-| `lib/ui/`               | Theme tokens, colors, fonts, motion, haptics                                                                      | Use tokens, never hard-coded colors                                                           |
-| `context/`              | React contexts (onboarding, theme, workout session)                                                               |                                                                                               |
-| `shared/`               | Pure TS used by **both** app and server: domain types, `api.ts` (HTTP contract), planning engines, nutrition math | No React, no React Native, no Node APIs. See `shared/AGENTS.md`                               |
-| `server/`               | API server, separate npm project (own `node_modules`, own tsconfig). See `server/AGENTS.md`                       | Metro blocks it; the app must never import from `server/`                                     |
-| `.maestro/`             | E2E flows                                                                                                         |                                                                                               |
+## 1. Architecture & Directory Map
 
-Import alias: `@/` = repo root (e.g. `@/lib/meal/mealTypes`, `@/shared/api`).
+| Path                    | What                                                                                                                | Strict Rule                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `app/`                  | expo-router screens. Real screens live in `app/app/(group)/`; `app/onboarding/` is the first-run flow               | Screens stay thin: compose components + hooks, zero business logic               |
+| `components/<feature>/` | Feature-specific UI (`home`, `diet`, `meal`, `mealPlan`, `workout`, `onboarding`, …)                                | Check `components/ui/` first before creating any new Button, Sheet, Card, or Row |
+| `components/ui/`        | Shared, reusable UI primitives                                                                                      | Extend existing primitives; never create parallel one-off components             |
+| `lib/<feature>/`        | App logic, hooks, and stores per feature                                                                            | **No JSX.** Every pure function gets a sibling `*.test.ts`                       |
+| `lib/db/repositories/`  | Local persistence (MMKV via `lib/storage/mmkv.ts`)                                                                  | All local reads/writes go through a repository—never touch MMKV directly from UI |
+| `lib/api/client.ts`     | The only HTTP client to the server                                                                                  | Never use raw `fetch` to hit the API                                             |
+| `lib/ui/`               | Theme tokens, colors, fonts, motion, haptics (`tokens.ts`, `theme.ts`, `fonts.ts`)                                  | Always use tokens; never hard-code hex colors or magic spacing numbers           |
+| `context/`              | React contexts (`OnboardingContext`, `ThemeContext`, `WorkoutSessionContext`)                                       | Keep context lean; put derived logic in `lib/`                                   |
+| `shared/`               | Pure TS shared by **both** app and server: domain types, `api.ts` (HTTP contract), planning engines, nutrition math | **No React, no React Native, no Node APIs.** See `shared/AGENTS.md`              |
+| `server/`               | API server (separate npm project, own `node_modules` & `tsconfig`). See `server/AGENTS.md`                          | Metro blocks it; the app must **never** import from `server/`                    |
+| `.maestro/`             | E2E flows                                                                                                           | Keep selectors synced with `screenTestId`                                        |
 
-## Commands
+Import alias: `@/` = repo root (e.g., `@/lib/meal/mealTypes`, `@/shared/api`).
+
+---
+
+## 2. Engineering Workflow (Plan → Build → Verify)
+
+1. **Scope before editing:** Use Grep/Glob by feature name to locate existing code. Read only the files you will touch. Extend existing hooks, repositories, and UI primitives before adding new ones.
+2. **Layer order:** For full-stack or multi-layer features, build bottom-up so every step typechecks:
+   `shared/` (types & contract) → `server/` (API & DB) → `lib/` (hooks, repos, logic + unit tests) → `components/` & `app/` (UI).
+3. **One feature = one folder:** Keep feature code colocated across layers (`components/x`, `lib/x`, `shared/x`). Never create `utils2`, `helpers`, or `misc` dumping grounds.
+4. **File & dependency discipline:**
+   - Split any new file approaching ~400 lines.
+   - Never add a new npm dependency without stating a clear reason in the commit.
+   - Never swallow errors silently or add mock/fallback data that hides real API/DB failures.
+5. **Definition of Done:** A task is **not** complete until `npm run typecheck`, `npm run lint`, and relevant unit tests pass with zero errors.
+
+---
+
+## 3. UI & Design System
+
+Visual style is defined in `.agents/skills/healthos-style/SKILL.md`; layout and information hierarchy are defined in `docs/layout-reference.md`.
+
+- **Aesthetic:** Deep dark canvas, high-contrast rounded bento cards, editorial serif display headers (with color-highlighted status pills) paired with clean sans-serif body/numbers, and a floating dark pill `TabBar`.
+- **Color discipline:** Use semantic pillar tokens in `lib/ui/tokens.ts` (distinct vibrant accents for Diet, Workout, Recovery, and Sleep/Hydration). Never hard-code hex values, never use generic purple/blue gradients, and never add `✦` AI sparkles.
+- **Layout hierarchy:** Lead dashboards with a unified daily score + 4-pillar breakdown and horizontal actionable coach cards. Do **not** use large stock cutout photos or full-screen 3D mascots (limit expressive icons/badges to compact streak or check-in indicators).
+- **Spacing & primitives:** Follow a strict 4px/8px spacing grid, consistent card radii, and native safe-area insets. Always upgrade and reuse `lib/ui/` and `components/ui/`—never create parallel theme files.
+- **Refactor scope:** Refactor one screen or feature folder at a time. Preserve all existing hooks, state, and business logic when updating UI.
+
+---
+
+## 4. Commands & Quality Gates
 
 ```bash
-npm run typecheck        # app + server tsc
-npm run lint
-npm test                 # app + shared unit tests (lib/**, shared/**)
-npm run check:quick      # typecheck + lint + app tests  (~1.5 min; runs on git push)
-npm run check            # everything incl. server tests (~3.5 min) — run before merging
-npm --prefix server run dev   # API on :8000
-npm run android          # dev build on device/emulator
-npm run e2e:flow -- <id>  # run Maestro flows (needs npm run e2e:server and a RIPE_E2E=1 build; see docs/WORKFLOW.md)
+npm run typecheck             # app + server tsc
+npm run lint                  # ESLint
+npm test                      # app + shared unit tests (lib/**, shared/**)
+npm run check:quick           # typecheck + lint + app tests (~1.5 min; runs on git push)
+npm run check                 # everything incl. server tests (~3.5 min) — required before merging
+npm --prefix server run dev   # local API server on :8000
+npm run android               # build & run on connected local Android device
+npm run e2e:flow -- <id>      # Maestro E2E flow (needs npm run e2e:server + RIPE_E2E=1 build)
 ```
 
-## Working without bloat (for Claude and humans)
+## 5. Local Android Verification (No Simulators)
 
-- **Don't read these**, they're generated or huge: `node_modules/`, `android/`, `ios/`, `package-lock.json`,
-  `server/fdc-data/`, `server/data/`, `server/scripts/india-foods/sources/*.csv`, `server/test/fixtures/`, `assets/images/`.
-  `.claude/settings.json` denies them. Also skip `.maestro/baselines/` (screenshot PNGs).
-- Find code with Grep/Glob by feature name first; read only the files you'll touch.
-- One feature = one folder in each layer (`components/x`, `lib/x`, maybe `shared/x`). Don't create
-  `utils2`, `helpers`, or `misc` dumping grounds; put code next to the feature that owns it.
-- Extend before you add: search for an existing hook/component/repository first.
-- New file > ~400 lines → split it. No new dependency without a reason stated in the commit.
-- Every pure function in `lib/` or `shared/` gets a `*.test.ts` next to it (node test runner via `tsx --test`).
+- **Never** boot an Android emulator, iOS simulator, or run `@expo/agent-cli` / `smoke` commands. Development is 100% local on a physical Android device.
+- After UI changes, run `npm run typecheck` and `npm run lint`, then verify on the connected local Android device:
+- If ADB is attached (`adb devices`), capture a screenshot with `adb exec-out screencap -p > /tmp/screen.png` and inspect it for text contrast on colored cards, safe-area clipping, and spacing alignment.
+- If no device is attached over ADB, report the check results and let the user verify visually on their device.
 
-## Git workflow — every feature, step by step
+---
 
-Full guide: `docs/WORKFLOW.md`. Short version:
+## 6. Testing & Reliability
+
+- Every pure function in `lib/` or `shared/` gets a sibling `*.test.ts` (node test runner via `tsx --test`).
+- Test edge cases: empty states, zero/missing nutrition values, offline MMKV reads, and unit conversions (`lib/units/`).
+- Do not break existing tests or weaken assertions to make a check pass.
+
+---
+
+## 7. Context Hygiene (Working Without Bloat)
+
+- **Never read these** (generated, binary, or massive):
+  `node_modules/`, `android/`, `ios/`, `package-lock.json`, `server/fdc-data/`, `server/data/`, `server/scripts/india-foods/sources/*.csv`, `server/test/fixtures/`, `assets/images/`, `.maestro/baselines/`.
+- Prefer targeted Grep/Glob searches over reading large directories or unrelated files.
+
+---
+
+## 8. Git Workflow
+
+Full guide: `docs/WORKFLOW.md`.
 
 1. Start from fresh `main`: `git switch main && git switch -c feat/<short-name>` (or `fix/`, `chore/`, `refactor/`, `docs/`, `test/`).
-2. Work in small steps. Each step = one commit that typechecks and has its tests:
-   types/contract (`shared/`) → server → app logic (`lib/`) → UI (`components/`, `app/`).
-3. Commit messages are Conventional Commits, enforced by `.githooks/commit-msg`:
-   `feat(meal): add barcode retry`, `fix(server): ...`. Scope = feature folder name.
-4. `npm run check` green before merging back to `main` (merge with `--no-ff` so each feature stays one visible unit).
-5. Never commit `.env`, keystores, or build output. Never commit straight to `main`.
+2. Make small, atomic commits that typecheck and pass tests at each step.
+3. Use Conventional Commits (enforced by `.githooks/commit-msg`):
+   `feat(meal): add barcode retry`, `refactor(home): adopt bento card layout`, `fix(server): ...` (scope = feature folder name).
+4. Run `npm run check` until green before merging back to `main` (merge with `--no-ff`).
+5. Never commit `.env`, keystores, or build outputs. Never commit straight to `main`.
 
-Hooks are enabled by `npm install` (`prepare` script sets `core.hooksPath=.githooks`).
+Hooks are enabled via `npm install` (`prepare` sets `core.hooksPath=.githooks`).

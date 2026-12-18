@@ -57,7 +57,11 @@ export default function OnboardingSafety() {
 
   return (
     <OnboardingStep
+      eyebrow="Health profile"
+      eyebrowTone="recovery"
       title="Does any of this apply to you?"
+      highlight="apply"
+      highlightTone="recovery"
       description={`These don’t stop your plan — Ripe softens cuts to ≤${LIFESTYLE_MAX_DEFICIT_RATIO * 100}%, boosts fibre & low-GI meals, and widens check-in windows.`}
       inputLow
     >

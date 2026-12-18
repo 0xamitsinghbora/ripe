@@ -43,8 +43,13 @@ const EnvSchema = z.object({
   BETTER_AUTH_URL: optional(z.url("BETTER_AUTH_URL must be a valid URL")),
   /** Require authenticated user session on /v1/* routes (defaults to true in production). */
   AUTH_REQUIRED: optionalBool(),
+  /** Optional comma-separated web origins allowed by CORS (in addition to localhost/ripe://). */
+  CORS_ORIGINS: optional(z.string()),
   /** Optional app-attestation HMAC/verifier secret guarding API & OTP routes against bots. */
   APP_ATTEST_SECRET: optional(z.string().min(16, "APP_ATTEST_SECRET must be at least 16 characters")),
+  /** Optional PostHog project API key and ingest host for server-side analytics & error tracking. */
+  POSTHOG_API_KEY: optional(z.string()),
+  POSTHOG_HOST: optional(z.url("POSTHOG_HOST must be a valid URL")),
   APPLE_CLIENT_ID: optional(z.string()),
   APPLE_CLIENT_SECRET: optional(z.string()),
   APPLE_APP_BUNDLE_ID: optional(z.string()),
@@ -122,15 +127,41 @@ const EnvSchema = z.object({
 
 export type ServerEnv = Omit<
   z.infer<typeof EnvSchema>,
-  "RUN_MIGRATIONS_ON_BOOT" | "AUTH_REQUIRED" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL"
+  "RUN_MIGRATIONS_ON_BOOT" | "AUTH_REQUIRED" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL" | "CORS_ORIGINS"
 > & {
   RUN_MIGRATIONS_ON_BOOT: boolean;
   AUTH_REQUIRED: boolean;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
+  CORS_ORIGINS: string[];
   /** Absolute paths derived from DATA_DIR. */
   paths: { data: string; food: string; recipes: string; photos: string };
 };
+
+/**
+ * Returns non-fatal configuration warnings when production auth settings are
+ * incomplete (e.g. localhost `BETTER_AUTH_URL`, missing `RESEND_API_KEY` or `VALKEY_URL`).
+ */
+export function getProductionAuthWarnings(env: ServerEnv): string[] {
+  if (env.NODE_ENV !== "production" || !env.AUTH_REQUIRED) return [];
+  const warnings: string[] = [];
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(env.BETTER_AUTH_URL)) {
+    warnings.push(
+      "BETTER_AUTH_URL is unset or points to localhost in production; OAuth redirects and secure cookies require your public HTTPS API URL.",
+    );
+  }
+  if (!env.RESEND_API_KEY) {
+    warnings.push(
+      "RESEND_API_KEY is unset in production; Email OTP sign-in requests will fail closed until RESEND_API_KEY is configured.",
+    );
+  }
+  if (!env.VALKEY_URL) {
+    warnings.push(
+      "VALKEY_URL is unset in production; OAuth handoff codes and auth rate limits are stored in-memory per worker.",
+    );
+  }
+  return warnings;
+}
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
   const parsed = EnvSchema.safeParse(source);
@@ -154,12 +185,17 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
     throw new Error("PHOTO_STORAGE=s3 requires S3_BUCKET, S3_ACCESS_KEY_ID, and S3_SECRET_ACCESS_KEY");
   }
   const data = path.resolve(env.DATA_DIR);
+  const corsOrigins = (env.CORS_ORIGINS ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
   return {
     ...env,
     AUTH_REQUIRED: authRequired,
     RUN_MIGRATIONS_ON_BOOT: env.RUN_MIGRATIONS_ON_BOOT ?? env.NODE_ENV !== "production",
     BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET ?? DEV_FALLBACK_AUTH_SECRET,
     BETTER_AUTH_URL: env.BETTER_AUTH_URL ?? `http://localhost:${env.PORT}`,
+    CORS_ORIGINS: corsOrigins,
     paths: {
       data,
       food: path.join(data, "food"),

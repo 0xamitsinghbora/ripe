@@ -1,4 +1,4 @@
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { BookmarkIcon, PlusIcon, Trash2Icon } from "lucide-react-native";
 import QuickFoodRow, { formatMacroLine } from "@/components/meal/QuickFoodRow";
@@ -9,7 +9,7 @@ import Text from "@/components/ui/Text";
 import { useRecipes } from "@/lib/db/hooks";
 import { deleteRecipe, type Recipe } from "@/lib/db/repositories/recipeRepository";
 import { listExiting, listLayout } from "@/lib/ui/motion";
-import { space } from "@/lib/ui/tokens";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 type Props = {
@@ -25,7 +25,9 @@ export default function RecipeList({ onLog, disabled }: Props) {
   if (recipes.length === 0) {
     return (
       <Surface style={styles.empty}>
-        <BookmarkIcon size={22} strokeWidth={1.75} color={color("textSecondary")} />
+        <View style={[styles.emptyIcon, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+          <BookmarkIcon size={20} strokeWidth={1.9} color={color("diet")} />
+        </View>
         <Text variant="headline">No recipes yet</Text>
         <Text variant="subhead" tone="textSecondary" style={styles.center}>
           Save meals you eat often, like your usual dal or office lunch, and log them again in one tap.
@@ -82,6 +84,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space.sm,
     marginTop: space.sm,
+  },
+  emptyIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.sm,
+    alignItems: "center",
+    justifyContent: "center",
   },
   center: {
     textAlign: "center",

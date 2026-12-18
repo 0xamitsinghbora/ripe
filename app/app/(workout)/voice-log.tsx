@@ -17,13 +17,14 @@ import Animated, {
 import { useRouter } from "expo-router";
 import {
   CloudOffIcon,
+  DumbbellIcon,
   MicIcon,
   RefreshCwIcon,
-  SparklesIcon,
   SquareIcon,
   Trash2Icon,
 } from "lucide-react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Button from "@/components/ui/Button";
 import PressableScale from "@/components/ui/PressableScale";
 import Surface from "@/components/ui/Surface";
@@ -33,7 +34,9 @@ import VoicePermissionBanner from "@/components/ui/VoicePermissionBanner";
 import VoiceReviewWorkoutCard from "@/components/workout/voice/VoiceReviewWorkoutCard";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import { parseVoiceWorkout } from "@/lib/api/client";
+import { trackEvent } from "@/lib/analytics";
 import { isOfflineError } from "@/lib/api/errors";
+import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
 import { dayKey } from "@/lib/mealPlan/planDay";
 import { fontFamilyFor } from "@/lib/ui/fonts";
 import { haptic } from "@/lib/ui/haptics";
@@ -62,6 +65,7 @@ const SAMPLE_PROMPTS = [
 export default function VoiceWorkoutLogScreen() {
   const { color } = useColors();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const preferredUnit = useWeightUnit();
   const { workoutHistory, saveVoiceWorkoutSession } = useWorkoutSession();
 
@@ -131,23 +135,27 @@ export default function VoiceWorkoutLogScreen() {
 
       try {
         const local = parseLocal(clean, workoutDate);
-        const result =
-          local.exercises.length > 0 && local.ambiguities.length === 0
-            ? local
-            : await parseVoiceWorkout({
-                transcript: clean,
-                ...(voice.alternatives.length > 0 ? { alternatives: voice.alternatives } : {}),
-                preferred_unit: preferredUnit,
-                workout_date: workoutDate,
-                recent_exercises: recentExercises,
-                exercise_aliases: exerciseAliases,
-              });
+        const usedLocal = local.exercises.length > 0 && local.ambiguities.length === 0;
+        const result = usedLocal
+          ? local
+          : await parseVoiceWorkout({
+              transcript: clean,
+              ...(voice.alternatives.length > 0 ? { alternatives: voice.alternatives } : {}),
+              preferred_unit: preferredUnit,
+              workout_date: workoutDate,
+              recent_exercises: recentExercises,
+              exercise_aliases: exerciseAliases,
+            });
         if (queueId) {
           removeQueuedVoiceWorkout(queueId);
           refreshQueue();
           setActiveQueueId(null);
         }
         haptic.success();
+        trackEvent("voice_workout_parsed", {
+          method: usedLocal ? "deterministic" : "ai",
+          exercise_count: result.exercises.length,
+        });
         setParsedWorkout(result);
       } catch (err) {
         if (queueId) {
@@ -157,11 +165,19 @@ export default function VoiceWorkoutLogScreen() {
           });
           refreshQueue();
         }
+        if (handleAuthRequiredError(err, "Sign in to parse complex workout logs with AI.")) {
+          return;
+        }
         if (isOfflineError(err)) {
           setOfflineError("You're offline. Parse locally right now or save to your offline queue.");
         } else {
           // Graceful fallback to deterministic offline parser on non-network error
-          setParsedWorkout(parseLocal(clean, workoutDate));
+          const fallback = parseLocal(clean, workoutDate);
+          trackEvent("voice_workout_parsed", {
+            method: "offline_fallback",
+            exercise_count: fallback.exercises.length,
+          });
+          setParsedWorkout(fallback);
         }
       } finally {
         setIsParsing(false);
@@ -182,6 +198,10 @@ export default function VoiceWorkoutLogScreen() {
     }
     haptic.selection();
     setOfflineError(null);
+    trackEvent("voice_workout_parsed", {
+      method: "offline_fallback",
+      exercise_count: fallback.exercises.length,
+    });
     setParsedWorkout(fallback);
   };
 
@@ -215,7 +235,10 @@ export default function VoiceWorkoutLogScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.flex, { backgroundColor: color("bg") }]}>
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: insets.bottom + space["2xl"] },
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -428,7 +451,7 @@ export default function VoiceWorkoutLogScreen() {
                 isParsing ? (
                   <ActivityIndicator size="small" color={color("onAccent")} />
                 ) : (
-                  <SparklesIcon size={18} color={color("onAccent")} />
+                  <DumbbellIcon size={18} color={color("onAccent")} />
                 )
               }
               onPress={() => {

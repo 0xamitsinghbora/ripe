@@ -36,6 +36,7 @@ import { updateProfileData } from "@/lib/db/repositories/profileRepository";
 import { saveActiveWorkoutPlan } from "@/lib/db/repositories/workoutPlanRepository";
 import { activeWorkoutKit } from "@/lib/travel/travelMode";
 import { haptic } from "@/lib/ui/haptics";
+import { trackEvent } from "@/lib/analytics";
 import { space } from "@/lib/ui/tokens";
 import { runPlanGeneration } from "@/lib/plans/planGeneration";
 import { usePlanWizard, WIZARD_SUMMARY_STEP } from "@/lib/plans/usePlanWizard";
@@ -165,6 +166,13 @@ export default function GenerateWorkoutPlanScreen() {
       save: (plan) => {
         saveActiveWorkoutPlan(plan);
         haptic.success();
+        trackEvent("workout_plan_generated", {
+          focus,
+          fitness_level: experience,
+          days_per_week: frequency,
+          session_minutes: minutes,
+          is_regenerate: Boolean(currentPlan?.days.length),
+        });
       },
     });
     // Saved now, not when the plan lands, so edits made meanwhile aren't overwritten.

@@ -2,14 +2,14 @@ import Select from "@/components/ui/Select";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { experienceFromPushups, PUSHUP_BANDS } from "@/lib/body/assessBody";
 import type { ProfileData } from "@/shared/domain";
-import { DumbbellIcon, FlameIcon, SparklesIcon, TrophyIcon } from "lucide-react-native";
+import { DumbbellIcon, FlameIcon, TrophyIcon, ZapIcon } from "lucide-react-native";
 import OnboardingStep from "../../OnboardingStep";
 import { useAdvanceAfterPick } from "../../OnboardingAdvance";
 
 type Band = NonNullable<ProfileData["pushups"]>;
 
 const BANDS: Band[] = [0, 1, 2, 3];
-const ICONS = [SparklesIcon, DumbbellIcon, FlameIcon, TrophyIcon];
+const ICONS = [ZapIcon, DumbbellIcon, FlameIcon, TrophyIcon];
 
 /**
  * How many push-ups in a row, right now. Years in a gym can be years of
@@ -27,7 +27,15 @@ export default function OnboardingPushups() {
   ];
 
   return (
-    <OnboardingStep title="How many push-ups can you do in a row?" description="Proper ones, no rest. Not sure? Try now, we'll wait." inputLow>
+    <OnboardingStep
+      eyebrow="Baseline strength"
+      eyebrowTone="workout"
+      title="How many push-ups can you do in a row?"
+      highlight="push-ups"
+      highlightTone="workout"
+      description="Proper ones, no rest. Not sure? Try now, we'll wait."
+      inputLow
+    >
       <Select
         options={BANDS.map((band) => ({
           name: String(band),

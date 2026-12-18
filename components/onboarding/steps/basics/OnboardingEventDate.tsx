@@ -78,7 +78,11 @@ export default function OnboardingEventDate() {
 
   return (
     <OnboardingStep
+      eyebrow="Milestone"
+      eyebrowTone="recovery"
       title="When is your big day?"
+      highlight="big day"
+      highlightTone="recovery"
       description="Pick the date. We'll show where you'll be by then."
       inputLow
       fill

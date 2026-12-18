@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { CheckIcon, ChevronRightIcon, RefreshCwIcon, SparklesIcon, UtensilsIcon, XIcon } from "lucide-react-native";
+import { CheckIcon, ChevronRightIcon, RefreshCwIcon, SearchIcon, UtensilsIcon, XIcon } from "lucide-react-native";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
@@ -14,7 +14,9 @@ import { useRecipes } from "@/lib/db/hooks";
 import { recipeToPlanMeal } from "@/lib/db/repositories/recipeRepository";
 import { formatAmount } from "@/lib/food/formatAmount";
 import { haptic } from "@/lib/ui/haptics";
-import { radius, space } from "@/lib/ui/tokens";
+import { trackEvent } from "@/lib/analytics";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
+import Title from "@/components/ui/Title";
 import useColors from "@/lib/ui/useColors";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import type { ProfileData } from "@/shared/domain";
@@ -167,17 +169,26 @@ function SwapChooser({
         accessibilityRole="radio"
         accessibilityState={{ selected: isSelected }}
       >
-        <Surface style={[styles.option, { borderColor: isSelected ? color("accent") : "transparent" }]}>
+                <Surface
+          style={[
+            styles.option,
+            {
+              borderColor: isSelected ? color("diet") : color("border", 0.55),
+            },
+          ]}
+        >
           {alt.swapCategory ? (
-            <Text variant="caption" tone="accent" weight="600">
-              {SWAP_CATEGORY_LABELS[alt.swapCategory] ?? alt.swapCategory}
-            </Text>
+            <View style={[styles.categoryPill, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+              <Text variant="overline" tone="diet">
+                {SWAP_CATEGORY_LABELS[alt.swapCategory] ?? alt.swapCategory}
+              </Text>
+            </View>
           ) : null}
           <View style={styles.optionHeader}>
             <Text variant="headline" style={styles.flex} numberOfLines={2} ellipsizeMode="tail">
               {alt.name}
             </Text>
-            {isSelected ? <CheckIcon size={18} strokeWidth={2.5} color={color("accent")} /> : null}
+            {isSelected ? <CheckIcon size={18} strokeWidth={2.5} color={color("diet")} /> : null}
           </View>
           <Text variant="caption" tone="textSecondary" numeric>
             {alt.totalCalories} kcal ({signed(kcalDiff)}) · {Math.round(alt.totalMacros?.protein ?? 0)}g P ({signed(proteinDiff)}) ·{" "}
@@ -202,13 +213,21 @@ function SwapChooser({
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.flex}>
-          <Text variant="title2">Swap this meal</Text>
+          <Title variant="title1" serif>
+            Swap this meal
+          </Title>
           <Text variant="subhead" tone="textSecondary" numberOfLines={2}>
             {`Instead of ${target.meal.name} · about ${target.meal.totalCalories} kcal, same diet`}
           </Text>
         </View>
-        <PressableScale hitSlop={8} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={styles.closeBtn}>
-          <XIcon size={22} color={color("text")} />
+        <PressableScale
+          hitSlop={8}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          style={[styles.closeBtn, { backgroundColor: color("surface"), borderColor: color("border", 0.65) }]}
+        >
+          <XIcon size={20} color={color("text")} />
         </PressableScale>
       </View>
 
@@ -272,7 +291,9 @@ function SwapChooser({
             onPress={onSomethingElse}
           >
             <Surface style={styles.elseRow}>
-              <SparklesIcon size={20} strokeWidth={1.75} color={color("accent")} />
+              <View style={[styles.elseIcon, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+                <SearchIcon size={18} strokeWidth={1.9} color={color("diet")} />
+              </View>
               <View style={styles.flex}>
                 <Text variant="headline">Something else in mind?</Text>
                 <Text variant="subhead" tone="textSecondary">
@@ -296,7 +317,10 @@ function SwapChooser({
         </Button>
         <Button
           onPress={() => {
-            if (chosen) onChoose(target, chosen);
+            if (chosen) {
+              trackEvent("meal_swapped", { meal_type: chosen.mealType ?? target.meal.mealType });
+              onChoose(target, chosen);
+            }
           }}
           disabled={!chosen}
         >
@@ -328,6 +352,18 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     flexShrink: 0,
+    width: 38,
+    height: 38,
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  categoryPill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    borderRadius: radius.sm,
   },
   list: {
     gap: space.md,
@@ -371,5 +407,12 @@ const styles = StyleSheet.create({
     gap: space.md,
     borderRadius: radius.lg,
     marginTop: space.sm,
+  },
+  elseIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

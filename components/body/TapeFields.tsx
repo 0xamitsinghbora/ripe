@@ -1,5 +1,6 @@
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import WheelPicker from "@/components/ui/WheelPicker";
+import WheelPicker, { WHEEL_ROW_HEIGHT } from "@/components/ui/WheelPicker";
 import { space } from "@/lib/ui/tokens";
 import { cmToIn, inToCm } from "@/lib/units/conversions";
 import { StyleSheet, View } from "react-native";
@@ -41,35 +42,51 @@ export default function TapeFields({ values, isMetric, isFemale, onChange }: Pro
 
   return (
     <View style={styles.container}>
-      <View style={styles.wheels}>
-        {fields.map(({ key, label }) => {
-          const min = toUnit(LIMITS[key].min);
-          const max = toUnit(LIMITS[key].max);
-          const value = Math.min(max, Math.max(min, toUnit(values[key])));
-          return (
-            <View key={key} style={styles.column}>
-              <Text variant="subhead" style={styles.centered}>
+      <Surface padding="lg" style={styles.wheelsCard}>
+        <View style={styles.wheels}>
+          {fields.map(({ key, label }) => {
+            const min = toUnit(LIMITS[key].min);
+            const max = toUnit(LIMITS[key].max);
+            const value = Math.min(max, Math.max(min, toUnit(values[key])));
+            return (
+              <View key={key} style={styles.column}>
+                <Text variant="overline" tone="textSecondary" style={styles.centered}>
+                  {label}
+                </Text>
+                <View style={styles.wheel}>
+                  <WheelPicker
+                    data={Array.from({ length: max - min + 1 }, (_, i) => `${min + i} ${unit}`)}
+                    initialValue={`${value} ${unit}`}
+                    accessibilityLabel={label}
+                    onValueChange={(text) => {
+                      const picked = parseInt(text, 10);
+                      onChange(key, isMetric ? picked : Math.round(inToCm(picked)));
+                    }}
+                  />
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      </Surface>
+
+      <Surface tone="raised" padding="md" style={styles.guideCard}>
+        <Text variant="overline" tone="textSecondary">
+          How to measure
+        </Text>
+        <View style={styles.guideList}>
+          {fields.map(({ key, label, hint }) => (
+            <View key={key} style={styles.guideRow}>
+              <Text variant="caption" weight="600" style={styles.guideLabel}>
                 {label}
               </Text>
-              <View style={styles.wheel}>
-                <WheelPicker
-                  data={Array.from({ length: max - min + 1 }, (_, i) => `${min + i} ${unit}`)}
-                  initialValue={`${value} ${unit}`}
-                  onValueChange={(text) => {
-                    const picked = parseInt(text, 10);
-                    onChange(key, isMetric ? picked : Math.round(inToCm(picked)));
-                  }}
-                />
-              </View>
+              <Text variant="caption" tone="textSecondary" style={styles.guideHint}>
+                {hint}
+              </Text>
             </View>
-          );
-        })}
-      </View>
-      {fields.map(({ key, label, hint }) => (
-        <Text key={key} variant="caption" tone="textSecondary">
-          {`${label}: ${hint}`}
-        </Text>
-      ))}
+          ))}
+        </View>
+      </Surface>
     </View>
   );
 }
@@ -78,17 +95,38 @@ const styles = StyleSheet.create({
   container: {
     gap: space.md,
   },
+  wheelsCard: {
+    paddingVertical: space.lg,
+  },
   wheels: {
     flexDirection: "row",
+    gap: space.xs,
   },
   column: {
     flex: 1,
     gap: space.sm,
   },
   wheel: {
-    height: 200,
+    height: WHEEL_ROW_HEIGHT * 5,
   },
   centered: {
     textAlign: "center",
+  },
+  guideCard: {
+    gap: space.sm,
+  },
+  guideList: {
+    gap: space.xs,
+  },
+  guideRow: {
+    flexDirection: "row",
+    gap: space.sm,
+    alignItems: "flex-start",
+  },
+  guideLabel: {
+    width: space["3xl"],
+  },
+  guideHint: {
+    flex: 1,
   },
 });

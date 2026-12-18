@@ -4,7 +4,7 @@ import PressableScale from "../ui/PressableScale";
 import Surface from "../ui/Surface";
 import Text from "../ui/Text";
 import type { MealAlternative } from "@/shared/domain";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { titleCase } from "@/shared/math";
 
@@ -77,6 +77,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
+    ...continuousCurve,
   },
   chipDisabled: {
     opacity: 0.5,

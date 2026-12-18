@@ -3,7 +3,7 @@ import { StyleSheet, TextInput, View } from "react-native";
 import { LegendList, type LegendListRenderItemProps } from "@legendapp/list/react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
-import { LinkIcon, SparklesIcon, StarIcon } from "lucide-react-native";
+import { ChefHatIcon, LinkIcon, StarIcon } from "lucide-react-native";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
@@ -13,16 +13,18 @@ import SegmentedControl from "@/components/ui/SegmentedControl";
 import Skeleton from "@/components/ui/Skeleton";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
 import { generateCravingRecipe, importRecipeUrl, rateCatalogRecipe } from "@/lib/api/client";
+import { trackEvent } from "@/lib/analytics";
 import { ApiRequestError } from "@/lib/api/errors";
 import { isAuthRequiredError } from "@/lib/auth/authHelpers";
-import { openAuthSheet } from "@/lib/auth/authModalBus";
+import { handleAuthRequiredError, openAuthSheet } from "@/lib/auth/authModalBus";
 import { useProfile } from "@/lib/db/hooks";
 import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import { saveCatalogRecipe } from "@/lib/db/repositories/recipeRepository";
 import { haptic } from "@/lib/ui/haptics";
-import { gutter, radius, space, typeScale, minTouch } from "@/lib/ui/tokens";
+import { continuousCurve, gutter, radius, space, typeScale, minTouch } from "@/lib/ui/tokens";
 import { fontFamilyFor } from "@/lib/ui/fonts";
 import useColors from "@/lib/ui/useColors";
 import type { RecipeCatalogResponse } from "@/shared/api";
@@ -64,28 +66,42 @@ const CravingHeaderRow = memo(function CravingHeaderRow({
   calories?: number;
   estimatedCostInr?: number;
 }) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
 
   return (
-    <View style={[{ backgroundColor: color("surface") }, styles.resultTop]}>
+    <View
+      style={[
+        { backgroundColor: color("surface") },
+        continuousCurve,
+        scheme === "dark" && {
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderLeftWidth: StyleSheet.hairlineWidth,
+          borderRightWidth: StyleSheet.hairlineWidth,
+          borderColor: color("border", 0.65),
+        },
+        styles.resultTop,
+      ]}
+    >
       <View style={styles.headerRow}>
         <View style={styles.flex}>
-          <Text variant="title2" numberOfLines={3} ellipsizeMode="tail">
+          <View style={[styles.dietPill, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+            <Text variant="overline" tone="diet">
+              {source === "community_verified"
+                ? "Community verified"
+                : `Source: ${source}`}
+            </Text>
+          </View>
+          <Title variant="title1" numberOfLines={3} ellipsizeMode="tail">
             {name}
-          </Text>
-          <Text variant="caption" tone="textSecondary" numberOfLines={1} ellipsizeMode="tail">
-            {source === "community_verified"
-              ? "Community verified"
-              : `Source: ${source}`}
-          </Text>
+          </Title>
         </View>
         {calories !== undefined ? (
-          <View style={styles.kcalCol}>
+          <View style={[styles.kcalCol, continuousCurve, { backgroundColor: color("fill") }]}>
             <Text variant="headline" numeric>
               {calories} kcal
             </Text>
             {estimatedCostInr ? (
-              <Text variant="caption" tone="textSecondary" numeric>
+              <Text variant="caption" tone="diet" weight="600" numeric>
                 ~₹{estimatedCostInr}
               </Text>
             ) : null}
@@ -107,10 +123,21 @@ const CravingIngredientRow = memo(function CravingIngredientRow({
   amount: string;
   lastInGroup: boolean;
 }) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
 
   return (
-    <View style={[{ backgroundColor: color("surface") }, styles.resultRow, lastInGroup ? styles.groupEnd : styles.groupItem]}>
+    <View
+      style={[
+        { backgroundColor: color("surface") },
+        scheme === "dark" && {
+          borderLeftWidth: StyleSheet.hairlineWidth,
+          borderRightWidth: StyleSheet.hairlineWidth,
+          borderColor: color("border", 0.65),
+        },
+        styles.resultRow,
+        lastInGroup ? styles.groupEnd : styles.groupItem,
+      ]}
+    >
       <View style={styles.ingRow}>
         <Text variant="subhead" style={styles.flex} numberOfLines={2} ellipsizeMode="tail">
           {name} {foodId ? `(${foodId})` : ""}
@@ -139,10 +166,21 @@ const CravingStepRow = memo(function CravingStepRow({
   text: string;
   lastInGroup: boolean;
 }) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
 
   return (
-    <View style={[{ backgroundColor: color("surface") }, styles.resultRow, lastInGroup ? styles.groupEnd : styles.groupItem]}>
+    <View
+      style={[
+        { backgroundColor: color("surface") },
+        scheme === "dark" && {
+          borderLeftWidth: StyleSheet.hairlineWidth,
+          borderRightWidth: StyleSheet.hairlineWidth,
+          borderColor: color("border", 0.65),
+        },
+        styles.resultRow,
+        lastInGroup ? styles.groupEnd : styles.groupItem,
+      ]}
+    >
       <Text variant="body" tone="textSecondary">
         {index + 1}. {text}
       </Text>
@@ -171,10 +209,22 @@ const CravingFooterRow = memo(function CravingFooterRow({
   onRate: (stars: number) => void;
   onDismissRatingError: () => void;
 }) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
 
   return (
-    <View style={[{ backgroundColor: color("surface") }, styles.resultBottom]}>
+    <View
+      style={[
+        { backgroundColor: color("surface") },
+        continuousCurve,
+        scheme === "dark" && {
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderLeftWidth: StyleSheet.hairlineWidth,
+          borderRightWidth: StyleSheet.hairlineWidth,
+          borderColor: color("border", 0.65),
+        },
+        styles.resultBottom,
+      ]}
+    >
       {fridgeLifeDays !== undefined && reheatMethod ? (
         <Text variant="caption" tone="textSecondary">
           {`Keeps ${fridgeLifeDays}d in fridge · ${reheatMethod}`}
@@ -309,6 +359,11 @@ export default function CravingRecipeScreen() {
                 appliances: profile?.kitchenAppliances,
               });
         setResult(res.recipe);
+        trackEvent("craving_recipe_generated", {
+          mode,
+          source: res.recipe.source,
+          is_pro_gated: false,
+        });
         haptic.success();
       } catch (error: unknown) {
         if (isAuthRequiredError(error)) {
@@ -318,6 +373,11 @@ export default function CravingRecipeScreen() {
         }
         const gate = getPaywallGateReason(error);
         if (gate) {
+          trackEvent("craving_recipe_generated", {
+            mode,
+            source: "gated",
+            is_pro_gated: true,
+          });
           setErrorState({
             message:
               error instanceof ApiRequestError && error.message
@@ -343,6 +403,7 @@ export default function CravingRecipeScreen() {
   const handleConfirmSave = useCallback(() => {
     if (!result) return;
     saveCatalogRecipe(result);
+    trackEvent("recipe_saved", { source: result.source });
     setConfirmed(true);
     haptic.success();
     Toast.show({ text: `${result.name} saved to your recipes`, variant: "success" });
@@ -360,6 +421,7 @@ export default function CravingRecipeScreen() {
       setRatingError(null);
       try {
         const updated = await rateCatalogRecipe({ recipeId: result.id, rating: stars });
+        trackEvent("recipe_rated", { rating: stars });
         setResult((prev) =>
           prev
             ? {
@@ -371,8 +433,9 @@ export default function CravingRecipeScreen() {
             : prev
         );
         haptic.selection();
-      } catch {
+      } catch (error: unknown) {
         setUserRating(prevRating);
+        if (handleAuthRequiredError(error, "Sign in to rate recipes.")) return;
         setRatingError({ stars, message: "Could not save rating right now." });
       }
     },
@@ -458,7 +521,7 @@ export default function CravingRecipeScreen() {
                 }}
                 placeholder="e.g. crispy spicy tofu under ₹100"
                 placeholderTextColor={color("textTertiary")}
-                style={[styles.input, { color: color("text"), backgroundColor: color("fill") }]}
+                style={[styles.input, continuousCurve, { color: color("text"), backgroundColor: color("fill") }]}
               />
               <View style={styles.row}>
                 <View style={styles.half}>
@@ -585,7 +648,7 @@ export default function CravingRecipeScreen() {
         </Surface>
       ) : !errorState ? (
         <EmptyState
-          icon={mode === "craving" ? SparklesIcon : LinkIcon}
+          icon={mode === "craving" ? ChefHatIcon : LinkIcon}
           title={mode === "craving" ? "Turn any craving into a balanced recipe" : "Import a recipe from a link or text"}
           message={mode === "craving" ? "Describe a dish and budget, and we'll build ingredients, portions, and macros for your diet." : "Paste a YouTube Short, Instagram Reel, blog link, or ingredients list to adapt it to your calorie target."}
           actionLabel={mode === "craving" ? "Try an example" : "Paste a recipe link"}
@@ -710,7 +773,20 @@ const styles = StyleSheet.create({
   multiline: { minHeight: 84, textAlignVertical: "top" },
   headerRow: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
   flex: { flex: 1, minWidth: 0 },
-  kcalCol: { alignItems: "flex-end", flexShrink: 0 },
+  kcalCol: {
+    alignItems: "flex-end",
+    flexShrink: 0,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
+    borderRadius: radius.sm,
+  },
+  dietPill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    borderRadius: radius.sm,
+    marginBottom: space.xs,
+  },
   ingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space.sm },
   ingAmount: { flexShrink: 1, maxWidth: "42%", textAlign: "right" },
   skeletonCard: { gap: space.lg },

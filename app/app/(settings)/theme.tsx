@@ -27,6 +27,7 @@ export default function ThemeScreen() {
         />
 
         <SingleSelectSection
+          title="Theme"
           options={OPTIONS}
           selected={preference}
           onSelect={setPreference}

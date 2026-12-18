@@ -25,7 +25,7 @@
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
-    "@expo-google-fonts/bricolage-grotesque": "^0.4.2",
+    "@expo-google-fonts/instrument-serif": "^0.4.1",
     "@expo-google-fonts/inter": "^0.4.3",
     "@gorhom/bottom-sheet": "^5.2.6",
     "@legendapp/list": "^3.9.4",
@@ -68,6 +68,7 @@
     "expo-updates": "~29.0.20",
     "expo-web-browser": "~15.0.11",
     "lucide-react-native": "^0.543.0",
+    "posthog-react-native": "^5.4.5",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-native": "0.81.5",
@@ -97,6 +98,7 @@
     "eslint": "^9.39.1",
     "eslint-config-expo": "~10.0.0",
     "eslint-plugin-react-compiler": "^19.1.0-rc.2",
+    "expo-mcp": "~0.2.1",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
     "tsx": "4.23.1",

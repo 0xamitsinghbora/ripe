@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import type { Context, Hono } from "hono";
 import { z } from "zod";
 import type {
@@ -10,6 +10,7 @@ import type {
   MeResponse,
   OAuthExchangeResponse,
   PresignPhotoResponse,
+  RevokeOtherSessionsResponse,
   SyncEntitlementResponse,
   SyncStateResponse,
   UpdateRegionResponse,
@@ -24,6 +25,7 @@ import {
 import type { Db } from "../db/client";
 import {
   account as accountTable,
+  session as sessionTable,
   subscriptions as subscriptionsTable,
   user as userTable,
   userSyncState,
@@ -45,6 +47,7 @@ import {
   upsertSubscription,
 } from "../services/entitlements";
 import { MAX_PHOTO_BYTES, type PhotoStore } from "../services/photos";
+import type { ServerAnalytics } from "../services/analytics";
 import type { ValkeyClient } from "../services/valkey";
 
 export type AuthRoutesDeps = {
@@ -59,6 +62,7 @@ export type AuthRoutesDeps = {
     googleOAuth?: boolean;
     appleNativeBundleId?: string;
   };
+  allowedOAuthOrigins?: string[];
   webhookSecrets?: {
     revenuecat?: string;
     stripe?: string;
@@ -66,6 +70,7 @@ export type AuthRoutesDeps = {
   };
   billing?: BillingProviderConfig;
   billingFetch?: typeof fetch;
+  analytics?: ServerAnalytics;
 };
 
 const SyncStateSchema = z.object({
@@ -115,13 +120,73 @@ const OAuthLinkTicketSchema = z.object({
 const OAUTH_HANDOFF_TTL_SEC = 120;
 const OAUTH_LINK_TTL_SEC = 120;
 
-type OAuthHandoffEntry = OAuthExchangeResponse & { expiresAt: number };
-type OAuthLinkEntry = { token: string; provider: "google" | "apple"; expiresAt: number };
+type OAuthLinkTicketPayload = { token: string; userId: string; provider: "google" | "apple" };
+type OAuthLinkPendingPayload = { userId: string; provider: "google" | "apple" };
 
-const localOAuthHandoffs = new Map<string, OAuthHandoffEntry>();
-const localOAuthLinks = new Map<string, OAuthLinkEntry>();
+/**
+ * Shared single-use ephemeral token store backed by Valkey (atomic `MULTI GET+DEL`)
+ * with an in-memory TTL map fallback for local dev/tests.
+ */
+function createEphemeralTokenStore<T>(prefix: string, ttlSec: number) {
+  const local = new Map<string, { payload: T; expiresAt: number }>();
 
-function resolveOAuthRedirectUri(candidate: string | undefined): string {
+  async function store(valkey: ValkeyClient | null | undefined, id: string, payload: T): Promise<void> {
+    if (valkey) {
+      try {
+        await valkey.set(`${prefix}:${id}`, JSON.stringify(payload), "EX", ttlSec);
+        return;
+      } catch {
+        // Fall back to in-memory store.
+      }
+    }
+    const now = Date.now();
+    for (const [k, v] of local) {
+      if (v.expiresAt <= now) local.delete(k);
+    }
+    local.set(id, { payload, expiresAt: now + ttlSec * 1000 });
+  }
+
+  async function consume(valkey: ValkeyClient | null | undefined, id: string): Promise<T | null> {
+    if (valkey) {
+      try {
+        const key = `${prefix}:${id}`;
+        const results = await valkey.multi().get(key).del(key).exec();
+        const raw = results?.[0]?.[1];
+        if (typeof raw === "string" && raw) {
+          return JSON.parse(raw) as T;
+        }
+        return null;
+      } catch {
+        // Fall through to in-memory check on Valkey error.
+      }
+    }
+    const entry = local.get(id);
+    if (!entry) return null;
+    local.delete(id);
+    if (entry.expiresAt <= Date.now()) return null;
+    return entry.payload;
+  }
+
+  return { store, consume };
+}
+
+const oauthHandoffStore = createEphemeralTokenStore<OAuthExchangeResponse>(
+  "oauth:handoff",
+  OAUTH_HANDOFF_TTL_SEC,
+);
+const oauthLinkTicketStore = createEphemeralTokenStore<OAuthLinkTicketPayload>(
+  "oauth:link",
+  OAUTH_LINK_TTL_SEC,
+);
+const oauthLinkPendingStore = createEphemeralTokenStore<OAuthLinkPendingPayload>(
+  "oauth:link_pending",
+  OAUTH_LINK_TTL_SEC,
+);
+
+function resolveOAuthRedirectUri(
+  candidate: string | undefined,
+  allowedOrigins: readonly string[] = [],
+): string {
   const fallback = "ripe://auth/callback";
   if (!candidate) return fallback;
   const trimmed = candidate.trim();
@@ -135,98 +200,23 @@ function resolveOAuthRedirectUri(candidate: string | undefined): string {
   ) {
     return trimmed;
   }
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+      allowedOrigins.includes(parsed.origin)
+    ) {
+      return trimmed;
+    }
+  } catch {
+    // Invalid URL falls back to app scheme.
+  }
   return fallback;
 }
 
 function appendQueryParam(baseUrl: string, key: string, value: string): string {
   const sep = baseUrl.includes("?") ? "&" : "?";
   return `${baseUrl}${sep}${encodeURIComponent(key)}=${encodeURIComponent(value)}`;
-}
-
-async function storeOAuthHandoff(
-  valkey: ValkeyClient | null | undefined,
-  code: string,
-  payload: OAuthExchangeResponse,
-): Promise<void> {
-  if (valkey) {
-    try {
-      await valkey.set(`oauth:handoff:${code}`, JSON.stringify(payload), "EX", OAUTH_HANDOFF_TTL_SEC);
-      return;
-    } catch {
-      // Fall back to in-memory store.
-    }
-  }
-  const now = Date.now();
-  for (const [k, v] of localOAuthHandoffs) {
-    if (v.expiresAt <= now) localOAuthHandoffs.delete(k);
-  }
-  localOAuthHandoffs.set(code, { ...payload, expiresAt: now + OAUTH_HANDOFF_TTL_SEC * 1000 });
-}
-
-async function consumeOAuthHandoff(
-  valkey: ValkeyClient | null | undefined,
-  code: string,
-): Promise<OAuthExchangeResponse | null> {
-  if (valkey) {
-    try {
-      const key = `oauth:handoff:${code}`;
-      const raw = await valkey.get(key);
-      if (raw) {
-        await valkey.del(key);
-        return JSON.parse(raw) as OAuthExchangeResponse;
-      }
-    } catch {
-      // Fall through to in-memory check.
-    }
-  }
-  const entry = localOAuthHandoffs.get(code);
-  if (!entry) return null;
-  localOAuthHandoffs.delete(code);
-  if (entry.expiresAt <= Date.now()) return null;
-  return { token: entry.token, user: entry.user };
-}
-
-async function storeOAuthLinkTicket(
-  valkey: ValkeyClient | null | undefined,
-  ticket: string,
-  payload: { token: string; provider: "google" | "apple" },
-): Promise<void> {
-  if (valkey) {
-    try {
-      await valkey.set(`oauth:link:${ticket}`, JSON.stringify(payload), "EX", OAUTH_LINK_TTL_SEC);
-      return;
-    } catch {
-      // Fall back to in-memory store.
-    }
-  }
-  const now = Date.now();
-  for (const [k, v] of localOAuthLinks) {
-    if (v.expiresAt <= now) localOAuthLinks.delete(k);
-  }
-  localOAuthLinks.set(ticket, { ...payload, expiresAt: now + OAUTH_LINK_TTL_SEC * 1000 });
-}
-
-async function consumeOAuthLinkTicket(
-  valkey: ValkeyClient | null | undefined,
-  ticket: string,
-): Promise<{ token: string; provider: "google" | "apple" } | null> {
-  if (valkey) {
-    try {
-      const key = `oauth:link:${ticket}`;
-      const raw = await valkey.get(key);
-      if (raw) {
-        await valkey.del(key);
-        return JSON.parse(raw) as { token: string; provider: "google" | "apple" };
-      }
-    } catch {
-      // Fall through.
-    }
-  }
-  const entry = localOAuthLinks.get(ticket);
-  if (!entry) return null;
-  localOAuthLinks.delete(ticket);
-  if (entry.expiresAt <= Date.now()) return null;
-  return { token: entry.token, provider: entry.provider };
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -263,7 +253,19 @@ export async function resolveOptionalUser(
 }
 
 export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
-  const { auth, db, valkey, photos, authSecret, authProviders, webhookSecrets, billing, billingFetch } = deps;
+  const {
+    auth,
+    db,
+    valkey,
+    photos,
+    authSecret,
+    authProviders,
+    allowedOAuthOrigins = [],
+    webhookSecrets,
+    billing,
+    billingFetch,
+    analytics,
+  } = deps;
 
   // Better Auth HTTP endpoints (/api/auth/email-otp/*, /api/auth/sign-in/social, /api/auth/callback/*, etc.)
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
@@ -289,14 +291,18 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
       throw new ApiError("bad_request", `${provider} sign-in is not configured`);
     }
     const ticket = randomBytes(24).toString("hex");
-    await storeOAuthLinkTicket(valkey, ticket, { token: session.token, provider });
+    await oauthLinkTicketStore.store(valkey, ticket, {
+      token: session.token,
+      userId: session.user.id,
+      provider,
+    });
     return c.json({ ticket });
   });
 
   app.get("/v1/auth/oauth/start", async (c) => {
     const provider = c.req.query("provider");
     const linkTicket = c.req.query("link_ticket")?.trim();
-    const redirectUri = resolveOAuthRedirectUri(c.req.query("redirect_uri"));
+    const redirectUri = resolveOAuthRedirectUri(c.req.query("redirect_uri"), allowedOAuthOrigins);
     if (provider !== "google" && provider !== "apple") {
       return c.redirect(appendQueryParam(redirectUri, "error", "Unsupported sign-in provider"), 302);
     }
@@ -306,16 +312,20 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
       return c.redirect(appendQueryParam(redirectUri, "error", `${provider} sign-in is not configured`), 302);
     }
 
-    const callbackURL = linkTicket
-      ? `/v1/auth/oauth/complete?mode=link&redirect_uri=${encodeURIComponent(redirectUri)}`
-      : `/v1/auth/oauth/complete?redirect_uri=${encodeURIComponent(redirectUri)}`;
+    let callbackURL = `/v1/auth/oauth/complete?redirect_uri=${encodeURIComponent(redirectUri)}`;
     let socialRes: Response;
     try {
       if (linkTicket) {
-        const link = await consumeOAuthLinkTicket(valkey, linkTicket);
+        const link = await oauthLinkTicketStore.consume(valkey, linkTicket);
         if (link?.provider !== provider) {
           return c.redirect(appendQueryParam(redirectUri, "error", "Invalid or expired account link ticket"), 302);
         }
+        const pendingId = randomBytes(24).toString("hex");
+        await oauthLinkPendingStore.store(valkey, pendingId, {
+          userId: link.userId,
+          provider: link.provider,
+        });
+        callbackURL = `/v1/auth/oauth/complete?mode=link&pending=${encodeURIComponent(pendingId)}&redirect_uri=${encodeURIComponent(redirectUri)}`;
         const linkHeaders = new Headers(c.req.raw.headers);
         linkHeaders.set("Authorization", `Bearer ${link.token}`);
         socialRes = await auth.api.linkSocialAccount({
@@ -351,13 +361,31 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
   });
 
   app.get("/v1/auth/oauth/complete", async (c) => {
-    const redirectUri = resolveOAuthRedirectUri(c.req.query("redirect_uri"));
+    const redirectUri = resolveOAuthRedirectUri(c.req.query("redirect_uri"), allowedOAuthOrigins);
     const oauthError = c.req.query("error_description") ?? c.req.query("error");
     if (oauthError) {
       return c.redirect(appendQueryParam(redirectUri, "error", oauthError), 302);
     }
 
     if (c.req.query("mode") === "link") {
+      const pendingId = c.req.query("pending")?.trim();
+      const pending = pendingId ? await oauthLinkPendingStore.consume(valkey, pendingId) : null;
+      if (!pending) {
+        return c.redirect(appendQueryParam(redirectUri, "error", "Could not confirm account link"), 302);
+      }
+      const linkedRows = await db
+        .select({ id: accountTable.id })
+        .from(accountTable)
+        .where(
+          and(
+            eq(accountTable.userId, pending.userId),
+            eq(accountTable.providerId, pending.provider),
+          ),
+        )
+        .limit(1);
+      if (linkedRows.length === 0) {
+        return c.redirect(appendQueryParam(redirectUri, "error", "Account link was not completed"), 302);
+      }
       return c.redirect(appendQueryParam(redirectUri, "linked", "1"), 302);
     }
 
@@ -367,7 +395,7 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
     }
 
     const code = randomBytes(24).toString("hex");
-    await storeOAuthHandoff(valkey, code, {
+    await oauthHandoffStore.store(valkey, code, {
       token: session.token,
       user: {
         id: session.user.id,
@@ -381,11 +409,21 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
 
   app.post("/v1/auth/oauth/exchange", async (c) => {
     const { code } = await readJson(c, OAuthExchangeSchema);
-    const payload = await consumeOAuthHandoff(valkey, code);
+    const payload = await oauthHandoffStore.consume(valkey, code);
     if (!payload) {
       throw new ApiError("unauthorized", "Invalid or expired sign-in code");
     }
     return c.json<OAuthExchangeResponse>(payload);
+  });
+
+  app.post("/v1/auth/sessions/revoke-others", async (c) => {
+    const session = await getSessionWithToken(auth, c.req.raw.headers);
+    if (!session) throw new ApiError("unauthorized", "Sign in required");
+    const revoked = await db
+      .delete(sessionTable)
+      .where(and(eq(sessionTable.userId, session.user.id), ne(sessionTable.token, session.token)))
+      .returning({ id: sessionTable.id });
+    return c.json<RevokeOtherSessionsResponse>({ revokedCount: revoked.length });
   });
 
   app.get("/v1/me", async (c) => {
@@ -399,7 +437,9 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
         .where(eq(accountTable.userId, user.id)),
     ]);
     const quota = await getQuotaSnapshot({ db, valkey, user, entitlement });
-    const linkedProviders = [...new Set(["email", ...accountRows.map((r) => r.providerId)])];
+    const providerIds = accountRows.map((r) => r.providerId);
+    const linkedProviders =
+      providerIds.length > 0 ? [...new Set(providerIds)] : ["email"];
     return c.json<MeResponse>({
       user: {
         id: user.id,
@@ -444,6 +484,7 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
     await photos.deleteUserPhotos(user.id);
     await db.delete(userTable).where(eq(userTable.id, user.id));
     await invalidateEntitlement(valkey, user.id);
+    analytics?.capture(user.id, "account_deleted", { source: "server" });
     return c.json<DeleteAccountResponse>({ deleted: true });
   });
 
@@ -572,6 +613,11 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
       },
       { config: billing, fetchImpl: billingFetch },
     );
+    analytics?.capture(user.id, "checkout_session_created", {
+      provider: result.provider,
+      sku_id: body.skuId,
+      country_code: (body.countryCode ?? user.region).toUpperCase(),
+    });
     return c.json<CreateCheckoutResponse>(result);
   });
 
@@ -589,6 +635,12 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
     });
     const entitlement = await getUserEntitlement(db, valkey, user.id);
     const quota = await getQuotaSnapshot({ db, valkey, user, entitlement });
+    analytics?.identify(user.id, {
+      is_paid: entitlement.isPaid,
+      subscription_status: entitlement.status,
+      ...(entitlement.plan ? { plan: entitlement.plan } : {}),
+      ...(entitlement.source ? { billing_source: entitlement.source } : {}),
+    });
     return c.json<SyncEntitlementResponse>({ entitlement, quota, syncedFrom });
   });
 
@@ -604,6 +656,7 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
     const updatedUser: AuthSessionUser = { ...user, region: normalized };
     const entitlement = await getUserEntitlement(db, valkey, user.id);
     const quota = await getQuotaSnapshot({ db, valkey, user: updatedUser, entitlement });
+    analytics?.identify(user.id, { country: normalized });
     return c.json<UpdateRegionResponse>({ region: normalized, quota });
   });
 
@@ -625,6 +678,7 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
         product_id?: string;
         expiration_at_ms?: number | null;
         period_type?: string;
+        is_trial_conversion?: boolean;
       };
     } | null;
     const ev = payload?.event;
@@ -660,6 +714,32 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
         expiresAt,
         rawPayload: payload,
       });
+      analytics?.identify(ev.app_user_id, {
+        is_paid: status === "active" || status === "trialing" || status === "grace",
+        subscription_status: status,
+        plan: productId,
+        billing_source: "revenuecat",
+      });
+      if (status === "trialing") {
+        analytics?.capture(ev.app_user_id, "trial_started", { source: "revenuecat", product_id: productId });
+      } else if (ev.type === "RENEWAL") {
+        if (ev.is_trial_conversion) {
+          analytics?.capture(ev.app_user_id, "trial_converted", { source: "revenuecat", product_id: productId });
+        }
+        analytics?.capture(ev.app_user_id, "subscription_renewed", { source: "revenuecat", product_id: productId });
+      } else if (status === "grace") {
+        analytics?.capture(ev.app_user_id, "subscription_billing_issue", { source: "revenuecat", product_id: productId });
+      } else if (status === "canceled") {
+        analytics?.capture(ev.app_user_id, "subscription_canceled", { source: "revenuecat", product_id: productId });
+      } else if (status === "expired") {
+        analytics?.capture(ev.app_user_id, "subscription_expired", { source: "revenuecat", product_id: productId });
+      } else {
+        analytics?.capture(ev.app_user_id, "subscription_activated", {
+          source: "revenuecat",
+          product_id: productId,
+          status,
+        });
+      }
     }
     return c.json({ ok: true });
   });
@@ -723,6 +803,27 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
         expiresAt,
         rawPayload: event,
       });
+      analytics?.identify(userId, {
+        is_paid: status === "active" || status === "trialing" || status === "grace",
+        subscription_status: status,
+        plan: productId,
+        billing_source: "stripe",
+      });
+      if (status === "trialing") {
+        analytics?.capture(userId, "trial_started", { source: "stripe", product_id: productId });
+      } else if (status === "grace") {
+        analytics?.capture(userId, "subscription_billing_issue", { source: "stripe", product_id: productId });
+      } else if (status === "canceled") {
+        analytics?.capture(userId, "subscription_canceled", { source: "stripe", product_id: productId });
+      } else if (event.type === "invoice.paid" || event.type === "invoice.payment_succeeded") {
+        analytics?.capture(userId, "subscription_renewed", { source: "stripe", product_id: productId });
+      } else {
+        analytics?.capture(userId, "subscription_activated", {
+          source: "stripe",
+          product_id: productId,
+          status,
+        });
+      }
     }
     return c.json({ ok: true });
   });
@@ -755,15 +856,29 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
       const expiresAt = sub?.current_end
         ? new Date(sub.current_end * 1000)
         : resolveFallbackExpiry(productId);
+      const status = canceled ? "canceled" : "active";
       await upsertSubscription(db, valkey, {
         userId,
         source: "razorpay",
         externalId: sub?.id ?? paymentLink?.id ?? payment?.id ?? null,
         productId,
-        status: canceled ? "canceled" : "active",
+        status,
         expiresAt,
         rawPayload: event,
       });
+      analytics?.identify(userId, {
+        is_paid: !canceled,
+        subscription_status: status,
+        plan: productId,
+        billing_source: "razorpay",
+      });
+      analytics?.capture(
+        userId,
+        canceled ? "subscription_canceled" : "subscription_activated",
+        canceled
+          ? { source: "razorpay", product_id: productId }
+          : { source: "razorpay", product_id: productId, status },
+      );
     }
     return c.json({ ok: true });
   });

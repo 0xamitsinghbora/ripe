@@ -4,7 +4,7 @@ import PressableScale from "@/components/ui/PressableScale";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import type { Macros } from "@/shared/domain";
-import { radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 export function formatMacroLine(m: Macros | undefined): string {
@@ -50,8 +50,8 @@ export default function QuickFoodRow({
         accessibilityRole="button"
         accessibilityLabel={label}
       >
-        <View style={[styles.iconTile, { backgroundColor: color("fill") }]}>
-          <Icon size={18} strokeWidth={2.25} color={color("text")} />
+        <View style={[styles.iconTile, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+          <Icon size={18} strokeWidth={2.25} color={color("diet")} />
         </View>
         <View style={styles.flex}>
           <Text variant="headline" numberOfLines={1}>
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   iconTile: {
     width: 36,
     height: 36,
-    borderRadius: radius.full,
+    borderRadius: radius.sm,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -1,5 +1,7 @@
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import Title from "@/components/ui/Title";
+import { fontFamilyFor } from "@/lib/ui/fonts";
 import { CheckIcon, Loader2Icon } from "lucide-react-native";
 import { LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { useEffect, useMemo, useState } from "react";
@@ -19,7 +21,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import OnboardingPlan from "./OnboardingPlan";
 import useColors from "@/lib/ui/useColors";
-import { radius, space, typeScale } from "@/lib/ui/tokens";
+import { continuousCurve, radius, space, typeScale } from "@/lib/ui/tokens";
 
 const RECOMMENDATION_LABELS = ["Calories", "Carbs", "Protein", "Fat", "Micronutrients"] as const;
 
@@ -185,15 +187,12 @@ export default function OnboardingCreatingPlan() {
           animatedProps={animatedProps.progress}
           style={styles.progressText}
         />
-        <Title variant="title1" weight="400" style={styles.title}>
+        <Title variant="title1" style={styles.title}>
           We’re creating your personalised plan
         </Title>
       </View>
 
       <View style={styles.bottomContainer}>
-        {/* One line of fixed height; the new text fades in where the old one
-            was. With an exit animation too, both lines showed on top of each
-            other. */}
         <Animated.View
           key={currentDescriptionIndex}
           entering={FadeIn.duration(200)}
@@ -203,7 +202,7 @@ export default function OnboardingCreatingPlan() {
             {descriptions.at(currentDescriptionIndex) ?? ""}
           </Text>
         </Animated.View>
-        <View style={styles.recommendationsContainer}>
+        <Surface padding="none" style={styles.recommendationsContainer}>
           <View style={styles.progressClip} pointerEvents="none">
             <View
               style={styles.progressContainer}
@@ -214,9 +213,9 @@ export default function OnboardingCreatingPlan() {
               />
             </View>
           </View>
-          <Title variant="headline" weight="400" style={styles.recommendationsTitle}>
+          <Text variant="overline" tone="textSecondary" style={styles.recommendationsTitle}>
             Your daily target
-          </Title>
+          </Text>
           {dailyRecommendations.map((item, i) => (
             <View key={i} style={styles.recommendationContainer}>
               <Text variant="body">&bull; {item}</Text>
@@ -240,7 +239,7 @@ export default function OnboardingCreatingPlan() {
                         <CheckIcon
                           size={18}
                           strokeWidth={2.5}
-                          color={color("accent")}
+                          color={color("success")}
                         />
                       ) : state === "loading" ? (
                         <LucideSpinner color={color("accent")} />
@@ -253,7 +252,7 @@ export default function OnboardingCreatingPlan() {
               </View>
             </View>
           ))}
-        </View>
+        </Surface>
       </View>
     </View>
   );
@@ -274,14 +273,13 @@ const makeStyles = (color: ReturnType<typeof useColors>["color"]) =>
   },
   progressText: {
     alignItems: "center",
+    fontFamily: fontFamilyFor("display", 400),
     fontSize: typeScale.display.fontSize,
-    fontWeight: "600",
     color: color("text"),
     includeFontPadding: false,
   },
   title: {
     textAlign: "center",
-    fontWeight: 600,
   },
   bottomContainer: {
     width: "100%",
@@ -296,18 +294,15 @@ const makeStyles = (color: ReturnType<typeof useColors>["color"]) =>
   },
   recommendationsContainer: {
     width: "100%",
-    backgroundColor: color("fill"),
     padding: 20,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
+    ...continuousCurve,
     gap: 10,
     overflow: "hidden",
   },
-  // A full-size layer with the card's radius clips the bar: on Android the
-  // padded card didn't reliably clip its absolute child, and the bar poked
-  // past the top-left corner.
   progressClip: {
     ...StyleSheet.absoluteFillObject,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     overflow: "hidden",
   },
   progressContainer: {
@@ -319,8 +314,8 @@ const makeStyles = (color: ReturnType<typeof useColors>["color"]) =>
     backgroundColor: color("accent"),
   },
   recommendationsTitle: {
-    fontWeight: 600,
-    paddingBottom: space.sm,
+    paddingBottom: space.xs,
+    paddingTop: space.xs,
   },
   recommendationContainer: {
     flexDirection: "row",

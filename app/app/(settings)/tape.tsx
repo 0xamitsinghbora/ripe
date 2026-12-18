@@ -1,17 +1,15 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import TapeFields from "@/components/body/TapeFields";
-import SafeArea from "@/components/ui/SafeArea";
 import { Toast } from "@/components/ui/Toast";
 import { ScreenFooter, ScreenFooterButton } from "@/components/ui/screen/ScreenFooter";
-import { ScreenMain, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
+import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
 import { recalibrateBody } from "@/lib/api/client";
 import assessBody from "@/lib/body/assessBody";
 import estimateMeasurements from "@/lib/body/estimateMeasurements";
 import { useProfile } from "@/lib/db/hooks";
 import { applyPlanUpdate } from "@/lib/db/repositories/profileRepository";
 import { computeFfmi } from "@/lib/nutrition/bodyProjection";
-import { space } from "@/lib/ui/tokens";
 import type { ProfileData } from "@/shared/domain";
 
 /** Wheels start at the last measurements, or at typical ones for this body. */
@@ -54,7 +52,7 @@ function TapeForm({ data }: { data: ProfileData }) {
 
   return (
     <>
-      <SafeArea edges={["left", "right"]} style={{ flex: 1, paddingHorizontal: space.lg }}>
+      <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
         <ScreenMainTitle description="Got a measuring tape? It takes a minute." />
         <TapeFields
           values={start}
@@ -65,7 +63,7 @@ function TapeForm({ data }: { data: ProfileData }) {
             setIsTouched(true);
           }}
         />
-      </SafeArea>
+      </ScreenMainScrollView>
       <ScreenFooter>
         <ScreenFooterButton disabled={!isTouched || saving} onPress={save}>
           {saving ? "Saving..." : "Save"}

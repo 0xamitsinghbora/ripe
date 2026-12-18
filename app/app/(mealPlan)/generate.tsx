@@ -12,7 +12,7 @@ import {
   MEAL_TYPE_LABELS,
   type RegionChoice,
 } from "@/components/mealPlan/planOptions";
-import { space } from "@/lib/ui/tokens";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 import OnboardingSectionLayout from "@/components/onboarding/OnboardingSectionLayout";
 import OnboardingStepLayout from "@/components/onboarding/OnboardingStepLayout";
 import OnboardingStep from "@/components/onboarding/OnboardingStep";
@@ -27,6 +27,7 @@ import { saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
 import { dietIncludesMeat, generatePersonalizedMealPlan } from "@/lib/mealPlan/generateMealPlan";
 import type { MealFeasibilityResult, MealPlanRequest } from "@/shared/api";
 import { checkMealPlanFeasibility, parsePlanConstraints, readCachedMealPlanFeasibility } from "@/lib/api/client";
+import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
 import { parsePlanConstraintNote } from "@/shared/planning";
 import MeatDaysPicker from "@/components/mealPlan/MeatDaysPicker";
 import FoodDislikePicker from "@/components/mealPlan/FoodDislikePicker";
@@ -61,6 +62,7 @@ import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import { haptic } from "@/lib/ui/haptics";
+import { trackEvent } from "@/lib/analytics";
 import { runPlanGeneration } from "@/lib/plans/planGeneration";
 import { usePlanWizard, WIZARD_SUMMARY_STEP } from "@/lib/plans/usePlanWizard";
 import useColors from "@/lib/ui/useColors";
@@ -345,7 +347,11 @@ export default function GenerateMealPlanScreen() {
       if (!hasDeterministicMatch) {
         try {
           parsed = await parsePlanConstraints({ note: trimmed, isIndianRegion: localeInfo.isIndianRegion });
-        } catch {
+        } catch (error: unknown) {
+          if (handleAuthRequiredError(error, "Sign in to parse custom dietary notes with AI.")) {
+            setConstraintStatus("Sign in to parse custom dietary notes with AI.");
+            return;
+          }
           // Offline / server down: keep deterministic parsed note.
         }
       }
@@ -447,6 +453,14 @@ export default function GenerateMealPlanScreen() {
       save: (plan) => {
         saveActiveMealPlan(plan);
         haptic.success();
+        trackEvent("meal_plan_generated", {
+          diet: dietaryPreference,
+          meals_per_day: mealsPerDay,
+          budget_tier: finalMonthlyBudget,
+          weekend_banking: weekendBanking,
+          ramzan_mode: ramzanMode,
+          is_regenerate: Boolean(currentPlan),
+        });
       },
     });
 
@@ -736,6 +750,11 @@ export default function GenerateMealPlanScreen() {
             >
               {!feasibility.feasible && feasibility.dailyBudget !== undefined ? (
                 <Surface style={styles.tradeoffCard}>
+                  <View style={[styles.tradeoffPill, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+                    <Text variant="overline" tone="diet">
+                      Trade-off
+                    </Text>
+                  </View>
                   <Text variant="headline">Budget vs protein trade-off</Text>
                   <Text variant="subhead" tone="textSecondary">
                     {feasibility.reason}
@@ -868,6 +887,12 @@ const makeStyles = (color: ReturnType<typeof useColors>["color"]) =>
     tradeoffCard: {
       marginBottom: space.lg,
       gap: space.sm,
+    },
+    tradeoffPill: {
+      alignSelf: "flex-start",
+      paddingHorizontal: space.sm,
+      paddingVertical: 2,
+      borderRadius: radius.sm,
     },
     tradeoffSteps: {
       flexDirection: "row",

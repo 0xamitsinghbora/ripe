@@ -5,6 +5,7 @@ import {
   AUTH_SESSION_KEY,
   AUTH_TOKEN_SECRET_KEY,
   clearAuthSession,
+  createAsyncDeleteSecretStore,
   readAuthSession,
   setDefaultSecretStore,
   writeAuthSession,
@@ -109,5 +110,32 @@ describe("auth session store", () => {
     assert.equal(legacySecret.raw.get(AUTH_TOKEN_SECRET_KEY), undefined);
     assert.equal(readAuthSession(legacyStore, legacySecret), null);
     setDefaultSecretStore(null);
+  });
+
+  test("createAsyncDeleteSecretStore prevents an in-flight deleteItemAsync from wiping a subsequent setItem", async () => {
+    const raw = new Map<string, string>([[AUTH_TOKEN_SECRET_KEY, "old_tok"]]);
+    let resolveDelete!: () => void;
+    const store = createAsyncDeleteSecretStore({
+      getItem: (k) => raw.get(k) ?? null,
+      setItem: (k, v) => {
+        raw.set(k, v);
+      },
+      deleteItemAsync: (k) =>
+        new Promise<void>((resolve) => {
+          resolveDelete = () => {
+            raw.delete(k);
+            resolve();
+          };
+        }),
+    });
+
+    store.deleteItem(AUTH_TOKEN_SECRET_KEY);
+    store.setItem(AUTH_TOKEN_SECRET_KEY, "new_tok");
+    assert.equal(store.getItem(AUTH_TOKEN_SECRET_KEY), "new_tok");
+
+    // Simulate async native delete finishing AFTER the synchronous setItem.
+    resolveDelete();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(store.getItem(AUTH_TOKEN_SECRET_KEY), "new_tok");
   });
 });

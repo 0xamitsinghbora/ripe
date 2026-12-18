@@ -12,6 +12,8 @@ import { Toast } from "../ui/Toast";
 import MealImage from "../meal/MealImage";
 import { deleteMeal } from "@/lib/db/repositories/mealRepository";
 import { isNotFood, retryMealPhoto } from "@/lib/meal/analyzeMeal";
+import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
+import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import { Meal } from "@/shared/domain";
 import { formatMealSummary } from "@/lib/meal/mealTypes";
 import { formatTime } from "@/lib/units/temporal";
@@ -55,6 +57,21 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
     setRetrying(true);
     retryMealPhoto(meal.id)
       .catch((error: unknown) => {
+        if (
+          handleAuthRequiredError(error, "Sign in to analyze meal photos.", () => {
+            void retryMealPhoto(meal.id).catch(() => undefined);
+          })
+        ) {
+          return;
+        }
+        if (getPaywallGateReason(error)) {
+          Toast.show({
+            text: error instanceof Error ? error.message : "Free AI scan limit reached.",
+            variant: "error",
+          });
+          router.push({ pathname: "/app/(settings)/pro", params: { reason: "quota" } });
+          return;
+        }
         Toast.show({ text: isNotFood(error) ? "No food found in this photo. Try another one." : "Couldn't analyse. Tap to retry", variant: "error" });
       })
       .finally(() => {

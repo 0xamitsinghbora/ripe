@@ -168,7 +168,15 @@ export default (): ExpoConfig => ({
     // Optional native Google Sign-In public client configuration.
     google: {
       webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+      iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
       iosUrlScheme: process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME,
+    },
+    // Optional HMAC app-attestation secret matching server APP_ATTEST_SECRET.
+    attestSecret: process.env.EXPO_PUBLIC_APP_ATTEST_SECRET,
+    // Optional PostHog analytics & error tracking configuration.
+    posthog: {
+      apiKey: process.env.EXPO_PUBLIC_POSTHOG_API_KEY,
+      host: process.env.EXPO_PUBLIC_POSTHOG_HOST,
     },
     // Test-only routes (app/e2e/) work only in builds made with RIPE_E2E=1.
     e2e: process.env.RIPE_E2E === "1",

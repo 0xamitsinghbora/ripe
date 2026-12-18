@@ -12,11 +12,12 @@ import { createApp } from "./app";
 import { createAuth } from "./auth/auth";
 import { createHmacAttestationVerifier } from "./auth/attestation";
 import { openDb } from "./db/client";
-import type { ServerEnv } from "./env";
+import { getProductionAuthWarnings, type ServerEnv } from "./env";
 import loadFoodStore from "./food/fdc/loadStore";
 import { loadIndiaStore } from "./food/india/indiaStore";
 import { loadRecipeLibrary, RECIPE_LIBRARY_FILE } from "./plans/recipes/recipeLibrary";
 import { createLookupCache } from "./services/cache";
+import { createServerAnalytics } from "./services/analytics";
 import { createFoodService } from "./services/foods";
 import { startBackgroundMaintenance } from "./services/maintenance";
 import { createPhotoStore } from "./services/photos";
@@ -48,6 +49,11 @@ export async function createServer(
   const aiModel = env.AI_MODEL ?? DEFAULT_MODEL;
   // Meal photos may use a stronger model than text.
   const aiPhotoModel = photoModel(env);
+  const analytics = createServerAnalytics({
+    apiKey: env.POSTHOG_API_KEY,
+    host: env.POSTHOG_HOST,
+    disabled: env.NODE_ENV === "test",
+  });
   const ai =
     models?.ai ??
     createGemini({
@@ -55,6 +61,15 @@ export async function createServer(
       model: aiModel,
       thinking: env.AI_THINKING ?? DEFAULT_TEXT_THINKING,
       explicitCache: env.NODE_ENV === "production",
+      onUsage: (usage) => {
+        analytics.capture("server", "ai_call_completed", {
+          endpoint: "text",
+          model: aiModel,
+          input_tokens: usage.inputTokens,
+          output_tokens: usage.outputTokens,
+          thinking_tokens: usage.thinkingTokens,
+        });
+      },
     });
   const photoAi =
     models?.photoAi ??
@@ -64,11 +79,23 @@ export async function createServer(
       thinking: env.AI_PHOTO_THINKING,
       mediaResolution: env.AI_PHOTO_MEDIA_RESOLUTION ?? DEFAULT_PHOTO_MEDIA_RESOLUTION,
       explicitCache: env.NODE_ENV === "production",
+      onUsage: (usage) => {
+        analytics.capture("server", "ai_call_completed", {
+          endpoint: "photo",
+          model: aiPhotoModel,
+          input_tokens: usage.inputTokens,
+          output_tokens: usage.outputTokens,
+          thinking_tokens: usage.thinkingTokens,
+        });
+      },
     });
 
   const appleBundleId = env.APPLE_APP_BUNDLE_ID ?? "com.ripe.app";
   const appleOAuth = Boolean(env.APPLE_CLIENT_ID && env.APPLE_CLIENT_SECRET);
   const googleOAuth = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+  for (const warning of getProductionAuthWarnings(env)) {
+    console.warn(`[auth:config] ${warning}`);
+  }
 
   const auth = createAuth({
     db,
@@ -77,6 +104,7 @@ export async function createServer(
     baseURL: env.BETTER_AUTH_URL,
     resendApiKey: env.RESEND_API_KEY,
     emailFrom: env.EMAIL_FROM,
+    allowLocalOtpFallback: env.NODE_ENV !== "production",
     apple: {
       clientId: env.APPLE_CLIENT_ID || appleBundleId,
       ...(env.APPLE_CLIENT_SECRET ? { clientSecret: env.APPLE_CLIENT_SECRET } : {}),
@@ -86,6 +114,11 @@ export async function createServer(
       env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
         ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
         : undefined,
+    onUserCreated: (created) => {
+      const region = created.region ?? undefined;
+      analytics.identify(created.id, region ? { country: region } : {});
+      analytics.capture(created.id, "user_signed_up", region ? { region } : {});
+    },
   });
 
   const s3Config =
@@ -124,7 +157,19 @@ export async function createServer(
       googleOAuth,
       appleNativeBundleId: appleBundleId,
     },
-    attestationVerifier: env.APP_ATTEST_SECRET ? createHmacAttestationVerifier(env.APP_ATTEST_SECRET) : undefined,
+    corsOrigins: [
+      ...env.CORS_ORIGINS,
+      ...(function () {
+        try {
+          return [new URL(env.BETTER_AUTH_URL).origin];
+        } catch {
+          return [];
+        }
+      })(),
+    ],
+    attestationVerifier: env.APP_ATTEST_SECRET
+      ? createHmacAttestationVerifier(env.APP_ATTEST_SECRET, { valkey })
+      : undefined,
     globalDailyAiLimit: env.AI_DAILY_GLOBAL_LIMIT,
     webhookSecrets: {
       revenuecat: env.REVENUECAT_WEBHOOK_AUTH,
@@ -156,6 +201,7 @@ export async function createServer(
     cache,
     recipeLibrary,
     photos: photoStore,
+    analytics,
     logRequests: env.NODE_ENV !== "test",
     fetchRecipePage: outbound?.fetchRecipePage,
   });
@@ -167,6 +213,7 @@ export async function createServer(
 
   async function close() {
     await maintenance?.stop();
+    await analytics.shutdown();
     await valkeyHandle?.close();
     await closeDb();
   }

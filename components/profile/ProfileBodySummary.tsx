@@ -1,12 +1,13 @@
 import Icon from "@/components/ui/Icon";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import { radius, space } from "@/lib/ui/tokens";
+import Title from "@/components/ui/Title";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { formatWeight } from "@/lib/units/localization";
 import type { ProfileData } from "@/shared/domain";
 import { formatInteger } from "@/shared/math";
-import { ArrowRightIcon, InfoIcon } from "lucide-react-native";
+import { ArrowRightIcon, FlameIcon, InfoIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -22,7 +23,7 @@ type Props = {
 };
 
 /**
- * The screen's one card: where you are, where you're headed, and what you
+ * The screen's hero bento card: where you are, where you're headed, and what you
  * burn. The explanation of the burn waits behind a tap instead of filling it.
  */
 export default function ProfileBodySummary({
@@ -33,33 +34,62 @@ export default function ProfileBodySummary({
   const { color } = useColors();
   const [explained, setExplained] = useState(false);
 
-  const goalLabels: Record<string, string> = {
-    lose: "Fat loss",
-    maintain: "Maintenance",
-    gain: "Muscle gain",
+  const goalMeta: Record<string, { label: string; tone: "diet" | "recovery" | "workout" }> = {
+    lose: { label: "Fat loss", tone: "diet" },
+    maintain: { label: "Maintenance", tone: "recovery" },
+    gain: { label: "Muscle gain", tone: "workout" },
   };
-  const goalLabel = goalLabels[data.goal] ?? data.goal;
+  const meta = goalMeta[data.goal] ?? { label: data.goal, tone: "diet" as const };
   const goalWeight = data.phases?.at(0)?.targetWeight ?? data.targetWeight;
   const showGoalWeight = data.goal !== "maintain";
 
   return (
     <Surface padding="lg" style={styles.card}>
-      <View style={[styles.tag, { backgroundColor: color("accentSoft") }]}>
-        <Text variant="caption" tone="accent" weight="600">
-          {goalLabel}
-        </Text>
+      <View style={styles.topRow}>
+        <View
+          style={[
+            styles.tag,
+            continuousCurve,
+            { backgroundColor: color(meta.tone, 0.16) },
+          ]}
+        >
+          <Text variant="overline" color={color(meta.tone)}>
+            {meta.label}
+          </Text>
+        </View>
+        {burn ? (
+          <View
+            style={[
+              styles.statusBadge,
+              continuousCurve,
+              {
+                backgroundColor: burn.isMeasured
+                  ? color("success", 0.16)
+                  : color("fill"),
+              },
+            ]}
+          >
+            <Text
+              variant="caption"
+              weight="600"
+              color={burn.isMeasured ? color("success") : color("textSecondary")}
+            >
+              {burn.isMeasured ? "Measured" : "Estimated"}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.weights}>
-        <Text variant="title1" numeric selectable>
+        <Title variant="title1" numeric selectable>
           {formatWeight(trendWeight ?? data.weight, data.measurementSystem)}
-        </Text>
+        </Title>
         {showGoalWeight ? (
           <>
             <Icon icon={ArrowRightIcon} size="md" tone="textTertiary" />
-            <Text variant="title1" numeric selectable tone="textSecondary">
+            <Title variant="title1" numeric selectable tone="textSecondary">
               {formatWeight(goalWeight, data.measurementSystem)}
-            </Text>
+            </Title>
           </>
         ) : null}
       </View>
@@ -72,20 +102,20 @@ export default function ProfileBodySummary({
           onPress={() => {
             setExplained((v) => !v);
           }}
-          style={[styles.burn, { borderTopColor: color("border") }]}
+          style={[styles.burn, { borderTopColor: color("border", 0.7) }]}
         >
           <View style={styles.burnLine}>
+            <FlameIcon size={15} color={color("diet")} />
             <Text variant="body" numeric style={styles.burnText}>
-              {`Burns ~${formatInteger(burn.kcal)} kcal a day`}
-            </Text>
-            <Text variant="subhead" tone="textTertiary">
-              {burn.isMeasured ? "Measured" : "Estimated"}
+              {`Burns ~${formatInteger(burn.kcal)} kcal / day`}
             </Text>
             <Icon icon={InfoIcon} size="sm" tone="textTertiary" />
           </View>
           {explained ? (
             <Text variant="subhead" tone="textSecondary">
-              {burn.isMeasured ? "Measured from your weigh-ins and logged meals. Updates daily." : "Estimated from your profile. A few weigh-ins a week and logged meals turn it into a measurement."}
+              {burn.isMeasured
+                ? "Measured from your weigh-ins and logged meals. Updates daily."
+                : "Estimated from your profile. A few weigh-ins a week and logged meals turn it into a measurement."}
             </Text>
           ) : null}
         </Pressable>
@@ -98,10 +128,21 @@ const styles = StyleSheet.create({
   card: {
     gap: space.md,
   },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+  },
   tag: {
     alignSelf: "flex-start",
     paddingHorizontal: space.sm,
-    paddingVertical: 2,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+  },
+  statusBadge: {
+    paddingHorizontal: space.sm,
+    paddingVertical: 3,
     borderRadius: radius.full,
   },
   weights: {
@@ -121,6 +162,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   burnText: {
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
   },
 });

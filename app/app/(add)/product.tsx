@@ -7,6 +7,7 @@ import ProductSwaps from "@/components/product/ProductSwaps";
 import ProductVerdictCard from "@/components/product/ProductVerdictCard";
 import Button from "@/components/ui/Button";
 import { Toast } from "@/components/ui/Toast";
+import { trackEvent } from "@/lib/analytics";
 import { ScreenFooter, ScreenFooterButton } from "@/components/ui/screen/ScreenFooter";
 import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
 import { logNutritionLabel } from "@/lib/meal/analyzeMeal";
@@ -41,6 +42,18 @@ export default function ProductScreen() {
 
   // A failure goes back to the camera (in label mode when the label is the way in).
   const handledFailure = useRef(false);
+  const trackedReady = useRef(false);
+  useEffect(() => {
+    if (check.status === "ready" && !trackedReady.current) {
+      trackedReady.current = true;
+      trackEvent("product_scanned", {
+        kind: source.kind,
+        verdict_grade: check.verdict.level,
+        has_swaps: Boolean(check.swaps?.length),
+        requires_auth: check.requiresAuth,
+      });
+    }
+  }, [check, source.kind]);
   useEffect(() => {
     if (check.status !== "failed" || handledFailure.current) return;
     handledFailure.current = true;
@@ -82,7 +95,11 @@ export default function ProductScreen() {
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
         <View style={styles.content}>
           <ProductVerdictCard name={check.product?.fullName ?? check.facts.name} verdict={check.verdict} />
-          <ProductSwaps swaps={check.swaps} />
+          <ProductSwaps
+            swaps={check.swaps}
+            requiresAuth={check.requiresAuth}
+            onSignedIn={check.recheck}
+          />
         </View>
       </ScreenMainScrollView>
       <ScreenFooter shadow={false}>

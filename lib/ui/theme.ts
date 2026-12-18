@@ -4,10 +4,11 @@ import type { ViewStyle } from "react-native";
  * Central design token theme for Ripe — the single source of truth extending
  * our React Native `StyleSheet` styling system.
  *
- * Palette: warm paper (light) and warm black (dark) with one confident
- * persimmon accent — the brand is "Ripe", so the accent is ripe fruit, used
- * for the primary action, today, and selection. Macros own saturated hues
- * (raspberry / saffron / cobalt) so charts read as data, not decoration.
+ * Palette: HealthOS dark-first system — Night (`#1B1B1D`) deep dark canvas
+ * and Graphite (`#2A2A2D`) high-contrast card surfaces, with four vibrant
+ * pillar accents (Diet Orange `#FF8A2B`, Workout Pink `#F58AC0`, Recovery
+ * Lilac `#C3A8FF`, Sleep Blue `#3B79F2`). Light mode remains available for
+ * users who explicitly choose it in settings.
  */
 
 type RGB = readonly [number, number, number];
@@ -37,6 +38,11 @@ type SemanticColors = {
   onAccent: RGB;
   /** Foreground text/icons rendered on saturated semantic fills (always white). */
   onColor: RGB;
+  /** Pillar accent colors (Diet, Workout, Recovery, Sleep). */
+  diet: RGB;
+  workout: RGB;
+  recovery: RGB;
+  sleep: RGB;
   /** Nutrition macro series. */
   protein: RGB;
   carbs: RGB;
@@ -66,6 +72,10 @@ const light: SemanticColors = {
   accentSoft: [251, 236, 228], // #FBECE4
   onAccent: [255, 255, 255], // #FFFFFF
   onColor: [255, 255, 255], // #FFFFFF
+  diet: [207, 74, 28], // #CF4A1C orange
+  workout: [209, 59, 134], // #D13B86 pink
+  recovery: [118, 74, 224], // #764AE0 lilac
+  sleep: [37, 93, 214], // #255DD6 blue
   protein: [208, 47, 92], // #D02F5C raspberry
   carbs: [208, 140, 11], // #D08C0B saffron
   fat: [46, 111, 219], // #2E6FDB cobalt
@@ -78,21 +88,25 @@ const light: SemanticColors = {
 };
 
 const dark: SemanticColors = {
-  bg: [14, 13, 11], // #0E0D0B warm black
-  surface: [26, 24, 21], // #1A1815
-  surfaceRaised: [36, 33, 29], // #24211D
-  fill: [43, 40, 35], // #2B2823
-  border: [52, 48, 42], // #34302A
-  text: [245, 242, 236], // #F5F2EC
-  textSecondary: [168, 161, 150], // #A8A196
-  textTertiary: [110, 104, 95], // #6E685F
-  accent: [255, 123, 71], // #FF7B47 persimmon
-  accentSoft: [46, 24, 14], // #2E180E
-  onAccent: [26, 11, 4], // #1A0B04
+  bg: [27, 27, 29], // #1B1B1D Night deep dark canvas
+  surface: [42, 42, 45], // #2A2A2D Graphite high-contrast card surface
+  surfaceRaised: [54, 54, 58], // #36363A elevated Graphite surface
+  fill: [58, 58, 62], // #3A3A3E tracks, chips, inputs
+  border: [72, 72, 78], // #48484E crisp hairline
+  text: [246, 246, 248], // #F6F6F8 primary foreground
+  textSecondary: [168, 168, 176], // #A8A8B0
+  textTertiary: [118, 118, 126], // #76767E
+  accent: [255, 138, 43], // #FF8A2B Orange primary accent
+  accentSoft: [58, 37, 20], // #3A2514
+  onAccent: [27, 27, 29], // #1B1B1D Night ink on Orange
   onColor: [255, 255, 255], // #FFFFFF
-  protein: [255, 107, 142], // #FF6B8E
-  carbs: [255, 194, 74], // #FFC24A
-  fat: [106, 161, 255], // #6AA1FF
+  diet: [255, 138, 43], // #FF8A2B Orange (Diet)
+  workout: [245, 138, 192], // #F58AC0 Pink (Workout)
+  recovery: [195, 168, 255], // #C3A8FF Lilac (Recovery)
+  sleep: [59, 121, 242], // #3B79F2 Blue (Sleep)
+  protein: [245, 138, 192], // #F58AC0 Pink
+  carbs: [255, 138, 43], // #FF8A2B Orange
+  fat: [59, 121, 242], // #3B79F2 Blue
   success: [74, 201, 138], // #4AC98A
   warning: [240, 170, 60], // #F0AA3C
   danger: [255, 102, 92], // #FF665C
@@ -105,6 +119,47 @@ export const palettes = { light, dark } as const;
 
 export type ColorScheme = "light" | "dark";
 export type ColorName = keyof SemanticColors;
+
+export type PillarKey = "diet" | "workout" | "recovery" | "sleep";
+
+type PillarColorToken = {
+  /** Vibrant pillar accent hex (HealthOS palette). */
+  accent: string;
+  /** RGB tuple for worklet or opacity helpers. */
+  rgb: RGB;
+  /** Soft tinted surface for badges and secondary pillar cards on dark canvas. */
+  soft: string;
+  /** High-contrast foreground rendered on top of the vibrant pillar accent. */
+  onAccent: string;
+};
+
+/** Vibrant pillar accent colors (Diet, Workout, Recovery, Sleep). */
+export const pillarColors: Record<PillarKey, PillarColorToken> = {
+  diet: {
+    accent: "#FF8A2B",
+    rgb: [255, 138, 43],
+    soft: "#3A2514",
+    onAccent: "#1B1B1D",
+  },
+  workout: {
+    accent: "#F58AC0",
+    rgb: [245, 138, 192],
+    soft: "#38212E",
+    onAccent: "#1B1B1D",
+  },
+  recovery: {
+    accent: "#C3A8FF",
+    rgb: [195, 168, 255],
+    soft: "#2D273D",
+    onAccent: "#1B1B1D",
+  },
+  sleep: {
+    accent: "#3B79F2",
+    rgb: [59, 121, 242],
+    soft: "#1C2942",
+    onAccent: "#FFFFFF",
+  },
+} as const;
 
 /** Strict 4pt spacing scale. */
 export const space = {
@@ -123,12 +178,14 @@ export const gutter = space.lg;
 /** Minimum touch target (dp). */
 export const minTouch = 48;
 
-/** Strict corner radius scale. Pair non-capsule radii with `continuousCurve`. */
+/** Strict corner radius scale aligned with HealthOS (3, 5, 7, 18, 20, 22). Pair non-capsule radii with `continuousCurve`. */
 export const radius = {
-  sm: 8, // chips, inputs, icon tiles
-  md: 12, // rows, compact controls
-  lg: 16, // grouped sections, cards
-  xl: 24, // dialogs and bottom sheets
+  xxs: 3, // micro bars, dividers
+  xs: 5, // small badges, progress segments
+  sm: 7, // chips, inputs, icon tiles
+  md: 18, // rows, buttons, compact controls
+  lg: 20, // grouped sections, cards
+  xl: 22, // dialogs and bottom sheets
   full: 9999, // pills, avatars, FAB
 } as const;
 
@@ -154,10 +211,10 @@ type TypeStyle = {
   letterSpacing?: number;
 };
 
-/** Seven Apple-aligned text styles. Hierarchy comes from size and tone, not extra weights. */
+/** Editorial serif display paired with clean sans-serif body text styles. */
 export const typeScale: Record<TypeVariant, TypeStyle> = {
-  display: { fontSize: 56, lineHeight: 60, fontWeight: "700", letterSpacing: -1.6 },
-  title1: { fontSize: 30, lineHeight: 36, fontWeight: "700", letterSpacing: -0.6 },
+  display: { fontSize: 56, lineHeight: 60, fontWeight: "400", letterSpacing: -0.8 },
+  title1: { fontSize: 30, lineHeight: 36, fontWeight: "400", letterSpacing: -0.4 },
   title2: { fontSize: 20, lineHeight: 26, fontWeight: "600", letterSpacing: -0.3 },
   headline: { fontSize: 17, lineHeight: 22, fontWeight: "600" },
   body: { fontSize: 16, lineHeight: 22, fontWeight: "400" },

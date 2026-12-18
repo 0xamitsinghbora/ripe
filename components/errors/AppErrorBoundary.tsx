@@ -1,4 +1,5 @@
-import { Component, type ReactNode } from "react";
+import { Component, type ErrorInfo, type ReactNode } from "react";
+import { captureAnalyticsException, trackEvent } from "@/lib/analytics";
 import ErrorFallback from "./ErrorFallback";
 
 type State = { hasError: boolean };
@@ -13,6 +14,14 @@ export default class AppErrorBoundary extends Component<{ children: ReactNode },
 
   static getDerivedStateFromError(): State {
     return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    captureAnalyticsException(error, {
+      boundary: "app",
+      component_stack: info.componentStack,
+    });
+    trackEvent("screen_error_caught", { boundary: "app" });
   }
 
   render() {

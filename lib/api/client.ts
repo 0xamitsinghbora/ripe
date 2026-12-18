@@ -39,6 +39,7 @@ import type {
   ParseWorkoutConstraintsResponse,
   PresignPhotoRequest,
   PresignPhotoResponse,
+  RevokeOtherSessionsResponse,
   RecipeCatalogResponse,
   RecipeCravingRequest,
   RecipeImportUrlRequest,
@@ -67,6 +68,7 @@ import type { BarcodeProduct } from "@/shared/barcode";
 import type { DietPlan, DietPlanMeal, WorkoutPlan } from "@/shared/plans";
 import "../auth/secureTokenStorage";
 import { clearAuthSession, readAuthSession } from "../auth/sessionStore";
+import { getAnalyticsCorrelationHeaders } from "../analytics";
 import { clearCachedEntitlement } from "../pricing/entitlementLogic";
 import { storage } from "../storage/mmkv";
 import { apiConfig } from "./config";
@@ -118,6 +120,16 @@ export type AttestationHeaderProvider = (
 ) => Promise<Record<string, string>> | Record<string, string>;
 
 let attestationHeaderProvider: AttestationHeaderProvider | null = null;
+let onSessionExpiredListener: (() => void) | null = null;
+
+/** Registers a callback invoked once whenever a stored Bearer session fails with HTTP 401. */
+export function setOnSessionExpired(listener: (() => void) | null): void {
+  onSessionExpiredListener = listener;
+}
+
+export function notifySessionExpired(): void {
+  onSessionExpiredListener?.();
+}
 
 /** Registers a native Play Integrity / Apple App Attest header provider for API & auth calls. */
 export function setAttestationHeaderProvider(provider: AttestationHeaderProvider | null): void {
@@ -133,9 +145,20 @@ export async function getAttestationHeaders(path: string): Promise<Record<string
   }
 }
 
+export function getSyncAttestationHeaders(path: string): Record<string, string> {
+  if (!attestationHeaderProvider) return {};
+  try {
+    const res = attestationHeaderProvider(path);
+    return res instanceof Promise ? {} : res;
+  } catch {
+    return {};
+  }
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {
     Accept: "application/json",
+    ...getAnalyticsCorrelationHeaders(),
     ...(await getAttestationHeaders(path)),
   };
   const session = readAuthSession(storage);
@@ -157,6 +180,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       method: options.method ?? (body ? "POST" : "GET"),
       headers,
       body,
+      ...(typeof document !== "undefined" ? { credentials: "include" as const } : {}),
       signal: timeout.signal,
     });
   } catch (error) {
@@ -172,6 +196,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     if (response.status === 401 && session?.token) {
       clearCachedEntitlement(storage);
       clearAuthSession(storage);
+      notifySessionExpired();
     }
     throw await parseError(response);
   }
@@ -562,6 +587,10 @@ export function createOAuthLinkTicket(provider: "google" | "apple"): Promise<{ t
   return request<{ ticket: string }>("/v1/auth/oauth/link-ticket", { body: { provider } });
 }
 
+export function revokeOtherSessions(): Promise<RevokeOtherSessionsResponse> {
+  return request<RevokeOtherSessionsResponse>("/v1/auth/sessions/revoke-others", { method: "POST" });
+}
+
 export function getMe(): Promise<MeResponse> {
   return request<MeResponse>("/v1/me");
 }
@@ -597,11 +626,16 @@ export function putSyncState(body: SyncStatePayload): Promise<SyncStateResponse>
 
 // --- Photos -------------------------------------------------------------------
 
-/** An image source for a server-stored meal photo (includes Bearer token when signed in). */
+/** An image source for a server-stored meal photo (includes Bearer token & attestation when configured). */
 export function photoSource(photoId: string): { uri: string; headers?: Record<string, string> } {
   const session = readAuthSession(storage);
+  const path = `/v1/photos/${photoId}`;
+  const headers: Record<string, string> = {
+    ...getSyncAttestationHeaders(path),
+    ...(session?.token ? { Authorization: `Bearer ${session.token}` } : {}),
+  };
   return {
-    uri: `${apiConfig.baseUrl}/v1/photos/${photoId}`,
-    ...(session?.token ? { headers: { Authorization: `Bearer ${session.token}` } } : {}),
+    uri: `${apiConfig.baseUrl}${path}`,
+    ...(Object.keys(headers).length > 0 ? { headers } : {}),
   };
 }

@@ -2,6 +2,7 @@ import { RotateCcwIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
+import { trackEvent } from "@/lib/analytics";
 import {
   type DailyHydrationLog,
   formatFluid,
@@ -13,7 +14,7 @@ import {
 import { useStoredJson } from "@/lib/storage/mmkv";
 import useMeasurementSystem from "@/lib/units/useMeasurementSystem";
 import { haptic } from "@/lib/ui/haptics";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 /**
@@ -35,21 +36,21 @@ export default function WaterQuickLog() {
         <Text variant="overline" tone="textSecondary" style={styles.title}>
           Water
         </Text>
-        <Text variant="subhead" tone="textSecondary" numeric>
+        <Text variant="subhead" tone="info" weight="600" numeric>
           {`${formatFluid(totalMl, system === "imperial" ? "imperial" : "metric")} today`}
         </Text>
         {last ? (
           <PressableScale
             feedback="light"
-            hitSlop={10}
+            hitSlop={space.sm}
             accessibilityRole="button"
             accessibilityLabel="Undo last entry"
             onPress={() => {
               removeHydrationLog(last.id);
             }}
-            style={styles.undo}
+            style={[styles.undo, { backgroundColor: color("fill") }]}
           >
-            <RotateCcwIcon size={16} color={color("textSecondary")} />
+            <RotateCcwIcon size={15} color={color("textSecondary")} />
           </PressableScale>
         ) : null}
       </View>
@@ -63,9 +64,22 @@ export default function WaterQuickLog() {
             accessibilityLabel={p.label}
             onPress={() => {
               haptic.selection();
-              logHydration(p.amountMl);
+              const updated = logHydration(p.amountMl);
+              trackEvent("water_logged", {
+                amount_ml: Math.round(p.amountMl),
+                total_ml: Math.round(updated.totalMl),
+                target_ml: Math.round(updated.targetMl),
+                goal_reached: updated.totalMl >= updated.targetMl,
+                source: "add_tab",
+              });
             }}
-            style={[styles.size, { backgroundColor: color("surface") }]}
+            style={[
+              styles.size,
+              {
+                backgroundColor: color("surface"),
+                borderColor: color("border"),
+              },
+            ]}
           >
             <Text variant="subhead" weight="600" color={color("info")} numeric>
               {p.shortLabel}
@@ -87,16 +101,18 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.xs,
     // The undo's height, so the row doesn't jump when it appears.
-    height: 28,
+    height: space.xl + space.xs,
   },
   title: {
     flex: 1,
   },
   undo: {
-    width: 28,
-    height: 28,
+    width: space.xl + space.xs,
+    height: space.xl + space.xs,
+    borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
+    ...continuousCurve,
   },
   sizes: {
     flexDirection: "row",
@@ -104,9 +120,11 @@ const styles = StyleSheet.create({
   },
   size: {
     flex: 1,
-    minHeight: minTouch + 8,
+    minHeight: minTouch + space.sm,
     borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
+    ...continuousCurve,
   },
 });

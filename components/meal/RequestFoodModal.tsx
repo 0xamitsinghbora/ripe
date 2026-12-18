@@ -7,6 +7,8 @@ import TextInput from "@/components/ui/TextInput";
 import { Toast } from "@/components/ui/Toast";
 import FullScreenModal from "@/components/ui/FullScreenModal";
 import * as api from "@/lib/api/client";
+import { trackEvent } from "@/lib/analytics";
+import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
 import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
 
@@ -32,10 +34,15 @@ export default function RequestFoodModal({ visible, onClose }: Props) {
     setIsSending(true);
     try {
       await api.requestFood({ name: name.trim(), note: note.trim() || undefined });
+      trackEvent("food_requested", { has_note: Boolean(note.trim()) });
       haptic.success();
       Toast.show({ text: "Thanks! We'll look into adding it.", variant: "success" });
       close();
-    } catch {
+    } catch (error: unknown) {
+      if (handleAuthRequiredError(error, "Sign in to request new foods.")) {
+        close();
+        return;
+      }
       Toast.show({ text: "Couldn't send your request. Check your connection.", variant: "error" });
     } finally {
       setIsSending(false);

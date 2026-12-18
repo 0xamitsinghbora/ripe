@@ -34,7 +34,11 @@ export default function OnboardingActivityLevel() {
 
   return (
     <OnboardingStep
+      eyebrow="Training"
+      eyebrowTone="workout"
       title="How much do you exercise?"
+      highlight="exercise"
+      highlightTone="workout"
       description="Workouts or sports only. Walking and work come next."
       inputLow
     >

@@ -8,10 +8,14 @@ import { fontFamilyFor, type FontRole } from "./fonts";
 function normalizeWeight(
   w?: TextStyle["fontWeight"]
 ): 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 {
-  if (!w) {
+  if (!w || w === "normal") {
     return 400;
   }
+  if (w === "bold") {
+    return 700;
+  }
   const n = typeof w === "string" ? parseInt(w, 10) : (w as number);
+  if (Number.isNaN(n)) return 400;
   if (n >= 900) return 900;
   if (n >= 800) return 800;
   if (n >= 700) return 700;
@@ -31,8 +35,9 @@ type Params = {
 
 export default function resolveFontFamily({
   weight,
+  style,
   role = "text",
 }: Params) {
   const normalizedWeight = normalizeWeight(weight);
-  return fontFamilyFor(role, normalizedWeight);
+  return fontFamilyFor(role, normalizedWeight, style);
 }

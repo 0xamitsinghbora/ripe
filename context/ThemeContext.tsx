@@ -17,8 +17,8 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function getStoredPreference(): ThemePreference {
   const stored = storage.getString(STORAGE_KEY);
-  if (stored === "light" || stored === "dark") return stored;
-  return "system";
+  if (stored === "light" || stored === "dark" || stored === "system") return stored;
+  return "dark";
 }
 
 type Props = { children: React.ReactNode };
@@ -29,7 +29,7 @@ export default function ThemeProvider({ children }: Props) {
     useState<ThemePreference>(getStoredPreference);
 
   const scheme: ColorScheme =
-    preference === "system" ? (systemScheme ?? "light") : preference;
+    preference === "system" ? (systemScheme ?? "dark") : preference;
 
   const setPreference = (pref: ThemePreference) => {
     storage.set(STORAGE_KEY, pref);

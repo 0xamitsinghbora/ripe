@@ -2,9 +2,9 @@ import { StyleSheet, View } from "react-native";
 
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
+import getColor from "@/lib/ui/getColor";
 import { haptic } from "@/lib/ui/haptics";
-import { radius, space } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 
 export type CameraMode = "food" | "label";
 
@@ -20,13 +20,20 @@ type Props = {
 
 /**
  * What the shutter does: log a meal from a photo of food, or check a pack from
- * its nutrition table. Fixed white/black: it sits on the live camera feed.
+ * its nutrition table. Uses a dark translucent pill so text stays crisp over live video.
  */
 export default function CameraModeSwitch({ mode, onChange }: Props) {
-  const { color } = useColors();
+  const trackBg = getColor("bg", 0.84, "dark");
+  const trackBorder = getColor("white", 0.16, "dark");
+  const activeBg = getColor("text", undefined, "dark");
+  const activeFg = getColor("bg", undefined, "dark");
+  const inactiveFg = getColor("text", 0.78, "dark");
 
   return (
-    <View style={[styles.track, { backgroundColor: color("black", 0.45) }]} accessibilityRole="tablist">
+    <View
+      style={[styles.track, { backgroundColor: trackBg, borderColor: trackBorder }]}
+      accessibilityRole="tablist"
+    >
       {MODES.map((option) => {
         const selected = option.mode === mode;
         return (
@@ -34,14 +41,14 @@ export default function CameraModeSwitch({ mode, onChange }: Props) {
             key={option.mode}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            style={[styles.option, selected ? { backgroundColor: color("white") } : null]}
+            style={[styles.option, selected ? { backgroundColor: activeBg } : null]}
             onPress={() => {
               if (selected) return;
               haptic.light();
               onChange(option.mode);
             }}
           >
-            <Text variant="subhead" weight="600" color={selected ? color("black") : color("white")}>
+            <Text variant="subhead" weight="600" color={selected ? activeFg : inactiveFg}>
               {option.label}
             </Text>
           </PressableScale>
@@ -56,14 +63,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignSelf: "center",
     borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     padding: space.xs,
     gap: space.xs,
+    ...continuousCurve,
   },
   option: {
-    minHeight: 36,
+    minHeight: space.xl + space.md,
     paddingHorizontal: space.lg,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
+    ...continuousCurve,
   },
 });

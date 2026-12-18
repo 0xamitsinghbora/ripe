@@ -7,6 +7,7 @@ import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import { useSafeArea } from "@/components/ui/SafeArea";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
 import { Toast } from "@/components/ui/Toast";
@@ -34,7 +35,9 @@ import { type MealItemInput, type MealType, dayRollover } from "@/shared/domain"
 import { parseLocaleFloat } from "@/shared/math";
 import logError from "@/lib/utils/logError";
 import { isOfflineError } from "@/lib/api/errors";
-import { space } from "@/lib/ui/tokens";
+import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
+import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
+import { gutter, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 /**
@@ -182,6 +185,17 @@ export default function ManualMealScreen() {
       router.replace({ pathname: "/app/(meal)/meal", params: { mealId } });
     } catch (error) {
       logError("Manual meal save error", error);
+      if (entryMode === "describe" && handleAuthRequiredError(error, "Sign in to log meals with AI descriptions.")) {
+        return;
+      }
+      if (entryMode === "describe" && getPaywallGateReason(error)) {
+        Toast.show({
+          text: error instanceof Error ? error.message : "Free AI limit reached.",
+          variant: "error",
+        });
+        router.push({ pathname: "/app/(settings)/pro", params: { reason: "quota" } });
+        return;
+      }
       // Offline, "be more specific" sent people rewording a description the
       // server never saw: say it needs a connection, and what works without one.
       const unreachable = isOfflineError(error);
@@ -230,6 +244,7 @@ export default function ManualMealScreen() {
                 key={option.value}
                 label={mealTypeLabel(option.value, rollover)}
                 selected={mealType === option.value}
+                selectedTone="diet"
                 accessibilityRole="button"
                 style={styles.chip}
                 onPress={() => {
@@ -240,19 +255,19 @@ export default function ManualMealScreen() {
           </ScrollView>
 
           {entryMode === "saved" ? (
-            <>
+            <View style={styles.sectionStack}>
               <QuickLogList onCopyMeal={handleCopyMeal} onLogFood={handleLogFood} disabled={isSaving} />
-              <Text variant="subhead" weight="600" style={styles.recipesLabel}>
+              <Text variant="overline" tone="textSecondary" style={styles.overlineLabel}>
                 My recipes
               </Text>
               <RecipeList onLog={handleLogRecipe} disabled={isSaving} />
               <Text variant="caption" color={color("textSecondary")} style={styles.hint}>
                 To save a meal, open it and choose Save as recipe from the ⋮ menu.
               </Text>
-            </>
+            </View>
           ) : entryMode === "describe" ? (
-            <>
-              <View style={styles.field}>
+            <View style={styles.sectionStack}>
+              <Surface style={styles.card}>
                 <TextInput
                   label="What did you eat?"
                   placeholder="e.g. 2 roti, 1 katori dal, a bowl of rice, 1 glass chaas"
@@ -262,42 +277,36 @@ export default function ManualMealScreen() {
                   autoFocus
                   style={styles.multilineInput}
                 />
-              </View>
-              <View style={styles.voiceRow}>
                 <VoiceInputButton
                   isListening={voice.isListening}
                   onPress={() => void voice.toggle(description)}
                   disabled={isSaving}
                 />
-              </View>
-              <VoicePermissionBanner
-                visible={voice.permissionDenied}
-                message="Microphone access is needed to log workouts and meals by voice."
-                actionLabel="Open settings"
-                onOpenSettings={voice.openAppSettings}
-              />
-
-              <Text variant="caption"
-                color={color("textSecondary")}
-                style={styles.hint}
-              >
-                Describe ingredients with amounts. Nutrition is looked up automatically from our food database.
-              </Text>
-              <Button
-                variant="text"
-                size="sm"
-                style={styles.requestLink}
-                onPress={() => { setIsRequestingFood(true); }}
-              >
-                <Text variant="caption" color={color("accent")}>
-                  Can’t find a food? Request it
+                <VoicePermissionBanner
+                  visible={voice.permissionDenied}
+                  message="Microphone access is needed to log workouts and meals by voice."
+                  actionLabel="Open settings"
+                  onOpenSettings={voice.openAppSettings}
+                />
+                <Text variant="caption" color={color("textSecondary")}>
+                  Describe ingredients with amounts. Nutrition is looked up automatically from our food database.
                 </Text>
-              </Button>
+                <Button
+                  variant="text"
+                  size="sm"
+                  style={styles.requestLink}
+                  onPress={() => { setIsRequestingFood(true); }}
+                >
+                  <Text variant="caption" color={color("accent")}>
+                    Can’t find a food? Request it
+                  </Text>
+                </Button>
+              </Surface>
 
-              <Text variant="subhead" weight="600" style={styles.sectionLabel}>
-                Calorie override (optional)
-              </Text>
-              <View style={styles.field}>
+              <Surface style={styles.card}>
+                <Text variant="overline" tone="textSecondary">
+                  Calorie override (optional)
+                </Text>
                 <TextInput
                   label="Calories"
                   placeholder="Auto"
@@ -306,58 +315,52 @@ export default function ManualMealScreen() {
                   value={calorieOverride}
                   onChangeText={setCalorieOverride}
                 />
-              </View>
-              <Text variant="caption"
-                color={color("textSecondary")}
-                style={styles.hint}
-              >
-                Leave blank to use database values. Set a value to scale portions to match.
-              </Text>
-            </>
+                <Text variant="caption" color={color("textSecondary")}>
+                  Leave blank to use database values. Set a value to scale portions to match.
+                </Text>
+              </Surface>
+            </View>
           ) : (
-            <>
-              <View style={styles.field}>
+            <View style={styles.sectionStack}>
+              <Surface style={styles.card}>
                 <NumberField label="Calories" suffix="kcal" value={calories} onChangeText={setCalories} fill={false} />
-              </View>
-              <View style={styles.row}>
-                <NumberField label="Protein" suffix="g" value={protein} onChangeText={setProtein} />
-                <NumberField label="Carbs" suffix="g" value={carbs} onChangeText={setCarbs} />
-                <NumberField label="Fat" suffix="g" value={fat} onChangeText={setFat} />
-              </View>
+                <View style={styles.row}>
+                  <NumberField label="Protein" suffix="g" value={protein} onChangeText={setProtein} />
+                  <NumberField label="Carbs" suffix="g" value={carbs} onChangeText={setCarbs} />
+                  <NumberField label="Fat" suffix="g" value={fat} onChangeText={setFat} />
+                </View>
 
-              <View style={styles.field}>
                 <TextInput
                   label="Name (optional)"
                   placeholder="e.g. Office canteen thali"
                   value={name}
                   onChangeText={setName}
                 />
-              </View>
-              <Text variant="caption" color={color("textSecondary")} style={styles.hint}>
-                Know just the calories? That’s enough; macros are optional.
-              </Text>
-
-              <Text variant="subhead" weight="600" style={styles.sectionLabel}>
-                More (optional)
-              </Text>
-              <View style={styles.row}>
-                <NumberField label="Fiber" suffix="g" value={fiber} onChangeText={setFiber} />
-                <NumberField label="Sugar" suffix="g" value={sugar} onChangeText={setSugar} />
-              </View>
-              <View style={styles.row}>
-                <NumberField label="Sodium" suffix="mg" value={sodium} onChangeText={setSodium} />
-                <View style={styles.rowItem} />
-              </View>
-
-              {parsePositiveNumber(calories) === 0 && (
-                <Text variant="caption"
-                  color={color("textSecondary")}
-                  style={styles.hint}
-                >
-                  Leave calories blank to calculate them from the macros.
+                <Text variant="caption" color={color("textSecondary")}>
+                  Know just the calories? That’s enough; macros are optional.
                 </Text>
-              )}
-            </>
+              </Surface>
+
+              <Surface style={styles.card}>
+                <Text variant="overline" tone="textSecondary">
+                  More (optional)
+                </Text>
+                <View style={styles.row}>
+                  <NumberField label="Fiber" suffix="g" value={fiber} onChangeText={setFiber} />
+                  <NumberField label="Sugar" suffix="g" value={sugar} onChangeText={setSugar} />
+                </View>
+                <View style={styles.row}>
+                  <NumberField label="Sodium" suffix="mg" value={sodium} onChangeText={setSodium} />
+                  <View style={styles.rowItem} />
+                </View>
+
+                {parsePositiveNumber(calories) === 0 && (
+                  <Text variant="caption" color={color("textSecondary")}>
+                    Leave calories blank to calculate them from the macros.
+                  </Text>
+                )}
+              </Surface>
+            </View>
           )}
         </ScreenMainScrollView>
 
@@ -408,51 +411,47 @@ function NumberField({
 }
 
 const styles = StyleSheet.create({
-  sectionLabel: {
-    marginTop: space.sm,
-    marginBottom: space.md,
+  sectionStack: {
+    marginTop: space.md,
+    gap: space.md,
   },
-  recipesLabel: {
-    marginTop: 20,
+  card: {
+    gap: space.md,
+  },
+  overlineLabel: {
+    marginTop: space.xs,
+    paddingHorizontal: space.xs,
   },
   chipScroll: {
     marginTop: space.md,
     marginBottom: space.xs,
-    marginHorizontal: -16,
+    marginHorizontal: -gutter,
     flexGrow: 0,
   },
   chipRow: {
     gap: space.sm,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: gutter,
   },
   chip: {
-    minHeight: 36,
-    paddingHorizontal: 14,
-  },
-  field: {
-    marginTop: space.sm,
-  },
-  voiceRow: {
-    marginTop: space.md,
+    minHeight: space.xl + space.md,
+    paddingHorizontal: space.md,
   },
   row: {
     flexDirection: "row",
     gap: space.sm,
-    marginTop: space.sm,
   },
   rowItem: {
     flex: 1,
   },
   hint: {
-    marginTop: space.md,
+    marginTop: space.xs,
   },
   requestLink: {
     alignSelf: "flex-start",
-    marginTop: space.xs,
     paddingHorizontal: 0,
   },
   multilineInput: {
-    minHeight: 80,
+    minHeight: space["3xl"] + space["2xl"],
     textAlignVertical: "top",
   },
 });

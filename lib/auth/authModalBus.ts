@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SignInResult } from "./authClient";
+import { isAuthRequiredError } from "./authHelpers";
 
 export type AuthSheetRequest = {
   open: boolean;
@@ -31,6 +32,16 @@ export function openAuthSheet(
 
 export function closeAuthSheet(): void {
   emit({ open: false });
+}
+
+export function handleAuthRequiredError(
+  error: unknown,
+  reason: string,
+  onSignedIn?: (result: SignInResult) => void,
+): boolean {
+  if (!isAuthRequiredError(error)) return false;
+  openAuthSheet({ reason, onSignedIn });
+  return true;
 }
 
 export function useAuthSheetRequest(): AuthSheetRequest {

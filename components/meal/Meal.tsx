@@ -9,7 +9,7 @@ import {
   BookmarkPlusIcon,
   CopyPlusIcon,
   EllipsisVerticalIcon,
-  SparklesIcon,
+  PencilLineIcon,
   TrashIcon,
 } from "lucide-react-native";
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from "react-native-reanimated";
@@ -27,6 +27,7 @@ import Popover from "../ui/Popover";
 import PressableScale from "../ui/PressableScale";
 import SafeArea from "../ui/SafeArea";
 import Text from "../ui/Text";
+import Title from "../ui/Title";
 import {
   ScreenHeader,
   ScreenHeaderActions,
@@ -56,10 +57,12 @@ import { Toast } from "../ui/Toast";
 import { LOW_CONFIDENCE, Macros, MealAlternative, MealType, Micros, dayRollover } from "@/shared/domain";
 import Surface from "../ui/Surface";
 import { reidentifyMeal } from "@/lib/meal/analyzeMeal";
+import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
+import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import { mealTypeLabel } from "@/lib/meal/mealTypes";
 import { useProfile } from "@/lib/db/hooks";
 import { haptic } from "@/lib/ui/haptics";
-import { radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import logError from "@/lib/utils/logError";
 
@@ -112,7 +115,23 @@ export default function Meal({
   const handleSelectAlternative = (label: string) => {
     if (!mealId) return;
     reidentifyMeal(mealId, label).catch((error: unknown) => {
+      if (
+        handleAuthRequiredError(error, "Sign in to switch meal items with AI.", () => {
+          void reidentifyMeal(mealId, label).catch(() => undefined);
+        })
+      ) {
+        return;
+      }
+      if (getPaywallGateReason(error)) {
+        Toast.show({
+          text: error instanceof Error ? error.message : "Free AI limit reached.",
+          variant: "error",
+        });
+        router.push({ pathname: "/app/(settings)/pro", params: { reason: "quota" } });
+        return;
+      }
       logError("Failed to switch meal food", error);
+      Toast.show({ text: "Could not switch meal item right now.", variant: "error" });
     });
   };
 
@@ -220,11 +239,13 @@ export default function Meal({
         ) : photoUri || photoId ? (
           <View style={styles.titleBlock}>
             {mealType ? (
-              <Text variant="caption" tone="textSecondary">
-                {mealTypeLabel(mealType, rollover)}
-              </Text>
+              <View style={[styles.mealTypePill, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+                <Text variant="overline" tone="diet">
+                  {mealTypeLabel(mealType, rollover)}
+                </Text>
+              </View>
             ) : null}
-            <Text variant="title1">{name}</Text>
+            <Title variant="title1">{name}</Title>
           </View>
         ) : (
           <ScreenMainTitle title={name} description={mealType ? mealTypeLabel(mealType, rollover) : undefined} />
@@ -237,7 +258,16 @@ export default function Meal({
       </Carousel>
       <SafeArea edges={["left", "right"]} style={[styles.flex0, styles.lower]}>
         {!loading && confidence !== undefined && confidence < LOW_CONFIDENCE ? (
-          <Surface style={styles.unsure} accessibilityRole="alert">
+          <Surface
+            style={[
+              styles.unsure,
+              {
+                backgroundColor: color("warning", 0.12),
+                borderColor: color("warning", 0.4),
+              },
+            ]}
+            accessibilityRole="alert"
+          >
             <AlertCircleIcon size={18} color={color("warning")} />
             <Text variant="subhead" style={styles.flex1}>
               Ripe isn’t sure about this meal. Check the foods and amounts, or pick a better match below.
@@ -258,7 +288,7 @@ export default function Meal({
   const footer = (
     <ScreenFooter>
       <ScreenFooterButton variant="secondary" onPress={handleFixMeal} disabled={loading} style={styles.relative}>
-        <ScreenFooterButtonIcon Icon={SparklesIcon} fill={color("text")} />
+        <ScreenFooterButtonIcon Icon={PencilLineIcon} />
         <ScreenFooterButtonText text="Fix results" />
       </ScreenFooterButton>
       <ScreenFooterButton onPress={handleDone}>Done</ScreenFooterButton>
@@ -370,7 +400,7 @@ function PhotoLayout({
           />
           <PhotoItemOverlay items={overlayItems} photo={photoSize} />
         </Animated.View>
-        <View style={[styles.sheet, { backgroundColor: color("bg") }]}>{children}</View>
+        <View style={[styles.sheet, continuousCurve, { backgroundColor: color("bg") }]}>{children}</View>
       </Animated.ScrollView>
 
       {/* Solid bar that fades in over the photo once scrolled */}
@@ -437,6 +467,13 @@ const styles = StyleSheet.create({
     gap: space.xs,
     paddingBottom: space.lg,
   },
+  mealTypePill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: space.sm,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+    marginBottom: 2,
+  },
   lower: {
     gap: space.xl,
   },
@@ -448,9 +485,9 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   sheet: {
-    marginTop: -radius.lg,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    marginTop: -radius.xl,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
     paddingTop: space.xl,
     minHeight: 400,
   },

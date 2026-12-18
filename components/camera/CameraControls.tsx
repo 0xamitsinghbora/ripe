@@ -1,9 +1,9 @@
 import { StyleSheet, View } from "react-native";
 import { ImageIcon, ZapIcon, ZapOffIcon } from "lucide-react-native";
 import PressableScale from "@/components/ui/PressableScale";
+import getColor from "@/lib/ui/getColor";
 import { haptic } from "@/lib/ui/haptics";
-import { radius, space } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
+import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 
 type Props = {
   enableTorch: boolean;
@@ -14,7 +14,7 @@ type Props = {
 
 /**
  * Minimal camera controls: gallery upload, shutter capture, and flash toggle.
- * Colors are fixed white/black — they sit on the live camera feed.
+ * Dark translucent overlays guarantee crisp contrast over live camera previews.
  */
 export default function CameraControls({
   enableTorch,
@@ -22,9 +22,11 @@ export default function CameraControls({
   onTakePhoto,
   onUpload,
 }: Props) {
-  const { color } = useColors();
-  const white = color("white");
-  const black = color("black");
+  const foreground = getColor("text", undefined, "dark");
+  const surfaceBg = getColor("surface", 0.82, "dark");
+  const surfaceBorder = getColor("white", 0.18, "dark");
+  const torchActiveBg = getColor("diet", undefined, "dark");
+  const torchActiveFg = getColor("bg", undefined, "dark");
 
   const onShutter = () => {
     haptic.medium();
@@ -37,9 +39,12 @@ export default function CameraControls({
         onPress={onUpload}
         accessibilityRole="button"
         accessibilityLabel="Gallery"
-        style={[styles.round, { backgroundColor: color("black", 0.45) }]}
+        style={[
+          styles.round,
+          { backgroundColor: surfaceBg, borderColor: surfaceBorder },
+        ]}
       >
-        <ImageIcon size={22} color={white} />
+        <ImageIcon size={22} color={foreground} />
       </PressableScale>
 
       <PressableScale
@@ -47,18 +52,33 @@ export default function CameraControls({
         scaleTo={0.9}
         accessibilityRole="button"
         accessibilityLabel="Take photo"
-        style={[styles.shutterOuter, { borderColor: white }]}
+        style={[
+          styles.shutterOuter,
+          {
+            borderColor: foreground,
+            backgroundColor: getColor("bg", 0.35, "dark"),
+          },
+        ]}
       >
-        <View style={[styles.shutterInner, { backgroundColor: white }]} />
+        <View style={[styles.shutterInner, { backgroundColor: foreground }]} />
       </PressableScale>
 
       <PressableScale
         onPress={onToggleTorch}
         accessibilityRole="button"
         accessibilityLabel={enableTorch ? "Turn flash off" : "Turn flash on"}
-        style={[styles.round, { backgroundColor: enableTorch ? white : color("black", 0.45) }]}
+        style={[
+          styles.round,
+          enableTorch
+            ? { backgroundColor: torchActiveBg, borderColor: torchActiveBg }
+            : { backgroundColor: surfaceBg, borderColor: surfaceBorder },
+        ]}
       >
-        {enableTorch ? <ZapIcon size={20} color={black} fill={black} /> : <ZapOffIcon size={20} color={white} />}
+        {enableTorch ? (
+          <ZapIcon size={20} color={torchActiveFg} fill={torchActiveFg} />
+        ) : (
+          <ZapOffIcon size={20} color={foreground} />
+        )}
       </PressableScale>
     </View>
   );
@@ -69,20 +89,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: space["2xl"],
+    paddingHorizontal: space.xl,
   },
   round: {
-    width: 48,
-    height: 48,
+    width: minTouch,
+    height: minTouch,
     borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
+    ...continuousCurve,
   },
   shutterOuter: {
     width: 76,
     height: 76,
     borderRadius: radius.full,
-    borderWidth: 4,
+    borderWidth: space.xs,
     padding: space.xs,
   },
   shutterInner: {

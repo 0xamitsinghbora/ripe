@@ -45,7 +45,15 @@ export default function OnboardingInjuries() {
   };
 
   return (
-    <OnboardingStep title="Any joint pain or injuries?" description="We'll leave out exercises that stress sore joints and pick safer alternatives." inputLow>
+    <OnboardingStep
+      eyebrow="Safety"
+      eyebrowTone="workout"
+      title="Any joint pain or injuries?"
+      highlight="injuries"
+      highlightTone="workout"
+      description="We'll leave out exercises that stress sore joints and pick safer alternatives."
+      inputLow
+    >
       <Select
         options={options}
         selectedOptions={selected}

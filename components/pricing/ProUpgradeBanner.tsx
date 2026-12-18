@@ -1,4 +1,4 @@
-import { SparklesIcon } from "lucide-react-native";
+import { CrownIcon } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import Button from "@/components/ui/Button";
@@ -35,7 +35,7 @@ export function ProfileProSection() {
   return (
     <ListSection title="Ripe Pro">
       <ListRow
-        icon={SparklesIcon}
+        icon={CrownIcon}
         title={entitlement.isPaid ? "Ripe Pro" : "Upgrade to Ripe Pro"}
         subtitle={subtitle}
         value={statusText}
@@ -65,7 +65,7 @@ export function ProUpgradeBanner({
   return (
     <Surface style={[styles.banner, { backgroundColor: color("accentSoft") }]}>
       <View style={styles.bannerHeader}>
-        <SparklesIcon size={16} color={color("accent")} />
+        <CrownIcon size={16} color={color("accent")} />
         <Text variant="subhead" weight="600" style={[styles.bannerText, { color: color("accent") }]}>
           {message}
         </Text>

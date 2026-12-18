@@ -43,7 +43,7 @@ export default function AboutYouScreen() {
         <ScreenMainTitle description="What your plan is built from. To change any of it, update your goal." />
 
         <View style={styles.body}>
-          <ListSection>
+          <ListSection title="Body metrics">
             <ListRow
               title="Age"
               value={`${getAge(new Date(data.birthDate))} years old`}
@@ -73,7 +73,7 @@ export default function AboutYouScreen() {
             />
           </ListSection>
 
-          <ListSection>
+          <ListSection title="Plan & preferences">
             <ListRow
               title="Exercise"
               value={ACTIVITY_COPY[data.activityLevel].label}

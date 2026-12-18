@@ -6,7 +6,7 @@ import { popIn } from "@/lib/ui/motion";
 import PressableScale from "../ui/PressableScale";
 import Text from "../ui/Text";
 import type { DietPlanMeal, PlanMealStatus } from "@/shared/plans";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import useFoodName from "@/lib/mealPlan/useFoodName";
 import { formatAmount } from "@/lib/food/formatAmount";
@@ -31,12 +31,6 @@ type Props = {
 /** The circle drawn; the whole 48dp square around it takes the tap. */
 const CHECK = 32;
 
-/**
- * One planned meal in the day's list. Ahead of you: a check circle, the
- * slot and time, the name, then kcal and protein, with a quiet swap icon at the
- * end. Foods, grams, steps and pinning live in the recipe the row opens. Once
- * eaten (or skipped), it folds to slot, name and kcal: done is done.
- */
 const COOK_BY_LABELS: Record<string, string> = {
   family: "Made by family",
   cook: "Made by your cook",
@@ -44,6 +38,11 @@ const COOK_BY_LABELS: Record<string, string> = {
   tiffin: "From your tiffin service",
 };
 
+/**
+ * One planned meal in the day's list. Ahead of you: a check circle, the
+ * slot and time, the name, then kcal and protein, with a quiet swap pill at the
+ * end. Once eaten (or skipped), it folds to slot, name and kcal.
+ */
 export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap, onRecipe }: Props) {
   const { color } = useColors();
   const foodName = useFoodName();
@@ -58,8 +57,6 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
   const isDiningOut =
     profileData?.travel?.active === true &&
     profileData.travel.foodSetup === "dining_out";
-  // Who makes it, or how long until it's ready; the
-  // hands-on split is in the recipe.
   const timing = meal.cook
     ? meal.cook === "mess" && isDiningOut
       ? "Hotel / dining out"
@@ -69,7 +66,6 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
       : meal.minutes
         ? `${Math.max(meal.minutes.total, meal.minutes.active)} min`
         : undefined;
-  // Tonight's dinner, cooked extra for tomorrow's lunch box.
   const cookExtra = (meal.cookExtra ?? [])
     .map((x) => `Cook ${formatAmount(x.name, x.grams)} extra ${foodName(x.name)} for tomorrow's lunch`)
     .join(" · ");
@@ -89,7 +85,7 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
             ? { backgroundColor: color("success"), borderColor: color("success") }
             : skipped
               ? { backgroundColor: color("fill"), borderColor: color("fill") }
-              : { borderColor: color("textTertiary") },
+              : { borderColor: color("diet", 0.75), backgroundColor: color("diet", 0.08) },
         ]}
       >
         {status ? (
@@ -152,7 +148,7 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
         accessibilityLabel={`${isDiningOut ? "Ordering guide" : "How to cook"}: ${slot}, ${meal.name}, ${formatMealSummary(meal.totalCalories, protein)}${timing ? `, ${timing}` : ""}`}
         style={styles.body}
       >
-        <Text variant="overline" tone="accent" numberOfLines={1}>
+        <Text variant="overline" tone="diet" numberOfLines={1}>
           {slot}
           {timing ? (
             <Text variant="overline" tone="textTertiary">
@@ -160,22 +156,21 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
             </Text>
           ) : null}
         </Text>
-        <Text variant="body" weight="500" numberOfLines={2} ellipsizeMode="tail">
+        <Text variant="body" weight="600" numberOfLines={2} ellipsizeMode="tail">
           {meal.name}
         </Text>
-        {/* The same two numbers, said the same way, as the next meal on Today. */}
         <Text variant="subhead" tone="textTertiary" numeric numberOfLines={1} ellipsizeMode="tail">
-          <Text variant="subhead" weight="600" numeric>
+          <Text variant="subhead" weight="600" tone="text" numeric>
             {meal.totalCalories.toLocaleString()}
           </Text>
-          {" kcal, "}
-          <Text variant="subhead" weight="600" numeric>
+          {" kcal · "}
+          <Text variant="subhead" weight="600" tone="protein" numeric>
             {protein}
           </Text>
           {` g protein`}
         </Text>
         {cookExtra ? (
-          <Text variant="caption" tone="accent" numberOfLines={2}>
+          <Text variant="caption" tone="diet" numberOfLines={2}>
             {cookExtra}
           </Text>
         ) : null}
@@ -187,7 +182,9 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
         feedback="selection"
         style={styles.swap}
       >
-        <ArrowLeftRightIcon size={18} strokeWidth={2} color={color("textTertiary")} />
+        <View style={[styles.swapPill, continuousCurve, { backgroundColor: color("fill", 0.7) }]}>
+          <ArrowLeftRightIcon size={16} strokeWidth={2} color={color("textSecondary")} />
+        </View>
       </PressableScale>
     </View>
   );
@@ -205,7 +202,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: space.sm,
   },
-  // The day's main action: a full 48dp target around a 32dp circle.
   checkTarget: {
     width: minTouch,
     height: minTouch,
@@ -237,7 +233,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  // A quiet icon in a full 48dp target, centred on the row.
   swap: {
     width: minTouch,
     height: minTouch,
@@ -245,5 +240,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignSelf: "center",
     marginEnd: -space.sm,
+  },
+  swapPill: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

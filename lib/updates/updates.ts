@@ -1,5 +1,6 @@
 import { AppState, type AppStateStatus } from "react-native";
 import * as Updates from "expo-updates";
+import { trackEvent } from "@/lib/analytics";
 import logError from "@/lib/utils/logError";
 
 /** Don't ask the update server more than this often while the app is open. */
@@ -42,7 +43,10 @@ async function checkForUpdate(): Promise<void> {
   lastCheck = Date.now();
   try {
     const result = await Updates.checkForUpdateAsync();
-    if (result.isAvailable) await Updates.fetchUpdateAsync();
+    if (result.isAvailable) {
+      await Updates.fetchUpdateAsync();
+      trackEvent("ota_update_fetched", {});
+    }
   } catch (error) {
     // Offline or the update server is down: try again next foreground.
     logError("ota_update_check", error);

@@ -26,10 +26,16 @@ const MealImage = memo(function MealImage({
 }: Props) {
   const { color } = useColors();
   const [failedUri, setFailedUri] = useState<string | null>(null);
+  const [failedPhotoId, setFailedPhotoId] = useState<string | null>(null);
 
   const localFailed = Boolean(photoUri && failedUri === photoUri);
+  const remoteFailed = Boolean(photoId && failedPhotoId === photoId);
   const source =
-    photoUri && !localFailed ? { uri: photoUri } : photoId ? photoSource(photoId) : undefined;
+    photoUri && !localFailed
+      ? { uri: photoUri }
+      : photoId && !remoteFailed
+        ? photoSource(photoId)
+        : undefined;
   if (!source) return null;
 
   return (
@@ -42,6 +48,7 @@ const MealImage = memo(function MealImage({
       source={source}
       onError={(event) => {
         if (photoUri && source.uri === photoUri) setFailedUri(photoUri);
+        else if (photoId) setFailedPhotoId(photoId);
         onError?.(event);
       }}
     />

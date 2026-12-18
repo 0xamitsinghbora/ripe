@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { openDb } from "../src/db/client";
-import { loadEnv } from "../src/env";
+import { getProductionAuthWarnings, loadEnv } from "../src/env";
 
 describe("database config", () => {
   test("requires DATABASE_URL in development and production", () => {
@@ -40,5 +40,31 @@ describe("database config", () => {
       }).AUTH_REQUIRED,
       true,
     );
+  });
+
+  test("getProductionAuthWarnings flags missing production auth URL, Resend key, and Valkey URL", () => {
+    const dbUrl = "postgres://ripe:ripe@localhost:5432/ripe";
+    const incomplete = loadEnv({
+      NODE_ENV: "production",
+      DATABASE_URL: dbUrl,
+      BETTER_AUTH_SECRET: "prod-secret-at-least-32-bytes-long!!",
+    });
+    const warnings = getProductionAuthWarnings(incomplete);
+    assert.equal(warnings.length, 3);
+    assert.ok(warnings.some((w) => w.includes("BETTER_AUTH_URL")));
+    assert.ok(warnings.some((w) => w.includes("RESEND_API_KEY")));
+    assert.ok(warnings.some((w) => w.includes("VALKEY_URL")));
+
+    const complete = loadEnv({
+      NODE_ENV: "production",
+      DATABASE_URL: dbUrl,
+      BETTER_AUTH_SECRET: "prod-secret-at-least-32-bytes-long!!",
+      BETTER_AUTH_URL: "https://api.ripe.app",
+      RESEND_API_KEY: "re_test_123",
+      VALKEY_URL: "redis://valkey:6379",
+      CORS_ORIGINS: "https://app.ripe.app, https://admin.ripe.app",
+    });
+    assert.deepEqual(getProductionAuthWarnings(complete), []);
+    assert.deepEqual(complete.CORS_ORIGINS, ["https://app.ripe.app", "https://admin.ripe.app"]);
   });
 });

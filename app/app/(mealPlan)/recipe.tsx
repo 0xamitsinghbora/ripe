@@ -30,6 +30,7 @@ import SafeArea from "@/components/ui/SafeArea";
 import Skeleton from "@/components/ui/Skeleton";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
 import {
   useMealPlan,
@@ -48,6 +49,7 @@ import {
   formatCookModeCard,
 } from "@/lib/mealPlan/cookModeCard";
 import { diningOutTips } from "@/lib/mealPlan/diningOutTips";
+import { openAuthSheet } from "@/lib/auth/authModalBus";
 import { useMealRecipe } from "@/lib/mealPlan/mealRecipes";
 import {
   dayKey,
@@ -60,7 +62,7 @@ import {
 import planMealLabel from "@/lib/mealPlan/planMealLabel";
 import { haptic } from "@/lib/ui/haptics";
 import { listLayout } from "@/lib/ui/motion";
-import { duration, gutter, minTouch, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, duration, gutter, minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import type { MealRecipeRequest } from "@/shared/api";
 import { type KitchenAppliance, dayRollover } from "@/shared/domain";
@@ -162,10 +164,12 @@ const RecipeHeroRow = memo(function RecipeHeroRow({
   return (
     <View style={styles.hero}>
       <View style={styles.heroTitle}>
-        <Text variant="subhead" weight="500" tone="accent">
-          {slot}
-        </Text>
-        <Text variant="title1">{mealName}</Text>
+        <View style={[styles.slotPill, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+          <Text variant="overline" tone="diet">
+            {slot}
+          </Text>
+        </View>
+        <Title variant="title1">{mealName}</Title>
         {prepMinutes + cookMinutes > 0 ? (
           <View style={styles.times}>
             <ClockIcon
@@ -184,7 +188,7 @@ const RecipeHeroRow = memo(function RecipeHeroRow({
           </View>
         ) : null}
       </View>
-      {/* What this plate gives you, at a glance: one card, four numbers. */}
+      {/* What this plate gives you, at a glance: one bento card, four numbers. */}
       <Surface style={styles.stats}>
         {stats.map((s) => (
           <View key={s.key} style={styles.stat}>
@@ -212,7 +216,7 @@ const RecipeSectionHeaderRow = memo(function RecipeSectionHeaderRow({
   title: string;
 }) {
   return (
-    <Text variant="headline" style={styles.sectionHeader}>
+    <Text variant="overline" tone="textSecondary" style={styles.sectionHeader}>
       {title}
     </Text>
   );
@@ -229,14 +233,22 @@ const RecipeFoodRow = memo(function RecipeFoodRow({
   first: boolean;
   last: boolean;
 }) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
 
   return (
     <View
       style={[
         { backgroundColor: color("surface"), overflow: "hidden" },
+        continuousCurve,
+        scheme === "dark" && {
+          borderLeftWidth: StyleSheet.hairlineWidth,
+          borderRightWidth: StyleSheet.hairlineWidth,
+          borderColor: color("border", 0.65),
+        },
         first && styles.cardTop,
+        first && scheme === "dark" && { borderTopWidth: StyleSheet.hairlineWidth },
         last && styles.cardBottom,
+        last && scheme === "dark" && { borderBottomWidth: StyleSheet.hairlineWidth },
       ]}
     >
       <Row first={first} name={name} amount={amount} />
@@ -381,6 +393,22 @@ const RecipeStatusRow = memo(function RecipeStatusRow({
     );
   }
 
+  if (errorCode === "unauthorized") {
+    return (
+      <ErrorBanner
+        message="Sign in to load AI cooking recipes."
+        actionLabel="Sign in"
+        onAction={() => {
+          openAuthSheet({
+            reason: "Sign in to load AI cooking recipes.",
+            onSignedIn: onRetry,
+          });
+        }}
+        style={styles.sectionTop}
+      />
+    );
+  }
+
   const message =
     errorCode === "ai_unavailable" ||
         errorCode === "rate_limited" ||
@@ -453,9 +481,9 @@ const RecipeStepsRow = memo(function RecipeStepsRow({
           {steps.map((step, idx) => (
             <View key={`step-${idx}`} style={styles.step}>
               <View
-                style={[styles.stepNumber, { backgroundColor: color("fill") }]}
+                style={[styles.stepNumber, { backgroundColor: color("diet", 0.16) }]}
               >
-                <Text variant="subhead" style={styles.bold} numeric>
+                <Text variant="subhead" weight="700" tone="diet" numeric>
                   {idx + 1}
                 </Text>
               </View>
@@ -577,10 +605,13 @@ function StapleButton({ name }: { name: string }) {
       accessibilityState={{ selected: pinned }}
       accessibilityLabel={pinned ? "Autopilot Staple pinned" : "Pin as Autopilot Staple"}
       onPress={toggle}
-      style={[styles.headerBtn, { backgroundColor: color("surface") }]}
+      style={[
+        styles.headerBtn,
+        { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
+      ]}
     >
       {pinned ? (
-        <PinIcon size={20} strokeWidth={1.75} color={color("accent")} fill={color("accent")} />
+        <PinIcon size={20} strokeWidth={1.75} color={color("diet")} fill={color("diet")} />
       ) : (
         <PinIcon size={20} strokeWidth={1.75} color={color("text")} />
       )}
@@ -623,10 +654,13 @@ function SaveRecipeButton({ meal }: { meal: DietPlanMeal }) {
         isSaved ? "Already in your recipes" : "Save as recipe"
       }
       onPress={save}
-      style={[styles.headerBtn, { backgroundColor: color("surface") }]}
+      style={[
+        styles.headerBtn,
+        { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
+      ]}
     >
       {isSaved ? (
-        <BookmarkCheckIcon size={20} strokeWidth={1.75} color={color("text")} />
+        <BookmarkCheckIcon size={20} strokeWidth={1.75} color={color("diet")} />
       ) : (
         <BookmarkPlusIcon size={20} strokeWidth={1.75} color={color("text")} />
       )}
@@ -1031,7 +1065,9 @@ const Section = memo(function Section({
 }) {
   return (
     <View style={styles.section}>
-      <Text variant="headline">{title}</Text>
+      <Text variant="overline" tone="textSecondary">
+        {title}
+      </Text>
       {children}
     </View>
   );
@@ -1090,6 +1126,7 @@ const styles = StyleSheet.create({
     width: minTouch,
     height: minTouch,
     borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1131,6 +1168,13 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     gap: space.xs,
+  },
+  slotPill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: space.sm,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+    marginBottom: 2,
   },
   stats: {
     flexDirection: "row",

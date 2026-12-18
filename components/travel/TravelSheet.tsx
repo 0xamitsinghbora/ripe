@@ -9,6 +9,7 @@ import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import PressableScale from "@/components/ui/PressableScale";
 import SegmentedControl from "@/components/ui/SegmentedControl";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
@@ -24,7 +25,7 @@ import {
   enableTravelMode,
 } from "@/lib/travel/travelMode";
 import useColors from "@/lib/ui/useColors";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import { generatePersonalizedWorkoutPlan } from "@/lib/workout/generateWorkoutPlan";
 import { normalizeEquipment } from "@/lib/workout/workoutEquipment";
 import {
@@ -165,8 +166,8 @@ export default function TravelSheet({ visible, onClose }: Props) {
       <View style={styles.headerRow}>
         <View style={styles.titleWrap}>
           <View style={styles.titleIcon}>
-            <PlaneIcon size={18} color={color("accent")} />
-            <Title variant="headline" weight="400">
+            <PlaneIcon size={18} color={color("diet")} />
+            <Title variant="title2" serif highlight="mode" highlightTone="diet">
               Travel mode
             </Title>
           </View>
@@ -179,7 +180,10 @@ export default function TravelSheet({ visible, onClose }: Props) {
           accessibilityRole="button"
           accessibilityLabel="Close"
           onPress={onClose}
-          style={[styles.closeButton, { backgroundColor: color("fill") }]}
+          style={[
+            styles.closeButton,
+            { backgroundColor: color("fill"), borderColor: color("border") },
+          ]}
         >
           <XIcon size={18} color={color("text")} />
         </PressableScale>
@@ -190,8 +194,8 @@ export default function TravelSheet({ visible, onClose }: Props) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.block}>
-          <Text variant="subhead" weight="600">
+        <Surface tone="raised" padding="md" style={styles.block}>
+          <Text variant="overline" tone="textSecondary">
             Food setup while away
           </Text>
           <View style={styles.foodChips}>
@@ -201,6 +205,7 @@ export default function TravelSheet({ visible, onClose }: Props) {
                 compact
                 label={FOOD_SETUP_LABELS[setup]}
                 selected={foodSetup === setup}
+                selectedTone="diet"
                 accessibilityRole="radio"
                 onPress={() => {
                   setFoodSetup(setup);
@@ -211,26 +216,26 @@ export default function TravelSheet({ visible, onClose }: Props) {
           <Text variant="caption" color={color("textSecondary")}>
             {FOOD_SETUP_DESCRIPTIONS[foodSetup]}
           </Text>
-        </View>
+        </Surface>
 
         {foodSetup === "kitchen" ? (
-          <View style={styles.block}>
-            <Text variant="subhead" weight="600">
+          <Surface tone="raised" padding="md" style={styles.block}>
+            <Text variant="overline" tone="textSecondary">
               What can you cook with?
             </Text>
             <AppliancePicker value={appliances} onChange={setAppliances} />
-          </View>
+          </Surface>
         ) : null}
 
-        <View style={styles.block}>
-          <Text variant="subhead" weight="600">
+        <Surface tone="raised" padding="md" style={styles.block}>
+          <Text variant="overline" tone="textSecondary">
             Workout gear during travel
           </Text>
           <EquipmentPicker value={equipment} onChange={setEquipment} />
-        </View>
+        </Surface>
 
-        <View style={styles.block}>
-          <Text variant="subhead" weight="600">
+        <Surface tone="raised" padding="md" style={styles.block}>
+          <Text variant="overline" tone="textSecondary">
             Time per workout
           </Text>
           <SegmentedControl
@@ -245,7 +250,7 @@ export default function TravelSheet({ visible, onClose }: Props) {
               if (m) setMinutes(m);
             }}
           />
-        </View>
+        </Surface>
       </ScrollView>
 
       <View style={styles.actions}>
@@ -255,7 +260,7 @@ export default function TravelSheet({ visible, onClose }: Props) {
           disabled={busy}
           onPress={applyTravel}
         >
-          <Text variant="subhead" weight="600" color={color("bg")}>
+          <Text variant="subhead" weight="600" color={color("onAccent")}>
             {busy
               ? "Building travel plans…"
               : current.active
@@ -292,29 +297,31 @@ const styles = StyleSheet.create({
     },
     titleWrap: {
       flex: 1,
-      gap: 2,
+      gap: space.xs,
     },
     titleIcon: {
       flexDirection: "row",
       alignItems: "center",
-      gap: space.xs,
+      gap: space.sm,
     },
     closeButton: {
       width: minTouch,
       height: minTouch,
       borderRadius: radius.full,
+      borderWidth: StyleSheet.hairlineWidth,
       alignItems: "center",
       justifyContent: "center",
+      ...continuousCurve,
     },
     scroll: {
       flexGrow: 0,
     },
     scrollContent: {
-      gap: space.lg,
+      gap: space.md,
       paddingBottom: space.sm,
     },
     block: {
-      gap: space.xs,
+      gap: space.sm,
     },
     foodChips: {
       flexDirection: "row",

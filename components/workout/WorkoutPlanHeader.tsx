@@ -24,6 +24,7 @@ import {
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
 import { parseWorkoutConstraints } from "@/lib/api/client";
+import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
 import { useProfile } from "@/lib/db/hooks";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
 import { saveActiveWorkoutPlan } from "@/lib/db/repositories/workoutPlanRepository";
@@ -131,7 +132,10 @@ export default function WorkoutPlanHeader() {
       if (!hasDeterministicMatch) {
         try {
           parsed = await parseWorkoutConstraints({ note });
-        } catch {
+        } catch (error: unknown) {
+          if (handleAuthRequiredError(error, "Sign in to apply custom workout notes with AI.")) {
+            return;
+          }
           // Offline or an outage: keep the on-device reading.
         }
       }

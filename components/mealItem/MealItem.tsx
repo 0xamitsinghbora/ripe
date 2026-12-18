@@ -16,6 +16,7 @@ import MealMicros from "../meal/MealMicros";
 import scaleMicrosPer100g from "@/lib/utils/nutrition/scaleMicrosPer100g";
 import TextInput from "../ui/TextInput";
 import PressableScale from "../ui/PressableScale";
+import Surface from "../ui/Surface";
 import { FlagIcon, MinusIcon, PlusIcon, ShieldCheckIcon, StarIcon, UsersIcon } from "lucide-react-native";
 import Text from "../ui/Text";
 import ReportFoodModal from "./ReportFoodModal";
@@ -26,7 +27,7 @@ import { isFavouriteItem, toggleFavouriteFood } from "@/lib/db/repositories/food
 import { foodUnit, roundAmount, stepGrams, toGrams, toUnitAmount } from "@/shared/food/foodUnits";
 import { formatAmountParts } from "@/lib/food/formatAmount";
 import useColors from "@/lib/ui/useColors";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ScreenFooter, ScreenFooterButton } from "../ui/screen/ScreenFooter";
@@ -102,7 +103,10 @@ export default function MealItem({
             ? () => (
                 <PressableScale
                   feedback="selection"
-                  style={[styles.headerButton, { backgroundColor: color("surface") }]}
+                  style={[
+                    styles.headerButton,
+                    { backgroundColor: color("surface"), borderColor: color("border") },
+                  ]}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isFavourite }}
                   accessibilityLabel={isFavourite ? "Remove from favourites" : "Add to favourites"}
@@ -131,51 +135,64 @@ export default function MealItem({
       >
         <SafeArea edges={["left", "right"]} style={styles.safeArea}>
           <ScreenMainTitle title={name} loading={loading} style={styles.title} />
-          <View style={styles.stepper}>
-            <PressableScale
-              accessibilityLabel="Less"
-              feedback="selection"
-              disabled={loading || lessGrams === null}
-              onPress={() => {
-                if (lessGrams !== null) setGrams(lessGrams);
-              }}
-              style={[styles.stepBtn, { backgroundColor: color("fill") }]}
-            >
-              <MinusIcon size={20} color={color("text")} />
-            </PressableScale>
-            <TextInput
-              value={grams === undefined ? "" : amountText}
-              onChangeText={(text) => {
-                const numberText = text.replace(/[^0-9.]/g, "");
-                setGrams(numberText === "" ? undefined : toGrams(unit, Number(numberText)));
-              }}
-              suffix={unitSuffix}
-              inputMode="decimal"
-              maxLength={4}
-              cardStyle={styles.textInputCard}
-              style={{ textAlign: "center" }}
-            />
-            <PressableScale
-              accessibilityLabel="More"
-              feedback="selection"
-              disabled={loading || moreGrams === null}
-              onPress={() => {
-                if (moreGrams !== null) setGrams(moreGrams);
-              }}
-              style={[styles.stepBtn, { backgroundColor: color("fill") }]}
-            >
-              <PlusIcon size={20} color={color("text")} />
-            </PressableScale>
-          </View>
-          {mealItem && hasOilChoice(mealItem.name) ? (
-            <View style={styles.oil}>
-              <Text variant="subhead">Oil / ghee</Text>
-              <OilPill itemId={mealItem.id} level={oilLevelOf(mealItem)} />
-              <Text variant="caption" tone="textSecondary">
-                No photo can see the ghee or oil in a dish. Heavy is restaurant or dhaba style; light is a little tadka.
-              </Text>
+          <Surface padding="lg" style={styles.portionCard}>
+            <Text variant="overline" tone="textSecondary">
+              Portion
+            </Text>
+            <View style={styles.stepper}>
+              <PressableScale
+                accessibilityLabel="Less"
+                feedback="selection"
+                disabled={loading || lessGrams === null}
+                onPress={() => {
+                  if (lessGrams !== null) setGrams(lessGrams);
+                }}
+                style={[
+                  styles.stepBtn,
+                  { backgroundColor: color("fill"), borderColor: color("border") },
+                ]}
+              >
+                <MinusIcon size={20} color={color("text")} />
+              </PressableScale>
+              <TextInput
+                value={grams === undefined ? "" : amountText}
+                onChangeText={(text) => {
+                  const numberText = text.replace(/[^0-9.]/g, "");
+                  setGrams(numberText === "" ? undefined : toGrams(unit, Number(numberText)));
+                }}
+                suffix={unitSuffix}
+                inputMode="decimal"
+                maxLength={4}
+                cardStyle={styles.textInputCard}
+                style={{ textAlign: "center" }}
+              />
+              <PressableScale
+                accessibilityLabel="More"
+                feedback="selection"
+                disabled={loading || moreGrams === null}
+                onPress={() => {
+                  if (moreGrams !== null) setGrams(moreGrams);
+                }}
+                style={[
+                  styles.stepBtn,
+                  { backgroundColor: color("fill"), borderColor: color("border") },
+                ]}
+              >
+                <PlusIcon size={20} color={color("text")} />
+              </PressableScale>
             </View>
-          ) : null}
+            {mealItem && hasOilChoice(mealItem.name) ? (
+              <View style={[styles.oil, { borderTopColor: color("border") }]}>
+                <Text variant="overline" tone="textSecondary">
+                  Oil / ghee
+                </Text>
+                <OilPill itemId={mealItem.id} level={oilLevelOf(mealItem)} />
+                <Text variant="caption" tone="textSecondary">
+                  No photo can see the ghee or oil in a dish. Heavy is restaurant or dhaba style; light is a little tadka.
+                </Text>
+              </View>
+            ) : null}
+          </Surface>
         </SafeArea>
         <Carousel showIndicators style={styles.carousel}>
           <MealMacros macros={totalMacros} loading={loading} />
@@ -188,24 +205,26 @@ export default function MealItem({
         </Carousel>
         {mealItem && source ? (
           <SafeArea edges={["left", "right"]} style={styles.sourceBlock}>
-            <View style={styles.sourceRow}>
-              {source.verified ? (
-                <ShieldCheckIcon size={16} color={color("success")} />
-              ) : (
-                <UsersIcon size={16} color={color("textSecondary")} />
-              )}
-              <Text variant="caption" tone="textSecondary" style={styles.flex1}>
-                {source.label}
-              </Text>
-            </View>
-            <Button variant="ghost" size="sm" onPress={() => { setReporting(true); }} style={styles.reportButton}>
+            <Surface tone="raised" padding="md" style={styles.sourceCard}>
               <View style={styles.sourceRow}>
-                <FlagIcon size={16} color={color("textSecondary")} />
-                <Text variant="subhead" tone="textSecondary">
-                  Report a problem
+                {source.verified ? (
+                  <ShieldCheckIcon size={16} color={color("success")} />
+                ) : (
+                  <UsersIcon size={16} color={color("textSecondary")} />
+                )}
+                <Text variant="caption" tone="textSecondary" style={styles.flex1}>
+                  {source.label}
                 </Text>
               </View>
-            </Button>
+              <Button variant="ghost" size="sm" onPress={() => { setReporting(true); }} style={styles.reportButton}>
+                <View style={styles.sourceRow}>
+                  <FlagIcon size={16} color={color("textSecondary")} />
+                  <Text variant="subhead" tone="textSecondary">
+                    Report a problem
+                  </Text>
+                </View>
+              </Button>
+            </Surface>
           </SafeArea>
         ) : null}
       </ScreenMainScrollView>
@@ -252,14 +271,21 @@ function foodSource(source: MealItemType["foodIdentity"]["source"]): { label: st
 }
 
 const styles = StyleSheet.create({
+  portionCard: {
+    gap: space.md,
+    marginBottom: space.lg,
+  },
   oil: {
     gap: space.sm,
-    paddingTop: space.lg,
+    paddingTop: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   sourceBlock: {
     flex: 0,
-    gap: space.sm,
     paddingBottom: space.xl,
+  },
+  sourceCard: {
+    gap: space.sm,
   },
   sourceRow: {
     flexDirection: "row",
@@ -268,6 +294,7 @@ const styles = StyleSheet.create({
   },
   reportButton: {
     alignSelf: "flex-start",
+    paddingHorizontal: 0,
   },
   flex1: {
     flex: 1,
@@ -276,8 +303,10 @@ const styles = StyleSheet.create({
     width: minTouch,
     height: minTouch,
     borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
+    ...continuousCurve,
   },
   safeArea: {
     flex: 0,
@@ -289,14 +318,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
-    paddingBottom: space.xl,
   },
   stepBtn: {
-    width: 52,
-    height: 52,
+    width: minTouch + space.xs,
+    height: minTouch + space.xs,
     borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
+    ...continuousCurve,
   },
   textInputCard: {
     flex: 1,
@@ -305,6 +335,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
   },
   carousel: {
-    paddingBottom: space["2xl"],
+    paddingBottom: space.xl,
   },
 });

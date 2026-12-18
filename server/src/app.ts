@@ -2,6 +2,7 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { compress } from "hono/compress";
+import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { z } from "zod";
 import {
@@ -85,6 +86,7 @@ import { checkAndConsumeAiQuota, checkGlobalDailyAiBudget, getUserEntitlement, r
 import { checkProduct, suggestProductSwaps } from "./services/productSwaps";
 import { createRecipeService, type FetchRecipePage } from "./services/recipes";
 import { resolveClientIp, type TrustedProxy } from "./clientIp";
+import type { ServerAnalytics } from "./services/analytics";
 import type { FoodService } from "./services/foods";
 import { MAX_PHOTO_BYTES, type PhotoStore } from "./services/photos";
 import type { ValkeyClient } from "./services/valkey";
@@ -99,6 +101,7 @@ type AppDeps = {
   authRequired?: boolean;
   authSecret?: string;
   authProviders?: AuthRoutesDeps["authProviders"];
+  corsOrigins?: string[];
   attestationVerifier?: AppAttestationVerifier;
   globalDailyAiLimit?: number;
   webhookSecrets?: {
@@ -120,6 +123,8 @@ type AppDeps = {
   trustedProxy?: TrustedProxy;
   /** Reads recipe pages users link to; defaults to the SSRF-safe public fetcher. */
   fetchRecipePage?: FetchRecipePage;
+  /** Optional PostHog server analytics & error tracking client. */
+  analytics?: ServerAnalytics;
 };
 
 // --- Request schemas -----------------------------------------------------------
@@ -593,7 +598,7 @@ const RecipeRateSchema = z.object({
 // --- App ------------------------------------------------------------------------
 
 export function createApp(deps: AppDeps) {
-  const { foods, photos, ai, db, cache, valkey } = deps;
+  const { foods, photos, ai, db, cache, valkey, analytics } = deps;
   const auth =
     deps.auth ??
     createAuth({
@@ -639,7 +644,19 @@ export function createApp(deps: AppDeps) {
     await aiLimit(requestIp(c));
     await checkGlobalDailyAiBudget({ valkey, limit: deps.globalDailyAiLimit });
     if (user) {
-      await checkAndConsumeAiQuota({ db, valkey, user });
+      try {
+        await checkAndConsumeAiQuota({ db, valkey, user });
+      } catch (err) {
+        if (err instanceof ApiError && (err.code === "rate_limited" || err.code === "forbidden")) {
+          const entitlement = await getUserEntitlement(db, valkey, user.id).catch(() => null);
+          analytics?.capture(user.id, "quota_limit_hit", {
+            endpoint,
+            tier: entitlement?.isPaid ? "paid" : "free",
+            limit: entitlement?.isPaid ? 10 : 3,
+          });
+        }
+        throw err;
+      }
     }
     void recordAiUsage({ db, valkey, userId: user?.id, endpoint, model: "gemini" });
   };
@@ -650,7 +667,56 @@ export function createApp(deps: AppDeps) {
   const COACH_SYSTEM = coachSystemPrompt();
   const app = new Hono();
   app.use(compress());
-  app.onError((error, c) => errorHandler(error, c));
+  if (analytics?.enabled) {
+    app.use("*", analytics.middleware);
+  }
+  const allowedCorsOrigins = new Set((deps.corsOrigins ?? []).map((o) => o.trim()).filter(Boolean));
+  const corsMiddleware = cors({
+    origin: (origin) => {
+      if (!origin) return "";
+      if (
+        origin.startsWith("http://localhost:") ||
+        origin.startsWith("http://127.0.0.1:") ||
+        origin.startsWith("ripe://") ||
+        origin.startsWith("exp://") ||
+        allowedCorsOrigins.has(origin)
+      ) {
+        return origin;
+      }
+      return "";
+    },
+    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowHeaders: [
+      "Accept",
+      "Authorization",
+      "Content-Type",
+      "X-App-Attest",
+      "X-Play-Integrity",
+      "X-PostHog-Distinct-Id",
+      "X-PostHog-Session-Id",
+    ],
+    exposeHeaders: ["set-auth-token"],
+    credentials: true,
+  });
+  app.use("/v1/*", corsMiddleware);
+  app.use("/api/auth/*", corsMiddleware);
+  app.onError((error, c) => {
+    if (
+      analytics &&
+      (!(error instanceof ApiError) ||
+        error.code === "internal" ||
+        error.code === "upstream_failed" ||
+        error.code === "ai_unavailable")
+    ) {
+      const distinctId = c.req.header("x-posthog-distinct-id")?.trim() || "server";
+      analytics.captureException(error, distinctId, {
+        path: c.req.path,
+        method: c.req.method,
+        error_code: error instanceof ApiError ? error.code : "internal",
+      });
+    }
+    return errorHandler(error, c);
+  });
   app.notFound(() => {
     throw new ApiError("not_found", "No such endpoint");
   });
@@ -675,10 +741,12 @@ export function createApp(deps: AppDeps) {
   app.use("/api/auth/email-otp/*", limitAuthAttempt);
   app.use("/v1/auth/oauth/exchange", limitAuthAttempt);
   app.use("/v1/auth/oauth/link-ticket", limitAuthAttempt);
+  app.use("/v1/auth/sessions/revoke-others", limitAuthAttempt);
   if (deps.attestationVerifier) {
     const verifyAttestation = deps.attestationVerifier;
     app.use("/v1/*", async (c, next) => {
       if (
+        c.req.method === "OPTIONS" ||
         c.req.path.startsWith("/v1/webhooks/") ||
         c.req.path === "/v1/auth/oauth/start" ||
         c.req.path === "/v1/auth/oauth/complete"
@@ -690,11 +758,20 @@ export function createApp(deps: AppDeps) {
       if (!ok) throw new ApiError("forbidden", "App attestation required");
       await next();
     });
-    app.use("/api/auth/email-otp/*", async (c, next) => {
+    const requireAuthAttestation: MiddlewareHandler = async (c, next) => {
+      if (c.req.method === "OPTIONS") {
+        await next();
+        return;
+      }
       const ok = await verifyAttestation(c.req.raw.headers, c.req.path);
       if (!ok) throw new ApiError("forbidden", "App attestation required");
       await next();
-    });
+    };
+    app.use("/api/auth/email-otp/*", requireAuthAttestation);
+    app.use("/api/auth/sign-in/*", requireAuthAttestation);
+    app.use("/api/auth/link-social", requireAuthAttestation);
+    app.use("/api/auth/update-user", requireAuthAttestation);
+    app.use("/api/auth/sign-out", requireAuthAttestation);
   }
 
   registerAuthAndSyncRoutes(app, {
@@ -705,9 +782,11 @@ export function createApp(deps: AppDeps) {
     authRequired: deps.authRequired,
     authSecret: deps.authSecret,
     authProviders: deps.authProviders,
+    allowedOAuthOrigins: [...allowedCorsOrigins],
     webhookSecrets: deps.webhookSecrets,
     billing: deps.billing,
     billingFetch: deps.billingFetch,
+    analytics,
   });
 
   // Checks the database too, so an uptime monitor sees a broken one.
@@ -812,6 +891,11 @@ export function createApp(deps: AppDeps) {
         method,
       })
       .catch((error: unknown) => { console.error("[corrections] log failed", error); });
+    analytics?.capture(
+      user?.id || c.req.header("x-posthog-distinct-id")?.trim() || "server",
+      "meal_correction_submitted",
+      { method, has_photo: Boolean(stored) },
+    );
     return c.json<MealAnalysis>(analysis);
   });
 

@@ -1,50 +1,95 @@
 import * as api from "../api/client";
+import { trackEvent } from "../analytics";
 import { readAuthSession } from "../auth/sessionStore";
 import { storage } from "../storage/mmkv";
 import {
   applySyncPayload,
   buildDeltaSyncPayload,
   buildSyncPayload,
+  clearSyncedUserData,
   hasLocalProfileOnboarded,
+  readSyncOwnerUserId,
   recordSyncedSectionHashes,
+  resolveSignInSyncAction,
+  writeSyncOwnerUserId,
 } from "./syncPayload";
 
 /** Uploads only changed MMKV sections to Postgres when signed in. */
 export async function pushCloudSync(): Promise<boolean> {
-  if (!readAuthSession(storage)) return false;
+  const session = readAuthSession(storage);
+  if (!session) return false;
   const { payload, hasChanges } = buildDeltaSyncPayload(storage);
-  if (!hasChanges) return true;
+  if (!hasChanges) {
+    writeSyncOwnerUserId(storage, session.user.id);
+    return true;
+  }
   await api.putSyncState(payload);
   recordSyncedSectionHashes(storage, payload);
+  writeSyncOwnerUserId(storage, session.user.id);
+  trackEvent("cloud_sync_completed", { direction: "push", result: "backed_up" });
   return true;
 }
 
 /** Pulls the cloud snapshot from Postgres and restores it into MMKV. */
 export async function pullCloudSync(): Promise<boolean> {
-  if (!readAuthSession(storage)) return false;
+  const session = readAuthSession(storage);
+  if (!session) return false;
   const remote = await api.getSyncState();
   if (!remote.updatedAt) return false;
+  const ownerUserId = readSyncOwnerUserId(storage);
+  if (ownerUserId && ownerUserId !== session.user.id) {
+    clearSyncedUserData(storage);
+  }
   applySyncPayload(storage, remote);
   recordSyncedSectionHashes(storage, remote);
+  writeSyncOwnerUserId(storage, session.user.id);
+  trackEvent("cloud_sync_completed", { direction: "pull", result: "restored" });
   return true;
 }
 
 /**
  * Runs right after sign-in:
- * - On a fresh/un-onboarded phone that has a cloud backup, restores cloud data.
+ * - On a fresh/un-onboarded phone (or when switching to an account with a cloud backup),
+ *   restores that account's cloud data without leaking a previous user's local logs.
+ * - Avoids overwriting a new user's empty cloud state with a different user's local data.
  * - Otherwise pushes existing local MMKV data up to Postgres so nothing is lost.
  */
 export async function syncOnSignIn(): Promise<"restored" | "backed_up" | "skipped"> {
-  if (!readAuthSession(storage)) return "skipped";
+  const session = readAuthSession(storage);
+  if (!session) return "skipped";
   const remote = await api.getSyncState();
-  const localOnboarded = hasLocalProfileOnboarded(storage);
-  if (!localOnboarded && remote.updatedAt && remote.profile) {
+  const action = resolveSignInSyncAction({
+    localOnboarded: hasLocalProfileOnboarded(storage),
+    ownerUserId: readSyncOwnerUserId(storage),
+    signingInUserId: session.user.id,
+    hasRemoteBackup: Boolean(remote.updatedAt && remote.profile),
+  });
+
+  if (action === "skip_foreign_local") {
+    return "skipped";
+  }
+
+  if (action === "switch_and_restore") {
+    clearSyncedUserData(storage);
     applySyncPayload(storage, remote);
     recordSyncedSectionHashes(storage, remote);
+    writeSyncOwnerUserId(storage, session.user.id);
+    trackEvent("cloud_sync_completed", { direction: "sign_in", result: "restored" });
     return "restored";
   }
+
+  if (action === "restore") {
+    applySyncPayload(storage, remote);
+    recordSyncedSectionHashes(storage, remote);
+    writeSyncOwnerUserId(storage, session.user.id);
+    trackEvent("cloud_sync_completed", { direction: "sign_in", result: "restored" });
+    return "restored";
+  }
+
   const full = buildSyncPayload(storage);
   await api.putSyncState(full);
   recordSyncedSectionHashes(storage, full);
+  writeSyncOwnerUserId(storage, session.user.id);
+  trackEvent("cloud_sync_completed", { direction: "sign_in", result: "backed_up" });
   return "backed_up";
 }

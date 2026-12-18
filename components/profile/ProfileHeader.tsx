@@ -1,5 +1,7 @@
 import Text from "@/components/ui/Text";
-import { space } from "@/lib/ui/tokens";
+import Title from "@/components/ui/Title";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import type { ProfileData } from "@/shared/domain";
 import { StyleSheet, View } from "react-native";
 
@@ -15,19 +17,28 @@ export default function ProfileHeader({
   data,
   age,
 }: Props) {
+  const { color } = useColors();
   const sexLabel = data?.sex === "male" ? "Male" : "Female";
-  const about = data ? `${age} years old, ${sexLabel}` : null;
+  const about = data ? `${age} yrs · ${sexLabel}` : null;
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text variant="title1" style={styles.title}>
+        <Title variant="title1" style={styles.title}>
           Profile
-        </Text>
+        </Title>
         {about ? (
-          <Text variant="subhead" tone="textSecondary">
-            {about}
-          </Text>
+          <View
+            style={[
+              styles.pill,
+              continuousCurve,
+              { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
+            ]}
+          >
+            <Text variant="caption" weight="600" tone="textSecondary" numeric>
+              {about}
+            </Text>
+          </View>
         ) : null}
       </View>
     </View>
@@ -36,12 +47,21 @@ export default function ProfileHeader({
 
 const styles = StyleSheet.create({
   container: {
-    gap: space.lg,
+    paddingTop: space.xs,
   },
   header: {
-    gap: space.xs,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.md,
   },
   title: {
-    paddingTop: space.sm,
+    flexShrink: 1,
+  },
+  pill: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
   },
 });

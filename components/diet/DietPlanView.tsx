@@ -5,11 +5,13 @@ import { Share, StyleSheet, View } from "react-native";
 import { eatPlanMealWithFeedback } from "@/components/mealPlan/eatPlanMeal";
 import { WEEKDAY_NAMES } from "@/components/mealPlan/planOptions";
 import ListSection from "@/components/ui/ListSection";
+import Surface from "@/components/ui/Surface";
 import Switch from "@/components/ui/Switch";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import Skeleton from "@/components/ui/Skeleton";
 import ModalSheet from "@/components/ui/ModalSheet";
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
 import { useAllMeals, usePlanDay, useProfile } from "@/lib/db/hooks";
 import { saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
@@ -48,7 +50,7 @@ import { generateFastingDay } from "@/lib/mealPlan/generateMealPlan";
 import usePlanDayNutrition from "@/lib/mealPlan/usePlanDayNutrition";
 import type { DietPlan, DietPlanMeal } from "@/shared/plans";
 import { haptic } from "@/lib/ui/haptics";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import DietMealRow from "./DietMealRow";
 import useColors from "@/lib/ui/useColors";
 import MealSwapModal, { type SwapTarget } from "./MealSwapModal";
@@ -67,12 +69,8 @@ const GENERATE = "/app/(mealPlan)/generate" as Href;
 const SHOPPING = "/app/(mealPlan)/shopping" as Href;
 
 /**
- * An active meal plan: the day's title with the shopping list and a menu
- * (the week's plan, fasting, the cook's brief, regenerate), the
- * day's totals (tap for the nutrients), chips for any mode that's on, and the
- * shown day's meals to tick off or swap. Prep reminders come from the coach;
- * household and travel setup live in Profile. Shared by the Diet tab
- * and the meal-plan screen.
+ * An active meal plan: editorial serif title with shopping & menu pills,
+ * Diet-accented nutrition summary bento card, mode chips, and the day's meals.
  */
 export default function DietPlanView({ plan, screenTitle }: Props) {
   const { color } = useColors();
@@ -82,20 +80,16 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
   const [fastingOpen, setFastingOpen] = useState(false);
   const [weekOpen, setWeekOpen] = useState(false);
 
-  // Read once per render: a plan left open past midnight moves on with the next one.
   const today = new Date();
   const todayKey = dayKey(today);
   const todayLog = usePlanDay(todayKey);
   const meals = useAllMeals();
-  /** Today's mark; an eaten meal deleted from the log since reads as unmarked. */
   const statusOf = (key: string) => {
     const mark = todayLog[key];
     if (mark?.status !== "eaten" || !mark.mealId) return mark?.status;
     return meals.some((m) => m.id === mark.mealId && m.status !== "deleted") ? "eaten" : undefined;
   };
 
-  // Any day of the week can be shown, to read, cook or swap ahead, picked
-  // from the menu's week list; today is the default. A fast shows only itself.
   const todayRef = planDayRefFor(plan, today);
   const fasting = todayRef === "fasting";
   const [shownWeekday, setShownWeekday] = useState<number>();
@@ -113,7 +107,7 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
   const [makingFasting, setMakingFasting] = useState(false);
   const [fastingError, setFastingError] = useState<{ message: string; kind: "fasting" | "navratri" } | null>(null);
   const updateFastingPlan = async (
-    kind: "fasting" | "navratri",
+    fastKind: "fasting" | "navratri",
     on: boolean,
     apply: (p: DietPlan, d: Date, v: boolean) => DietPlan
   ) => {
@@ -123,15 +117,14 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
       haptic.selection();
       return;
     }
-    // The fasting day is made the first time it's needed, then kept with the plan.
     setMakingFasting(true);
     try {
       const fastingDay = await generateFastingDay(plan, profile.data);
       saveActiveMealPlan(apply({ ...plan, fastingDay }, today, true));
       haptic.success();
     } catch (error) {
-      logError(`${kind} generation failed`, error);
-      setFastingError({ message: "Couldn't make fasting meals. Check your connection and try again.", kind });
+      logError(`${fastKind} generation failed`, error);
+      setFastingError({ message: "Couldn't make fasting meals. Check your connection and try again.", kind: fastKind });
     } finally {
       setMakingFasting(false);
     }
@@ -145,17 +138,13 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
     fat: targetMacros.fat,
   };
 
-  // Under the totals: the veg/non-veg day. The budget is in the plan's
-  // settings; it only speaks up here when the plan is over it.
   const subtitle = hasVegDays || fasting ? kindLabels[kind] : "";
 
-  // The budget couldn't buy the targets: the header's "₹1,000 / mo" mustn't read as if it fits.
   const overBudget = plan.budgetAnalysis?.overBudget;
   const overBudgetNote = overBudget
     ? `This plan costs about ${formatCurrency(overBudget.dailyCost * DAYS_PER_MONTH)} a month, more than your ${formatCurrency(overBudget.dailyBudget * DAYS_PER_MONTH)}. It's the cheapest way we found to reach your protein and calories.`
     : undefined;
 
-  // Said out loud when the day can't reach its protein (a vegan day with a soy allergy).
   const travel = profile.data?.travel;
   const noKitchen =
     (travel?.active === true && travel.foodSetup !== "kitchen") ||
@@ -171,9 +160,6 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
 
   const keys = day.meals.map((meal, index) => planMealKey(meal, index));
 
-  // After every log, today's meals still ahead make up the rest of the day:
-  // a heavy lunch or a samosa makes dinner lighter, a skipped breakfast the
-  // rest a little bigger. Worked out from the logs, never saved.
   const eatenKcal = meals
     .filter((m) => m.status === "done" && dayKey(new Date(m.createdAt)) === todayKey)
     .reduce((sum, m) => sum + (m.totalMacros?.calories ?? 0), 0);
@@ -189,7 +175,11 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
   const rebalanceNote =
     rebalanced.scale === 1
       ? undefined
-      : rebalanced.scale < 1 ? "Trimmed remaining meals to fit what you've logged today." : "Adjusted remaining meals to help hit today's targets.";
+      : rebalanced.scale < 1
+        ? "Trimmed remaining meals to fit what you've logged today."
+        : "Adjusted remaining meals to help hit today's targets.";
+
+  const eatenCount = isToday ? keys.filter((k) => statusOf(k) === "eaten").length : 0;
 
   const eat = (meal: DietPlanMeal, key: string) => {
     eatPlanMealWithFeedback(key, meal);
@@ -201,8 +191,12 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
     const tags = [...(target.meal.flavors ?? []), ...(target.meal.textures ?? [])];
     rememberPlanMealOutcome([...oldNames].filter((n) => !newNames.has(n)), "swappedOut", tags);
     rememberPlanMealOutcome([...newNames].filter((n) => !oldNames.has(n)), "swappedIn");
-    // A saved recipe takes the slot it was swapped into.
-    saveActiveMealPlan(replacePlanMeal(plan, target.ref, target.index, { ...meal, mealType: target.meal.mealType ?? meal.mealType }));
+    saveActiveMealPlan(
+      replacePlanMeal(plan, target.ref, target.index, {
+        ...meal,
+        mealType: target.meal.mealType ?? meal.mealType,
+      })
+    );
     setSwapTarget(null);
     haptic.success();
     Toast.show({
@@ -211,7 +205,6 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
     });
   };
 
-  // The ⋯ menu: what changes how the plan runs, not what to eat next.
   const partner = profile.data?.household?.enabled ? profile.data.household.partner : undefined;
   const menu: PopoverOption[] = [
     ...(isWeek && !fasting
@@ -237,7 +230,6 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
     { Icon: RefreshCwIcon, text: "Regenerate plan", onPress: () => { router.push(GENERATE); } },
   ];
 
-  // Modes that are on, as chips under the totals.
   const modes: {
     key: string;
     Icon: typeof MoonStarIcon;
@@ -258,7 +250,6 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
             onPress: () => { void setFasting(false); },
           }]
         : []),
-    // Another day of the week is shown: one tap back to today.
     ...(!isToday && !fasting
       ? [{
           key: "day",
@@ -271,17 +262,30 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
       : []),
   ];
 
+  const macroKcalTotal =
+    day.totalMacros.protein * 4 + day.totalMacros.carbs * 4 + day.totalMacros.fat * 9;
+  const macroSegments = [
+    { key: "p", kcal: day.totalMacros.protein * 4, tint: color("protein") },
+    { key: "c", kcal: day.totalMacros.carbs * 4, tint: color("carbs") },
+    { key: "f", kcal: day.totalMacros.fat * 9, tint: color("fat") },
+  ];
+
   return (
     <>
-      {/* The day's meals come first: what to eat next is what this tab is for. */}
       <View style={styles.section}>
         <View style={[styles.sectionHeader, screenTitle ? styles.screenHeader : null]}>
           <View style={styles.titleRow}>
-            <Text variant={screenTitle ? "title1" : "title2"} style={styles.flex} numberOfLines={1}>
-              {isToday
-                ? "Today's meals"
-                : `${WEEKDAY_NAMES[ref === "fasting" ? 0 : ref]}'s meals`}
-            </Text>
+            <View style={styles.flex}>
+              <Title
+                variant={screenTitle ? "title1" : "title2"}
+                serif
+                numberOfLines={1}
+              >
+                {isToday
+                  ? "Today's meals"
+                  : `${WEEKDAY_NAMES[ref === "fasting" ? 0 : ref]}'s meals`}
+              </Title>
+            </View>
             <View style={styles.actions}>
               <PressableScale
                 feedback="light"
@@ -290,9 +294,12 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
                 onPress={() => {
                   router.push(SHOPPING);
                 }}
-                style={styles.actionBtn}
+                style={[
+                  styles.actionBtn,
+                  { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
+                ]}
               >
-                <ShoppingBasketIcon size={22} strokeWidth={1.75} color={color("text")} />
+                <ShoppingBasketIcon size={19} strokeWidth={1.85} color={color("text")} />
               </PressableScale>
               <Popover
                 width={220}
@@ -302,59 +309,113 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
                     feedback="light"
                     accessibilityRole="button"
                     accessibilityLabel="More options"
-                    style={styles.actionBtn}
+                    style={[
+                      styles.actionBtn,
+                      { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
+                    ]}
                   >
-                    <EllipsisIcon size={22} strokeWidth={1.75} color={color("text")} />
+                    <EllipsisIcon size={19} strokeWidth={1.85} color={color("text")} />
                   </PressableScale>
                 }
               />
             </View>
           </View>
-          {/* The planned day's totals on the left, its progress on the right. */}
-          <View style={styles.totalsRow}>
-            {/* The totals open the day's full nutrients, like Today's summary. */}
-            <PressableScale
-              feedback="selection"
-              scaleTo={0.98}
-              accessibilityRole="button"
-              accessibilityLabel="Nutrition breakdown"
-              onPress={() => {
-                router.push(NUTRITION);
-              }}
-              style={styles.totals}
-            >
-            <Text variant="subhead" tone="textSecondary" numeric numberOfLines={1} style={styles.flexShrink}>
-              <Text variant="subhead" weight="600" tone="text" numeric>
-                {Math.round(day.totalCalories).toLocaleString()}
-              </Text>
-              {" kcal, "}
-              <Text variant="subhead" weight="600" tone="text" numeric>
-                {Math.round(day.totalMacros.protein)}
-              </Text>
-              {` g protein`}
-            </Text>
-              <ChevronRightIcon size={16} strokeWidth={2} color={color("textTertiary")} />
-            </PressableScale>
-          </View>
-          {subtitle ? (
-            <Text variant="subhead" tone="textSecondary" numberOfLines={1}>
-              {subtitle}
-            </Text>
-          ) : null}
-          {/* Only what changes what to eat now. */}
+
+          <PressableScale
+            feedback="selection"
+            scaleTo={0.99}
+            accessibilityRole="button"
+            accessibilityLabel="Nutrition breakdown"
+            onPress={() => {
+              router.push(NUTRITION);
+            }}
+          >
+            <Surface padding="md" style={styles.summaryCard}>
+              <View style={styles.summaryTop}>
+                <View style={[styles.dietPill, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+                  <Text variant="overline" color={color("diet")}>
+                    {subtitle || "Diet plan"}
+                  </Text>
+                </View>
+                <View style={styles.summaryRight}>
+                  {isToday && day.meals.length > 0 ? (
+                    <Text variant="caption" tone="textSecondary" numeric>
+                      {`${eatenCount}/${day.meals.length} eaten`}
+                    </Text>
+                  ) : null}
+                  <View style={styles.nutrientsHint}>
+                    <Text variant="caption" weight="600" tone="textSecondary">
+                      Nutrients
+                    </Text>
+                    <ChevronRightIcon size={14} strokeWidth={2} color={color("textTertiary")} />
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.totalsValueRow}>
+                <Text variant="title2" numeric numberOfLines={1} style={styles.flexShrink}>
+                  {Math.round(day.totalCalories).toLocaleString()}
+                  <Text variant="subhead" tone="textSecondary" numeric>
+                    {" kcal"}
+                  </Text>
+                </Text>
+                <View style={styles.macroPills}>
+                  <Text variant="caption" weight="600" tone="protein" numeric>
+                    {`${Math.round(day.totalMacros.protein)}g P`}
+                  </Text>
+                  <Text variant="caption" tone="textTertiary">
+                    ·
+                  </Text>
+                  <Text variant="caption" weight="600" tone="carbs" numeric>
+                    {`${Math.round(day.totalMacros.carbs)}g C`}
+                  </Text>
+                  <Text variant="caption" tone="textTertiary">
+                    ·
+                  </Text>
+                  <Text variant="caption" weight="600" tone="fat" numeric>
+                    {`${Math.round(day.totalMacros.fat)}g F`}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={[styles.macroTrack, { backgroundColor: color("fill") }]}>
+                {macroKcalTotal > 0
+                  ? macroSegments
+                      .filter((seg) => seg.kcal > 0)
+                      .map((seg) => (
+                        <View
+                          key={seg.key}
+                          style={{
+                            width: `${(seg.kcal / macroKcalTotal) * 100}%`,
+                            backgroundColor: seg.tint,
+                          }}
+                        />
+                      ))
+                  : null}
+              </View>
+            </Surface>
+          </PressableScale>
+
           {[overBudgetNote, proteinNote].map((note) =>
             note ? (
-              <Text key={note} variant="subhead" tone="warning">
-                {note}
-              </Text>
+              <View
+                key={note}
+                style={[styles.noteCard, continuousCurve, { backgroundColor: color("warning", 0.14) }]}
+              >
+                <Text variant="subhead" tone="warning">
+                  {note}
+                </Text>
+              </View>
             ) : null
           )}
           {rebalanceNote ? (
-            <Text variant="subhead" tone="textSecondary">
-              {rebalanceNote}
-            </Text>
+            <View style={[styles.noteCard, continuousCurve, { backgroundColor: color("diet", 0.12) }]}>
+              <Text variant="subhead" tone="diet">
+                {rebalanceNote}
+              </Text>
+            </View>
           ) : null}
-          {/* A mode that's on says so here, and comes off in a tap. */}
+
           {modes.length > 0 ? (
             <View style={styles.chips}>
               {modes.map((m) => (
@@ -364,19 +425,22 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
                   accessibilityRole="button"
                   accessibilityLabel={m.a11y}
                   onPress={m.onPress}
-                  style={[styles.chip, { backgroundColor: color("accent", 0.12) }]}
+                  style={[
+                    styles.chip,
+                    continuousCurve,
+                    { backgroundColor: color("diet", 0.14), borderColor: color("diet", 0.35) },
+                  ]}
                 >
-                  <m.Icon size={14} strokeWidth={2.25} color={color("accent")} />
-                  <Text variant="subhead" weight="600" tone="accent" numberOfLines={1}>
+                  <m.Icon size={14} strokeWidth={2.25} color={color("diet")} />
+                  <Text variant="subhead" weight="600" tone="diet" numberOfLines={1}>
                     {m.label}
                   </Text>
-                  {m.removable ? <XIcon size={14} strokeWidth={2.25} color={color("accent")} /> : null}
+                  {m.removable ? <XIcon size={14} strokeWidth={2.25} color={color("diet")} /> : null}
                 </PressableScale>
               ))}
             </View>
           ) : null}
         </View>
-
 
         <ListSection>
           {shownMeals.map((meal, index) => {
@@ -405,7 +469,6 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
                   });
                 }}
                 onSwap={() => {
-                  // Swaps are for the meal as planned, not today's resized portions.
                   setSwapTarget({
                     meal: day.meals[index],
                     index,
@@ -433,7 +496,6 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
         />
       ) : null}
 
-      {/* The week's plan: every day, Monday first; picking one shows its meals. */}
       {isWeek ? (
         <ModalSheet
           visible={weekOpen}
@@ -442,7 +504,9 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
           }}
           style={styles.sheet}
         >
-          <Text variant="title2">This week’s plan</Text>
+          <Title variant="title2" serif>
+            This week’s plan
+          </Title>
           <ListSection>
             {[1, 2, 3, 4, 5, 6, 0].map((weekday) => {
               const shown = ref === weekday;
@@ -455,7 +519,7 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
                   key={weekday}
                   title={WEEKDAY_NAMES[weekday]}
                   subtitle={tags.length > 0 ? tags.join(" · ") : undefined}
-                  trailing={shown ? <CheckIcon size={20} strokeWidth={2.25} color={color("accent")} /> : undefined}
+                  trailing={shown ? <CheckIcon size={20} strokeWidth={2.25} color={color("diet")} /> : undefined}
                   onPress={() => {
                     haptic.selection();
                     setShownWeekday(weekday === today.getDay() ? undefined : weekday);
@@ -468,7 +532,6 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
         </ModalSheet>
       ) : null}
 
-      {/* Fasting is a few days a year: two switches in a sheet, not a screen of them every day. */}
       <ModalSheet
         visible={fastingOpen}
         onClose={() => {
@@ -476,7 +539,9 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
         }}
         style={styles.sheet}
       >
-        <Text variant="title2">Fasting</Text>
+        <Title variant="title2" serif>
+          Fasting
+        </Title>
         <ListSection>
           <ListRow
             title="Fasting today"
@@ -548,7 +613,7 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   sectionHeader: {
-    gap: space.xs,
+    gap: space.sm,
   },
   screenHeader: {
     paddingTop: space.xs,
@@ -562,38 +627,74 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  totalsRow: {
+  flexShrink: {
+    flexShrink: 1,
+  },
+  actions: {
+    flexDirection: "row",
+    flexShrink: 0,
+    gap: space.sm,
+  },
+  actionBtn: {
+    width: minTouch - 6,
+    height: minTouch - 6,
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  summaryCard: {
+    gap: space.sm,
+  },
+  summaryTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+  },
+  dietPill: {
+    paddingHorizontal: space.sm,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+  },
+  summaryRight: {
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
   },
-  totals: {
+  nutrientsHint: {
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
-    flexShrink: 1,
-    minHeight: 32,
   },
-  flexShrink: {
-    flexShrink: 1,
-  },
-  // Bare icons in 48dp targets, the last glyph lined up with the gutter.
-  actions: {
+  totalsValueRow: {
     flexDirection: "row",
-    flexShrink: 0,
-    marginEnd: -space.md,
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: space.sm,
   },
-  actionBtn: {
-    width: minTouch,
-    height: minTouch,
+  macroPills: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: space.xs,
+  },
+  macroTrack: {
+    height: 6,
+    borderRadius: radius.full,
+    overflow: "hidden",
+    flexDirection: "row",
+    gap: 2,
+  },
+  noteCard: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
   },
   chips: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: space.sm,
-    marginTop: space.xs,
   },
   chip: {
     flexDirection: "row",
@@ -602,6 +703,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     minHeight: 32,
     borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   sheet: {
     gap: space.md,

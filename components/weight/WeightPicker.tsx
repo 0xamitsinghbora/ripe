@@ -28,7 +28,8 @@ import { useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- functional edge fade on the ruler, not decoration.
 import { LinearGradient } from "expo-linear-gradient";
 import useColors from "@/lib/ui/useColors";
-import { typeScale } from "@/lib/ui/tokens";
+import resolveFontFamily from "@/lib/ui/resolveFontFamily";
+import { gutter, radius, space as tokensSpace, typeScale } from "@/lib/ui/tokens";
 import { PICKER_DECELERATION } from "@/lib/ui/motion";
 
 type Props = {
@@ -62,7 +63,7 @@ export default function WeightPicker({
   const height = 75;
   const bigLineHeight = 40;
   const smallLineHeight = 25;
-  const width = PixelRatio.roundToNearestPixel(dimensions.width - 32);
+  const width = PixelRatio.roundToNearestPixel(dimensions.width - gutter * 2);
   const numBigLinesVisible = 5;
   const startInt = Math.ceil(minWeight);
   const endInt = Math.floor(maxWeight);
@@ -203,10 +204,10 @@ export default function WeightPicker({
           pointerEvents="none"
         />
         {/* Spans the tick area only, so it never cuts through the number labels. */}
-        <View style={[styles.indicator, { height: bigLineHeight + 4, bottom: 0 }]} />
+        <View style={[styles.indicator, { height: bigLineHeight + tokensSpace.xs, bottom: 0 }]} />
         <AnimateableText
           animatedProps={animatedProps.weightText}
-          style={[styles.weightText, { bottom: height + 12 }]}
+          style={[styles.weightText, { bottom: height + tokensSpace.md }]}
         />
 
         <Canvas style={[styles.canvas, { height }]}>
@@ -240,7 +241,7 @@ export default function WeightPicker({
                   font={labelFont}
                   color={color("textSecondary")}
                   x={(value - minWeight) * 10 * space - labelWidth / 2}
-                  y={height - bigLineHeight - 12 + 4}
+                  y={height - bigLineHeight - tokensSpace.sm}
                 />
               );
             })}
@@ -274,16 +275,19 @@ const makeStyles = (color: ReturnType<typeof useColors>["color"]) =>
   },
   indicator: {
     backgroundColor: color("accent"),
-    width: 2,
+    width: 3,
+    borderRadius: radius.full,
     position: "absolute",
     zIndex: 2,
   },
   // The one number this screen asks for: display size, not a heading.
   weightText: {
+    fontFamily: resolveFontFamily({ weight: "700", role: "display" }),
     fontSize: typeScale.display.fontSize,
+    lineHeight: typeScale.display.lineHeight,
     letterSpacing: typeScale.display.letterSpacing,
+    fontVariant: ["tabular-nums"],
     position: "absolute",
-    fontWeight: "700",
     color: color("text"),
     includeFontPadding: false,
   },

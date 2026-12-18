@@ -1,5 +1,6 @@
 import {
   CheckIcon,
+  CoinsIcon,
   DrumstickIcon,
   EggIcon,
   IndianRupeeIcon,
@@ -8,7 +9,7 @@ import {
   MapPinIcon,
   SaladIcon,
   ShieldAlertIcon,
-  SparklesIcon,
+  SproutIcon,
   WalletIcon,
   WheatIcon,
   type LucideIcon,
@@ -67,7 +68,7 @@ const DIET_ICONS: Record<DietaryPreference, LucideIcon> = {
   vegetarian: SaladIcon,
   none: DrumstickIcon,
   eggetarian: EggIcon,
-  jain: SparklesIcon,
+  jain: SproutIcon,
   vegan: LeafIcon,
 };
 
@@ -244,6 +245,6 @@ export function getBudgetOptions(diet: DietaryPreference = "none"): SelectOption
         ? WalletIcon
         : b.id === "moderate"
           ? IndianRupeeIcon
-          : SparklesIcon,
+          : CoinsIcon,
   }));
 }

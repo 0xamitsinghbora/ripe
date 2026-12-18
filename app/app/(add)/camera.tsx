@@ -13,12 +13,14 @@ import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import PressableScale from "@/components/ui/PressableScale";
 import SafeArea from "@/components/ui/SafeArea";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import CameraControls from "@/components/camera/CameraControls";
 import CameraModeSwitch, { type CameraMode } from "@/components/camera/CameraModeSwitch";
 import DescribeMealSheet from "@/components/camera/DescribeMealSheet";
+import getColor from "@/lib/ui/getColor";
 import safeGoBack from "@/lib/ui/safeGoBack";
-import { radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import logError from "@/lib/utils/logError";
 
@@ -142,7 +144,10 @@ export default function CameraScreen() {
           <PressableScale
             accessibilityLabel="Close camera"
             accessibilityRole="button"
-            style={[styles.roundButton, { backgroundColor: color("fill") }]}
+            style={[
+              styles.roundButton,
+              { backgroundColor: color("surface"), borderColor: color("border") },
+            ]}
             onPress={close}
           >
             <XIcon color={color("text")} size={22} />
@@ -150,7 +155,10 @@ export default function CameraScreen() {
           <PressableScale
             accessibilityLabel="Describe food"
             accessibilityRole="button"
-            style={[styles.roundButton, { backgroundColor: color("fill") }]}
+            style={[
+              styles.roundButton,
+              { backgroundColor: color("surface"), borderColor: color("border") },
+            ]}
             onPress={() => {
               setDescribeOpen(true);
             }}
@@ -159,21 +167,23 @@ export default function CameraScreen() {
           </PressableScale>
         </View>
         <View style={styles.denied}>
-          <EmptyState
-            icon={CameraOffIcon}
-            title="Camera is off for Ripe"
-            message="Ripe needs the camera to scan food, barcodes, and labels. You can also upload a photo or describe your meal."
-            actionLabel={permission.canAskAgain ? "Allow camera" : "Open settings"}
-            onAction={() => {
-              if (permission.canAskAgain) {
-                requestPermission().catch((error: unknown) => {
-                  logError("Error requesting camera permission", error);
-                });
-              } else {
-                void Linking.openSettings();
-              }
-            }}
-          />
+          <Surface tone="raised" padding="lg">
+            <EmptyState
+              icon={CameraOffIcon}
+              title="Camera is off for Ripe"
+              message="Ripe needs the camera to scan food, barcodes, and labels. You can also upload a photo or describe your meal."
+              actionLabel={permission.canAskAgain ? "Allow camera" : "Open settings"}
+              onAction={() => {
+                if (permission.canAskAgain) {
+                  requestPermission().catch((error: unknown) => {
+                    logError("Error requesting camera permission", error);
+                  });
+                } else {
+                  void Linking.openSettings();
+                }
+              }}
+            />
+          </Surface>
           <View style={styles.deniedActions}>
             <Button variant="secondary" onPress={() => void handleUpload()}>
               Choose from gallery
@@ -199,6 +209,10 @@ export default function CameraScreen() {
     );
   }
 
+  const overlaySurface = getColor("surface", 0.82, "dark");
+  const overlayBorder = getColor("white", 0.18, "dark");
+  const overlayForeground = getColor("text", undefined, "dark");
+
   return (
     <View style={[styles.container, { backgroundColor: color("black") }]}>
       <CameraView
@@ -223,35 +237,51 @@ export default function CameraScreen() {
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Close camera"
-            style={[styles.roundButton, { backgroundColor: color("black", 0.45) }]}
+            style={[
+              styles.roundButton,
+              { backgroundColor: overlaySurface, borderColor: overlayBorder },
+            ]}
             onPress={close}
           >
-            <XIcon color={color("white")} size={22} />
+            <XIcon color={overlayForeground} size={22} />
           </PressableScale>
 
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Describe food"
-            style={[styles.roundButton, { backgroundColor: color("black", 0.45) }]}
+            style={[
+              styles.roundButton,
+              { backgroundColor: overlaySurface, borderColor: overlayBorder },
+            ]}
             onPress={() => {
               setDescribeOpen(true);
             }}
           >
-            <PencilLineIcon color={color("white")} size={20} />
+            <PencilLineIcon color={overlayForeground} size={20} />
           </PressableScale>
         </View>
 
         <View style={styles.spacer} />
 
         {mode === "label" ? (
-          <Text
-            variant="subhead"
-            weight="600"
-            color={color("white")}
-            style={[styles.hint, { textShadowColor: color("black", 0.6) }]}
+          <View
+            style={[
+              styles.hintPill,
+              {
+                backgroundColor: getColor("bg", 0.84, "dark"),
+                borderColor: overlayBorder,
+              },
+            ]}
           >
-            Fill the frame with the nutrition table, or scan the barcode
-          </Text>
+            <Text
+              variant="subhead"
+              weight="600"
+              color={overlayForeground}
+              style={styles.hint}
+            >
+              Fill the frame with the nutrition table, or scan the barcode
+            </Text>
+          </View>
         ) : null}
 
         <View style={styles.bottomContainer}>
@@ -298,11 +328,13 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   roundButton: {
-    width: 44,
-    height: 44,
+    width: minTouch,
+    height: minTouch,
     borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
+    ...continuousCurve,
   },
   spacer: {
     flex: 1,
@@ -311,16 +343,23 @@ const styles = StyleSheet.create({
     paddingBottom: space["2xl"],
     gap: space.xl,
   },
+  hintPill: {
+    alignSelf: "center",
+    marginHorizontal: space.xl,
+    marginBottom: space.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    ...continuousCurve,
+  },
   hint: {
     textAlign: "center",
-    paddingHorizontal: space.xl,
-    marginBottom: space.lg,
-    textShadowRadius: 6,
   },
   denied: {
     flex: 1,
     justifyContent: "center",
-    paddingHorizontal: space.xl,
+    paddingHorizontal: space.lg,
     gap: space.xl,
   },
   deniedActions: {

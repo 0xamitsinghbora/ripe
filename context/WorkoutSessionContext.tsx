@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import { parseJson, readJson, storage, subscribeToKey, writeJson } from "@/lib/storage/mmkv";
+import { trackEvent } from "@/lib/analytics";
 import generateId from "@/lib/db/id";
 import { round1 } from "@/shared/math";
 import { Toast } from "@/components/ui/Toast";
@@ -156,9 +157,18 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
           return parseJson<T[]>(raw, current);
         });
       });
+    const unsubscribeActive = subscribeToKey(ACTIVE_SESSION_KEY, () => {
+      const raw = storage.getString(ACTIVE_SESSION_KEY);
+      setActiveSession((current) => {
+        if (!raw) return null;
+        if (current && raw === JSON.stringify(current)) return current;
+        return parseJson<WorkoutSession | null>(raw, current);
+      });
+    });
     const unsubscribeHistory = follow<WorkoutSession>(WORKOUT_HISTORY_KEY, setWorkoutHistory);
     const unsubscribeRoutines = follow<WorkoutRoutine>(WORKOUT_ROUTINES_KEY, setRoutines);
     return () => {
+      unsubscribeActive();
       unsubscribeHistory();
       unsubscribeRoutines();
     };
@@ -268,6 +278,10 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
 
       setActiveSession(newSession);
       setIsWorkoutModalVisible(true);
+      trackEvent("workout_started", {
+        from_routine: Boolean(routine),
+        exercise_count: exercises.length,
+      });
     },
     [getLastPerformance]
   );
@@ -283,11 +297,17 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
   }, [activeSession]);
 
   const cancelWorkout = useCallback(() => {
+    if (activeSession) {
+      trackEvent("workout_cancelled", {
+        duration_seconds: activeSession.durationSeconds,
+        had_logged_sets: hasLoggedSets(activeSession),
+      });
+    }
     setActiveSession(null);
     setIsWorkoutModalVisible(false);
     setRestTimer({ active: false, remainingSeconds: 0, totalSeconds: 0 });
     Toast.show({ text: "Workout discarded" });
-  }, []);
+  }, [activeSession]);
 
   const finalizeAndPersistSession = useCallback(
     (baseSession: WorkoutSession, endTime: number, durationSeconds: number, showCelebration = true): WorkoutSession => {
@@ -369,7 +389,15 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
     }
     const endTime = Date.now();
     const durationSeconds = Math.max(1, Math.floor((endTime - activeSession.startTime) / 1000));
-    finalizeAndPersistSession(activeSession, endTime, durationSeconds, true);
+    const completed = finalizeAndPersistSession(activeSession, endTime, durationSeconds, true);
+    trackEvent("workout_completed", {
+      duration_seconds: completed.durationSeconds,
+      total_sets: completed.totalSets,
+      total_reps: completed.totalReps,
+      volume_kg: completed.volumeKg,
+      pr_count: completed.prs?.length ?? 0,
+      method: "live",
+    });
     setActiveSession(null);
     setIsWorkoutModalVisible(false);
     setRestTimer({ active: false, remainingSeconds: 0, totalSeconds: 0 });
@@ -404,7 +432,16 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
         totalReps: 0,
       };
 
-      return finalizeAndPersistSession(baseSession, endTime, durationSeconds, options?.showCelebration ?? true);
+      const saved = finalizeAndPersistSession(baseSession, endTime, durationSeconds, options?.showCelebration ?? true);
+      trackEvent("workout_completed", {
+        duration_seconds: saved.durationSeconds,
+        total_sets: saved.totalSets,
+        total_reps: saved.totalReps,
+        volume_kg: saved.volumeKg,
+        pr_count: saved.prs?.length ?? 0,
+        method: "voice",
+      });
+      return saved;
     },
     [finalizeAndPersistSession],
   );

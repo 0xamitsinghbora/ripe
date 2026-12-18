@@ -7,6 +7,7 @@ import {
 import generateId from "../db/id";
 import type { Macros, MealType, Micros } from "@/shared/domain";
 import macrosToKcal from "@/shared/nutrition/macrosToKcal";
+import { recordMealLoggedEvent } from "./trackMeal";
 
 type ManualMealInput = {
   /** Meal slot; optional. */
@@ -89,9 +90,11 @@ function buildManualMealItem(input: ManualMealInput): MealItemInput {
  */
 export function logManualMeal(input: ManualMealInput): string {
   const name = input.name.trim() || "Meal";
-  return logCompletedMeal({
+  const mealId = logCompletedMeal({
     name,
     mealType: input.mealType,
     items: [buildManualMealItem({ ...input, name })],
   });
+  recordMealLoggedEvent(mealId, "manual");
+  return mealId;
 }

@@ -47,7 +47,7 @@ export async function openTestDb(): Promise<DbHandle> {
   const url = await ensureTestDbUrl();
   const handle = await openDb(url, { runMigrations: true });
   await handle.db.execute(
-    sql`TRUNCATE TABLE "quota_usage", "ai_usage_ledger", "user_sync_state", "subscriptions", "food_reports", "food_requests", "lookup_cache", "meal_corrections", "photo_blobs", "photos", "verification", "account", "session", "user" RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE TABLE "quota_tombstones", "quota_usage", "ai_usage_ledger", "user_sync_state", "subscriptions", "food_reports", "food_requests", "lookup_cache", "meal_corrections", "photo_blobs", "photos", "verification", "account", "session", "user" RESTART IDENTITY CASCADE`,
   );
   return handle;
 }

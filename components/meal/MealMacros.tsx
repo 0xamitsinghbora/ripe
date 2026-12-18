@@ -3,7 +3,7 @@ import Surface from "../ui/Surface";
 import Text from "../ui/Text";
 import WithSkeleton from "../ui/WithSkeleton";
 import { Macros } from "@/shared/domain";
-import { gutter, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, gutter, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 type Props = {
@@ -12,20 +12,34 @@ type Props = {
 };
 
 /**
- * A meal's numbers as one block: calories large, then protein · carbs · fat
- * in the same order and colours as the Today screen.
+ * A meal's numbers as one bento block: calories large (editorial serif display),
+ * a proportional macro breakdown bar, then protein · carbs · fat in the same
+ * semantic colors as the Today screen.
  */
 export default function MealMacros({ loading, macros }: Props) {
   const { color } = useColors();
+  const protein = macros?.protein ?? 0;
+  const carbs = macros?.carbs ?? 0;
+  const fat = macros?.fat ?? 0;
+
   const items = [
-    { key: "protein", label: "Protein", tint: color("protein"), value: macros?.protein ?? 0 },
-    { key: "carbs", label: "Carbs", tint: color("carbs"), value: macros?.carbs ?? 0 },
-    { key: "fat", label: "Fat", tint: color("fat"), value: macros?.fat ?? 0 },
+    { key: "protein", label: "Protein", tint: color("protein"), value: protein, kcal: protein * 4 },
+    { key: "carbs", label: "Carbs", tint: color("carbs"), value: carbs, kcal: carbs * 4 },
+    { key: "fat", label: "Fat", tint: color("fat"), value: fat, kcal: fat * 9 },
   ];
+  const macroKcal = items.reduce((sum, item) => sum + item.kcal, 0);
 
   return (
     <View style={styles.container}>
       <Surface style={styles.card}>
+        <View style={styles.headerRow}>
+          <View style={[styles.dietPill, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
+            <Text variant="overline" tone="diet">
+              Meal nutrition
+            </Text>
+          </View>
+        </View>
+
         <WithSkeleton loading={loading} skeletonStyle={styles.skeletonBig}>
           <View style={styles.calories} accessible accessibilityLabel={`${Math.round(macros?.calories ?? 0)} kcal`}>
             <Text variant="display" numeric>
@@ -36,7 +50,25 @@ export default function MealMacros({ loading, macros }: Props) {
             </Text>
           </View>
         </WithSkeleton>
+
+        <View style={[styles.macroTrack, { backgroundColor: color("fill") }]}>
+          {!loading && macroKcal > 0
+            ? items
+                .filter((i) => i.kcal > 0)
+                .map((i) => (
+                  <View
+                    key={i.key}
+                    style={{
+                      width: `${(i.kcal / macroKcal) * 100}%`,
+                      backgroundColor: i.tint,
+                    }}
+                  />
+                ))
+            : null}
+        </View>
+
         <View style={[styles.divider, { backgroundColor: color("border") }]} />
+
         <View style={styles.row}>
           {items.map((item) => (
             <View
@@ -75,10 +107,26 @@ const styles = StyleSheet.create({
   card: {
     gap: space.md,
   },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  dietPill: {
+    paddingHorizontal: space.sm,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+  },
   calories: {
     flexDirection: "row",
     alignItems: "baseline",
     gap: space.xs,
+  },
+  macroTrack: {
+    height: 6,
+    borderRadius: radius.full,
+    overflow: "hidden",
+    flexDirection: "row",
+    gap: 2,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

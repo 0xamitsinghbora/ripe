@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import {
   CameraIcon,
   CheckIcon,
   ChefHatIcon,
   CloudIcon,
+  CrownIcon,
   GlobeIcon,
   ShieldCheckIcon,
-  SparklesIcon,
   UsersIcon,
+  ZapIcon,
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import Button from "@/components/ui/Button";
@@ -20,6 +21,7 @@ import Text from "@/components/ui/Text";
 import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
 import * as api from "@/lib/api/client";
+import { trackEvent } from "@/lib/analytics";
 import { useAuthSession } from "@/lib/auth/authClient";
 import { openAuthSheet } from "@/lib/auth/authModalBus";
 import { useProfile } from "@/lib/db/hooks";
@@ -49,7 +51,7 @@ type Props = {
   checkoutStatus?: string;
 };
 
-const FEATURE_ICONS = [CameraIcon, SparklesIcon, ChefHatIcon, CloudIcon] as const;
+const FEATURE_ICONS = [CameraIcon, ZapIcon, ChefHatIcon, CloudIcon] as const;
 
 export default function PaywallScreen({ reason, feature, checkoutStatus }: Props) {
   const router = useRouter();
@@ -100,6 +102,18 @@ export default function PaywallScreen({ reason, feature, checkoutStatus }: Props
 
   const offering = paywallData.offering;
   const plans = paywallData.plans;
+  const paywallViewedRef = useRef(false);
+  useEffect(() => {
+    if (paywallViewedRef.current) return;
+    paywallViewedRef.current = true;
+    trackEvent("paywall_viewed", {
+      reason,
+      feature,
+      country_code: countryCode,
+      is_tier3: offering.isTier3,
+      is_paid: entitlement.isPaid,
+    });
+  }, [countryCode, entitlement.isPaid, feature, offering.isTier3, reason]);
   const selectedPlan = useMemo<ResolvedPaywallPlan>(
     () => plans.find((p) => p.skuId === selectedSku) ?? plans[0],
     [plans, selectedSku],
@@ -142,11 +156,23 @@ export default function PaywallScreen({ reason, feature, checkoutStatus }: Props
     if (busy || restoring) return;
     setBusy(true);
     setError(null);
+    const channel: "native_iap" | "web_checkout" =
+      !preferWebCheckout && selectedPlan.rcPackage ? "native_iap" : "web_checkout";
+    trackEvent("checkout_started", {
+      sku_id: selectedPlan.skuId,
+      channel,
+      country_code: countryCode,
+    });
     try {
       const result = await purchasePaywallPlan({
         plan: selectedPlan,
         countryCode,
         preferWebCheckout,
+      });
+      trackEvent("checkout_completed", {
+        sku_id: selectedPlan.skuId,
+        channel,
+        status: result.status,
       });
       if (result.status === "purchased") {
         await entitlement.refresh();
@@ -178,6 +204,7 @@ export default function PaywallScreen({ reason, feature, checkoutStatus }: Props
     setError(null);
     try {
       const res = await restorePaywallPurchases();
+      trackEvent("purchases_restored", { is_paid: res.isPaid });
       await entitlement.refresh();
       if (res.isPaid) {
         haptic.success();
@@ -203,8 +230,14 @@ export default function PaywallScreen({ reason, feature, checkoutStatus }: Props
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.topMetaRow}>
-          <View style={[styles.proPill, { backgroundColor: color("accentSoft") }]}>
-            <SparklesIcon size={14} color={color("accent")} />
+          <View
+            style={[
+              styles.proPill,
+              continuousCurve,
+              { backgroundColor: color("accentSoft"), borderColor: color("accent", 0.35) },
+            ]}
+          >
+            <CrownIcon size={14} color={color("accent")} />
             <Text variant="overline" style={{ color: color("accent") }}>
               {entitlement.isPaid ? "RIPE PRO ACTIVE" : "RIPE PRO"}
             </Text>
@@ -216,7 +249,11 @@ export default function PaywallScreen({ reason, feature, checkoutStatus }: Props
             }}
             accessibilityRole="button"
             accessibilityLabel={`Pricing region ${market.label}`}
-            style={[styles.regionChip, { backgroundColor: color("fill") }]}
+            style={[
+              styles.regionChip,
+              continuousCurve,
+              { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
+            ]}
           >
             <GlobeIcon size={14} color={color("textSecondary")} />
             <Text variant="caption" weight="600" tone="textSecondary">
@@ -237,7 +274,12 @@ export default function PaywallScreen({ reason, feature, checkoutStatus }: Props
         </View>
 
         {contextMessage && !entitlement.isPaid ? (
-          <Surface style={[styles.contextCard, { backgroundColor: color("accentSoft") }]}>
+          <Surface
+            style={[
+              styles.contextCard,
+              { backgroundColor: color("accentSoft"), borderColor: color("accent", 0.35) },
+            ]}
+          >
             <Text variant="subhead" weight="600" style={{ color: color("accent") }}>
               {contextMessage}
             </Text>
@@ -277,6 +319,13 @@ export default function PaywallScreen({ reason, feature, checkoutStatus }: Props
                     onPress={() => {
                       haptic.selection();
                       setSelectedSku(plan.skuId);
+                      trackEvent("paywall_plan_selected", {
+                        sku_id: plan.skuId,
+                        kind: plan.kind,
+                        period: plan.period,
+                        price_amount: plan.priceAmount,
+                        currency: market.currencyCode,
+                      });
                     }}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
@@ -285,7 +334,7 @@ export default function PaywallScreen({ reason, feature, checkoutStatus }: Props
                       continuousCurve,
                       {
                         backgroundColor: selected ? color("accentSoft") : color("surface"),
-                        borderColor: selected ? color("accent") : color("border"),
+                        borderColor: selected ? color("accent") : color("border", 0.65),
                         borderWidth: selected ? 2 : StyleSheet.hairlineWidth,
                       },
                     ]}
@@ -304,6 +353,7 @@ export default function PaywallScreen({ reason, feature, checkoutStatus }: Props
                           <View
                             style={[
                               styles.badge,
+                              continuousCurve,
                               {
                                 backgroundColor: selected ? color("accent") : color("fill"),
                               },
@@ -402,7 +452,7 @@ export default function PaywallScreen({ reason, feature, checkoutStatus }: Props
                   const IconComp = FEATURE_ICONS[idx % FEATURE_ICONS.length];
                   return (
                     <View key={item.title} style={styles.featureRow}>
-                      <View style={[styles.featureIcon, { backgroundColor: color("fill") }]}>
+                      <View style={[styles.featureIcon, continuousCurve, { backgroundColor: color("accentSoft") }]}>
                         <IconComp size={16} color={color("accent")} />
                       </View>
                       <View style={styles.featureText}>
@@ -523,7 +573,8 @@ const styles = StyleSheet.create({
     gap: space.xs,
     paddingHorizontal: space.sm,
     paddingVertical: space.xs,
-    borderRadius: radius.full,
+    borderRadius: radius.sm,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   regionChip: {
     minHeight: 36,
@@ -533,6 +584,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
     borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   heroBlock: {
     gap: space.xs,

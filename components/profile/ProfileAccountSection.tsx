@@ -11,6 +11,7 @@ import {
   fetchAuthProviders,
   linkAppleAccount,
   linkGoogleAccount,
+  revokeOtherSessions,
   signOut,
   useAuthSession,
 } from "@/lib/auth/authClient";
@@ -40,6 +41,7 @@ export default function ProfileAccountSection({ region }: Props) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [linking, setLinking] = useState<"apple" | "google" | null>(null);
+  const [revokingOthers, setRevokingOthers] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
@@ -118,6 +120,25 @@ export default function ProfileAccountSection({ region }: Props) {
     Toast.show({ text: "Signed out.", variant: "default" });
   };
 
+  const handleRevokeOtherSessions = async () => {
+    if (revokingOthers || busy) return;
+    setRevokingOthers(true);
+    try {
+      const count = await revokeOtherSessions();
+      Toast.show({
+        text:
+          count === 0
+            ? "No other active sessions found."
+            : `Signed out of ${count} other ${count === 1 ? "device" : "devices"}.`,
+        variant: "success",
+      });
+    } catch {
+      Toast.show({ text: "Could not revoke other sessions right now.", variant: "error" });
+    } finally {
+      setRevokingOthers(false);
+    }
+  };
+
   const handleDeleteAccount = async () => {
     if (deleting) return;
     setDeleting(true);
@@ -144,9 +165,10 @@ export default function ProfileAccountSection({ region }: Props) {
   const linkedSummary = me?.linkedProviders?.length
     ? me.linkedProviders.map(formatProviderLabel).join(" · ")
     : "Email";
-  const canLinkApple = !linkedSet.has("apple") && (Platform.OS === "ios" || Boolean(providers?.apple));
-  const canLinkGoogle = !linkedSet.has("google") && Boolean(providers?.google);
-  const busy = syncing || deleting || linking !== null;
+  const canLinkApple =
+    Boolean(me) && !linkedSet.has("apple") && (Platform.OS === "ios" || Boolean(providers?.apple));
+  const canLinkGoogle = Boolean(me) && !linkedSet.has("google") && Boolean(providers?.google);
+  const busy = syncing || deleting || revokingOthers || linking !== null;
 
   const deleteWarning =
     me?.entitlement.isPaid && me.entitlement.source === "revenuecat"
@@ -190,6 +212,10 @@ export default function ProfileAccountSection({ region }: Props) {
               onPress={busy ? undefined : () => void handleRestore()}
             />
             <ListRow
+              title={revokingOthers ? "Signing out other devices…" : "Sign out other devices"}
+              onPress={busy ? undefined : () => void handleRevokeOtherSessions()}
+            />
+            <ListRow
               title="Sign out"
               onPress={busy ? undefined : () => void handleSignOut()}
             />
@@ -224,7 +250,7 @@ export default function ProfileAccountSection({ region }: Props) {
           setSheetOpen(false);
         }}
         onSignedIn={(res) => {
-          setMe(res.me);
+          if (res.me) setMe(res.me);
         }}
       />
 

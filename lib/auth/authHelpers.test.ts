@@ -3,10 +3,16 @@ import { describe, test } from "node:test";
 import { ApiRequestError } from "../api/errors";
 import {
   buildOAuthStartUrl,
+  createOAuthExchangeCoalescer,
+  firstQueryParam,
   formatAppleFullName,
   isAuthRequiredError,
+  normalizeOtpInput,
   parseOAuthCallbackUrl,
+  resolveNativeGoogleSignInConfig,
+  resolvePersistedSessionUser,
   resolveSessionUpdates,
+  shouldFallbackNativeGoogleError,
 } from "./authHelpers";
 
 describe("auth helpers", () => {
@@ -71,5 +77,97 @@ describe("auth helpers", () => {
     assert.equal(isAuthRequiredError(new ApiRequestError("unauthorized", "Sign in required", 401)), true);
     assert.equal(isAuthRequiredError(new ApiRequestError("forbidden", "Pro required", 403)), false);
     assert.equal(isAuthRequiredError(new Error("boom")), false);
+  });
+
+  test("only persists updated name/region when server update succeeds", () => {
+    assert.deepEqual(
+      resolvePersistedSessionUser({
+        existingEmail: "sam@example.com",
+        existingName: "Sam",
+        existingRegion: "US",
+        nextName: "Sammy",
+        nextRegion: "GB",
+        updateSucceeded: false,
+      }),
+      { name: "Sam", region: "US" },
+    );
+
+    assert.deepEqual(
+      resolvePersistedSessionUser({
+        existingEmail: "sam@example.com",
+        existingName: "Sam",
+        existingRegion: "US",
+        nextName: "Sammy",
+        nextRegion: "GB",
+        updateSucceeded: true,
+      }),
+      { name: "Sammy", region: "GB" },
+    );
+  });
+
+  test("coalesces concurrent and back-to-back OAuth code exchanges until TTL expires", async () => {
+    const exchangeOnce = createOAuthExchangeCoalescer<{ token: string }>(5_000);
+    let calls = 0;
+    const fetcher = async (code: string) => {
+      calls += 1;
+      await new Promise((r) => setTimeout(r, 10));
+      return { token: `tok_${code}_${calls}` };
+    };
+
+    const [a, b] = await Promise.all([
+      exchangeOnce("code_abc", fetcher, 1_000),
+      exchangeOnce(" code_abc ", fetcher, 1_000),
+    ]);
+    assert.equal(calls, 1);
+    assert.deepEqual(a, { token: "tok_code_abc_1" });
+    assert.deepEqual(b, { token: "tok_code_abc_1" });
+
+    const c = await exchangeOnce("code_abc", fetcher, 2_000);
+    assert.equal(calls, 1);
+    assert.deepEqual(c, { token: "tok_code_abc_1" });
+
+    const afterExpiry = await exchangeOnce("code_abc", fetcher, Date.now() + 10_000);
+    assert.equal(calls, 2);
+    assert.deepEqual(afterExpiry, { token: "tok_code_abc_2" });
+  });
+
+  test("resolves native Google Sign-In config safely per platform", () => {
+    assert.equal(resolveNativeGoogleSignInConfig({ platform: "web", webClientId: "web-id" }), null);
+    assert.equal(resolveNativeGoogleSignInConfig({ platform: "android", webClientId: " " }), null);
+    assert.deepEqual(
+      resolveNativeGoogleSignInConfig({ platform: "android", webClientId: " web-id " }),
+      { webClientId: "web-id" },
+    );
+    // iOS must skip native Google Sign-In when iosUrlScheme is unset so browser OAuth fallback runs.
+    assert.equal(
+      resolveNativeGoogleSignInConfig({ platform: "ios", webClientId: "web-id" }),
+      null,
+    );
+    assert.deepEqual(
+      resolveNativeGoogleSignInConfig({
+        platform: "ios",
+        webClientId: "web-id",
+        iosClientId: "ios-id",
+        iosUrlScheme: "com.googleusercontent.apps.123",
+      }),
+      { webClientId: "web-id", iosClientId: "ios-id" },
+    );
+  });
+
+  test("classifies unconfigured or missing Play Services Google errors for browser fallback", () => {
+    assert.equal(shouldFallbackNativeGoogleError(new Error("RNGoogleSignin is null")), true);
+    assert.equal(shouldFallbackNativeGoogleError(new Error("Missing GoogleService-Info.plist")), true);
+    assert.equal(
+      shouldFallbackNativeGoogleError({ code: "PLAY_SERVICES_NOT_AVAILABLE" }, "PLAY_SERVICES_NOT_AVAILABLE"),
+      true,
+    );
+    assert.equal(shouldFallbackNativeGoogleError(new Error("Network error")), false);
+  });
+
+  test("normalizes OTP and callback query parameters", () => {
+    assert.equal(normalizeOtpInput("123 456"), "123456");
+    assert.equal(normalizeOtpInput("ab12-34 5678"), "123456");
+    assert.equal(firstQueryParam([" abc ", "def"]), "abc");
+    assert.equal(firstQueryParam("  "), undefined);
   });
 });

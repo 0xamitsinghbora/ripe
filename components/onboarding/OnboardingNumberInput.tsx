@@ -18,6 +18,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { MinusIcon, PlusIcon } from "lucide-react-native";
+import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
 import Surface from "@/components/ui/Surface";
 import { haptic } from "@/lib/ui/haptics";
@@ -109,7 +110,8 @@ export function StepperButton({
       style={({ pressed }) => [
         styles.stepperButton,
         {
-          backgroundColor: color("fill"),
+          backgroundColor: color("surfaceRaised"),
+          borderColor: color("border", 0.65),
           opacity: disabled ? 0.3 : pressed ? 0.72 : 1,
         },
         style,
@@ -173,7 +175,7 @@ function OnboardingStepperCard({
     );
   }, [errorSignal, error, shake]);
 
-  const idleBorder = color("border");
+  const idleBorder = color("border", 0.65);
   const activeBorder = color("accent");
   const dangerColor = color("danger");
 
@@ -200,9 +202,9 @@ function OnboardingStepperCard({
           accessibilityLabel={stepDownLabel}
           onStep={onStepDown}
         />
-        <Pressable style={styles.center} onPress={onCenterPress}>
+        <PressableScale feedback="light" style={styles.center} onPress={onCenterPress}>
           {children}
-        </Pressable>
+        </PressableScale>
         <StepperButton
           kind="plus"
           disabled={!canStepUp}
@@ -646,6 +648,7 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: radius.md,
     ...continuousCurve,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -674,7 +677,7 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   heroInput: {
-    fontFamily: fontFamilyFor("display", 700),
+    fontFamily: fontFamilyFor("display", 400),
     fontSize: HERO_FONT_SIZE,
     fontVariant: ["tabular-nums"],
     textAlign: "center",
@@ -684,7 +687,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xs,
   },
   heroInputCompact: {
-    fontFamily: fontFamilyFor("display", 700),
+    fontFamily: fontFamilyFor("display", 400),
     fontSize: HERO_FONT_SIZE,
     fontVariant: ["tabular-nums"],
     textAlign: "center",
