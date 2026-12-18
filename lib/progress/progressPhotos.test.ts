@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { compareCaption, comparePair, photoDue, photosOfPose, type ProgressPhoto } from "./progressPhotos";
+import { compareCaption, comparePair, photoDue, photosOfPose, weightForPhoto, type ProgressPhoto } from "./progressPhotos";
 
 const DAY = 86_400_000;
 const photo = (id: string, day: number, pose: ProgressPhoto["pose"] = "front", weightKg?: number): ProgressPhoto => ({
@@ -29,6 +29,7 @@ describe("progress photos", () => {
   it("captions the gap and the weight change", () => {
     assert.equal(compareCaption(photo("a", 0, "front", 80), photo("b", 42, "front", 76.8)), "6 weeks apart · −3.2 kg");
     assert.equal(compareCaption(photo("a", 0), photo("b", 3)), "3 days apart");
+    assert.equal(compareCaption(photo("a", 0), photo("b", 0)), "Same day");
     assert.equal(compareCaption(photo("a", 0, "front", 70), photo("b", 1, "front", 70)), "1 day apart · same weight");
   });
 
@@ -36,5 +37,23 @@ describe("progress photos", () => {
     assert.equal(photoDue([], 0), true);
     assert.equal(photoDue(photos, 43 * DAY), false);
     assert.equal(photoDue(photos, 44 * DAY), true);
+  });
+});
+
+describe("weightForPhoto", () => {
+  const DAY = 86_400_000;
+  const now = 100 * DAY;
+
+  it("uses the latest recent weigh-in", () => {
+    assert.equal(weightForPhoto([{ at: now - 2 * DAY, kg: 78 }, { at: now - DAY, kg: 77.4 }], now), 77.4);
+  });
+
+  it("ignores weigh-ins older than 3 days, or none at all", () => {
+    assert.equal(weightForPhoto([{ at: now - 4 * DAY, kg: 78 }], now), undefined);
+    assert.equal(weightForPhoto([], now), undefined);
+  });
+
+  it("ignores weigh-ins after the photo", () => {
+    assert.equal(weightForPhoto([{ at: now + DAY, kg: 76 }], now), undefined);
   });
 });
