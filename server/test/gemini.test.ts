@@ -172,4 +172,14 @@ describe("Gemini AI adapter", () => {
     assert.equal(genCalls[1].body.cachedContent, "cachedContents/test-prefix-1");
     assert.equal(genCalls[0].body.systemInstruction, undefined);
   });
+
+  test("invokes onError with ApiError code when Gemini fails", async () => {
+    const errors: string[] = [];
+    const ai = createGemini({
+      model: "gemini-2.5-flash-lite",
+      onError: ({ errorCode }) => errors.push(errorCode),
+    });
+    await assert.rejects(() => ai.json("hello"));
+    assert.deepEqual(errors, ["ai_unavailable"]);
+  });
 });

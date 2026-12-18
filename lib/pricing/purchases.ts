@@ -260,8 +260,8 @@ export async function purchasePaywallPlan(params: {
     const res = await api.createBillingCheckout({
       skuId: plan.skuId,
       countryCode,
-      successUrl: Linking.createURL("/app/(settings)/pro", { queryParams: { checkout: "success" } }),
-      cancelUrl: Linking.createURL("/app/(settings)/pro", { queryParams: { checkout: "cancel" } }),
+      successUrl: Linking.createURL("/app/pro", { queryParams: { checkout: "success" } }),
+      cancelUrl: Linking.createURL("/app/pro", { queryParams: { checkout: "cancel" } }),
     });
     await Linking.openURL(res.checkoutUrl);
     return { status: "opened_web_checkout", checkoutUrl: res.checkoutUrl };

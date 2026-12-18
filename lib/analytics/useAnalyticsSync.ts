@@ -7,6 +7,7 @@ import {
   resetAnalyticsUser,
   syncAnonymousAnalyticsProperties,
 } from "./client";
+import { setSentryUser } from "./sentry";
 
 /**
  * Keeps PostHog person identity and domain properties synchronized with
@@ -28,6 +29,7 @@ export function useAnalyticsSync(): void {
     };
 
     if (userId) {
+      setSentryUser(userId);
       identifyAnalyticsUser(
         userId,
         profile,
@@ -39,6 +41,7 @@ export function useAnalyticsSync(): void {
     }
 
     if (prevUserIdRef.current !== null) {
+      setSentryUser(null);
       resetAnalyticsUser();
       prevUserIdRef.current = null;
     }

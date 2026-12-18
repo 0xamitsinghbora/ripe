@@ -43,6 +43,8 @@ type GeminiOptions = {
   fetch?: typeof fetch;
   /** Tokens each reply used, for cost reports (the photo eval). */
   onUsage?: (usage: TokenUsage) => void;
+  /** Called when a model request fails with an ApiError. */
+  onError?: (info: { errorCode: string; error: ApiError }) => void;
 };
 
 const DEFAULT_EXPLICIT_CACHE_MIN_CHARS = 3_600;
@@ -191,18 +193,24 @@ export function createGemini(options: GeminiOptions): Ai {
           thinkingTokens: usage?.thoughtsTokenCount ?? 0,
         });
       } catch (error) {
-        throw toApiError(error);
+        const apiError = toApiError(error);
+        options.onError?.({ errorCode: apiError.code, error: apiError });
+        throw apiError;
       }
 
       if (!text) {
         const blocked = finishReason === FinishReason.SAFETY || finishReason === FinishReason.PROHIBITED_CONTENT;
-        throw new ApiError("upstream_failed", blocked ? "The model declined this request" : "Model reply had no text");
+        const apiError = new ApiError("upstream_failed", blocked ? "The model declined this request" : "Model reply had no text");
+        options.onError?.({ errorCode: apiError.code, error: apiError });
+        throw apiError;
       }
 
       try {
         return parseModelJson(text);
       } catch {
-        throw new ApiError("upstream_failed", "Model returned invalid JSON");
+        const apiError = new ApiError("upstream_failed", "Model returned invalid JSON");
+        options.onError?.({ errorCode: apiError.code, error: apiError });
+        throw apiError;
       }
     },
   };

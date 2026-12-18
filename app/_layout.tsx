@@ -1,7 +1,10 @@
 import { Stack } from "expo-router";
 import RootLayoutProvider from "@/components/RootLayoutProvider";
+import { initAppSentry, wrapWithSentry } from "@/lib/analytics/sentry";
 
-export default function RootLayout() {
+initAppSentry();
+
+function RootLayout() {
   return (
     <RootLayoutProvider>
       <Stack screenOptions={{ headerShown: false }}>
@@ -12,3 +15,5 @@ export default function RootLayout() {
     </RootLayoutProvider>
   );
 }
+
+export default wrapWithSentry(RootLayout);

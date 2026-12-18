@@ -54,6 +54,7 @@ import {
 import { updateFromLook, updateFromTape, wouldTapeHelp } from "./nutrition/replan";
 import { CULINARY_PREFERENCES, DIETARY_PREFERENCES } from "../../shared/plans";
 import { MEAL_TIMES } from "../../shared/plans/regionalDatabases";
+import { runWithAiContext, setAiContextUser } from "./ai/context";
 import { SUPPORTED_IMAGE_TYPES, type Ai, type SupportedImageType } from "./ai/model";
 import {
   checkInNarrativePrompt,
@@ -82,13 +83,14 @@ import { createSharedRateLimiter } from "./rateLimit";
 import { registerAuthAndSyncRoutes, resolveOptionalUser, type AuthRoutesDeps } from "./routes/authAndSync";
 import { coalesceLookup, type LookupCache } from "./services/cache";
 import type { BillingProviderConfig } from "./services/billing";
-import { checkAndConsumeAiQuota, checkGlobalDailyAiBudget, getUserEntitlement, recordAiUsage } from "./services/entitlements";
+import { checkAndConsumeAiQuota, checkGlobalDailyAiBudget, getUserEntitlement } from "./services/entitlements";
 import { checkProduct, suggestProductSwaps } from "./services/productSwaps";
 import { createRecipeService, type FetchRecipePage } from "./services/recipes";
 import { resolveClientIp, type TrustedProxy } from "./clientIp";
 import type { ServerAnalytics } from "./services/analytics";
 import type { FoodService } from "./services/foods";
 import { MAX_PHOTO_BYTES, type PhotoStore } from "./services/photos";
+import type { ServerSentry } from "./services/sentry";
 import type { ValkeyClient } from "./services/valkey";
 
 type AppDeps = {
@@ -125,6 +127,8 @@ type AppDeps = {
   fetchRecipePage?: FetchRecipePage;
   /** Optional PostHog server analytics & error tracking client. */
   analytics?: ServerAnalytics;
+  /** Optional Sentry server error/APM client. */
+  sentry?: ServerSentry;
 };
 
 // --- Request schemas -----------------------------------------------------------
@@ -598,7 +602,7 @@ const RecipeRateSchema = z.object({
 // --- App ------------------------------------------------------------------------
 
 export function createApp(deps: AppDeps) {
-  const { foods, photos, ai, db, cache, valkey, analytics } = deps;
+  const { foods, photos, ai, db, cache, valkey, analytics, sentry } = deps;
   const auth =
     deps.auth ??
     createAuth({
@@ -641,6 +645,7 @@ export function createApp(deps: AppDeps) {
   };
   const beforeAiCall = (c: Context, endpoint = c.req.path) => async () => {
     const user = await requireAuth(c);
+    setAiContextUser({ userId: user?.id, endpoint });
     await aiLimit(requestIp(c));
     await checkGlobalDailyAiBudget({ valkey, limit: deps.globalDailyAiLimit });
     if (user) {
@@ -658,7 +663,6 @@ export function createApp(deps: AppDeps) {
         throw err;
       }
     }
-    void recordAiUsage({ db, valkey, userId: user?.id, endpoint, model: "gemini" });
   };
 
   const AI_RESPONSE_CACHE_MS = 30 * DAY_MS;
@@ -666,6 +670,15 @@ export function createApp(deps: AppDeps) {
   const VOICE_WORKOUT_SYSTEM = voiceWorkoutSystemPrompt(CANONICAL_EXERCISE_NAMES);
   const COACH_SYSTEM = coachSystemPrompt();
   const app = new Hono();
+  app.use("*", async (c, next) => {
+    await runWithAiContext(
+      {
+        endpoint: c.req.path,
+        distinctId: c.req.header("x-posthog-distinct-id")?.trim() || undefined,
+      },
+      next,
+    );
+  });
   app.use(compress());
   if (analytics?.enabled) {
     app.use("*", analytics.middleware);
@@ -702,18 +715,25 @@ export function createApp(deps: AppDeps) {
   app.use("/api/auth/*", corsMiddleware);
   app.onError((error, c) => {
     if (
-      analytics &&
-      (!(error instanceof ApiError) ||
-        error.code === "internal" ||
-        error.code === "upstream_failed" ||
-        error.code === "ai_unavailable")
+      !(error instanceof ApiError) ||
+      error.code === "internal" ||
+      error.code === "upstream_failed" ||
+      error.code === "ai_unavailable"
     ) {
       const distinctId = c.req.header("x-posthog-distinct-id")?.trim() || "server";
-      analytics.captureException(error, distinctId, {
-        path: c.req.path,
-        method: c.req.method,
-        error_code: error instanceof ApiError ? error.code : "internal",
-      });
+      const errorCode = error instanceof ApiError ? error.code : "internal";
+      if (sentry?.enabled) {
+        sentry.captureException(error, {
+          distinctId,
+          tags: { path: c.req.path, method: c.req.method, error_code: errorCode },
+        });
+      } else if (analytics) {
+        analytics.captureException(error, distinctId, {
+          path: c.req.path,
+          method: c.req.method,
+          error_code: errorCode,
+        });
+      }
     }
     return errorHandler(error, c);
   });

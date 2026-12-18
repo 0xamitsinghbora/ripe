@@ -388,4 +388,64 @@ describe("Billing config, web checkout, sync, and webhooks", () => {
       await server.close();
     }
   });
+
+  test("rejects Razorpay failed payments, stale Stripe signatures, and cross-user rcAppUserId sync", async () => {
+    const lookedUpUrls: string[] = [];
+    const mockFetch: typeof fetch = (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      lookedUpUrls.push(url);
+      return Promise.resolve(new Response("{}", { status: 404 }));
+    };
+
+    const server = await makeBillingServer({ billingFetch: mockFetch });
+    try {
+      const user = await server.signIn("security@example.com", "IN");
+      const headers = { Authorization: `Bearer ${user.token}` };
+
+      // 1. Razorpay payment.failed must NOT grant Pro.
+      const failedPayload = JSON.stringify({
+        event: "payment.failed",
+        payload: {
+          payment: {
+            entity: {
+              id: "pay_fail_1",
+              notes: { userId: user.userId, productId: SKU_IDS.indiaIntro3m },
+            },
+          },
+        },
+      });
+      const rzpSig = createHmac("sha256", server.secrets.razorpaySecret)
+        .update(failedPayload)
+        .digest("hex");
+      const failHook = await server.call("POST", "/v1/webhooks/razorpay", failedPayload, {
+        "Content-Type": "application/json",
+        "x-razorpay-signature": rzpSig,
+      });
+      assert.equal(failHook.status, 200);
+      const afterFailMe = await server.call("GET", "/v1/me", undefined, headers);
+      assert.equal(afterFailMe.json.entitlement.isPaid, false);
+
+      // 2. Stripe webhook with stale timestamp (>5 min) must be rejected.
+      const staleTs = String(Math.floor(Date.now() / 1000) - 600);
+      const staleBody = JSON.stringify({ id: "evt_stale", type: "checkout.session.completed" });
+      const staleSig = createHmac("sha256", server.secrets.stripeSecret)
+        .update(`${staleTs}.${staleBody}`)
+        .digest("hex");
+      const staleHook = await server.call("POST", "/v1/webhooks/stripe", staleBody, {
+        "Content-Type": "application/json",
+        "stripe-signature": `t=${staleTs},v1=${staleSig}`,
+      });
+      assert.equal(staleHook.status, 401);
+
+      // 3. POST /v1/billing/sync ignores a foreign rcAppUserId and looks up the signed-in userId.
+      await server.call("POST", "/v1/billing/sync", { source: "revenuecat", rcAppUserId: "victim-user-id" }, headers);
+      assert.equal(lookedUpUrls.length, 1);
+      assert.ok(
+        lookedUpUrls[0].endsWith(`/v1/subscribers/${encodeURIComponent(user.userId)}`),
+        `expected lookup for own userId, got ${lookedUpUrls[0]}`,
+      );
+    } finally {
+      await server.close();
+    }
+  });
 });

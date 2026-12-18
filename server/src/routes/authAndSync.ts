@@ -226,17 +226,28 @@ function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(ab, bb);
 }
 
-function verifyStripeSignature(rawBody: string, header: string | undefined, secret: string): boolean {
+function verifyStripeSignature(
+  rawBody: string,
+  header: string | undefined,
+  secret: string,
+  nowSec = Math.floor(Date.now() / 1000),
+): boolean {
   if (!header) return false;
-  const parts = Object.fromEntries(
-    header.split(",").map((kv) => {
-      const idx = kv.indexOf("=");
-      return idx > 0 ? [kv.slice(0, idx).trim(), kv.slice(idx + 1).trim()] : ["", ""];
-    }),
-  );
-  if (!parts.t || !parts.v1) return false;
-  const expected = createHmac("sha256", secret).update(`${parts.t}.${rawBody}`).digest("hex");
-  return safeEqual(expected, parts.v1);
+  let timestamp: string | undefined;
+  const signatures: string[] = [];
+  for (const kv of header.split(",")) {
+    const idx = kv.indexOf("=");
+    if (idx <= 0) continue;
+    const key = kv.slice(0, idx).trim();
+    const val = kv.slice(idx + 1).trim();
+    if (key === "t" && !timestamp) timestamp = val;
+    if (key === "v1" && val) signatures.push(val);
+  }
+  if (!timestamp || signatures.length === 0) return false;
+  const parsedTs = Number.parseInt(timestamp, 10);
+  if (!Number.isFinite(parsedTs) || Math.abs(nowSec - parsedTs) > 300) return false;
+  const expected = createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest("hex");
+  return signatures.some((sig) => safeEqual(expected, sig));
 }
 
 function verifyHmacHex(rawBody: string, signature: string | undefined, secret: string): boolean {
@@ -757,20 +768,30 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
       data?: {
         object?: {
           id?: string;
+          subscription?: string;
           status?: string;
           payment_status?: string;
           mode?: string;
           client_reference_id?: string;
           metadata?: Record<string, string>;
+          parent?: { subscription_details?: { metadata?: Record<string, string> } };
           current_period_end?: number;
+          lines?: { data?: { period?: { end?: number } }[] };
           items?: { data?: { price?: { id?: string } }[] };
         };
       };
     };
     const obj = event.data?.object;
-    const userId = obj?.metadata?.userId ?? obj?.client_reference_id;
+    const userId =
+      obj?.metadata?.userId ??
+      obj?.parent?.subscription_details?.metadata?.userId ??
+      obj?.client_reference_id;
     if (userId && obj) {
-      const productId = obj.items?.data?.[0]?.price?.id ?? obj.metadata?.productId ?? "healthos_pro_annual_v1";
+      const productId =
+        obj.items?.data?.[0]?.price?.id ??
+        obj.metadata?.productId ??
+        obj.parent?.subscription_details?.metadata?.productId ??
+        "healthos_pro_annual_v1";
       const isCheckout = event.type === "checkout.session.completed";
       const statusRaw =
         obj.status ??
@@ -789,15 +810,16 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
             : statusRaw === "canceled" || statusRaw === "unpaid"
               ? "canceled"
               : "active";
-      const expiresAt = obj.current_period_end
-        ? new Date(obj.current_period_end * 1000)
-        : isCheckout && obj.mode === "payment"
+      const periodEnd = obj.current_period_end ?? obj.lines?.data?.[0]?.period?.end;
+      const expiresAt = periodEnd
+        ? new Date(periodEnd * 1000)
+        : isCheckout || event.type === "invoice.paid" || event.type === "invoice.payment_succeeded"
           ? resolveFallbackExpiry(productId)
           : null;
       await upsertSubscription(db, valkey, {
         userId,
         source: "stripe",
-        externalId: obj.id ?? event.id ?? null,
+        externalId: obj.subscription ?? obj.id ?? event.id ?? null,
         productId,
         status,
         expiresAt,
@@ -851,12 +873,27 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
     const notes = sub?.notes ?? paymentLink?.notes ?? payment?.notes;
     const userId = notes?.userId;
     if (userId) {
-      const canceled = event.event === "subscription.cancelled" || event.event === "subscription.halted";
+      const rzpStatusMap: Record<string, "active" | "grace" | "canceled" | "expired"> = {
+        "payment_link.paid": "active",
+        "payment.captured": "active",
+        "order.paid": "active",
+        "subscription.activated": "active",
+        "subscription.charged": "active",
+        "subscription.authenticated": "active",
+        "subscription.pending": "grace",
+        "subscription.cancelled": "canceled",
+        "subscription.halted": "canceled",
+        "subscription.completed": "expired",
+        "subscription.expired": "expired",
+      };
+      const status = event.event && event.event in rzpStatusMap ? rzpStatusMap[event.event] : undefined;
+      if (!status) {
+        return c.json({ ok: true });
+      }
       const productId = sub?.plan_id ?? notes.productId ?? "healthos_india_prepaid_annual_v1";
       const expiresAt = sub?.current_end
         ? new Date(sub.current_end * 1000)
         : resolveFallbackExpiry(productId);
-      const status = canceled ? "canceled" : "active";
       await upsertSubscription(db, valkey, {
         userId,
         source: "razorpay",
@@ -866,18 +903,25 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
         expiresAt,
         rawPayload: event,
       });
+      const isPaid = status === "active" || status === "grace";
       analytics?.identify(userId, {
-        is_paid: !canceled,
+        is_paid: isPaid,
         subscription_status: status,
         plan: productId,
         billing_source: "razorpay",
       });
       analytics?.capture(
         userId,
-        canceled ? "subscription_canceled" : "subscription_activated",
-        canceled
-          ? { source: "razorpay", product_id: productId }
-          : { source: "razorpay", product_id: productId, status },
+        status === "canceled"
+          ? "subscription_canceled"
+          : status === "expired"
+            ? "subscription_expired"
+            : status === "grace"
+              ? "subscription_billing_issue"
+              : "subscription_activated",
+        status === "active"
+          ? { source: "razorpay", product_id: productId, status }
+          : { source: "razorpay", product_id: productId },
       );
     }
     return c.json({ ok: true });

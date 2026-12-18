@@ -142,6 +142,18 @@ export default (): ExpoConfig => ({
           "Ripe needs access to your photos to let you import food images for calorie analysis.",
       },
     ],
+    ...(process.env.SENTRY_ORG && process.env.SENTRY_PROJECT
+      ? [
+          [
+            "@sentry/react-native/expo",
+            {
+              organization: process.env.SENTRY_ORG,
+              project: process.env.SENTRY_PROJECT,
+              ...(process.env.SENTRY_URL ? { url: process.env.SENTRY_URL } : {}),
+            },
+          ] as [string, { organization: string; project: string; url?: string }],
+        ]
+      : ["@sentry/react-native/expo"]),
     ...(process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME
       ? [
           [
@@ -177,6 +189,10 @@ export default (): ExpoConfig => ({
     posthog: {
       apiKey: process.env.EXPO_PUBLIC_POSTHOG_API_KEY,
       host: process.env.EXPO_PUBLIC_POSTHOG_HOST,
+    },
+    // Optional Sentry DSN for native + JS crash & performance tracking.
+    sentry: {
+      dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
     },
     // Test-only routes (app/e2e/) work only in builds made with RIPE_E2E=1.
     e2e: process.env.RIPE_E2E === "1",
