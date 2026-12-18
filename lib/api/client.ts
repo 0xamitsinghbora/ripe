@@ -454,9 +454,8 @@ export function suggestProductSwaps(body: ProductSwapsRequest): Promise<ProductS
 }
 
 /** One answer from the in-app coach; the model writes it, so allow it the plan timeout. */
-export async function askCoach(body: CoachAskRequest): Promise<string> {
-  const { answer } = await request<CoachAskResponse>("/v1/coach/ask", { body, timeoutMs: apiConfig.planTimeoutMs });
-  return answer;
+export function askCoach(body: CoachAskRequest): Promise<CoachAskResponse> {
+  return request<CoachAskResponse>("/v1/coach/ask", { body, timeoutMs: apiConfig.planTimeoutMs });
 }
 
 export function parsePlanConstraints(body: ParsePlanConstraintsRequest): Promise<ParsePlanConstraintsResponse> {
