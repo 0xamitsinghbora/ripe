@@ -95,7 +95,7 @@ const dark: SemanticColors = {
   border: [72, 72, 78], // #48484E crisp hairline
   text: [246, 246, 248], // #F6F6F8 primary foreground
   textSecondary: [168, 168, 176], // #A8A8B0
-  textTertiary: [118, 118, 126], // #76767E
+  textTertiary: [154, 154, 162], // #9A9AA2 (5.1:1 on surface)
   accent: [255, 138, 43], // #FF8A2B Orange primary accent
   accentSoft: [58, 37, 20], // #3A2514
   onAccent: [27, 27, 29], // #1B1B1D Night ink on Orange

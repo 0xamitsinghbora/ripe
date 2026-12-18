@@ -29,8 +29,6 @@ import { haptic } from "@/lib/ui/haptics";
 import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
-/** The disc's size; hitSlop takes the touch area to minTouch. */
-export const WATER_ADD_SIZE = 26;
 /** No glass is bigger than this; a typo like 2500 for 250 shouldn't count. */
 const MAX_ML = 3000;
 
@@ -86,41 +84,6 @@ type Props = {
   system: MeasurementSystem;
   targetMl: number;
 };
-
-/**
- * Water in one tap, on the Today card. Tap adds the usual glass, with a toast
- * to undo a mis-tap; hold opens the sheet (rendered by the card, outside its
- * pressable) to pick another size, which becomes the usual one.
- */
-export default function HomeWaterAdd({ date, system, targetMl, onHold }: Props & { onHold: () => void }) {
-  const { color } = useColors();
-  const quickMl = useQuickWaterMl(system);
-
-  return (
-    <PressableScale
-      scaleTo={0.85}
-      hitSlop={(minTouch - WATER_ADD_SIZE) / 2}
-      delayLongPress={350}
-      accessibilityRole="button"
-      accessibilityLabel={`Add ${formatFluid(quickMl, system)} water`}
-      accessibilityHint="Hold to choose another amount"
-      accessibilityActions={[{ name: "longpress", label: "Add water" }]}
-      onAccessibilityAction={(e) => {
-        if (e.nativeEvent.actionName === "longpress") onHold();
-      }}
-      onPress={() => {
-        addWater(quickMl, date, system, targetMl, "home_quick");
-      }}
-      onLongPress={() => {
-        haptic.medium();
-        onHold();
-      }}
-      style={[styles.disc, { backgroundColor: color("sleep", 0.18) }]}
-    >
-      <PlusIcon size={16} strokeWidth={2.5} color={color("sleep")} />
-    </PressableScale>
-  );
-}
 
 /**
  * Vibrant Hydration-pillar bento card for the Home bento grid.
@@ -372,13 +335,6 @@ export function WaterSheet({
 }
 
 const styles = StyleSheet.create({
-  disc: {
-    width: WATER_ADD_SIZE,
-    height: WATER_ADD_SIZE,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   sheetHeader: {
     gap: space.xs,
   },
