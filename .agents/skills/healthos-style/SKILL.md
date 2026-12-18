@@ -1,66 +1,43 @@
 ---
-name: mood-tracker-app-ui
-description: Build the Calmo Mood Tracker mobile app UI in Expo React Native. Use when asked to create a mood tracker app UI or a new screen in this visual style.
+name: healthos-style
+description: Ripe's visual style. Use when building or restyling any Ripe screen or component.
 ---
 
-# Calmo Mood Tracker app UI
+# Ripe visual style
 
-Build this health app UI in an Expo Router project with TypeScript.
+The tokens in `lib/ui/theme.ts` (re-exported from `lib/ui/tokens.ts`) are the source of truth. This file says how to use them. Never hard-code a hex value or a spacing number.
 
-Reference: https://developermill.com/app-designs/mood-tracker-app-ui-design
+## Direction
 
-## Visual direction
+A dark-first canvas with tonal cards, an editorial serif for screen titles and hero numbers, and Inter for everything read at size. One accent per pillar. Calm and dense with data, never decorative.
 
-Near-black pages with soft purple, orange, blue and pink cards, serif headlines and glossy mood emoji drawn in SVG.
+## Colour
 
-Keep these signature details:
+- Canvas `bg` (Night), cards `surface` (Graphite), raised `surfaceRaised`, tracks and chips `fill`.
+- Text: `text` for values, `textSecondary` for labels, `textTertiary` for hints only. All three must reach 4.5:1 on `surface`.
+- Pillars: `diet` orange, `workout` pink, `recovery` lilac, `sleep` blue (also hydration). A pillar colour means that pillar and nothing else. Don't reuse it for an unrelated series in the same view.
+- Status: `success`, `warning`, `danger` only for status. Never carry status by colour alone; pair it with a label, icon or text.
+- No purple/blue gradients, no `✦` sparkles, no stock cutout photos, no mascots beyond compact streak badges.
 
-- Glossy mood faces drawn in SVG
-- Working 4-7-8 breathing timer with an animated mascot
-- Mood calendar with a selectable day
-- Floating tab bar that switches screens
+## Type
 
-## Set up
+`Title` (Instrument Serif) for screen titles and one hero number per card. `Text` (Inter) variants from `typeScale` for everything else. At most three type levels in one card.
 
-```bash
-npx expo install expo-image expo-linear-gradient react-native-svg @expo-google-fonts/instrument-serif @expo-google-fonts/inter expo-font
-```
+## Space and shape
 
-## Tokens
+- Spacing from `space` only (4px grid). Screen edge `gutter`. Fixed gaps between cards: `space.lg`.
+- Radii from `radius`: cards `lg`, sheets `xl`, rows/buttons `md`, chips `sm`. Pair with `continuousCurve`.
+- Touch targets ≥ `minTouch`. Don't nest a control inside another pressable.
 
-| Name     | Hex       |
-| -------- | --------- |
-| Night    | `#1B1B1D` |
-| Orange   | `#FF8A2B` |
-| Lilac    | `#C3A8FF` |
-| Pink     | `#F58AC0` |
-| Blue     | `#3B79F2` |
-| Graphite | `#2A2A2D` |
+## Layout (dashboards)
 
-- Typefaces: Instrument Serif, Inter
-- Text sizes (px): 10, 11, 11.5, 12, 13, 17, 19, 22
-- Corner radii (px): 3, 5, 7, 18, 20, 22
+1. Serif greeting with one highlighted word, then the week strip.
+2. One hero card: the daily score and the single most important number (calories left). Detail lives one tap away, not on Home.
+3. Actionable cards (next meal, workout, water): one control per task, each appearing once per screen.
+4. Lists and trends below.
 
-Define these once and reuse them. Do not add new colours.
-
-## Screens
-
-1. **Mindful home.** A greeting with highlighted words, a week of mood faces, breath, sleep and stress cards and a daily routine list.
-2. **Breath exercise.** A phase and countdown, a dial with a progress arc, an animated mascot, technique cards and play controls.
-3. **Mood insight.** A month of mood faces, a monthly summary card with a cloud character and therapy statistics.
-
-## Build rules
-
-- Draw each screen on a 390 × 844 artboard and scale it to the device width.
-- Load each custom font weight by family name with expo-font. Do not set fontWeight with custom fonts.
-- Draw icons, charts and illustrations with react-native-svg.
-- Use Pressable with an accessibilityLabel for controls, with at least a 44px target.
-- Navigate with router.navigate and keep sample data as constants at the top of the file.
-- Use expo-image with contentFit for photos.
+Floating dark pill `TabBar`. Respect safe-area insets.
 
 ## Done when
 
-- All routes are linked and reachable.
-- Colours, type and radii match the tokens above.
-- `npx tsc --noEmit` and `npx expo lint` pass.
-- The layout holds up on small and large phones.
+`npm run typecheck`, `npm run lint` and `npm test` pass, and the screen is checked on the Android device (see AGENTS.md §5).
