@@ -241,6 +241,11 @@ export type Meal = {
    * already include it: changing servings rescales every item.
    */
   servings?: number;
+  /**
+   * Filled in for a day the user missed, from their usual meals ("Mostly my
+   * usual meals" after a break). Shown as estimated; doesn't extend a streak.
+   */
+  estimated?: true;
   /** Epoch millis; used for day/week grouping and streaks. */
   createdAt: number;
   updatedAt: number;
