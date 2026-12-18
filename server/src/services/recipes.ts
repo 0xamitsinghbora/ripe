@@ -26,6 +26,7 @@ import {
 import {
   BATCH_PREP_SCHEMA,
   CRAVING_OR_IMPORT_RECIPE_SCHEMA,
+  CRAVING_RECIPE_SCHEMA,
   RECIPE_SCHEMA,
 } from "../ai/schemas";
 import { ApiError } from "../http";
@@ -316,7 +317,7 @@ export function createRecipeService(deps: {
               kitchen,
               allergies,
             }),
-            { timeoutMs: 45_000, schema: CRAVING_OR_IMPORT_RECIPE_SCHEMA, maxOutputTokens: 4096 },
+            { timeoutMs: 45_000, schema: CRAVING_RECIPE_SCHEMA, maxOutputTokens: 4096 },
           ),
       });
     },
@@ -909,7 +910,26 @@ function finalizeCatalogRecipe(input: {
       averageRating: 0,
       ratingCount: 0,
       estimatedCostInr,
+      ...(input.source === "craving_generated" ? usualDish(rawObj, nutrition.calories) : {}),
     },
     usedModel,
   };
+}
+
+/**
+ * The craved dish as usually served, from the model's estimate. Kept only
+ * when it is believable and more than the lighter version: otherwise there is
+ * no "real thing" worth offering.
+ */
+export function usualDish(
+  raw: Record<string, unknown>,
+  lighterCalories: number,
+): { usual?: { calories: number; serving: string } } {
+  const calories = Number(raw.usualCalories);
+  if (!Number.isFinite(calories) || calories < 50 || calories > 3000) return {};
+  if (calories <= lighterCalories + 50) return {};
+  const serving = typeof raw.usualServing === "string" && raw.usualServing.trim()
+    ? raw.usualServing.trim().slice(0, 40)
+    : "1 serving";
+  return { usual: { calories: Math.round(calories / 10) * 10, serving } };
 }

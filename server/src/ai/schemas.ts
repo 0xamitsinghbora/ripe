@@ -169,6 +169,14 @@ export const RECIPE_SCHEMA = recipe({ food: NUMBER }, ["food"]);
 /** A recipe from a craving or an import: ingredients carry their own gram estimate. */
 export const CRAVING_OR_IMPORT_RECIPE_SCHEMA = recipe({ gramsEstimate: NUMBER }, ["gramsEstimate"], { name: STRING }, ["name"]);
 
+/** A craving recipe, plus the calories of the dish as usually served, for "have the real thing". */
+export const CRAVING_RECIPE_SCHEMA = recipe(
+  { gramsEstimate: NUMBER },
+  ["gramsEstimate"],
+  { name: STRING, usualCalories: NUMBER, usualServing: STRING },
+  ["name"]
+);
+
 export const BATCH_PREP_SCHEMA = object(
   {
     totalMinutes: NUMBER,

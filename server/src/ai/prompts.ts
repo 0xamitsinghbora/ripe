@@ -330,6 +330,7 @@ Rules:
 - Use authentic, accessible Indian ingredient names ("paneer", "toor dal", "tofu", "besan", "jeera") with raw "quantity", "unit", estimated gram weight "gramsEstimate", "scalingType" ("linear" | "discrete" | "sublinear"), optional "householdUnit" (e.g. "1 katori", "1 tbsp"), and "allergens" from ${ALLERGENS.join(", ")}.
 - Mark oils, ghee, salt, and spices as "sublinear"; whole pieces/eggs/rotis as "discrete"; base proteins/grains/veg as "linear".
 - Include concise step-by-step instructions (no quantities in step prose) and "batchPrepNotes" ({storeSeparately, fridgeLifeDays, reheatMethod}).
+- Also give "usualCalories": a realistic estimate of the craved dish as people usually eat it (a typical Indian restaurant plate, or a normal home serving for home dishes), and "usualServing" naming that portion in a few words ("1 restaurant plate", "2 pieces").
 
 Respond with ONLY valid JSON.`;
 }
