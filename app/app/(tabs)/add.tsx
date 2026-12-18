@@ -19,6 +19,7 @@ import ListSection from "@/components/ui/ListSection";
 import PressableScale from "@/components/ui/PressableScale";
 import SafeArea from "@/components/ui/SafeArea";
 import Text from "@/components/ui/Text";
+import Title from "@/components/ui/Title";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import { getQueuedVoiceWorkouts } from "@/lib/workout/voiceWorkoutStorage";
 import { continuousCurve, gutter, radius, space } from "@/lib/ui/tokens";
@@ -100,9 +101,9 @@ export default function AddScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}
         showsVerticalScrollIndicator={false}
       >
-        <Text variant="title1" style={styles.title}>
+        <Title variant="title1" style={styles.title}>
           Add
-        </Text>
+        </Title>
 
         <View style={styles.group}>
           <Text variant="overline" tone="textSecondary" style={styles.groupTitle}>
