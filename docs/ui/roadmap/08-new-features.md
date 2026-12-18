@@ -41,6 +41,8 @@ After any change, call `pushFamilyUpdates(Date.now(), true)`.
 
 **Empty:** "Nothing planned yet" / "Plans show up here once family members make a meal plan." No error when one member has no plan; their name just isn't on any dish.
 
+**Built (first version, current tokens):** `app/app/(mealPlan)/family-prep.tsx`, `components/family/` (`FamilyPrepMeals`, `FamilyShoppingCard`, `FamilyCookCard` on the Food tab), `lib/family/familyPrepView.ts` and `useFamilyPrep.ts`. The Food card reads "Cooking for the family" / "4 people · one list for everyone" (no network call on the Food tab). Outside a family the screen shows "Link your family first" with "Set up family". "(Jain Friendly)" stays on dish names here, since it changes how the dish is cooked.
+
 ---
 
 ## NF-03 · Progress photos (looks like TD-20 and TD-05)
