@@ -42,6 +42,7 @@ import buildNutritionInputs, { isSameActivity } from "../../shared/nutrition/bui
 import { computeEnergy } from "../../shared/nutrition/computeNutritionTargets";
 import { formatCheckInFallbackNarrative } from "../../shared/nutrition/checkInNarrative";
 import { tryCoachTemplate } from "./ai/coachTemplates";
+import { registerFamilyRoutes } from "./routes/family";
 import { readCoachAnswer } from "./ai/coachAnswer";
 import { getAdaptationStepUpdate } from "./nutrition/adaptation";
 import {
@@ -813,6 +814,7 @@ export function createApp(deps: AppDeps) {
     billingFetch: deps.billingFetch,
     analytics,
   });
+  registerFamilyRoutes(app, { auth, db });
 
   // Checks the database too, so an uptime monitor sees a broken one.
   // `minAppVersion` tells old builds to update (lib/updates/minVersion.ts).
