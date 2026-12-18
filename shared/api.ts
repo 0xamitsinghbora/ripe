@@ -324,6 +324,11 @@ export type RecipeCatalogResponse = {
     averageRating: number;
     ratingCount: number;
     estimatedCostInr?: number;
+    /**
+     * Cravings only: the dish as it is usually served (a restaurant plate or a
+     * typical home serving), so the user can choose "the real thing" instead.
+     */
+    usual?: { calories: number; serving: string };
   };
   generatedByModel: boolean;
 };
