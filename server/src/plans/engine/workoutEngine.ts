@@ -54,6 +54,8 @@ type NormalizedWorkoutRequest = {
   seniorMode?: true;
   /** Ramzan mode: trims working set volume by ~25% for fasting recovery. */
   ramzanMode?: true;
+  /** The weekdays picked to train on, sorted; `days` is their count. */
+  weekdays?: number[];
 };
 
 const SENIOR_EXCLUDED_IDS = new Set([
@@ -86,7 +88,8 @@ export function normalizeWorkoutRequest(request: WorkoutPlanRequest = {}): Norma
   const level: Level = request.fitnessLevel ?? (experience && experience !== "none" ? experience : "beginner");
 
   const frequency = profile?.weeklyWorkouts;
-  const rawDays = request.daysPerWeek ?? (frequency === "0-2" ? 2 : frequency === "6+" ? 6 : 4);
+  const weekdays = trainingWeekdays(request.trainingWeekdays ?? profile?.trainingWeekdays);
+  const rawDays = weekdays?.length ?? request.daysPerWeek ?? (frequency === "0-2" ? 2 : frequency === "6+" ? 6 : 4);
   const days = clampInt(rawDays, 1, 7, 4);
 
   const goal =
@@ -124,7 +127,14 @@ export function normalizeWorkoutRequest(request: WorkoutPlanRequest = {}): Norma
     injuries,
     ...(seniorMode ? { seniorMode: true as const } : {}),
     ...(ramzanMode ? { ramzanMode: true as const } : {}),
+    ...(weekdays ? { weekdays } : {}),
   };
+}
+
+/** Valid picked weekdays (0-6), deduped and sorted; undefined when none. */
+export function trainingWeekdays(raw: readonly number[] | undefined): number[] | undefined {
+  const days = [...new Set((raw ?? []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
+  return days.length > 0 ? days : undefined;
 }
 
 // --- Splits and day templates ------------------------------------------------
@@ -797,6 +807,7 @@ export function generateRulesWorkoutPlan(request: WorkoutPlanRequest = {}): Work
       ...(req.seniorMode ? { warmUpMinutes: 10 } : {}),
       ...(req.ramzanMode ? { ramzanVolumeScale: 0.75 } : {}),
       generator: { engine: "rules", version: WORKOUT_ENGINE_VERSION, variant: req.variant },
+      ...(req.weekdays ? { weekdays: req.weekdays } : {}),
     },
     violations,
   };

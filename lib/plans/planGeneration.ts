@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { trackEvent } from "@/lib/analytics";
 import logError from "@/lib/utils/logError";
+import { notifyNowIfAway } from "@/lib/notifications/notifications";
 
 /**
  * Plan generation runs in the background: the screen that asks for a plan
@@ -10,6 +11,12 @@ import logError from "@/lib/utils/logError";
  * one's result go unused.
  */
 export type PlanKind = "meal" | "workout";
+
+/** Shown if the user left the app while the plan was being made. */
+const READY_NOTIFICATION = {
+  meal: { title: "Your week of meals is ready", body: "Open it to see today's meals and your shopping list.", url: "/app/(tabs)/diet" },
+  workout: { title: "Your workout plan is ready", body: "Your first session is waiting.", url: "/app/(tabs)/workout" },
+} as const;
 
 type PlanGenerationState =
   | { status: "idle" }
@@ -49,6 +56,7 @@ export function runPlanGeneration<T>(kind: PlanKind, job: Job<T>): Promise<PlanG
       latest[kind] = null;
       job.save(result);
       setState(kind, IDLE);
+      void notifyNowIfAway(READY_NOTIFICATION[kind]);
       return "done";
     },
     (error: unknown) => {

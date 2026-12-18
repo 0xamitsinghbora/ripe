@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { compareCaption, comparePair, photoDue, photosOfPose, type ProgressPhoto } from "./progressPhotos";
+
+const DAY = 86_400_000;
+const photo = (id: string, day: number, pose: ProgressPhoto["pose"] = "front", weightKg?: number): ProgressPhoto => ({
+  id,
+  takenAt: day * DAY,
+  pose,
+  uri: `file:///${id}.jpg`,
+  weightKg,
+});
+
+describe("progress photos", () => {
+  const photos = [photo("c", 30), photo("a", 0), photo("s", 5, "side"), photo("b", 14)];
+
+  it("sorts a pose oldest first", () => {
+    assert.deepEqual(photosOfPose(photos, "front").map((p) => p.id), ["a", "b", "c"]);
+  });
+
+  it("compares first and latest by default, or the picked ones in time order", () => {
+    assert.deepEqual(Object.values(comparePair(photos, "front") ?? {}).map((p) => p.id), ["a", "c"]);
+    const picked = comparePair(photos, "front", { beforeId: "c", afterId: "b" });
+    assert.deepEqual([picked?.before.id, picked?.after.id], ["b", "c"]);
+    assert.equal(comparePair(photos, "side"), null);
+    assert.equal(comparePair(photos, "front", { beforeId: "b", afterId: "b" }), null);
+  });
+
+  it("captions the gap and the weight change", () => {
+    assert.equal(compareCaption(photo("a", 0, "front", 80), photo("b", 42, "front", 76.8)), "6 weeks apart · −3.2 kg");
+    assert.equal(compareCaption(photo("a", 0), photo("b", 3)), "3 days apart");
+    assert.equal(compareCaption(photo("a", 0, "front", 70), photo("b", 1, "front", 70)), "1 day apart · same weight");
+  });
+
+  it("suggests a photo when none exist or every 2 weeks", () => {
+    assert.equal(photoDue([], 0), true);
+    assert.equal(photoDue(photos, 43 * DAY), false);
+    assert.equal(photoDue(photos, 44 * DAY), true);
+  });
+});

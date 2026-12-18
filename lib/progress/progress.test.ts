@@ -142,3 +142,39 @@ void test("06:00 AM rollover groups 4 PM to 2:30 AM shift meals into one waking 
   assert.equal(report.daysLogged, 2);
   assert.equal(report.daysOnCalories, 1);
 });
+
+void test("skipped days pause the streak instead of breaking it", () => {
+  const skipped = new Set([dayOf(at(2)), dayOf(at(3))]);
+  const s = getStreak([meal(0), meal(1), meal(4), meal(5)], now, 0, skipped);
+  assert.equal(s.current, 4);
+  assert.equal(s.best, 4);
+  // Without them, the gap breaks it.
+  assert.equal(getStreak([meal(0), meal(1), meal(4), meal(5)], now).current, 2);
+});
+
+void test("a streak paused through yesterday still holds today", () => {
+  const skipped = new Set([dayOf(at(1)), dayOf(at(2))]);
+  const s = getStreak([meal(3), meal(4)], now, 0, skipped);
+  assert.equal(s.current, 2);
+  assert.equal(s.isAtRisk, true);
+});
+
+void test("estimated fill-in meals don't extend a streak", () => {
+  const estimated = { ...meal(1), estimated: true as const };
+  assert.equal(getStreak([meal(0), estimated, meal(2)], now).current, 1);
+});
+
+void test("weekly report leaves skipped days out of the days to log", () => {
+  const input = {
+    meals: [meal(0)],
+    targets: { calories: 2000, protein: 150 },
+    weighIns: [],
+    workoutTimes: [],
+    weekOf: now,
+    weekStartsOn: 1,
+    now,
+  };
+  const full = getWeeklyReport(input);
+  const skipped = getWeeklyReport({ ...input, skippedDays: new Set([dayOf(at(1)), dayOf(at(2))]) });
+  assert.equal(skipped.daysElapsed, full.daysElapsed - 2);
+});

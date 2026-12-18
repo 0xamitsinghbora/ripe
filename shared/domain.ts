@@ -241,6 +241,11 @@ export type Meal = {
    * already include it: changing servings rescales every item.
    */
   servings?: number;
+  /**
+   * Filled in for a day the user missed, from their usual meals ("Mostly my
+   * usual meals" after a break). Shown as estimated; doesn't extend a streak.
+   */
+  estimated?: true;
   /** Epoch millis; used for day/week grouping and streaks. */
   createdAt: number;
   updatedAt: number;
@@ -526,6 +531,11 @@ export type ProfileData = {
   asksLook?: boolean;
   /** Set once the last step is done; the plan stops changing itself. */
   goalReachedAt?: number;
+  /**
+   * Set with `goalReachedAt`: the trend weight at the goal. Maintenance keeps
+   * within `MAINTAIN_BAND_KG` of it, shown as a range instead of a goal line.
+   */
+  maintainAroundKg?: number;
   /** When the current step began. */
   phaseStartedAt?: number;
   /** When the gradual protein/fibre adaptation ramp began (preserved across phase transitions). */
@@ -543,11 +553,17 @@ export type ProfileData = {
   weeklyWorkouts?: WeeklyFrequency;
   /** Month-long Ramzan fasting mode (Sehri/Iftar/Taraweeh, evening hydration, reduced workout volume). */
   ramzanMode?: boolean;
+  /** The user doesn't eat breakfast: plans of 2 or 3 meals start at lunch. */
+  skipBreakfast?: boolean;
   trainingFocus?: TrainingFocus;
   /** What the user can train with, asked when a workout plan is generated. */
   workoutEquipment?: WorkoutEquipment[];
   /** Minutes per workout session, asked with the equipment. Unset: 50. */
   workoutSessionMinutes?: number;
+  /** Weekdays the user trains on (0 = Sunday). Unset: any days, `weeklyWorkouts` of them. */
+  trainingWeekdays?: number[];
+  /** Heaviest dumbbell the user has, in kg. Unset: no limit (a gym rack). */
+  maxDumbbellKg?: number;
   /** Orthopedic limitations that hard-exclude contraindicated exercises. */
   injuries?: WorkoutInjury[];
   /** Non-blocking doctor-cleared lifestyle conditions (PCOS, controlled hypothyroidism, prediabetes). */

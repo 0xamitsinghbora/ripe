@@ -12,7 +12,7 @@ export type WeeklyReport = {
   start: number;
   /** Local midnight after the last day (exclusive). */
   end: number;
-  /** Days in the week that have already started (7 for a past week). */
+  /** Days in the week that have already started (7 for a past week), less skipped ones. */
   daysElapsed: number;
   daysLogged: number;
   /** Averages over logged days only; undefined when nothing was logged. */
@@ -48,6 +48,8 @@ type ReportInput = {
   /** Custom waking-day rollover minutes after midnight. */
   rolloverMinutes?: number;
   now: number;
+  /** Days left out of `daysElapsed`: a break the user came back from, or a paused plan. */
+  skippedDays?: ReadonlySet<number>;
 };
 
 /** Local midnight of the first waking day of the week containing `ms`. */
@@ -96,7 +98,8 @@ export function getWeeklyReport(input: ReportInput): WeeklyReport {
 
   let daysElapsed = 0;
   for (let i = 0; i < 7; i++) {
-    if (wakingDayStart(addLocalDays(start, i), rollover) <= input.now) daysElapsed += 1;
+    const day = addLocalDays(start, i);
+    if (wakingDayStart(day, rollover) <= input.now && !input.skippedDays?.has(day)) daysElapsed += 1;
   }
 
   const workoutDays = new Set(

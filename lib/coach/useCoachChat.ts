@@ -23,7 +23,8 @@ const KEEP = 60;
 /** Sent with each question, so the coach follows the conversation. */
 const HISTORY = 8;
 
-type CoachTurn = CoachMessage & { at: number };
+/** `followUps` only on coach turns: next questions to offer as chips. */
+type CoachTurn = CoachMessage & { at: number; followUps?: string[] };
 
 /**
  * The conversation with the coach, kept on the phone, and `ask` to send a
@@ -37,6 +38,8 @@ export default function useCoachChat() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
+  /** The thread as it was before `clear`, until the Undo is used or dismissed. */
+  const [cleared, setCleared] = useState<CoachTurn[] | null>(null);
 
   const save = (turns: CoachTurn[]) => {
     setThread(turns.slice(-KEEP));
@@ -52,7 +55,7 @@ export default function useCoachChat() {
     setUpgradeRequired(false);
     setPending(true);
     try {
-      const answer = await askCoach({
+      const reply = await askCoach({
         question: text,
         history: thread.slice(-HISTORY).map(({ role, text: turn }) => ({ role, text: turn.slice(0, 2000) })),
         persona: {
@@ -68,7 +71,15 @@ export default function useCoachChat() {
       });
       recordLocalAiScan();
       void refreshEntitlementFromServer().catch(() => undefined);
-      save([...asked, { role: "coach", text: answer, at: Date.now() }]);
+      save([
+        ...asked,
+        {
+          role: "coach",
+          text: reply.answer,
+          at: Date.now(),
+          ...(reply.followUps?.length ? { followUps: reply.followUps } : {}),
+        },
+      ]);
       trackEvent("coach_asked", { status: "answered" });
     } catch (e) {
       const code = e instanceof ApiRequestError ? e.code : undefined;
@@ -110,11 +121,22 @@ export default function useCoachChat() {
     void ask(last.text);
   };
 
+  /** Clears the chat at once; `undoClear` brings it back (show it in a toast). */
   const clear = () => {
+    setCleared(thread.length > 0 ? thread : null);
     storage.delete(THREAD_KEY);
     setError(null);
     setUpgradeRequired(false);
   };
 
-  return { thread, pending, error, upgradeRequired, ask, retry, clear };
+  const undoClear = () => {
+    if (cleared) save(cleared);
+    setCleared(null);
+  };
+
+  /** Chips under the last answer; none once the user has asked again. */
+  const last = thread.at(-1);
+  const followUps = !pending && last?.role === "coach" ? (last.followUps ?? []) : [];
+
+  return { thread, pending, error, upgradeRequired, ask, retry, clear, undoClear, canUndoClear: cleared !== null, followUps };
 }

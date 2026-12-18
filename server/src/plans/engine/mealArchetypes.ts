@@ -187,9 +187,26 @@ const RAMZAN_THREE: { mealType: MealType; calorieRatio: number }[] = [
   { mealType: "snack", calorieRatio: 0.18 },
 ];
 
-/** The day's meal slots, in eating order, for a cuisine, meal count, and Ramzan schedule. */
-export function daySlots(cuisine: string, mealsPerDay: 2 | 3 | 4 | 5, ramzanMode = false) {
+/**
+ * No breakfast: the day starts at lunch. With three meals the third is an
+ * evening snack (chai time) between lunch and dinner.
+ */
+const NO_BREAKFAST: Record<2 | 3, { mealType: MealType; calorieRatio: number }[]> = {
+  2: [
+    { mealType: "lunch", calorieRatio: 0.45 },
+    { mealType: "dinner", calorieRatio: 0.55 },
+  ],
+  3: [
+    { mealType: "lunch", calorieRatio: 0.4 },
+    { mealType: "snack", calorieRatio: 0.18 },
+    { mealType: "dinner", calorieRatio: 0.42 },
+  ],
+};
+
+/** The day's meal slots, in eating order, for a cuisine, meal count, Ramzan schedule and breakfast choice. */
+export function daySlots(cuisine: string, mealsPerDay: 2 | 3 | 4 | 5, ramzanMode = false, skipBreakfast = false) {
   if (ramzanMode && mealsPerDay === 3) return RAMZAN_THREE;
+  if (skipBreakfast && !ramzanMode && (mealsPerDay === 2 || mealsPerDay === 3)) return NO_BREAKFAST[mealsPerDay];
   return cuisine === "indian" && mealsPerDay === 4 ? INDIAN_FOUR : DAY_SLOTS[mealsPerDay];
 }
 

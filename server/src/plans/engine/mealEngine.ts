@@ -192,6 +192,8 @@ type NormalizedMealRequest = {
   weekendBanking?: true;
   /** Ramzan schedule (Sehri / Iftar / optional Post-Taraweeh Snack). */
   ramzanMode?: true;
+  /** Only when it applies (2 or 3 meals, not Ramzan), so other plans keep their seeds. */
+  skipBreakfast?: true;
   /** Coupled NEAT daily step floor. */
   stepFloor: number;
   /** Gradual adaptation week (1–3 ramp; omitted when 4 / full targets so existing seeds stay stable). */
@@ -284,6 +286,9 @@ export function normalizeMealRequest(request: MealPlanRequest, now?: number): No
   const ramzanMode =
     (request.ramzanMode === true || request.profile?.ramzanMode === true) &&
     request.fast !== "fasting";
+  const mealCount = request.mealsPerDay === 2 ? 2 : request.mealsPerDay === 4 ? 4 : (request.mealsPerDay ?? 3) >= 5 ? 5 : 3;
+  const skipBreakfast =
+    (request.skipBreakfast ?? request.profile?.skipBreakfast) === true && !ramzanMode && mealCount <= 3;
   const stepFloor = computeStepFloor(request.profile);
   const startAt = request.profile?.adaptationStartedAt ?? request.profile?.phaseStartedAt;
   const adaptationWeek: AdaptationWeek =
@@ -335,6 +340,7 @@ export function normalizeMealRequest(request: MealPlanRequest, now?: number): No
     ...(lifestyleConditions && lifestyleConditions.length > 0 ? { lifestyleConditions } : {}),
     ...(weekendBanking ? { weekendBanking: true as const } : {}),
     ...(ramzanMode ? { ramzanMode: true as const } : {}),
+    ...(skipBreakfast ? { skipBreakfast: true as const } : {}),
     stepFloor,
     ...(adaptationWeek < 4 ? { adaptationWeek } : {}),
   };
@@ -950,7 +956,7 @@ const isPortable = (f: FoodTemplate) => {
 
 /** Whether any meal slot on the day is bought from a mess, canteen, tiffin, or restaurant. */
 function hasBoughtSlot(req: NormalizedMealRequest): boolean {
-  return daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode).some((s) =>
+  return daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode, req.skipBreakfast).some((s) =>
     isBought(cookOf(req, s.mealType)),
   );
 }
@@ -1509,7 +1515,7 @@ function chooseDay(ctx: Context, rng: Rng): { meals: DraftMeal[]; missing: MealT
   const usedToday = new Set<string>();
   const meals: DraftMeal[] = [];
   const missing: MealType[] = [];
-  const slots = daySlots(ctx.req.cuisine, ctx.req.mealsPerDay, ctx.req.ramzanMode);
+  const slots = daySlots(ctx.req.cuisine, ctx.req.mealsPerDay, ctx.req.ramzanMode, ctx.req.skipBreakfast);
   const { spread } = rampedMealProteinSpread(adaptationStateForWeek(ctx.req.adaptationWeek ?? 4));
   slots.forEach(({ mealType, calorieRatio }, slotIndex) => {
     const chosen = chooseMeal(ctx, slotIndex, mealType, usedToday, rng);
@@ -2163,10 +2169,10 @@ function cooksCacheKey(req: NormalizedMealRequest): string {
 /** Whether the day can have a food with prebiotic fibre (legumes, oats, onions) in any of its meals. */
 function prebioticPossible(req: NormalizedMealRequest): boolean {
   if (req.fasting) return false;
-  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
+  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}${req.skipBreakfast ? "-nobf" : ""}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
   let possible = prebioticCache.get(key);
   if (possible === undefined) {
-    const mealTypes = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode).map((s) => s.mealType);
+    const mealTypes = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode, req.skipBreakfast).map((s) => s.mealType);
     possible = poolFor(req).some(
       (f) =>
         f.profile.gut.includes("prebiotic") &&
@@ -2183,10 +2189,10 @@ function prebioticPossible(req: NormalizedMealRequest): boolean {
  * main). Jain with a dairy allergy, for one, has none.
  */
 export function probioticPossible(req: NormalizedMealRequest): boolean {
-  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}|${req.fasting ? "fasting" : ""}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
+  const key = `${req.cuisine}|${req.diet}|${req.allergies.join(",")}|${req.mealsPerDay}${req.skipBreakfast ? "-nobf" : ""}|${req.fasting ? "fasting" : ""}|${req.kitchen?.join(",") ?? ""}|${cooksCacheKey(req)}|${req.diningOut ? "diningOut" : ""}`;
   let possible = probioticCache.get(key);
   if (possible === undefined) {
-    const mealTypes = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode).map((s) => s.mealType);
+    const mealTypes = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode, req.skipBreakfast).map((s) => s.mealType);
     possible = poolFor(req).some(
       (f) =>
         f.profile.gut.includes("probiotic") &&
@@ -2790,7 +2796,7 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
   if (mealCalories <= 0) return [];
 
   const req = normalizeMealRequest({ ...request, days: undefined, targetMacros: target, mealsPerDay: request.mealsPerDay }, deps.now());
-  const slots = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode);
+  const slots = daySlots(req.cuisine, req.mealsPerDay, req.ramzanMode, req.skipBreakfast);
   const slotIndex = Math.min(Math.max(0, request.slotIndex), slots.length - 1);
   const mealType = meal.mealType ?? slots[slotIndex].mealType;
   const avoid = [...new Set([...(req.avoid ?? []), ...meal.foods.map((f) => f.name.toLowerCase())])].sort();
@@ -2805,27 +2811,35 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
   }, 0);
   const costWindow = origCost > 0 ? origCost * TOLERANCE.swapCost : 0;
   const seen = new Set<string>([signature(meal.foods.map((f) => f.name))]);
+  const origTemplates = meal.foods.flatMap((f) => {
+    const tpl = dbByName.get(f.name.toLowerCase());
+    return tpl ? [{ food: tpl }] : [];
+  });
+  const origActive = origTemplates.length > 0 ? handsOn(origTemplates, req) : undefined;
 
   const tryCategory = (
     catReq: NormalizedMealRequest,
     category: NonNullable<DietPlanMeal["swapCategory"]>,
     predicate?: (items: Item[]) => boolean,
     enforceCost = true,
+    accept?: (draft: { items: Item[]; cost: number; protein: number; active: number }) => boolean,
+    opts: { variants?: number; target?: typeof target } = {},
   ): DietPlanMeal | undefined => {
     const ctx: Context = { req: catReq, pool: poolFor(catReq), avoid, targets: nutrientTargetsFor(catReq), weekday };
-    for (let variant = 1; variant <= MAX_SWAP_VARIANTS; variant++) {
+    const sizeTo = opts.target ?? target;
+    for (let variant = 1; variant <= (opts.variants ?? MAX_SWAP_VARIANTS); variant++) {
       const rng = mulberry32(hash32(`${seed}:${SEED_VERSION}:swap:${category}:${variant}`));
       const chosen = chooseMeal(ctx, slotIndex, mealType, dayFoods, rng);
       if (!chosen) continue;
       if (predicate && !predicate(chosen.items)) continue;
-      const draft = sizeMeals([{ slotIndex, mealType, ...chosen, target }], null, SOLVER_SWEEPS, undefined, undefined, FIBER_PER_1000_KCAL, catReq.adaptationWeek).meals.at(0);
+      const draft = sizeMeals([{ slotIndex, mealType, ...chosen, target: sizeTo }], null, SOLVER_SWEEPS, undefined, undefined, FIBER_PER_1000_KCAL, catReq.adaptationWeek).meals.at(0);
       if (!draft) continue;
-      const calories = sumFoods(draft.items.map((it) => planFood(it.food, it.grams))).calories;
+      const draftTotals = sumFoods(draft.items.map((it) => planFood(it.food, it.grams)));
+      const calories = draftTotals.calories;
       if (Math.abs(calories - mealCalories) > kcalWindow) continue;
-      if (enforceCost && costWindow > 0) {
-        const swapCost = draft.items.reduce((s, it) => s + (it.grams / 100) * effectiveCostPer100g(it.food, catReq), 0);
-        if (Math.abs(swapCost - origCost) > costWindow) continue;
-      }
+      const swapCost = draft.items.reduce((s, it) => s + (it.grams / 100) * effectiveCostPer100g(it.food, catReq), 0);
+      if (enforceCost && costWindow > 0 && Math.abs(swapCost - origCost) > costWindow) continue;
+      if (accept && !accept({ items: draft.items, cost: swapCost, protein: draftTotals.protein, active: handsOn(draft.items, catReq) })) continue;
       const budget = slotMinutes(catReq, mealType, weekday);
       if (category !== "lazy_backup" && budget !== undefined && handsOn(draft.items, catReq) > budget * TIME_SLACK) continue;
       const key = signature(draft.items.map((it) => it.food.name));
@@ -2840,6 +2854,26 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
   };
 
   const alternatives: DietPlanMeal[] = [];
+
+  // A filter chip was picked: every alternative must meet it, so fill the list
+  // from that one rule and skip the mixed categories below.
+  if (request.preference) {
+    const rule = swapPreferenceRule(request.preference, req, { origCost, origActive, protein: target.protein });
+    const ruleTarget = rule.proteinBoost > 0
+      ? { ...target, protein: target.protein + rule.proteinBoost, carbs: Math.max(0, target.carbs - rule.proteinBoost) }
+      : target;
+    const names = new Set([meal.name.toLowerCase()]);
+    // Each call skips meals already offered; a repeat name with other portions is skipped too.
+    for (let tries = 0; tries < count * 2 && alternatives.length < count; tries++) {
+      const found = tryCategory(rule.req, rule.category, undefined, false, rule.accept, { variants: PREFERENCE_SWAP_VARIANTS, target: ruleTarget });
+      if (!found) break;
+      if (names.has(found.name.toLowerCase())) continue;
+      names.add(found.name.toLowerCase());
+      alternatives.push(found);
+    }
+    return alternatives;
+  }
+
   // (A) Same Groceries
   const sameGroceries = tryCategory(req, "same_groceries", undefined, true) ?? tryCategory(req, "same_groceries", undefined, false);
   if (sameGroceries) alternatives.push(sameGroceries);
@@ -2890,6 +2924,64 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
     });
   }
   return alternatives;
+}
+
+/** Hands-on minutes a "no cooking" swap may take: assembling and reheating, the same bar as the lazy backup. */
+const NO_COOK_MINUTES = 10;
+/** A cheaper swap costs at most this share of the original. */
+const CHEAPER_SHARE = 0.85;
+/** A quicker swap saves at least this many hands-on minutes. */
+const QUICKER_SAVES_MIN = 5;
+/** Extra protein, in grams, a "more protein" swap must add; it is sized for twice that, carbs giving way. */
+const MORE_PROTEIN_G = 5;
+/** A filter chip rejects most candidates, so it looks through more of them. */
+const PREFERENCE_SWAP_VARIANTS = 40;
+
+/** The request and acceptance test for one swap filter chip. Exported for tests. */
+export function swapPreferenceRule(
+  preference: NonNullable<MealSwapRequest["preference"]>,
+  req: NormalizedMealRequest,
+  original: { origCost: number; origActive: number | undefined; protein: number },
+): {
+  req: NormalizedMealRequest;
+  category: NonNullable<DietPlanMeal["swapCategory"]>;
+  accept: (draft: { cost: number; protein: number; active: number }) => boolean;
+  /** Grams of protein to add to the sizing target, taken from carbs. */
+  proteinBoost: number;
+} {
+  switch (preference) {
+    case "no_cook":
+      return {
+        req: { ...req, time: { weekday: NO_COOK_MINUTES, weekend: NO_COOK_MINUTES } },
+        category: "lazy_backup",
+        accept: (d) => d.active <= NO_COOK_MINUTES,
+        proteinBoost: 0,
+      };
+    case "quicker": {
+      // Unknown original time: anything that counts as a quick meal.
+      const limit = original.origActive === undefined ? NO_COOK_MINUTES : Math.max(NO_COOK_MINUTES, original.origActive - QUICKER_SAVES_MIN);
+      return {
+        req: { ...req, time: { weekday: limit, weekend: limit } },
+        category: "lazy_backup",
+        accept: (d) => d.active <= limit && (original.origActive === undefined || d.active < original.origActive),
+        proteinBoost: 0,
+      };
+    }
+    case "cheaper":
+      return {
+        req,
+        category: "same_groceries",
+        accept: (d) => original.origCost <= 0 || d.cost <= original.origCost * CHEAPER_SHARE,
+        proteinBoost: 0,
+      };
+    case "more_protein":
+      return {
+        req,
+        category: "same_groceries",
+        accept: (d) => d.protein >= original.protein + MORE_PROTEIN_G,
+        proteinBoost: MORE_PROTEIN_G * 2,
+      };
+  }
 }
 
 // --- Output ------------------------------------------------------------------------------

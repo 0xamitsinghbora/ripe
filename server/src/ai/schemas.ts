@@ -169,6 +169,14 @@ export const RECIPE_SCHEMA = recipe({ food: NUMBER }, ["food"]);
 /** A recipe from a craving or an import: ingredients carry their own gram estimate. */
 export const CRAVING_OR_IMPORT_RECIPE_SCHEMA = recipe({ gramsEstimate: NUMBER }, ["gramsEstimate"], { name: STRING }, ["name"]);
 
+/** A craving recipe, plus the calories of the dish as usually served, for "have the real thing". */
+export const CRAVING_RECIPE_SCHEMA = recipe(
+  { gramsEstimate: NUMBER },
+  ["gramsEstimate"],
+  { name: STRING, usualCalories: NUMBER, usualServing: STRING },
+  ["name"]
+);
+
 export const BATCH_PREP_SCHEMA = object(
   {
     totalMinutes: NUMBER,
@@ -254,4 +262,31 @@ export const VOICE_WORKOUT_SCHEMA = object(
   ["workout_date", "overall_notes", "exercises", "ambiguities"]
 );
 
-export const COACH_ANSWER_SCHEMA = object({ answer: STRING }, ["answer"]);
+export const MENU_SCAN_SCHEMA = object(
+  {
+    picks: arrayOf(
+      object(
+        {
+          name: STRING,
+          portion: STRING,
+          kcalMin: NUMBER,
+          kcalMax: NUMBER,
+          proteinG: NUMBER,
+          reason: STRING,
+          box: arrayOf(NUMBER, "[ymin, xmin, ymax, xmax], each 0-1000."),
+        },
+        ["name", "portion", "kcalMin", "kcalMax", "reason"]
+      )
+    ),
+    note: STRING,
+  },
+  ["picks"]
+);
+
+export const COACH_ANSWER_SCHEMA = object(
+  {
+    answer: STRING,
+    followUps: arrayOf(STRING, "Up to 3 short next questions, in the user's voice."),
+  },
+  ["answer"]
+);

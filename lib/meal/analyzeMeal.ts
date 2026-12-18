@@ -20,6 +20,7 @@ import { recordLocalAiScan, refreshEntitlementFromServer } from "../pricing/enti
 import type { NutritionLabel } from "@/shared/nutritionLabel";
 import { trackEvent } from "../analytics";
 import { recordMealLoggedEvent } from "./trackMeal";
+import { correctionDiff, type CorrectionDiff } from "./correctionDiff";
 import { tryOnDevicePhotoAnalysis } from "./onDevicePhotoGate";
 
 /**
@@ -179,6 +180,37 @@ export async function correctMeal(mealId: string, correction: string): Promise<v
     updateMeal(mealId, { status: "done" });
     throw error;
   }
+}
+
+export type CorrectionPreview = {
+  result: Awaited<ReturnType<typeof api.analyzeCorrection>>;
+  diff: CorrectionDiff;
+};
+
+/**
+ * Works out what a correction would change, without saving anything, so the
+ * fix screen can show before and after first. Null when the meal is gone or
+ * the correction matched no food. Save what the user saw with `applyCorrection`.
+ */
+export async function previewCorrection(mealId: string, correction: string): Promise<CorrectionPreview | null> {
+  const existing = getMealWithItems(mealId);
+  if (!existing) return null;
+  const previousItems = existing.mealItems.map((item) => ({ name: item.name, grams: item.grams }));
+  const result = await api.analyzeCorrection(previousItems, correction, existing.meal.photoId);
+  if (result.items.length === 0) return null;
+  return { result, diff: correctionDiff(existing.mealItems, result.items) };
+}
+
+/** Saves a correction the user accepted in the preview. */
+export function applyCorrection(mealId: string, preview: CorrectionPreview): void {
+  const existing = getMealWithItems(mealId);
+  if (!existing) return;
+  const { result } = preview;
+  replaceMealItems(mealId, result.items);
+  const name =
+    existing.meal.name && existing.meal.name !== UNIDENTIFIED_MEAL_NAME ? existing.meal.name : result.name;
+  updateMeal(mealId, { status: "done", name, unmatched: result.unmatched ?? [], confidence: undefined });
+  trackEvent("meal_corrected", { method: "ai", has_photo: Boolean(existing.meal.photoId) });
 }
 
 /** Swaps a recognized meal for one of its alternatives. */

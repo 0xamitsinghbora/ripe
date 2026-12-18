@@ -541,7 +541,10 @@ export function getPlanUpdate(params: {
     next.phaseStartedAt = now;
     next.goal = following?.goal ?? "maintain";
     next.weightChangeRate = following?.weeklyRateKg ?? 0;
-    if (!following) next.goalReachedAt = now;
+    if (!following) {
+      next.goalReachedAt = now;
+      next.maintainAroundKg = weight;
+    }
     next.stepsDone = (data.stepsDone ?? 0) + 1;
     // The scale says it's over; a picture tells whether it was fat that went.
     if (!isTooLight && weight / data.height ** 2 >= UNDERWEIGHT_BMI) next.asksLook = true;

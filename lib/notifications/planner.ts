@@ -21,7 +21,7 @@ import {
  * plan's last update) so re-planning doesn't push it back.
  */
 
-export type NotificationKind = "meal" | "hydration" | "streak" | "nudge" | "plan" | "tape" | "weekly" | "prep";
+export type NotificationKind = "meal" | "hydration" | "streak" | "nudge" | "plan" | "tape" | "weekly" | "prep" | "trial";
 
 export type MealSlot = "breakfast" | "lunch" | "dinner";
 
@@ -56,6 +56,13 @@ export type NotificationSettings = {
   prepTime: number;
   /** Suppresses non-fasting reminders during sleep hours. */
   quietHours: QuietHours;
+  /** Most reminders in one day (1 to 5), fasting schedules excepted. */
+  maxPerDay: number;
+  /**
+   * Kinds that went quiet because the user kept ignoring them, with when.
+   * Turning that kind back on in Reminders removes it from here.
+   */
+  mutedKinds: Partial<Record<NotificationKind, number>>;
 };
 
 /** Prep reminders go out after dinner, in time to soak or set curd before bed. */
@@ -84,15 +91,19 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
   prepReminders: true,
   prepTime: PREP_MINUTES,
   quietHours: { ...DEFAULT_QUIET_HOURS },
+  maxPerDay: 3,
+  mutedKinds: {},
 };
 
 export type NotificationRoute =
   | "/app"
   | "/app/(add)/manual-meal"
   | "/app/(tabs)/diet"
+  | "/app/(tabs)/workout"
   | "/app/(settings)/tape"
   | "/app/(mealPlan)/prep"
-  | "/app/(home)/weekly-report";
+  | "/app/(home)/weekly-report"
+  | "/app/(settings)/pro";
 
 type PlannedNotification = {
   /** Stable for the same reminder, so re-planning leaves it scheduled. */
@@ -145,6 +156,12 @@ export type PlannerInput = {
   rolloverMinutes?: number;
   /** Ramzan mode: shifts meal & hydration pings strictly to non-fasting evening/pre-dawn hours. */
   ramzanMode?: boolean;
+  /** When a free trial ends, if the user is on one: they were promised a reminder 2 days before. */
+  trialEndsAt?: number;
+  /** Days the streak passes over (breaks the user came back from, pauses). */
+  skippedDays?: ReadonlySet<number>;
+  /** The plan is paused today: only the trial reminder still goes out. */
+  paused?: boolean;
 };
 
 type Moment = "streak" | "nudge0" | "nudge1" | "nudge2";
@@ -295,11 +312,12 @@ const TAPE_DAYS = [3, 17, 31];
 const WEEKLY_ACTIVE_DAYS = 14;
 /** The coach sends the week on Sunday evening, as the week ends. */
 const WEEKLY_HOUR = 19;
-/** Anti-irritation guard: minimum gap and daily cap for non-fasting reminders. */
+/** Anti-irritation guard: minimum gap between non-fasting reminders. The daily cap is the user's `maxPerDay`. */
 const MIN_SPACING_MS = 90 * MINUTE;
-const MAX_DAILY_NOTIFICATIONS = 3;
+export const MAX_PER_DAY_RANGE = [1, 5] as const;
 
 const KIND_PRIORITY: Record<NotificationKind, number> = {
+  trial: 8,
   streak: 7,
   nudge: 6,
   plan: 5,
@@ -372,6 +390,7 @@ function applyDailyBudgetAndSpacing(
   items: PlannedNotification[],
   rollover: number,
   ramzanMode: boolean,
+  maxPerDay: number,
 ): PlannedNotification[] {
   if (ramzanMode) {
     return items.sort((a, b) => a.at - b.at);
@@ -392,7 +411,7 @@ function applyDailyBudgetAndSpacing(
     );
     const chosen: PlannedNotification[] = [];
     for (const candidate of ordered) {
-      if (chosen.length >= MAX_DAILY_NOTIFICATIONS) break;
+      if (chosen.length >= maxPerDay) break;
       const tooClose = chosen.some((existing) => Math.abs(existing.at - candidate.at) < MIN_SPACING_MS);
       if (!tooClose) chosen.push(candidate);
     }
@@ -404,6 +423,10 @@ function applyDailyBudgetAndSpacing(
 
 export function planNotifications(input: PlannerInput): PlannedNotification[] {
   const { settings, meals, now } = input;
+  if (input.paused) {
+    const trial = trialReminder(input.trialEndsAt, now);
+    return trial ? [trial] : [];
+  }
   const rollover = clampDayRolloverMinutes(input.rolloverMinutes);
   const shiftMode = isNightShiftRollover(rollover);
   const ramzanMode = input.ramzanMode === true;
@@ -413,7 +436,7 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
   const today = dayOf(now, rollover);
   const logged = meals.filter(isLogged);
   const lastLog = logged.reduce<number | undefined>((max, m) => (max === undefined || m.createdAt > max ? m.createdAt : max), undefined);
-  const streak = getStreak(meals, now, rollover);
+  const streak = getStreak(meals, now, rollover, input.skippedDays);
 
   const { voice } = input;
   const tone: NudgeTone = voice ? (voice.tone ?? "direct") : "gentle";
@@ -608,7 +631,37 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
     });
   }
 
-  return applyDailyBudgetAndSpacing(planned, rollover, ramzanMode);
+  const muted = settings.mutedKinds;
+  const maxPerDay = Math.min(MAX_PER_DAY_RANGE[1], Math.max(MAX_PER_DAY_RANGE[0], Math.round(settings.maxPerDay)));
+  const limited = applyDailyBudgetAndSpacing(
+    planned.filter((n) => muted[n.kind] === undefined),
+    rollover,
+    ramzanMode,
+    maxPerDay,
+  );
+  // A promise, not a nudge: outside the daily cap, never muted.
+  const trial = trialReminder(input.trialEndsAt, now);
+  return trial ? [...limited, trial].sort((a, b) => a.at - b.at) : limited;
+}
+
+/** Days before a trial ends that the reminder goes out, at 10 AM. */
+const TRIAL_REMINDER_DAYS = 2;
+const TRIAL_REMINDER_HOUR = 10;
+
+/** The "trial ends in 2 days" reminder, or nothing when its time has passed. */
+export function trialReminder(trialEndsAt: number | undefined, now: number): PlannedNotification | undefined {
+  if (trialEndsAt === undefined || trialEndsAt <= now) return undefined;
+  const day = addLocalDays(new Date(trialEndsAt).setHours(0, 0, 0, 0), -TRIAL_REMINDER_DAYS);
+  const when = at(day, TRIAL_REMINDER_HOUR * 60);
+  if (when <= now) return undefined;
+  return {
+    id: `trial:${day}`,
+    kind: "trial",
+    at: when,
+    title: "Your free week ends in 2 days",
+    body: "After that, Ripe Pro renews. To stop it, cancel any time before then in your store's subscriptions.",
+    url: "/app/(settings)/pro",
+  };
 }
 
 /**

@@ -1,0 +1,10 @@
+const DAY_MS = 86_400_000;
+/** Days averaged into the trend: one week evens out water and scale noise. */
+export const TREND_DAYS = 7;
+
+/** The trend weight at `at`: the mean of weigh-ins in the 7 days up to it. Undefined with none. */
+export function trendWeightAt(weighIns: readonly { at: number; kg: number }[], at: number): number | undefined {
+  const window = weighIns.filter((w) => w.at <= at && w.at > at - TREND_DAYS * DAY_MS);
+  if (window.length === 0) return undefined;
+  return Math.round((window.reduce((s, w) => s + w.kg, 0) / window.length) * 10) / 10;
+}

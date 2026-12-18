@@ -99,6 +99,6 @@ export default defineConfig(
     },
   },
   {
-    ignores: ["babel.config.js", "metro.config.js", ".agents/**", ".claude/**", "server/dist/**"],
+    ignores: ["babel.config.js", "metro.config.js", ".agents/**", ".claude/**", "server/dist/**", "docs/**"],
   }
 );

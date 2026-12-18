@@ -9,6 +9,7 @@ import {
   zeroMicros,
 } from "@/shared/nutrition/nutrientShape";
 import generateId from "../id";
+import { withRestoredMeal, type DeletedMeal } from "./mealRestore";
 import { mealTypeForTime } from "../../meal/mealTime";
 import { getProfile } from "./profileRepository";
 import { type Macros, type Meal, type MealItem, type MealStatus, type MealType, type MealItemInput, type MealWithItems, type Micros, type Nutrients, dayRollover } from "@/shared/domain";
@@ -136,6 +137,30 @@ export function logCompletedMeal(params: {
   return meal.id;
 }
 
+/**
+ * Logs an estimated meal on a past day (a missed day filled with the usual
+ * meal): done at once, marked `estimated`, at `createdAt`.
+ */
+export function logEstimatedMeal(params: {
+  createdAt: number;
+  name?: string;
+  mealType: MealType;
+  items: MealItemInput[];
+}): string {
+  const meal: Meal = {
+    id: generateId(),
+    status: "done",
+    name: params.name,
+    mealType: params.mealType,
+    estimated: true,
+    createdAt: params.createdAt,
+    updatedAt: Date.now(),
+  };
+  writeMeals([...readMeals(), meal].sort((a, b) => a.createdAt - b.createdAt));
+  replaceMealItems(meal.id, params.items);
+  return meal.id;
+}
+
 export function getMeal(mealId: string): Meal | null {
   return readMeals().find((m) => m.id === mealId) ?? null;
 }
@@ -158,14 +183,28 @@ export function updateMeal(
   writeMeals(meals);
 }
 
-export function deleteMeal(mealId: string): void {
+/**
+ * Deletes a meal and its items. Returns what was deleted, so an Undo toast
+ * can hand it to `restoreMeal`; null when there was no such meal.
+ */
+export function deleteMeal(mealId: string): DeletedMeal | null {
   const meals = readMeals();
   const target = meals.find((m) => m.id === mealId);
+  if (!target) return null;
+  const allItems = readMealItems();
   writeMeals(meals.filter((m) => m.id !== mealId));
-  writeMealItems(readMealItems().filter((i) => i.mealId !== mealId));
-  if (target?.status === "done") {
+  writeMealItems(allItems.filter((i) => i.mealId !== mealId));
+  if (target.status === "done") {
     trackEvent("meal_deleted", { meal_type: target.mealType });
   }
+  return { meal: target, items: allItems.filter((i) => i.mealId === mealId) };
+}
+
+/** Undo for `deleteMeal`: puts the meal and its items back as they were. */
+export function restoreMeal(deleted: DeletedMeal): void {
+  const restored = withRestoredMeal(readMeals(), readMealItems(), deleted);
+  writeMeals(restored.meals);
+  writeMealItems(restored.items);
 }
 
 /**

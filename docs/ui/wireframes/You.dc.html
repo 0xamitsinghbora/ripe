@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>You wireframe</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1A1A1A}a:hover{color:#000}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: #FFFFFF; color: #1A1A1A; font-family: Inter, system-ui, sans-serif">
+
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 48px 20px 24px; display: flex; flex-direction: column; gap: 20px">
+
+    <header style="display: flex; align-items: center; gap: 14px">
+      <div style="width: 56px; height: 56px; border-radius: 28px; background: #E6E6E6; flex: none"></div>
+      <div style="flex: 1; min-width: 0">
+        <h1 style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 600">[Your name]</h1>
+        <p style="margin: 2px 0 0; font-size: 13px; color: #5E5E5E">Losing 0.5 kg a week · Free plan</p>
+      </div>
+    </header>
+
+    <section aria-label="Daily targets" style="border: 1.5px solid #1A1A1A; border-radius: 20px; padding: 16px 16px 16px 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600">Daily targets</h2>
+        <a href="#" style="font-size: 14px; font-weight: 600; padding: 12px 0 12px 12px">Adjust</a>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+        <div><div style="font-size: 18px; font-weight: 600">2,100</div><div style="font-size: 12px; color: #5E5E5E">kcal</div></div>
+        <div><div style="font-size: 18px; font-weight: 600">110 g</div><div style="font-size: 12px; color: #5E5E5E">protein</div></div>
+        <div><div style="font-size: 18px; font-weight: 600">240 g</div><div style="font-size: 12px; color: #5E5E5E">carbs</div></div>
+        <div><div style="font-size: 18px; font-weight: 600">70 g</div><div style="font-size: 12px; color: #5E5E5E">fat</div></div>
+      </div>
+    </section>
+
+    <section aria-label="Body" style="display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600">Body</h2>
+      <div style="border: 1px solid #DDDDDD; border-radius: 16px; overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-bottom: 1px solid #DDDDDD">
+          <div style="flex: 1"><div style="font-size: 15px; font-weight: 500">Weight</div><div style="font-size: 12px; color: #5E5E5E">72.4 kg · goal 68 kg</div></div>
+          <a href="#" style="height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #CCCCCC; display: flex; align-items: center; font-size: 14px; font-weight: 600; text-decoration: none">Log</a>
+        </div>
+        <sc-for list="{{body}}" as="r" hint-placeholder-count="2">
+          <a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-bottom: 1px solid #DDDDDD; text-decoration: none">
+            <span style="flex: 1; font-size: 15px">{{r.label}}</span>
+            <span style="font-size: 13px; color: #5E5E5E">{{r.value}}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <section aria-label="Settings" style="display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600">Settings</h2>
+      <div style="border: 1px solid #DDDDDD; border-radius: 16px; overflow: hidden">
+        <sc-for list="{{settings}}" as="r" hint-placeholder-count="8">
+          <a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-bottom: 1px solid #DDDDDD; text-decoration: none">
+            <span style="flex: 1; font-size: 15px">{{r.label}}</span>
+            <span style="font-size: 13px; color: #5E5E5E">{{r.value}}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E5E5E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <a href="#" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 26px; background: #F1F1F1; font-size: 15px; font-weight: 600; text-decoration: none">Try Ripe Pro</a>
+  </div>
+
+    <div style="padding: 8px 16px; background: #FFFFFF; border-top: 1px solid #EEEEEE">
+    <div style="display: flex; align-items: center; gap: 2px; background: #F1F1F1; border-radius: 28px; padding: 4px 4px 4px 18px">
+      <a href="Main.dc.html" aria-label="Log food, a workout or weight, or ask the coach" style="flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; font-size: 16px; color: #5E5E5E; text-decoration: none; white-space: nowrap; overflow: hidden">e.g. weighed 72.1 kg today</a>
+      <a href="Main.dc.html" aria-label="Log with camera" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"></path><circle cx="12" cy="13" r="3"></circle></svg></a>
+      <a href="Main.dc.html" aria-label="Log by voice" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: #1A1A1A">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M19 10a7 7 0 0 1-14 0M12 17v5"></path></svg></a>
+    </div>
+  </div>
+
+<nav aria-label="Tabs" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 4px 8px 20px; background: #FFFFFF">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; text-decoration: none; color: #6E6E6E; font-size: 11px; font-weight: 500">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Today</a>
+    <a href="Food.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; text-decoration: none; color: #6E6E6E; font-size: 11px; font-weight: 500">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 0-3 3-3 7h3v11"></path></svg>Food</a>
+    <a href="Train.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; text-decoration: none; color: #6E6E6E; font-size: 11px; font-weight: 500">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"></path></svg>Train</a>
+    <a href="You.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; text-decoration: none; color: #1A1A1A; font-size: 11px; font-weight: 600">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>You</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      body: [
+        { label: 'Measurements', value: 'Waist 84 cm' },
+        { label: 'Cycle', value: 'Day 12' }
+      ],
+      settings: [
+        { label: 'Goal & plan', value: 'Lose weight' },
+        { label: 'Units', value: 'kg · cm' },
+        { label: 'Reminders', value: '3 on' },
+        { label: 'Health Connect', value: 'Connected' },
+        { label: 'Household', value: '2 people' },
+        { label: 'Appearance', value: 'System' },
+        { label: 'Account & data', value: '' },
+        { label: 'About', value: '' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

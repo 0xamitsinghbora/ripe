@@ -243,3 +243,40 @@ export const foodReports = pgTable(
   },
   (t) => [index("food_reports_created_idx").on(t.createdAt)],
 );
+
+// --- Family --------------------------------------------------------------------
+
+/** A family of linked accounts (shared/family.ts). Each member keeps their own plan. */
+export const families = pgTable("families", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  /** Joins with it; the head can replace it. */
+  inviteCode: text("invite_code").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * One row per member; a user is in at most one family. `status` is the
+ * member's day (percentages only); `prep` their planned meals for the next
+ * days, for the cook's combined list.
+ */
+export const familyMembers = pgTable(
+  "family_members",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    familyId: uuid("family_id")
+      .notNull()
+      .references(() => families.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    displayName: text("display_name").notNull(),
+    isCook: boolean("is_cook").notNull().default(false),
+    shareStatus: boolean("share_status").notNull().default(true),
+    status: jsonb("status"),
+    statusUpdatedAt: timestamp("status_updated_at", { withTimezone: true }),
+    prep: jsonb("prep"),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("family_members_family_idx").on(t.familyId)],
+);

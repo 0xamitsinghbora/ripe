@@ -6,6 +6,7 @@
  * they agree.
  */
 
+import type { Family, FamilyMemberStatus, FamilyPrepMeal, FamilyPrepMealGroup } from "./family";
 import type { BarcodeProduct } from "./barcode";
 import type { Goal, KitchenAppliance, LearnedUnit, MacroNutrients, MealAlternative, MealItemInput, Profile, ProfileData, Targets, WeeklyCheckInSummary, WorkoutEquipment, WorkoutInjury, WeightUnit } from "./domain";
 import type { CulinaryPreference, DietaryPreference, DietPlan, DietPlanMeal, WorkoutPlan } from "./plans";
@@ -183,6 +184,11 @@ export type MealPlanRequest = {
   weekendBanking?: boolean;
   /** Ramzan mode (Sehri, Iftar, optional Post-Taraweeh Snack). */
   ramzanMode?: boolean;
+  /**
+   * No breakfast: the day starts at lunch. Only with 2 or 3 meals a day and
+   * outside Ramzan mode; otherwise ignored. Falls back to the profile's.
+   */
+  skipBreakfast?: boolean;
   /** Gradual adaptation week (1–3) for fibre, prebiotics and meal protein spread; 4 = full targets. */
   adaptationWeek?: AdaptationWeek;
 };
@@ -230,7 +236,15 @@ export type MealSwapRequest = Omit<MealPlanRequest, "targetCalories" | "targetMa
   dayFoods?: string[];
   /** The weekday the meal is on (0 = Sunday): weekend meals get the user's weekend minutes. */
   weekday?: number;
+  /**
+   * What the user wants from the swap, from the filter chips: every alternative
+   * then has to be quicker, cheaper, higher in protein, or need no cooking.
+   */
+  preference?: MealSwapPreference;
 };
+
+export const MEAL_SWAP_PREFERENCES = ["quicker", "cheaper", "more_protein", "no_cook"] as const;
+export type MealSwapPreference = (typeof MEAL_SWAP_PREFERENCES)[number];
 
 export type MealSwapResponse = { alternatives: DietPlanMeal[] };
 
@@ -316,6 +330,11 @@ export type RecipeCatalogResponse = {
     averageRating: number;
     ratingCount: number;
     estimatedCostInr?: number;
+    /**
+     * Cravings only: the dish as it is usually served (a restaurant plate or a
+     * typical home serving), so the user can choose "the real thing" instead.
+     */
+    usual?: { calories: number; serving: string };
   };
   generatedByModel: boolean;
 };
@@ -415,6 +434,11 @@ export type WorkoutPlanRequest = {
   injuries?: WorkoutInjury[];
   /** Minutes per session, 20-120. Default 50. */
   sessionMinutes?: number;
+  /**
+   * Weekdays to train on (0 = Sunday). When set, the plan has one day per
+   * weekday and `daysPerWeek` is ignored.
+   */
+  trainingWeekdays?: number[];
   /** 0 is the default plan; regenerate sends the next number for a different one. */
   variant?: number;
   /** Ramzan volume reduction (20-30% fewer working sets). */
@@ -568,7 +592,69 @@ export type CoachAskRequest = {
   context: CoachContext;
 };
 
-export type CoachAskResponse = { answer: string };
+/**
+ * `answer` may mark its one key number or action as **bold**; nothing else.
+ * `followUps`: up to 3 short questions the user might ask next, in their voice.
+ */
+export type CoachAskResponse = { answer: string; followUps?: string[] };
+
+// --- Menu scan ----------------------------------------------------------------
+
+/**
+ * `POST /v1/analyze/menu`, Ripe Pro only: multipart with `photo` (a restaurant
+ * menu) and `context`, a JSON `MenuScanContext`.
+ */
+export type MenuScanContext = {
+  /** Calories and protein still left today. */
+  kcalLeft: number;
+  proteinLeft: number;
+  diet?: DietaryPreference;
+  allergies?: string[];
+};
+
+export type MenuScanPick = {
+  /** As written on the menu. */
+  name: string;
+  /** "6 pieces", "1 plate". */
+  portion: string;
+  /** Restaurant food is always a range. */
+  kcalMin: number;
+  kcalMax: number;
+  proteinG?: number;
+  /** "45 g protein", "Pairs well with 1 roti". */
+  reason: string;
+  /** Where the line is on the photo, [ymin, xmin, ymax, xmax] each 0-1000, when found. */
+  box?: [number, number, number, number];
+};
+
+export type MenuScanResponse = {
+  /** Up to 3, best first. */
+  picks: MenuScanPick[];
+  /** One more option that fits with a change: "Butter chicken fits too, at about 700 kcal; skip the naan." */
+  note?: string;
+};
+
+// --- Family -------------------------------------------------------------------
+
+/** `family` is null when the user isn't in one. */
+export type FamilyResponse = { family: Family | null };
+
+export type FamilyCreateRequest = { name: string; displayName: string };
+export type FamilyJoinRequest = { code: string; displayName: string };
+
+/** The signed-in member's own settings in the family. */
+export type FamilyMemberUpdateRequest = {
+  displayName?: string;
+  isCook?: boolean;
+  shareStatus?: boolean;
+};
+
+export type FamilyStatusUpdateRequest = { status: FamilyMemberStatus };
+
+/** This member's planned meals for the next days, replacing what was sent before. */
+export type FamilyPrepUpdateRequest = { meals: FamilyPrepMeal[] };
+
+export type FamilyPrepResponse = { day: string; meals: FamilyPrepMealGroup[] };
 
 // --- Auth, Entitlements, Cloud Sync & Direct Photo Upload -------------------
 

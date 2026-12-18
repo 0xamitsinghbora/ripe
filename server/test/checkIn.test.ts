@@ -352,6 +352,8 @@ void test("phases follow each other, then the goal is reached and the plan rests
   const second = update({ ...first.data, phaseStartedAt: now - 200 * DAY }, weights(90.3, 0));
   assert.equal(second?.notice.kind, "goal");
   assert.equal(second.data.goal, "maintain");
+  // Maintenance keeps around the weight the goal was reached at.
+  assert.equal(second.data.maintainAroundKg, second.notice.weight);
   const done = { ...second.data, phaseStartedAt: now - 200 * DAY };
   assert.equal(update(done, weights(86, 0)), undefined);
   assert.equal(needsWeighIn({ profile: profileOf(done), weighIns: [], now }), false);

@@ -14,6 +14,15 @@ import type {
   CheckInRecalibrateResponse,
   CoachAskRequest,
   CoachAskResponse,
+  MenuScanContext,
+  MenuScanResponse,
+  FamilyCreateRequest,
+  FamilyJoinRequest,
+  FamilyMemberUpdateRequest,
+  FamilyPrepResponse,
+  FamilyPrepUpdateRequest,
+  FamilyResponse,
+  FamilyStatusUpdateRequest,
   CheckInNarrateResponse,
   CreateCheckoutRequest,
   CreateCheckoutResponse,
@@ -109,7 +118,7 @@ import { timeoutSignal } from "./timeout";
  */
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "PUT" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   form?: FormData;
   timeoutMs?: number;
@@ -454,9 +463,8 @@ export function suggestProductSwaps(body: ProductSwapsRequest): Promise<ProductS
 }
 
 /** One answer from the in-app coach; the model writes it, so allow it the plan timeout. */
-export async function askCoach(body: CoachAskRequest): Promise<string> {
-  const { answer } = await request<CoachAskResponse>("/v1/coach/ask", { body, timeoutMs: apiConfig.planTimeoutMs });
-  return answer;
+export function askCoach(body: CoachAskRequest): Promise<CoachAskResponse> {
+  return request<CoachAskResponse>("/v1/coach/ask", { body, timeoutMs: apiConfig.planTimeoutMs });
 }
 
 export function parsePlanConstraints(body: ParsePlanConstraintsRequest): Promise<ParsePlanConstraintsResponse> {
@@ -593,6 +601,60 @@ export function revokeOtherSessions(): Promise<RevokeOtherSessionsResponse> {
 
 export function getMe(): Promise<MeResponse> {
   return request<MeResponse>("/v1/me");
+}
+
+// --- Menu scan ----------------------------------------------------------------
+
+/** Ripe Pro: the best picks on a restaurant menu photo for what's left today. */
+export function scanMenu(photoUri: string, context: MenuScanContext): Promise<MenuScanResponse> {
+  const form = new FormData();
+  form.append("photo", { uri: photoUri, type: "image/jpeg", name: "menu.jpg" } as unknown as Blob);
+  form.append("context", JSON.stringify(context));
+  return request<MenuScanResponse>("/v1/analyze/menu", { form, timeoutMs: apiConfig.uploadTimeoutMs });
+}
+
+// --- Family -------------------------------------------------------------------
+
+export function getFamily(): Promise<FamilyResponse> {
+  return request<FamilyResponse>("/v1/family");
+}
+
+export function createFamily(body: FamilyCreateRequest): Promise<FamilyResponse> {
+  return request<FamilyResponse>("/v1/family", { body });
+}
+
+export function joinFamily(body: FamilyJoinRequest): Promise<FamilyResponse> {
+  return request<FamilyResponse>("/v1/family/join", { body });
+}
+
+export function updateFamilyMe(body: FamilyMemberUpdateRequest): Promise<FamilyResponse> {
+  return request<FamilyResponse>("/v1/family/me", { method: "PATCH", body });
+}
+
+export function leaveFamily(): Promise<FamilyResponse> {
+  return request<FamilyResponse>("/v1/family/leave", { method: "POST" });
+}
+
+/** Head only. */
+export function removeFamilyMember(userId: string): Promise<FamilyResponse> {
+  return request<FamilyResponse>(`/v1/family/members/${encodeURIComponent(userId)}`, { method: "DELETE" });
+}
+
+/** Head only: the old code stops working. */
+export function rotateFamilyInvite(): Promise<FamilyResponse> {
+  return request<FamilyResponse>("/v1/family/invite/rotate", { method: "POST" });
+}
+
+export function putFamilyStatus(body: FamilyStatusUpdateRequest): Promise<void> {
+  return request<undefined>("/v1/family/me/status", { method: "PUT", body });
+}
+
+export function putFamilyPrep(body: FamilyPrepUpdateRequest): Promise<void> {
+  return request<undefined>("/v1/family/me/prep", { method: "PUT", body });
+}
+
+export function getFamilyPrep(day: string): Promise<FamilyPrepResponse> {
+  return request<FamilyPrepResponse>(`/v1/family/prep?day=${encodeURIComponent(day)}`);
 }
 
 export function deleteAccount(): Promise<DeleteAccountResponse> {

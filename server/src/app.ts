@@ -15,6 +15,7 @@ import {
   type CheckInNarrateResponse,
   type CheckInRecalibrateResponse,
   type CoachAskResponse,
+  type MenuScanResponse,
   type ParsePlanConstraintsResponse,
   type ParseWorkoutConstraintsResponse,
   type RecipeCatalogResponse,
@@ -33,6 +34,7 @@ import {
   type VoiceWorkoutSet,
   type VoiceWorkoutSetType,
   type WorkoutPlanResponse,
+  MEAL_SWAP_PREFERENCES,
   type WorkoutProgressionResponse,
 } from "../../shared/api";
 import { DAY_MS, HOUR_MS, dayOf, fnv1a32, normalizeName, round1 } from "../../shared/math";
@@ -41,6 +43,9 @@ import buildNutritionInputs, { isSameActivity } from "../../shared/nutrition/bui
 import { computeEnergy } from "../../shared/nutrition/computeNutritionTargets";
 import { formatCheckInFallbackNarrative } from "../../shared/nutrition/checkInNarrative";
 import { tryCoachTemplate } from "./ai/coachTemplates";
+import { registerFamilyRoutes } from "./routes/family";
+import { readCoachAnswer } from "./ai/coachAnswer";
+import { menuScanSystemPrompt, menuScanUserPrompt, readMenuScan } from "./ai/menuScan";
 import { getAdaptationStepUpdate } from "./nutrition/adaptation";
 import {
   countReadings,
@@ -65,7 +70,7 @@ import {
   voiceWorkoutUserPrompt,
   workoutConstraintsPrompt,
 } from "./ai/prompts";
-import { CHECK_IN_NARRATIVE_SCHEMA, COACH_ANSWER_SCHEMA, PLAN_CONSTRAINTS_SCHEMA, VOICE_WORKOUT_SCHEMA, WORKOUT_CONSTRAINTS_SCHEMA } from "./ai/schemas";
+import { CHECK_IN_NARRATIVE_SCHEMA, COACH_ANSWER_SCHEMA, MENU_SCAN_SCHEMA, PLAN_CONSTRAINTS_SCHEMA, VOICE_WORKOUT_SCHEMA, WORKOUT_CONSTRAINTS_SCHEMA } from "./ai/schemas";
 import { parsePlanConstraintNote, parseVoiceWorkoutTranscript, parseWorkoutConstraintNote, resolveCanonicalExercise } from "../../shared/planning";
 import { EXERCISE_LIBRARY, type Muscle } from "../../shared/planning/exerciseLibrary";
 import { evaluateDeloadTrigger, evaluateDoubleProgression } from "./plans/progressionEngine";
@@ -220,6 +225,7 @@ const MealPlanSchema = PlanPreferencesSchema.extend({
   bandit: z.looseObject({}).optional(),
   weekendBanking: z.boolean().optional(),
   ramzanMode: z.boolean().optional(),
+  skipBreakfast: z.boolean().optional(),
   adaptationWeek: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
 });
 
@@ -244,6 +250,7 @@ const MealSwapSchema = PlanPreferencesSchema.extend({
   dayFoods: z.array(z.string().max(300)).max(60).optional(),
   fast: z.literal("fasting").optional(),
   weekday: z.number().int().min(0).max(6).optional(),
+  preference: z.enum(MEAL_SWAP_PREFERENCES).optional(),
 });
 
 const MealRecipeSchema = z.object({
@@ -300,9 +307,27 @@ const WorkoutPlanSchema = z.object({
     .optional(),
   injuries: z.array(z.enum(WORKOUT_INJURIES)).max(WORKOUT_INJURIES.length).optional(),
   sessionMinutes: z.number().int().min(20).max(120).optional(),
+  trainingWeekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7).optional(),
   variant: z.number().int().min(0).max(1_000_000).optional(),
   ramzanMode: z.boolean().optional(),
   seniorMode: z.boolean().optional(),
+});
+
+/** A multipart text field holding JSON; null when missing or not JSON. */
+function parseJsonField(value: unknown): unknown {
+  if (typeof value !== "string") return null;
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+const MenuScanContextSchema = z.object({
+  kcalLeft: z.number().min(-5000).max(10_000),
+  proteinLeft: z.number().min(-500).max(1000),
+  diet: z.enum(DIETARY_PREFERENCES).optional(),
+  allergies: z.array(z.string().max(40)).max(20).optional(),
 });
 
 const ProgressionSetSchema = z.object({
@@ -669,6 +694,7 @@ export function createApp(deps: AppDeps) {
   const CANONICAL_EXERCISE_NAMES = EXERCISE_LIBRARY.map((e) => e.name);
   const VOICE_WORKOUT_SYSTEM = voiceWorkoutSystemPrompt(CANONICAL_EXERCISE_NAMES);
   const COACH_SYSTEM = coachSystemPrompt();
+  const MENU_SCAN_SYSTEM = menuScanSystemPrompt();
   const app = new Hono();
   app.use("*", async (c, next) => {
     await runWithAiContext(
@@ -808,6 +834,7 @@ export function createApp(deps: AppDeps) {
     billingFetch: deps.billingFetch,
     analytics,
   });
+  registerFamilyRoutes(app, { auth, db });
 
   // Checks the database too, so an uptime monitor sees a broken one.
   // `minAppVersion` tells old builds to update (lib/updates/minVersion.ts).
@@ -849,6 +876,36 @@ export function createApp(deps: AppDeps) {
       const ephemeral = c.req.query("ephemeral") === "1";
       const photoId = ephemeral ? undefined : await photos.save(bytes, mediaType, user?.id);
       return c.json<PhotoAnalysis>({ ...analysis, ...(photoId ? { photoId } : {}) });
+    }
+  );
+
+  /** Ripe Pro: the best picks on a restaurant menu for what's left of the day. */
+  app.post(
+    "/v1/analyze/menu",
+    bodyLimit({ maxSize: MAX_PHOTO_BYTES + 64 * 1024 }),
+    async (c) => {
+      const user = await resolveOptionalUser(c, auth);
+      if (!user) throw new ApiError("unauthorized", "Sign in to scan menus");
+      const entitlement = await getUserEntitlement(db, valkey, user.id);
+      if (!entitlement.isPaid) throw new ApiError("forbidden", "Menu scan is part of Ripe Pro.");
+      const form = await c.req.formData().catch(() => {
+        throw new ApiError("bad_request", "Expected multipart form data");
+      });
+      const photo = form.get("photo");
+      if (!(photo instanceof File) || !isSupportedImage(photo.type)) {
+        throw new ApiError("bad_request", "Field 'photo' must be a JPEG, PNG, GIF or WebP image");
+      }
+      const rawContext = form.get("context");
+      const parsed = MenuScanContextSchema.safeParse(parseJsonField(rawContext));
+      if (!parsed.success) throw new ApiError("bad_request", "Field 'context' must be a menu scan context");
+      await beforeAiCall(c, "/v1/analyze/menu")();
+      const raw = await ai.json(menuScanUserPrompt(parsed.data), {
+        systemInstruction: MENU_SCAN_SYSTEM,
+        images: [{ data: new Uint8Array(await photo.arrayBuffer()), mediaType: photo.type }],
+        schema: MENU_SCAN_SCHEMA,
+        maxOutputTokens: 2048,
+      });
+      return c.json<MenuScanResponse>(readMenuScan(raw));
     }
   );
 
@@ -1280,10 +1337,9 @@ export function createApp(deps: AppDeps) {
       schema: COACH_ANSWER_SCHEMA,
       maxOutputTokens: 2048,
     });
-    const answer =
-      raw && typeof raw === "object" && "answer" in raw && typeof raw.answer === "string" ? raw.answer.trim() : "";
-    if (!answer) throw new ApiError("ai_unavailable", "The coach couldn't answer that. Try again.");
-    return c.json<CoachAskResponse>({ answer });
+    const reply = readCoachAnswer(raw, question);
+    if (!reply) throw new ApiError("ai_unavailable", "The coach couldn't answer that. Try again.");
+    return c.json<CoachAskResponse>(reply);
   });
 
   /** Server-authoritative adaptive TDEE, EMA trend, phase progression, and weekly check-in evaluation. */

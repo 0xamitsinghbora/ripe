@@ -1301,3 +1301,83 @@ describe("seasonal produce, vegan B12 note & learned preferences", () => {
     }
   });
 });
+
+describe("swap filter chips", () => {
+  const indian = () => request({ culinaryPreference: "indian", locale: IN, dietaryPreference: "vegetarian", goal: "maintain" });
+  const macroProtein = (m: { totalMacros?: { protein: number } }) => m.totalMacros?.protein ?? 0;
+
+  test("no cooking and quicker swaps take less hands-on time", () => {
+    const r = indian();
+    const p = plan(r);
+    for (const slotIndex of [0, 1, 2]) {
+      const meal = p.days[0].meals[slotIndex];
+      for (const preference of ["no_cook", "quicker"] as const) {
+        const swaps = suggestRulesMealSwaps({ ...r, meal, slotIndex, mealsPerDay: 3, preference }, counterDeps(), 3);
+        for (const s of swaps) {
+          const active = s.minutes?.active;
+          if (active === undefined) continue;
+          if (preference === "no_cook") assert.ok(active <= 10, `${preference} ${s.name}: ${active} min`);
+          if (preference === "quicker" && meal.minutes) assert.ok(active < meal.minutes.active, `${s.name}: ${active} vs ${meal.minutes.active}`);
+        }
+      }
+    }
+  });
+
+  test("more protein swaps add protein, and every chip still finds something across the day", () => {
+    const r = indian();
+    const p = plan(r);
+    const found: Record<string, number> = {};
+    for (const slotIndex of [0, 1, 2]) {
+      const meal = p.days[0].meals[slotIndex];
+      for (const preference of ["no_cook", "quicker", "cheaper", "more_protein"] as const) {
+        const swaps = suggestRulesMealSwaps({ ...r, meal, slotIndex, mealsPerDay: 3, preference }, counterDeps(), 3);
+        found[preference] = (found[preference] ?? 0) + swaps.length;
+        assert.equal(new Set(swaps.map((s) => s.name)).size, swaps.length, `${preference}: repeated names`);
+        if (preference === "more_protein") {
+          for (const s of swaps) assert.ok(macroProtein(s) >= macroProtein(meal) + 5, `${s.name}: ${macroProtein(s)} vs ${macroProtein(meal)}`);
+        }
+      }
+    }
+    for (const [preference, n] of Object.entries(found)) assert.ok(n > 0, `${preference} found nothing`);
+  });
+
+  test("swaps with a chip are deterministic", () => {
+    const r = indian();
+    const p = plan(r);
+    const swap = { ...r, meal: p.days[0].meals[1], slotIndex: 1, mealsPerDay: 3, preference: "cheaper" as const };
+    assert.deepEqual(suggestRulesMealSwaps(swap, counterDeps()), suggestRulesMealSwaps(swap, counterDeps()));
+  });
+});
+
+describe("skipping breakfast", () => {
+  const indian = (extra: Partial<MealPlanRequest> = {}) =>
+    ({ ...request({ culinaryPreference: "indian", locale: IN, dietaryPreference: "vegetarian", goal: "maintain" }), ...extra });
+
+  test("three meals start at lunch, with an evening snack", () => {
+    const p = plan(indian({ mealsPerDay: 3, skipBreakfast: true }));
+    for (const day of p.days) {
+      assert.deepEqual(day.meals.map((m) => m.mealType), ["lunch", "snack", "dinner"]);
+    }
+  });
+
+  test("two meals are lunch and dinner, and the day still hits its calories", () => {
+    const r = indian({ mealsPerDay: 2, skipBreakfast: true });
+    const p = plan(r);
+    const target = r.targetCalories ?? 0;
+    for (const day of p.days) {
+      assert.deepEqual(day.meals.map((m) => m.mealType), ["lunch", "dinner"]);
+      if (target > 0) assert.ok(Math.abs(day.totalCalories - target) / target < 0.1, `${day.totalCalories} vs ${target}`);
+    }
+  });
+
+  test("the profile's choice counts, and it is ignored with four meals or in Ramzan", () => {
+    const fromProfile = plan({ ...indian({ mealsPerDay: 3 }), profile: { ...indian().profile, skipBreakfast: true } as MealPlanRequest["profile"] });
+    assert.equal(fromProfile.days[0].meals[0].mealType, "lunch");
+    assert.equal(plan(indian({ mealsPerDay: 4, skipBreakfast: true })).days[0].meals[0].mealType, "breakfast");
+    assert.equal(plan(indian({ mealsPerDay: 3, skipBreakfast: true, ramzanMode: true })).days[0].meals[0].mealType, "breakfast");
+  });
+
+  test("leaving it off keeps today's plans exactly", () => {
+    assert.deepEqual(plan(indian({ mealsPerDay: 3 })), plan(indian({ mealsPerDay: 3, skipBreakfast: false })));
+  });
+});

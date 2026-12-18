@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { createRecipeService, normalizeBatchPrepReply } from "../src/services/recipes";
+import { createRecipeService, normalizeBatchPrepReply, usualDish } from "../src/services/recipes";
 import { ApiError } from "../src/http";
 import { UnsafeUrlError } from "../src/net/publicFetch";
 import { generateVerifiedSeasonalDrops } from "../scripts/recipes/seasonalDrops";
@@ -421,5 +421,24 @@ describe("recipe rating safety", () => {
       [3, "community_verified"],
       [3, "community_verified"],
     ]);
+  });
+});
+
+describe("usualDish (the real thing behind a craving)", () => {
+  test("keeps a believable estimate above the lighter version, rounded", () => {
+    assert.deepEqual(usualDish({ usualCalories: 718, usualServing: "1 restaurant plate" }, 540), {
+      usual: { calories: 720, serving: "1 restaurant plate" },
+    });
+  });
+
+  test("drops estimates that are missing, absurd or not heavier", () => {
+    assert.deepEqual(usualDish({}, 540), {});
+    assert.deepEqual(usualDish({ usualCalories: "lots" }, 540), {});
+    assert.deepEqual(usualDish({ usualCalories: 9000 }, 540), {});
+    assert.deepEqual(usualDish({ usualCalories: 560 }, 540), {});
+  });
+
+  test("names a serving when the model left it out", () => {
+    assert.deepEqual(usualDish({ usualCalories: 800, usualServing: "  " }, 500), { usual: { calories: 800, serving: "1 serving" } });
   });
 });

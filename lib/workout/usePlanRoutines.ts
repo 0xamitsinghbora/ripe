@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { evaluateWorkoutProgression, readCachedWorkoutProgression } from "@/lib/api/client";
-import { useWorkoutPlan } from "@/lib/db/hooks";
+import { useProfile, useWorkoutPlan } from "@/lib/db/hooks";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import { EXERCISE_CATALOG } from "@/lib/workout/workoutCatalog";
 import { EXERCISE_LIBRARY, type Equipment, type Muscle } from "@/shared/planning/exerciseLibrary";
@@ -8,6 +8,7 @@ import type { DeloadEvaluation, DoubleProgressionRecommendation, WorkoutProgress
 import type { WorkoutRoutine } from "@/lib/workout/sessionTypes";
 import type { WorkoutPlan } from "@/shared/plans";
 import { PLAN_ROUTINE_PREFIX, planToday } from "./planToday";
+import { capToDumbbells } from "./dumbbellCap";
 
 const DEFAULT_DELOAD: DeloadEvaluation = {
   deloadRecommended: false,
@@ -156,7 +157,11 @@ export default function usePlanRoutines() {
   }, [progressionRequest]);
 
   const deload = serverEval.deload;
-  const progressionTargets = serverEval.targets;
+  const maxDumbbellKg = useProfile().data?.maxDumbbellKg;
+  const progressionTargets = useMemo(
+    () => capToDumbbells(serverEval.targets, maxDumbbellKg),
+    [serverEval.targets, maxDumbbellKg],
+  );
 
   const today = useMemo(() => planToday(plan, workoutHistory), [plan, workoutHistory]);
 

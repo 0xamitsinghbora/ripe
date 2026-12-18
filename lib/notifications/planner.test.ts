@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   planNotifications,
   resolveNotificationVoice,
+  trialReminder,
   type PlannerInput,
 } from "./planner";
 
@@ -360,4 +361,73 @@ void test("daily cap and minimum spacing drop overlapping lower-priority meal pi
   for (let i = 1; i < sundayItems.length; i++) {
     assert.ok(sundayItems[i].at - sundayItems[i - 1].at >= 90 * 60_000);
   }
+});
+
+const busyWeek = {
+  meals: [meal(1, 8, "breakfast"), meal(1, 13, "lunch"), meal(1, 20, "dinner")],
+  prep: [{ day: on(0, 0), tasks: ["Soak rajma"] }],
+};
+const perDay = (list: { at: number }[]) => {
+  const counts = new Map<number, number>();
+  for (const n of list) {
+    const d = new Date(n.at).setHours(0, 0, 0, 0);
+    counts.set(d, (counts.get(d) ?? 0) + 1);
+  }
+  return Math.max(0, ...counts.values());
+};
+
+void test("cap and mutes: never sends more than maxPerDay in a day", () => {
+  const loose = plan({ ...busyWeek, settings: { ...DEFAULT_SETTINGS, maxPerDay: 5 } });
+  assert.ok(perDay(loose) > 1, `setup must plan several a day, got ${perDay(loose)}`);
+  for (const maxPerDay of [1, 2, 3]) {
+    const out = plan({ ...busyWeek, settings: { ...DEFAULT_SETTINGS, maxPerDay } });
+    assert.ok(perDay(out) <= maxPerDay, `max ${maxPerDay}: ${perDay(out)}`);
+  }
+});
+
+void test("cap and mutes: clamps a stored cap to 1 to 5", () => {
+  const zero = plan({ ...busyWeek, settings: { ...DEFAULT_SETTINGS, maxPerDay: 0 } });
+  assert.ok(perDay(zero) <= 1);
+});
+
+void test("cap and mutes: leaves out muted kinds", () => {
+  const all = plan({ ...busyWeek, settings: { ...DEFAULT_SETTINGS, maxPerDay: 5 } });
+  const kind = all[0]?.kind;
+  assert.ok(kind, "expected at least one reminder");
+  const muted = plan({ ...busyWeek, settings: { ...DEFAULT_SETTINGS, maxPerDay: 5, mutedKinds: { [kind]: now } } });
+  assert.ok(!muted.some((n) => n.kind === kind));
+});
+
+void test("trial: a reminder 2 days before the trial ends, at 10 AM", () => {
+  const ends = new Date(2026, 6, 9, 18, 0).getTime();
+  const out = plan({ trialEndsAt: ends });
+  const trial = out.find((n) => n.kind === "trial");
+  assert.ok(trial);
+  assert.equal(new Date(trial.at).getDate(), 7);
+  assert.equal(new Date(trial.at).getHours(), 10);
+  assert.equal(trial.url, "/app/(settings)/pro");
+});
+
+void test("trial: nothing once the reminder time has passed, or without a trial", () => {
+  assert.equal(trialReminder(new Date(2026, 6, 3, 9).getTime(), now), undefined);
+  assert.equal(trialReminder(undefined, now), undefined);
+  assert.equal(trialReminder(now - DAY, now), undefined);
+});
+
+void test("trial: outside the daily cap and never muted", () => {
+  const ends = new Date(2026, 6, 9, 18, 0).getTime();
+  const out = plan({
+    trialEndsAt: ends,
+    settings: { ...DEFAULT_SETTINGS, maxPerDay: 1, mutedKinds: { trial: now } },
+    meals: [meal(1, 8, "breakfast"), meal(1, 13, "lunch")],
+  });
+  assert.ok(out.some((n) => n.kind === "trial"));
+});
+
+void test("pause: no reminders while the plan is paused, except the trial one", () => {
+  const ends = new Date(2026, 6, 9, 18, 0).getTime();
+  assert.ok(plan({ ...busyWeek }).length > 0);
+  const out = plan({ ...busyWeek, paused: true, trialEndsAt: ends });
+  assert.deepEqual(out.map((n) => n.kind), ["trial"]);
+  assert.deepEqual(plan({ ...busyWeek, paused: true }), []);
 });

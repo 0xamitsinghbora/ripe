@@ -218,4 +218,9 @@ export type WorkoutPlan = {
   ramzanVolumeScale?: number;
   /** How the plan was made; rules-engine plans only. */
   generator?: { engine: "rules"; version: number; variant: number };
+  /**
+   * The weekdays (0 = Sunday) the days are trained on, in order; the other
+   * days are rest. Unset: the next day in turn on any day.
+   */
+  weekdays?: number[];
 };
