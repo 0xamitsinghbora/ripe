@@ -39,6 +39,7 @@ export default function ProfileAccountSection({ region }: Props) {
   const [providers, setProviders] = useState<AuthProvidersResponse | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [linking, setLinking] = useState<"apple" | "google" | null>(null);
   const [revokingOthers, setRevokingOthers] = useState(false);
@@ -71,7 +72,7 @@ export default function ProfileAccountSection({ region }: Props) {
       await pushCloudSync();
       Toast.show({ text: "Cloud backup saved.", variant: "success" });
     } catch {
-      Toast.show({ text: "Could not reach server to back up.", variant: "error" });
+      Toast.show({ text: "Could not reach the server to back up. Check your connection and try again.", variant: "error" });
     } finally {
       setSyncing(false);
     }
@@ -86,7 +87,7 @@ export default function ProfileAccountSection({ region }: Props) {
         variant: restored ? "success" : "default",
       });
     } catch {
-      Toast.show({ text: "Could not reach server to restore.", variant: "error" });
+      Toast.show({ text: "Could not reach the server to restore. Check your connection and try again.", variant: "error" });
     } finally {
       setSyncing(false);
     }
@@ -133,7 +134,7 @@ export default function ProfileAccountSection({ region }: Props) {
         variant: "success",
       });
     } catch {
-      Toast.show({ text: "Could not revoke other sessions right now.", variant: "error" });
+      Toast.show({ text: "Could not sign out other devices. Check your connection and try again.", variant: "error" });
     } finally {
       setRevokingOthers(false);
     }
@@ -147,7 +148,7 @@ export default function ProfileAccountSection({ region }: Props) {
       setMe(null);
       Toast.show({ text: "Account permanently deleted.", variant: "default" });
     } catch {
-      Toast.show({ text: "Could not delete account right now.", variant: "error" });
+      Toast.show({ text: "Could not delete your account. Check your connection and try again.", variant: "error" });
     } finally {
       setDeleting(false);
     }
@@ -209,7 +210,13 @@ export default function ProfileAccountSection({ region }: Props) {
             />
             <ListRow
               title="Restore from cloud"
-              onPress={busy ? undefined : () => void handleRestore()}
+              onPress={
+                busy
+                  ? undefined
+                  : () => {
+                      setRestoreDialogOpen(true);
+                    }
+              }
             />
             <ListRow
               title={revokingOthers ? "Signing out other devices…" : "Sign out other devices"}
@@ -251,6 +258,18 @@ export default function ProfileAccountSection({ region }: Props) {
         }}
         onSignedIn={(res) => {
           if (res.me) setMe(res.me);
+        }}
+      />
+
+      <AlertDialog
+        open={restoreDialogOpen}
+        onOpenChange={setRestoreDialogOpen}
+        destructive
+        title="Restore from cloud?"
+        description="This replaces the meals, workouts and profile on this phone with your last cloud backup. Anything logged since that backup will be lost."
+        confirmText="Restore"
+        onConfirm={() => {
+          void handleRestore();
         }}
       />
 
