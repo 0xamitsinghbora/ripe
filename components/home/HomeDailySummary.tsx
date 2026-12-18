@@ -136,17 +136,6 @@ function PillarTile({ item, active }: { item: PillarBreakdownItem; active: boole
           {active || item.score > 0 ? item.score : "–"}
         </Text>
       </View>
-      <View style={[styles.pillarTrack, { backgroundColor: color(item.tone, 0.2) }]}>
-        <View
-          style={[
-            styles.pillarFill,
-            {
-              width: `${Math.min(100, Math.max(0, item.score))}%`,
-              backgroundColor: tint,
-            },
-          ]}
-        />
-      </View>
       <Text variant="caption" tone="textTertiary" numeric numberOfLines={1}>
         {item.detail}
       </Text>
@@ -178,7 +167,6 @@ export default function HomeDailySummary({
   const calorieRatio = targets.calories > 0 ? totalMacros.calories / targets.calories : 0;
   const calorieLabel = over ? "Calories over" : "Calories left";
   const qualityScore = Math.round(totalMicros.score);
-  const hasFood = totalMacros.calories > 0;
   const fiberGoal = fiberTarget ?? getTargets("carbs", "fiber")[0];
   const waterValue = formatFluidParts(water.totalMl, water.system).value;
   const waterTarget = formatFluidParts(water.targetMl, water.system);
@@ -227,14 +215,14 @@ export default function HomeDailySummary({
           feedback="light"
           scaleTo={0.99}
           accessibilityRole="button"
-          accessibilityLabel={`HealthOS score ${healthOs.hasActivity ? healthOs.score : "none"}. ${Math.abs(left).toLocaleString()} ${calorieLabel}, Protein ${Math.round(totalMacros.protein)} g, Fiber ${Math.round(totalMicros.fiber)} g, Water ${waterValue} ${waterTarget.unit}`}
+          accessibilityLabel={`Daily score ${healthOs.hasActivity ? healthOs.score : "none"}. ${Math.abs(left).toLocaleString()} ${calorieLabel}, Protein ${Math.round(totalMacros.protein)} g, Fiber ${Math.round(totalMicros.fiber)} g, Water ${waterValue} ${waterTarget.unit}`}
           accessibilityHint="All nutrients"
           onPress={openNutrients}
         >
           <View style={styles.hero}>
             <View style={styles.heroHeader}>
               <Text variant="overline" tone="textSecondary">
-                HealthOS index
+                Daily score
               </Text>
               <View style={styles.nutrientsHint}>
                 <Text variant="caption" weight="600" tone="textSecondary">
@@ -291,19 +279,6 @@ export default function HomeDailySummary({
                     numberOfLines={1}
                   >
                     {over ? "kcal over" : "kcal left"}
-                  </Text>
-                </View>
-                <View style={[styles.qualityBadge, { backgroundColor: color("fill") }]}>
-                  <Text variant="caption" tone="textSecondary">
-                    Quality{" "}
-                  </Text>
-                  <Text
-                    variant="caption"
-                    weight="700"
-                    numeric
-                    tone={hasFood ? "success" : "textTertiary"}
-                  >
-                    {hasFood ? `${qualityScore}` : "–"}
                   </Text>
                 </View>
               </View>
@@ -410,15 +385,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  pillarTrack: {
-    height: 3,
-    borderRadius: radius.full,
-    overflow: "hidden",
-  },
-  pillarFill: {
-    height: "100%",
-    borderRadius: radius.full,
-  },
   caloriesBlock: {
     gap: space.xs,
   },
@@ -432,13 +398,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "baseline",
     gap: space.xs,
-  },
-  qualityBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: space.sm,
-    paddingVertical: 3,
-    borderRadius: radius.full,
   },
   calorieTrack: {
     height: 8,
