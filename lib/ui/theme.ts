@@ -106,7 +106,7 @@ const dark: SemanticColors = {
   sleep: [59, 121, 242], // #3B79F2 Blue (Sleep)
   protein: [245, 138, 192], // #F58AC0 Pink
   carbs: [255, 138, 43], // #FF8A2B Orange
-  fat: [59, 121, 242], // #3B79F2 Blue
+  fat: [110, 155, 255], // #6E9BFF Blue (5.3:1 on surface as text; Sleep stays #3B79F2)
   success: [74, 201, 138], // #4AC98A
   warning: [240, 170, 60], // #F0AA3C
   danger: [255, 102, 92], // #FF665C
