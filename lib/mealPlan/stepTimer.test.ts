@@ -6,8 +6,9 @@ describe("parseStepTimer", () => {
   it("reads minutes and marks the phrase", () => {
     const text = "Add the paneer and cook on low for 3 minutes, stirring gently.";
     const timer = parseStepTimer(text);
-    assert.equal(timer?.seconds, 180);
-    assert.equal(text.slice(timer!.start, timer!.end), "3 minutes");
+    assert.ok(timer);
+    assert.equal(timer.seconds, 180);
+    assert.equal(text.slice(timer.start, timer.end), "3 minutes");
   });
 
   it("uses the upper end of a range", () => {

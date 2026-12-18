@@ -36,7 +36,7 @@ export function useCookTimer(totalSeconds: number) {
         return next;
       });
     }, 250);
-    return () => clearInterval(id);
+    return () => { clearInterval(id); };
   }, [state.status]);
 
   const start = useCallback(() => {
@@ -44,8 +44,8 @@ export function useCookTimer(totalSeconds: number) {
     setNow(at);
     setState((s) => startTimer(s, at));
   }, []);
-  const pause = useCallback(() => setState((s) => pauseTimer(s, Date.now())), []);
-  const reset = useCallback(() => setState(idleTimer(totalSeconds)), [totalSeconds]);
+  const pause = useCallback(() => { setState((s) => pauseTimer(s, Date.now())); }, []);
+  const reset = useCallback(() => { setState(idleTimer(totalSeconds)); }, [totalSeconds]);
 
   return {
     status: state.status,
