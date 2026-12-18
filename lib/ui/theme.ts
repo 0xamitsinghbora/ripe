@@ -1,14 +1,13 @@
 import type { ViewStyle } from "react-native";
 
 /**
- * Central design token theme for Ripe — the single source of truth extending
- * our React Native `StyleSheet` styling system.
+ * Central design token theme for Ripe: the single source of truth for colour,
+ * type, spacing and motion.
  *
- * Palette: HealthOS dark-first system — Night (`#1B1B1D`) deep dark canvas
- * and Graphite (`#2A2A2D`) high-contrast card surfaces, with four vibrant
- * pillar accents (Diet Orange `#FF8A2B`, Workout Pink `#F58AC0`, Recovery
- * Lilac `#C3A8FF`, Sleep Blue `#3B79F2`). Light mode remains available for
- * users who explicitly choose it in settings.
+ * Neutral base (off-white / near-black), ink for the main action, and six soft
+ * colour families that each mean one thing: protein rose, carbs honey, fat
+ * blue, water aqua, training lavender, fibre sage. Meal slots reuse them:
+ * breakfast = carbs, lunch = fiber, snack = protein, dinner = train.
  */
 
 type RGB = readonly [number, number, number];
@@ -51,8 +50,12 @@ type SemanticColors = {
   success: RGB;
   warning: RGB;
   danger: RGB;
-  /** Calm slate-blue for secondary data series (drop sets, secondary charts). */
+  /** Water (aqua). */
   info: RGB;
+  /** Grey bars in charts (the highlighted bar is ink). */
+  chartBar: RGB;
+  /** Ring and progress-bar tracks. */
+  track: RGB;
   /** Scheme-independent white — camera overlays, media scrims. */
   white: RGB;
   /** Scheme-independent black — scrims, shadows. */
@@ -60,57 +63,61 @@ type SemanticColors = {
 };
 
 const light: SemanticColors = {
-  bg: [247, 245, 240], // #F7F5F0 warm paper
+  bg: [246, 246, 243], // #F6F6F3 neutral canvas
   surface: [255, 255, 255], // #FFFFFF
   surfaceRaised: [255, 255, 255], // #FFFFFF
-  fill: [239, 236, 229], // #EFECE5
-  border: [229, 225, 216], // #E5E1D8
-  text: [23, 20, 15], // #17140F warm ink
-  textSecondary: [107, 101, 92], // #6B655C
-  textTertiary: [158, 151, 140], // #9E978C
-  accent: [207, 74, 28], // #CF4A1C persimmon (4.5:1 on white)
-  accentSoft: [251, 236, 228], // #FBECE4
+  fill: [238, 238, 234], // #EEEEEA
+  border: [238, 238, 234], // #EEEEEA
+  text: [23, 23, 27], // #17171B
+  textSecondary: [95, 96, 104], // #5F6068
+  textTertiary: [111, 112, 120], // #6F7078 (spec said #75767E, which is 4.17:1 on bg)
+  accent: [23, 23, 27], // #17171B the main action is ink, not a colour
+  accentSoft: [238, 238, 234], // #EEEEEA
   onAccent: [255, 255, 255], // #FFFFFF
   onColor: [255, 255, 255], // #FFFFFF
-  diet: [207, 74, 28], // #CF4A1C orange
-  workout: [209, 59, 134], // #D13B86 pink
-  recovery: [118, 74, 224], // #764AE0 lilac
-  sleep: [37, 93, 214], // #255DD6 blue
-  protein: [208, 47, 92], // #D02F5C raspberry
-  carbs: [208, 140, 11], // #D08C0B saffron
-  fat: [46, 111, 219], // #2E6FDB cobalt
-  success: [30, 138, 87], // #1E8A57
-  warning: [199, 122, 10], // #C77A0A
-  danger: [209, 47, 47], // #D12F2F
-  info: [31, 147, 184], // #1F93B8 sea (water)
+  diet: [104, 168, 106], // #68A86A = fiber data
+  workout: [160, 134, 210], // #A086D2 = train data
+  recovery: [94, 154, 216], // #5E9AD8 = fat data
+  sleep: [47, 166, 192], // #2FA6C0 = water data
+  protein: [212, 120, 128], // #D47880
+  carbs: [191, 140, 62], // #BF8C3E
+  fat: [94, 154, 216], // #5E9AD8
+  success: [23, 23, 27], // #17171B success is ink, never green
+  warning: [105, 69, 0], // #694500 carbs ink: "needs attention" text only
+  danger: [118, 54, 61], // #76363D destructive actions only
+  info: [47, 166, 192], // #2FA6C0 water
+  chartBar: [214, 215, 220], // #D6D7DC
+  track: [238, 238, 234], // #EEEEEA
   white: [255, 255, 255],
   black: [0, 0, 0],
 };
 
 const dark: SemanticColors = {
-  bg: [27, 27, 29], // #1B1B1D Night deep dark canvas
-  surface: [42, 42, 45], // #2A2A2D Graphite high-contrast card surface
-  surfaceRaised: [54, 54, 58], // #36363A elevated Graphite surface
-  fill: [58, 58, 62], // #3A3A3E tracks, chips, inputs
-  border: [72, 72, 78], // #48484E crisp hairline
-  text: [246, 246, 248], // #F6F6F8 primary foreground
-  textSecondary: [168, 168, 176], // #A8A8B0
-  textTertiary: [154, 154, 162], // #9A9AA2 (5.1:1 on surface)
-  accent: [255, 138, 43], // #FF8A2B Orange primary accent
-  accentSoft: [58, 37, 20], // #3A2514
-  onAccent: [27, 27, 29], // #1B1B1D Night ink on Orange
+  bg: [17, 17, 19], // #111113 neutral canvas
+  surface: [27, 27, 31], // #1B1B1F
+  surfaceRaised: [35, 35, 40], // #232328
+  fill: [38, 38, 43], // #26262B
+  border: [38, 38, 43], // #26262B
+  text: [242, 242, 244], // #F2F2F4
+  textSecondary: [167, 168, 176], // #A7A8B0
+  textTertiary: [140, 141, 149], // #8C8D95
+  accent: [242, 242, 244], // #F2F2F4 the main action is ink, not a colour
+  accentSoft: [38, 38, 43], // #26262B
+  onAccent: [20, 20, 22], // #141416
   onColor: [255, 255, 255], // #FFFFFF
-  diet: [255, 138, 43], // #FF8A2B Orange (Diet)
-  workout: [245, 138, 192], // #F58AC0 Pink (Workout)
-  recovery: [195, 168, 255], // #C3A8FF Lilac (Recovery)
-  sleep: [59, 121, 242], // #3B79F2 Blue (Sleep)
-  protein: [245, 138, 192], // #F58AC0 Pink
-  carbs: [255, 138, 43], // #FF8A2B Orange
-  fat: [110, 155, 255], // #6E9BFF Blue (5.3:1 on surface as text; Sleep stays #3B79F2)
-  success: [74, 201, 138], // #4AC98A
-  warning: [240, 170, 60], // #F0AA3C
-  danger: [255, 102, 92], // #FF665C
-  info: [92, 195, 227], // #5CC3E3
+  diet: [140, 201, 141], // #8CC98D = fiber data
+  workout: [188, 166, 236], // #BCA6EC = train data
+  recovery: [136, 184, 236], // #88B8EC = fat data
+  sleep: [98, 198, 220], // #62C6DC = water data
+  protein: [238, 152, 160], // #EE98A0
+  carbs: [227, 179, 106], // #E3B36A
+  fat: [136, 184, 236], // #88B8EC
+  success: [242, 242, 244], // #F2F2F4 success is ink, never green
+  warning: [251, 226, 191], // #FBE2BF carbs ink: "needs attention" text only
+  danger: [255, 211, 214], // #FFD3D6 destructive actions only
+  info: [98, 198, 220], // #62C6DC water
+  chartBar: [59, 60, 67], // #3B3C43
+  track: [42, 42, 48], // #2A2A30
   white: [255, 255, 255],
   black: [0, 0, 0],
 };
@@ -133,33 +140,42 @@ type PillarColorToken = {
   onAccent: string;
 };
 
-/** Vibrant pillar accent colors (Diet, Workout, Recovery, Sleep). */
+/** Pillar colours, from the families: diet = fiber, workout = train, recovery = fat, sleep = water (dark-scheme values). */
 export const pillarColors: Record<PillarKey, PillarColorToken> = {
-  diet: {
-    accent: "#FF8A2B",
-    rgb: [255, 138, 43],
-    soft: "#3A2514",
-    onAccent: "#1B1B1D",
-  },
-  workout: {
-    accent: "#F58AC0",
-    rgb: [245, 138, 192],
-    soft: "#38212E",
-    onAccent: "#1B1B1D",
-  },
-  recovery: {
-    accent: "#C3A8FF",
-    rgb: [195, 168, 255],
-    soft: "#2D273D",
-    onAccent: "#1B1B1D",
-  },
-  sleep: {
-    accent: "#3B79F2",
-    rgb: [59, 121, 242],
-    soft: "#1C2942",
-    onAccent: "#FFFFFF",
-  },
+  diet: { accent: "#8CC98D", rgb: [140, 201, 141], soft: "#1E3020", onAccent: "#141416" },
+  workout: { accent: "#BCA6EC", rgb: [188, 166, 236], soft: "#2B2540", onAccent: "#141416" },
+  recovery: { accent: "#88B8EC", rgb: [136, 184, 236], soft: "#1C2A3A", onAccent: "#141416" },
+  sleep: { accent: "#62C6DC", rgb: [98, 198, 220], soft: "#14303A", onAccent: "#141416" },
 } as const;
+
+export type FamilyKey = "protein" | "carbs" | "fat" | "water" | "train" | "fiber";
+/** `tint`: card background; `data`: bars, dots, rings; `ink`: text and icons on the tint. */
+export type Family = { tint: string; data: string; ink: string };
+
+/** The soft colour families. Each means one thing; never use one for something else. */
+export const families: Record<ColorScheme, Record<FamilyKey, Family>> = {
+  light: {
+    protein: { tint: "#FFE7E8", data: "#D47880", ink: "#76363D" },
+    carbs: { tint: "#FBECD9", data: "#BF8C3E", ink: "#694500" },
+    fat: { tint: "#E0F1FF", data: "#5E9AD8", ink: "#214F7C" },
+    water: { tint: "#D9F4FB", data: "#2FA6C0", ink: "#00586B" },
+    train: { tint: "#F1EAFF", data: "#A086D2", ink: "#554077" },
+    fiber: { tint: "#E3F4E2", data: "#68A86A", ink: "#295A2C" },
+  },
+  dark: {
+    protein: { tint: "#3A2427", data: "#EE98A0", ink: "#FFD3D6" },
+    carbs: { tint: "#372B1B", data: "#E3B36A", ink: "#FBE2BF" },
+    fat: { tint: "#1C2A3A", data: "#88B8EC", ink: "#CFE6FF" },
+    water: { tint: "#14303A", data: "#62C6DC", ink: "#C6F0FA" },
+    train: { tint: "#2B2540", data: "#BCA6EC", ink: "#E6DCFF" },
+    fiber: { tint: "#1E3020", data: "#8CC98D", ink: "#D3F0D2" },
+  },
+};
+
+/** A family's colours in a scheme. */
+export function familyFor(scheme: ColorScheme, key: FamilyKey): Family {
+  return families[scheme][key];
+}
 
 /** Strict 4pt spacing scale. */
 export const space = {
@@ -269,16 +285,14 @@ export const pressScale = 0.97;
 export const pressOpacity = 0.92;
 
 /**
- * Tag colors a user can pick for a workout routine. Stored with the routine, so
- * these are fixed hex values (muted natural tones, no purple/cyan).
+ * Tag colours a user can pick for a workout routine: the six family data colours.
+ * Stored with the routine, so these are fixed hex values.
  */
 export const routineColors = [
-  "#CF4A1C", // persimmon
-  "#2E6F56", // sage
-  "#4A76A8", // slate blue
-  "#C47E1C", // warm ochre
-  "#C85A4A", // terracotta
-  "#6C8C4E", // olive
-  "#8C6D4F", // warm umber
-  "#B56B7A", // muted rose
+  "#A086D2", // train lavender
+  "#68A86A", // fibre sage
+  "#5E9AD8", // fat blue
+  "#BF8C3E", // carbs honey
+  "#D47880", // protein rose
+  "#2FA6C0", // water aqua
 ] as const;
