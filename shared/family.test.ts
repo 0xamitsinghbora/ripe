@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { combineFamilyPrep, familyShoppingList, familyStatusLevel, type FamilyMemberStatus } from "./family";
+import { combineFamilyPrep, familyShoppingList, familyStatusLevel, normalizeInviteCode, type FamilyMemberStatus } from "./family";
 
 const D = "2025-03-10";
 
@@ -64,5 +64,13 @@ describe("familyShoppingList", () => {
     ]);
     assert.deepEqual(list, [{ name: "Toor Dal", totalGrams: 600 }, { name: "Rice", totalGrams: 400 }]);
     assert.deepEqual(familyShoppingList([]), []);
+  });
+});
+
+describe("normalizeInviteCode", () => {
+  it("keeps letters and digits, in capitals", () => {
+    assert.equal(normalizeInviteCode(" abcd-2345 "), "ABCD2345");
+    assert.equal(normalizeInviteCode("ab cd 23 45"), "ABCD2345");
+    assert.equal(normalizeInviteCode(""), "");
   });
 });

@@ -1,19 +1,22 @@
-import type { Family, FamilyMember, FamilyMemberStatus } from "../../../shared/family";
+import {
+  FAMILY_INVITE_CODE_LENGTH,
+  normalizeInviteCode,
+  type Family,
+  type FamilyMember,
+  type FamilyMemberStatus,
+} from "../../../shared/family";
+
+export { normalizeInviteCode };
 
 /** No 0/O or 1/I/L: codes are read out loud and typed. */
 const INVITE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-export const INVITE_CODE_LENGTH = 8;
+export const INVITE_CODE_LENGTH = FAMILY_INVITE_CODE_LENGTH;
 
 /** An invite code from random bytes (at least `INVITE_CODE_LENGTH` of them). */
 export function inviteCodeFrom(bytes: Uint8Array): string {
   let code = "";
   for (let i = 0; i < INVITE_CODE_LENGTH; i++) code += INVITE_ALPHABET[bytes[i] % INVITE_ALPHABET.length];
   return code;
-}
-
-/** What the user typed, as stored: "abcd-2345 " → "ABCD2345". */
-export function normalizeInviteCode(input: string): string {
-  return input.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
 export type MemberRow = {
