@@ -598,6 +598,42 @@ export type CoachAskRequest = {
  */
 export type CoachAskResponse = { answer: string; followUps?: string[] };
 
+// --- Menu scan ----------------------------------------------------------------
+
+/**
+ * `POST /v1/analyze/menu`, Ripe Pro only: multipart with `photo` (a restaurant
+ * menu) and `context`, a JSON `MenuScanContext`.
+ */
+export type MenuScanContext = {
+  /** Calories and protein still left today. */
+  kcalLeft: number;
+  proteinLeft: number;
+  diet?: DietaryPreference;
+  allergies?: string[];
+};
+
+export type MenuScanPick = {
+  /** As written on the menu. */
+  name: string;
+  /** "6 pieces", "1 plate". */
+  portion: string;
+  /** Restaurant food is always a range. */
+  kcalMin: number;
+  kcalMax: number;
+  proteinG?: number;
+  /** "45 g protein", "Pairs well with 1 roti". */
+  reason: string;
+  /** Where the line is on the photo, [ymin, xmin, ymax, xmax] each 0-1000, when found. */
+  box?: [number, number, number, number];
+};
+
+export type MenuScanResponse = {
+  /** Up to 3, best first. */
+  picks: MenuScanPick[];
+  /** One more option that fits with a change: "Butter chicken fits too, at about 700 kcal; skip the naan." */
+  note?: string;
+};
+
 // --- Family -------------------------------------------------------------------
 
 /** `family` is null when the user isn't in one. */
