@@ -1,4 +1,4 @@
-import { minTouch, pressOpacity, pressScale, radius, space, spring } from "@/lib/ui/tokens";
+import { families, minTouch, pressOpacity, pressScale, radius, space, spring } from "@/lib/ui/tokens";
 import React, { useEffect, useMemo } from "react";
 import useColors from "@/lib/ui/useColors";
 import { haptic } from "@/lib/ui/haptics";
@@ -66,7 +66,7 @@ export default function Button({
     !isFunctionChild &&
     childArray.length > 0 &&
     childArray.every((c) => typeof c === "string" || typeof c === "number");
-  const { color } = useColors();
+  const { color, scheme } = useColors();
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
@@ -143,11 +143,12 @@ export default function Button({
           backgroundColor: color("danger"),
         },
         text: {
-          color: color("onColor"),
+          // Dark danger is pale rose: white would vanish on it, so use the rose family's deep tint.
+          color: scheme === "dark" ? families.dark.protein.tint : color("onColor"),
         },
       },
     }),
-    [color],
+    [color, scheme],
   );
 
   const sizeStyles: Record<
