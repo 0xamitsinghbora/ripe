@@ -24,12 +24,11 @@ Reference image: `docs/ui/screens/4-train.png` (screens 01 to 15). Mockup source
 
 **Layout:** `ModalHeader` "Your workout plan". Labels 13/700 `textSecondary` above each group:
 - "Goal": `SegmentedControl` "Lose fat", "Build muscle", "Get fitter".
-- "Which days?": seven 44 round day chips M T W T F S S (selected ink). At least one day.
+- "Which days?": seven 44 round day chips M T W T F S S (selected ink). At least one day. Saves `profile.data.trainingWeekdays` (0 = Sunday) and sends `trainingWeekdays`; the plan gets one day per picked weekday and `plan.weekdays`.
 - "Time per workout": `SegmentedControl` "20 min", "30 min", "45 min", "60 min".
-- "Where": `SegmentedControl` "Home", "Gym", "Both".
 - Card of rows with chevrons: "Equipment" / "Dumbbells to 12 kg, bench, bands" → TR-03; "Avoid" / "Knees, lower back" → the injuries picker from onboarding; "Level" / "Intermediate · 12 push-ups" → the push-ups step from onboarding.
 
-Pre-fill everything from the profile. Map to the existing option values; if a value does not exist (for example "Both"), leave it out. Footer primary "Build my plan". Generating state: OB-16 style with steps "Picked exercises for your equipment", "Left out moves that load your knees", "Set weights from your level", "Spread 3 days across your week".
+Pre-fill everything from the profile (owner decision: no Home/Gym/Both choice; equipment says it all). Footer primary "Build my plan". Generating state: OB-16 style with steps "Picked exercises for your equipment", "Left out moves that load your knees", "Set weights from your level", "Spread 3 days across your week".
 
 ---
 
@@ -37,7 +36,7 @@ Pre-fill everything from the profile. Map to the existing option values; if a va
 
 **Files:** `components/workout/EquipmentPicker.tsx`, `components/workout/equipment/*`, `lib/workout/equipment.ts`, `workoutEquipment.ts`.
 
-**Layout:** `ModalHeader` "Equipment". Single-choice presets (`Choice`): "Full gym" / "Machines, racks, cables, free weights"; "Home with dumbbells" / "Dumbbells, a bench, resistance bands"; "No equipment" / "Bodyweight only". Picking a preset selects its items below. Section "Fine-tune": chips with a check icon when on (Dumbbells, Adjustable bench, Resistance bands, Pull-up bar, Kettlebell, Barbell, Yoga mat; use the real list). Card "Heaviest dumbbell" / "So we never ask for more" + `Stepper` "12 kg" (step 1 kg up to 10, then 2 kg; only if the data model has a max weight; otherwise leave the card out and note it). Footer primary "Save".
+**Layout:** `ModalHeader` "Equipment". Single-choice presets (`Choice`): "Full gym" / "Machines, racks, cables, free weights"; "Home with dumbbells" / "Dumbbells, a bench, resistance bands"; "No equipment" / "Bodyweight only". Picking a preset selects its items below. Section "Fine-tune": chips with a check icon when on (Dumbbells, Adjustable bench, Resistance bands, Pull-up bar, Kettlebell, Barbell, Yoga mat; use the real list). Card "Heaviest dumbbell" / "So we never ask for more" + `Stepper` "12 kg" (step 1 kg up to 10, then 2 kg), shown when Dumbbells is on. Saves `profile.data.maxDumbbellKg`; `usePlanRoutines` already caps targets with `capToDumbbells` (`lib/workout/dumbbellCap.ts`), which adds reps instead of weight. Footer primary "Save".
 
 If the user changes chips after picking a preset, the preset shows as none selected.
 
@@ -49,7 +48,11 @@ If the user changes chips after picking a preset, the preset shows as none selec
 
 **Layout:**
 1. `Title size="screen"` "Train" + 44 round `ChartBarIcon` → TR-15.
-2. **Today card:** overline "TODAY", name 22/800 "Upper body push", meta "5 exercises · about 45 min", train tile 48 right. The first three exercises, each on a row with a 1px `fill` top border: name 15/600 left, "3 × 10 · 12 kg" 14/500 right. Then "and 2 more". Primary with `PlayIcon` "Start workout" → TR-05. If a session is running: "Resume workout" instead. On a rest day the card says "Rest day" / "Next: Upper body push on Thursday" with a secondary "Train anyway".
+2. **Today card:** overline "TODAY", name 22/800 "Upper body push", meta "5 exercises · about 45 min", train tile 48 right. The first three exercises, each on a row with a 1px `fill` top border: name 15/600 left, "3 × 10 · 12 kg" 14/500 right. Then "and 2 more". Primary with `PlayIcon` "Start workout" → TR-05. If a session is running: "Resume workout" instead. On a rest day (`planToday(...).rest`, from the picked weekdays) the card says "Rest day" / "Next: Upper body push on Thursday" with a secondary "Train anyway".
+
+**Period days:** when `periodDayOf(now, cycleLog)` (`lib/workout/periodDay.ts`) returns an entry, add a chip under the Today card "Lighter session today?"; tapping it starts `gentlerSession(day, entry)` instead (fewer sets, no jumping). Offer only, never switch on its own.
+
+**20-minute starter:** a card row "Short on time?" / "20 min, no equipment" → starts `starterWorkout({ injuries, canPushUp, lowImpact })` (`shared/planning/starterWorkout.ts`). Also shown as the whole Today card for someone with no plan yet (TR-01), and the target of the weekly report's "Add a 20-minute session".
 3. **Week card:** 7 columns, each: day letter 12/500, a 36 circle, a word 11/600. Done = ink circle with white check, "Done". Today = white circle with 2px ink ring and dumbbell icon, "Today". Planned = train tint with train ink dumbbell, "Plan". Rest = `fill` empty circle, "Rest". Write `weekStatus(plan, history, today)` in `lib/workout/` with tests.
 4. Section "Routines" with a text link "New" → TR-13. Card of routine rows: train tile, name 16/600, "5 exercises · Mon, Thu", chevron → TR-05 for that routine.
 5. Section "Recent" with the last 2 workouts from `WorkoutHistoryCard` and "See all" → TR-14.
@@ -60,7 +63,7 @@ If the user changes chips after picking a preset, the preset shows as none selec
 
 **Files:** routine detail (find where `RoutineCard` navigates; if there is no preview screen, add `components/workout/session/WorkoutPreview.tsx` shown before `ActiveWorkoutModal` starts).
 
-**Layout:** `ModalHeader` with the routine name and a more (⋯) button (Edit routine, Duplicate, Delete with Undo). Meta row: `ClockIcon` "45 min", "5 exercises", "Home". Card: water tile `FlameIcon` "Warm-up" / "5 min · arm circles, band pull-aparts" (only if the plan has a warm-up). Card of exercises: train tile, name, "3 × 10 · 12 kg", swap button → TR-09. Tap a row → TR-08. `text` "+ Add exercise" → `ExercisePickerModal`. Footer primary `PlayIcon` "Start workout". Changes here apply to this session only unless saved via "Edit routine".
+**Layout:** `ModalHeader` with the routine name and a more (⋯) button (Edit routine, Duplicate, Delete with Undo). Meta row: `ClockIcon` "45 min", "5 exercises", "Home". Card: water tile `FlameIcon` "Warm-up" / "5 min · arm circles, band pull-aparts" (minutes from `plan.warmUpMinutes`, default 5). Card of exercises: train tile, name, "3 × 10 · 12 kg", swap button → TR-09. Tap a row → TR-08. `text` "+ Add exercise" → `ExercisePickerModal`. Footer primary `PlayIcon` "Start workout". Changes here apply to this session only unless saved via "Edit routine".
 
 ---
 

@@ -37,7 +37,7 @@ Reference image: `docs/ui/screens/2-today.png` (screens 01 to 21). Mockup source
 
 **Layout top to bottom (gap 14):**
 1. **Header row:** date 13/600 `textSecondary`, then the greeting `Title size="screen"`. On the right, the streak pill (`HomeStreakPill`): carbs tint background, carbs ink text 13/700, "12-day streak". Hide the pill when the streak is under 2.
-2. **Hero card** (`HomeDailySummary`): left the kcal left (44/46 800, `AnimatedNumber`) + "kcal left of 2,100". Right `ProgressRing` 92 with "47%" and "eaten". Under them, three `MacroCard`s (Protein, Carbs, Fat): label 12/700, "37 / 110 g" 15/800, a 6-high bar in the family data colour on the family tint. Over target: say "1,120 kcal over" with the same number style, ring full, no red.
+2. **Hero card** (`HomeDailySummary`): the day's target comes from `useDayCalorieTarget(day)` (`lib/nutrition/useDayCalorieTarget.ts`), not straight from the profile: it already includes festival banking, "real thing" trims and a paused plan. When `change` is not 0, add a 13/500 line under the number with its reason ("Trimmed 150 for yesterday's treat", "Diwali: 600 extra", "Paused: maintenance"). When `pauseEndedToday()` (`lib/plans/pauseActions.ts`) is true, show a small card above the hero: "Welcome back. Your plan is on again." Left the kcal left (44/46 800, `AnimatedNumber`) + "kcal left of 2,100". Right `ProgressRing` 92 with "47%" and "eaten". Under them, three `MacroCard`s (Protein, Carbs, Fat): label 12/700, "37 / 110 g" 15/800, a 6-high bar in the family data colour on the family tint. Over target: say "1,120 kcal over" with the same number style, ring full, no red.
 3. **Two mini cards side by side** (gap 10):
    - Water (`HomeWaterAdd`): "Water, L" 13/500, "1.2 / 2.5" 18/800; a 36 grey − button and a 36 water-tint + button (water ink icon). One tap adds 250 ml. Long press on + opens the existing water sheet.
    - Weight: "Weight", "77.0 kg", and "−0.4 this wk" 13/700 on the right. Tap opens TD-21.
@@ -62,9 +62,11 @@ Covered by N-03 in `01-navigation.md`. Check that the backdrop dims to 35% opaci
 
 **Files:** `app/app/(add)/camera.tsx`, `components/camera/*`.
 
-**Keep:** permission handling, `CameraModeSwitch` modes (food, label), barcode detection (`onBarcodeScanned` → `/app/(add)/product`), gallery pick, the routing to `/app/(meal)/meal` with `photoUri`.
+**Keep:** permission handling, barcode detection (`onBarcodeScanned` → `/app/(add)/product`), gallery pick, the routing to `/app/(meal)/meal` with `photoUri`.
 
-**Layout:** full-bleed camera. Top-left close (44 round, white 90%, `XIcon` 18). Top centre a pill with the meal slot "Dinner" (tap cycles slots; use `MEAL_TYPE_OPTIONS`). A 300 × 300 frame of four white rounded corners (stroke 4). A pill at the bottom of the preview: "Fit the whole plate in the frame" (black 45% background, white 13/600). Bottom bar `#141414`, padding 22/30/40: left "Gallery" (44 round `#2E2E33` + label 12/600 white), centre shutter (76 ring 4px white, 60 white disc inside), right "Barcode" (same as Gallery). The "Barcode" button switches to barcode mode (TD-08). Keep "Label" as a third mode reachable from the existing switch.
+**One place for every scan (owner decision):** there is no separate barcode screen or menu screen. `CameraModeSwitch` gets four modes: "Food", "Barcode", "Label", "Menu" (extend `CameraMode` in `components/camera/CameraModeSwitch.tsx`). "Menu" is Ripe Pro only: for free users it shows the Pro sheet (YU-11) instead of switching; for Pro it takes a photo and opens DT-07.
+
+**Layout:** full-bleed camera. Top-left close (44 round, white 90%, `XIcon` 18). Top centre a pill with the meal slot "Dinner" (tap cycles slots; use `MEAL_TYPE_OPTIONS`). A 300 × 300 frame of four white rounded corners (stroke 4). A pill at the bottom of the preview: "Fit the whole plate in the frame" (black 45% background, white 13/600). Bottom bar `#141414`, padding 22/30/40: left "Gallery" (44 round `#2E2E33` + label 12/600 white), centre shutter (76 ring 4px white, 60 white disc inside), and the mode switch (Food · Barcode · Label · Menu, white 13/700 text, the selected one on a white 20% pill) above the bar. In Barcode mode the frame is 300 × 180 and scanning is live, no shutter press.
 
 **Permission denied:** keep the existing message and add two buttons: "Open settings" and "Type it instead" (goes back and focuses the capture bar).
 
@@ -123,9 +125,7 @@ When found (product screen, or a sheet under the camera if you can keep it simpl
 
 **File:** `app/app/(add)/product.tsx` (find where it handles a missing product).
 
-**Layout:** `ModalHeader` "Barcode". Card: grey tile `ScanBarcodeIcon` 52, "We don't know this product yet" 20/800, "Code 8901 2345 6789. Add it once and it will be found next time, for you and for others." Card with two rows, each with a grey 44 icon: "Snap the nutrition label" / "We read the numbers for you" → camera with `mode=label` and the barcode as a param; "Type what it is" / "e.g. \"chocolate protein bar\"" → manual entry. Bottom: secondary large "Scan again".
-
-Only say "for others" if the app really shares added products (check the server route for products). If it does not, end the sentence at "next time".
+**Layout:** `ModalHeader` "Barcode". Card: grey tile `ScanBarcodeIcon` 52, "We don't know this product yet" 20/800, "Code 8901 2345 6789. Add it once and it will be found next time." Card with two rows, each with a grey 44 icon: "Snap the nutrition label" / "We read the numbers for you" → camera with `mode=label` and the barcode as a param; "Type what it is" / "e.g. \"chocolate protein bar\"" → manual entry. Bottom: secondary large "Scan again".
 
 ---
 
@@ -149,7 +149,7 @@ Only say "for others" if the app really shares added products (check the server 
 
 **Layout:** photo 240 high (if there is no photo, a slot-tint band 120 high with the slot icon 40). Back top-left, more (⋯) top-right, both 44 white 90%. Then "Dinner · Thursday, 7:45 PM" 13/500 and "750 kcal" 26/800. Three `MacroCard`s. Card of foods: name, amount, kcal, chevron → TD-14. Three secondary buttons in a row: "Fix" (`PencilIcon`) → TD-12, "Log again" (`RepeatIcon`) → log a copy now with toast + Undo, "Nutrients" (`ChartBarIcon`) → TD-13.
 
-**More menu (`Popover`):** "Change time", "Move to another meal", "Save as usual meal", "Delete meal". Delete: no dialog. Delete at once, go back, toast "Dinner deleted" with Undo (restores the meal and its items). Use `mealRepository` functions; if no restore exists, keep the deleted record in memory until the toast closes, then delete for real.
+**More menu (`Popover`):** "Change time", "Move to another meal", "Save as usual meal", "Delete meal". Delete: no dialog. `deleteMeal(id)` returns what it removed; delete at once, go back, toast "Dinner deleted" with Undo, which calls `restoreMeal(deleted)` (both in `lib/db/repositories/mealRepository.ts`). Estimated meals (`meal.estimated`, filled in after a break) show "Estimated" 12/600 `textSecondary` next to the time.
 
 ---
 
@@ -157,11 +157,11 @@ Only say "for others" if the app really shares added products (check the server 
 
 **Files:** `app/app/(meal)/fix-meal.tsx` (uses `analyzeMeal` + `useVoiceInput`; keep both).
 
-**Layout:** `ModalHeader` "Fix dinner". Lead 15/500 "Tell us what's different. We'll update the foods." Chips that add text to the box: "Bigger portion", "Smaller portion", "Made with ghee", "Wrong food", "Add something". A text card (min height 70, 16/500), with a mic button inside it. After the user stops typing for 800 ms (or taps a chip), show the preview: card of changed foods only, each with the old kcal struck through in `textSecondary` and the new kcal 16/800. Row "New total" with "750 → 915 kcal" 20/800.
+**Layout:** `ModalHeader` "Fix dinner". Lead 15/500 "Tell us what's different. We'll update the foods." Chips that add text to the box: "Bigger portion", "Smaller portion", "Made with ghee", "Wrong food", "Add something". A text card (min height 70, 16/500), with a mic button inside it. Tap "Preview changes" (secondary) to call `previewCorrection(mealId, text)` (`lib/meal/analyzeMeal.ts`); nothing is saved. It returns `{ result, diff }`, where `diff` comes from `correctionDiff` (`lib/meal/correctionDiff.ts`): show card of changed foods only, each with the old kcal struck through in `textSecondary` and the new kcal 16/800. Row "New total" with "750 → 915 kcal" 20/800.
 
-**Buttons:** primary "Update dinner" (nothing is saved before this), `text` "Keep it as it was" (goes back).
+Rows come from `diff.rows`: added foods show "new" instead of an old number, removed ones are struck through. The total uses `diff.totalBefore` and `diff.totalAfter`.
 
-If the existing flow only re-analyses on submit, keep that: show the preview after a "Preview changes" button instead of on a timer, and note it in the PR.
+**Buttons:** primary "Update dinner" calls `applyCorrection(mealId, preview)` (nothing is saved before this), `text` "Keep it as it was" (goes back). Changing the text after a preview hides it until the user previews again.
 
 ---
 
@@ -214,12 +214,12 @@ Never colour an over-target bar differently. Only "today" (or the selected bar) 
 
 ## TD-18 · Coach (screen 18)
 
-**File:** `app/app/(coach)/coach.tsx`, `lib/coach/useCoachChat` (keep `thread`, `pending`, `error`, `upgradeRequired`, `ask`, `retry`, `clear`).
+**File:** `app/app/(coach)/coach.tsx`, `lib/coach/useCoachChat` (keep `thread`, `pending`, `error`, `upgradeRequired`, `ask`, `retry`, `clear`; it also returns `undoClear`, `canUndoClear` and `followUps`).
 
-**Layout:** `ModalHeader` "Coach" with a "Clear" text button on the right (calls `clear`; toast with Undo only if `clear` can be undone, otherwise no toast). Messages bottom-aligned:
+**Layout:** `ModalHeader` "Coach" with a "Clear" text button on the right (calls `clear` at once, no dialog; toast "Chat cleared" with Undo, which calls `undoClear`). Messages bottom-aligned:
 - User: right, max 80%, ink background, white 15/500, radius 22 22 6 22.
-- Coach: left, max 92%, `surface` card, 15/22 500, radius 22 22 22 6. Bold numbers come from the reply text (render `**x**` as 800 if the API returns markdown; check what it returns).
-- Suggested follow-ups as `Chip`s under the last reply if the API returns them.
+- Coach: left, max 92%, `surface` card, 15/22 500, radius 22 22 22 6. Render the text with `parseBold(text)` (`lib/coach/richText.ts`): bold runs at 800, the rest 500. The server bolds at most one key number or action.
+- `followUps` (up to 3) as `Chip`s under the last reply; tapping one calls `ask` with its text.
 - Pending: three dots in a coach bubble.
 - Error: inline under the last message: "Couldn't get an answer. Try again." + `text` "Try again" (calls `retry`).
 - `upgradeRequired`: card with "Coach is part of Ripe Pro" and a primary "See Pro" → `/app/(settings)/pro`.
@@ -234,9 +234,7 @@ Bottom: `CaptureBar` with placeholder "Ask anything", no camera button. Accepts 
 
 **File:** `app/app/(home)/weekly-report.tsx`, `lib/progress/weeklyReport` (read it to see which fields exist).
 
-**Layout:** `ModalHeader` "Week 3". Overline "15 TO 21 DECEMBER". A headline `Title size="question"` built from the data, e.g. "A steady week, down 0.4 kg" (write a pure `weeklyHeadline(report)` with tests: steady / up / down / not enough data → "Not enough logs this week"). Card with up to three facts, each `IconTile` 40 + bold line + meta: days on target (fiber, check), protein average (protein, heart), workouts (train, dumbbell). Protein tint card "ONE THING FOR THIS WEEK" with the suggestion 18/800, detail 14/500, buttons small primary "Add to my plan" and chip "Not this week". Card "Target this week" + the number 18/800 + why it changed 13/500.
-
-Only show the suggestion and target cards if the report has those fields. "Add to my plan" needs the plan to accept it; if there is no API for that, hide the button and note it.
+**Layout:** `ModalHeader` "Week 3". Overline "15 TO 21 DECEMBER". A headline `Title size="question"` built from the data, e.g. "A steady week, down 0.4 kg" (write a pure `weeklyHeadline(report)` with tests: steady / up / down / not enough data → "Not enough logs this week"). Card with up to three facts, each `IconTile` 40 + bold line + meta: days on target (fiber, check), protein average (protein, heart), workouts (train, dumbbell). Protein tint card "ONE THING FOR THIS WEEK" from `weeklyOneThing(report, ctx)` (`lib/progress/weeklyInsight.ts`; null early in the week: hide the card): `title` 18/800, `body` 14/500, and when `action` is set a small primary with `action.label` plus chip "Not this week". The button calls `applyWeeklyAction(action.action)` (`lib/progress/applyWeeklyAction.ts`) and follows its answer: `remake_meal_plan` starts the meal plan generation with its usual progress state, `open_workout` goes to the Train tab (where TR-04 offers the 20-minute starter), `none` shows a toast "Done". Card "Target this week" + the number 18/800 + `targetChangeNote(profile.targetHistory, week, { goal, weightChangeKg })` 13/500; hide this card when it returns null.
 
 ---
 
@@ -250,9 +248,9 @@ Opened from: the weight mini card's long press, the You tab (YU-01 "Progress" ro
 
 Card "Your journey": "27% there · about 15 weeks to go" 13/500. The current character (height 120) left, the goal character (height 120, opacity 0.45) right, a progress bar between them with the start and goal weights under it.
 
-Card rows: "Waist" / "86 → 83 cm" → `/app/(settings)/tape`; "Progress photos" / "4 photos · last 2 weeks ago" (hide if the app has no photos feature); "Weekly reports" / "3 reports" → weekly-report. Primary "Log today's weight" → TD-21.
+Card rows: "Waist" / "86 → 83 cm" → `/app/(settings)/tape`; "Progress photos" / "4 photos · last 2 weeks ago" → NF-03; "Weekly reports" / "3 reports" → weekly-report. Primary "Log today's weight" → TD-21.
 
-The trend line must use a smoothed series. If `lib/` has no moving average, write `weightTrend(weighIns, days = 7)` in `lib/progress/` with tests (empty, one point, gaps of several days).
+The trend line uses `trendWeightAt(weighIns, at)` (`lib/progress/trendWeight.ts`, a 7-day average) for each day. After the goal is reached (`profile.data.goalReachedAt`), replace the goal line with a band from `maintainBand(data.maintainAroundKg, trend)` (`shared/nutrition/maintainBand.ts`): a fiber tint strip between `low` and `high`, label "Your range · 67.0 to 69.0 kg", and the pill says "Within your range" when `status` is "within".
 
 ---
 

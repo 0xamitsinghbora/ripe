@@ -16,6 +16,7 @@ It is written to be handed to a coding model one task at a time. Give the model 
 | [05-train.md](05-train.md) | Train tab and workouts | TR-01 to TR-15 |
 | [06-you.md](06-you.md) | You tab and settings | YU-01 to YU-14 |
 | [07-details.md](07-details.md) | The 15 deeper moments: plateau, milestone, pause, widgets and more | DT-01 to DT-15 |
+| [08-new-features.md](08-new-features.md) | Family, the cook's list, progress photos (no mockup yet) | NF-01 to NF-03 |
 
 Build in that order. Phase 00 must be finished before anything else, because every screen uses its tokens and components. Phase 01 comes next because every tab screen sits above the capture bar.
 
@@ -92,19 +93,13 @@ Then:
 - Reply with the files you changed, what you could not match, and anything you were unsure of.
 ```
 
-## Waiting for owner
+## Owner decisions (all made)
 
-These tasks change how the product behaves, not just how it looks. A model must not start them until the owner approves them in writing. When one is approved, delete its line here.
+Every feature that changes how the product behaves has been approved, and its logic is already built and tested. Tasks name the functions to call; build the screen on top of them and do not rewrite the logic. Decisions that shape the screens:
 
-| Task | What needs deciding |
-| --- | --- |
-| DT-01 See your future self | Showing body-type steps along the weight path |
-| DT-02 Milestones | Which milestones, and the health sentences shown for each condition |
-| DT-03 Plateau | The detection rule, and offering "Eat 100 kcal less" |
-| DT-04 Coming back after a break | Streaks pause instead of reset; filling missed days |
-| DT-05 Pausing the plan | Maintenance target, muted reminders and a frozen streak while paused |
-| DT-06 Festival week | Which festivals, and moving calories between days |
-| DT-07 Menu scan | A new server endpoint and AI cost |
-| DT-14 Goal reached | Maintenance band and the next-goal choices |
-| YU-12 Export my data | No export exists yet; it needs a format and a scope |
-| YU-14 Offline queue | Typed meals that need the server cannot be queued yet |
+- **No data export, ever.** Do not add an export row, button or file.
+- **One scan screen.** Food, barcode, label and menu are modes of one camera (TD-04), not separate screens. Menu is Ripe Pro.
+- **Family = linked accounts.** Everyone keeps their own plan; the head sees percentages for members who share them; the cook gets one combined prep list (NF-01, NF-02). Never show one member's weight or body data to another.
+- **Streaks pause, never reset,** for breaks the user comes back from and for a paused plan (DT-04, DT-05).
+- **Units:** one metric/imperial switch; no stone, no kJ (YU-09).
+- **Progress photos stay on the phone.** They are never uploaded (NF-03).

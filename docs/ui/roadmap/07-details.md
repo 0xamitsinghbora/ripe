@@ -2,7 +2,7 @@
 
 Reference image: `docs/ui/screens/6-deeper-details.png` (screens 01 to 15, each with design notes beside it). Mockup source with every string and note: `docs/ui/source/details.js`. **Read the notes next to each screen in the image.** They are the requirements.
 
-These are the small things that make the app feel cared for. Some are new features. Those are marked **NEW FEATURE · needs owner OK**: do not start them until the owner says yes in writing, because they change product behaviour, not just looks.
+These are the small things that make the app feel cared for. Some are new features, marked **NEW FEATURE**. The owner approved all of them, and their logic is already built and tested: each task names the functions to call. Build the screen; do not rewrite the logic.
 
 **Rules for every new feature here:**
 - All decisions (when to show, what numbers) go in pure functions in `lib/<feature>/` with a sibling `*.test.ts`. The component only renders.
@@ -11,73 +11,73 @@ These are the small things that make the app feel cared for. Some are new featur
 
 ---
 
-## DT-01 · See your future self (screen 01) · NEW FEATURE · needs owner OK
+## DT-01 · See your future self (screen 01) · NEW FEATURE
 
 **Where:** a new route `app/app/(home)/future-self.tsx`, opened from the "Your journey" card in Progress (TD-20). Not on Today.
 
 **Layout:** `ModalHeader` "You at your goal". A 400-high card with the character (height 330) and an ink pill top-left "72 kg · around February". A slider under it (track 4 high `#DCDCD8`, filled part ink, 24 white thumb with a soft shadow) from today's weight to the goal weight; labels "Today · 77 kg" and "Goal · 68 kg". Three small cards (height 96): "Now", "Feb", "April" with the character at each step (selected: 2px ink ring); tapping one moves the slider.
 
-**Logic:** `futureSelfSteps(profile, plan)` in `lib/body/` returns the look band and date for each weight along the path, using the existing body-band thresholds (`assessBody`) and `weightOnDate` / plan time. Only real band images; never invent in-between pictures. Tests: lose, gain, keep (one step only), goal already reached.
+**Logic (built):** `futureSelfSteps({ data, nowKg, bodyFat, start: data.phaseStartedAt, now })` in `lib/body/futureSelf.ts` returns `{ weightKg, at, look }` for today, each change of picture band, and the goal (one step when keeping weight or after the goal). `bodyFat` comes from `assessBody`. Show each `look` with `getAvatar` / `getTwinAsset`; never invent in-between pictures. The three cards are the first, a middle and the last step.
 
 **Accessibility:** the slider is `adjustable` with `accessibilityValue` "72 kg, around February"; the three cards are the non-drag alternative.
 
 ---
 
-## DT-02 · A milestone that means something (screen 02) · NEW FEATURE · needs owner OK
+## DT-02 · A milestone that means something (screen 02) · NEW FEATURE
 
 **Where:** shown once, full screen, after a weigh-in that crosses a milestone.
 
-**Milestones:** 5%, 10%, 15% of starting weight lost (for weight loss), and goal reached (that one is DT-14). `milestoneReached(startKg, previousTrendKg, newTrendKg)` in `lib/progress/milestones.ts` returns the milestone or null; it uses the trend weight, not a single weigh-in, so a lucky morning does not trigger it. Tests for each threshold, crossing back and forth (show once only), and gain goals (no milestones).
+**Milestones:** 5%, 10%, 15% of starting weight lost (for weight loss), and goal reached (that one is DT-14). Built: `milestoneReached({ goal, startKg, previousTrendKg, newTrendKg, shown: getShownMilestones() })` in `lib/progress/milestones.ts` (trend from `trendWeightAt`, `lib/progress/trendWeight.ts`); after showing, `markMilestoneShown(pct)` (`lib/db/repositories/milestoneRepository.ts`). Title and lead from `milestoneCopy(pct, startKg, nowKg, weeks)`.
 
-**Layout:** a 260 ring (track `fill`, progress ink, stroke 10) with the current character (height 280) in front. Overline "MILESTONE · 1 OF 4". `Title size="question"` "You've lost 5% of your body weight". Lead: "80.4 to 76.4 kg in 7 weeks." plus one condition-specific sentence when it applies (PCOS: "For PCOS, this is often when cycles start to settle and energy improves."; none: "This is when blood pressure and blood sugar often start to improve."). Put these sentences in a table in `lib/progress/milestones.ts`. Footer primary "Keep going", `text` "Share privately" (system share sheet with a plain image or text, no numbers unless the user turns them on). No confetti.
+**Layout:** a 260 ring (track `fill`, progress ink, stroke 10) with the current character (height 280) in front. Overline "MILESTONE · 1 OF 4". `Title size="question"` "You've lost 5% of your body weight". Lead: "80.4 to 76.4 kg in 7 weeks." plus `milestoneSentence(profile.data.lifestyleConditions)`. Footer primary "Keep going", `text` "Share privately" (system share sheet with a plain image or text, no numbers unless the user turns them on). No confetti.
 
 ---
 
-## DT-03 · A plateau, explained (screen 03) · NEW FEATURE · needs owner OK
+## DT-03 · A plateau, explained (screen 03) · NEW FEATURE
 
 **Where:** a card at the top of Progress (TD-20) while a plateau is detected. Also a one-line note on the Today weight mini card: "Steady for 12 days. Normal." (13/500).
 
-**Logic:** `detectPlateau(weighIns, today)` in `lib/progress/plateau.ts`: true when the 7-day trend has moved less than 0.3 kg over the last 10 to 14 days while the goal is weight loss and the user has logged on most days. Returns `{ days, aroundKg }`. Tests: plateau, steady loss, gain, too few weigh-ins, cycle week (if cycle is on and in the late luteal phase, still report it but the note mentions the period).
+**Logic (built):** `detectPlateau({ weighIns, now, goal, loggedDays })` in `lib/progress/plateau.ts` returns `{ days, aroundKg }` or null. The note is `plateauNote(periodNear)`, with `periodNear` from `isWaterDay(now, periods)` (`lib/body/cycle.ts`) when the period log is on. "Eat 100 kcal less" uses `plateauTrim(calories, calorieFloor(sex))`, then `applyAdaptationTargets({ ...targets, calories: to })`; Undo puts the old target back.
 
-**Layout:** card: overline "12 DAYS AT ABOUT 76.4 KG", 20/26 800 "This is normal, and it usually breaks on its own", a `LineChart` 100 high of raw weigh-ins with the trend, note "Water shifts of up to 1.5 kg can hide fat loss for 2 to 3 weeks, especially before your period." (last part only when cycle data says so). Card row: fiber tile `RulerIcon` "Waist" / "83 → 82 cm in the same 12 days" (only if there are waist entries in the window). Card "What would you like to do?" with two `Choice`s: "Keep going as I am" / "Recommended. Check again on Monday" (selected), "Eat 100 kcal less" / "2,100 → 2,000 a day". Picking the second asks nothing more: it lowers the target (respecting the safety floor), toast with Undo.
+**Layout:** card: overline "12 DAYS AT ABOUT 76.4 KG", 20/26 800 "This is normal, and it usually breaks on its own", a `LineChart` 100 high of raw weigh-ins with the trend, note from `plateauNote`. Card row: fiber tile `RulerIcon` "Waist" / "83 → 82 cm in the same 12 days" (only if there are waist entries in the window). Card "What would you like to do?" with two `Choice`s: "Keep going as I am" / "Recommended. Check again on Monday" (selected), "Eat 100 kcal less" / "2,100 → 2,000 a day". Picking the second asks nothing more: it lowers the target (respecting the safety floor), toast with Undo.
 
 ---
 
-## DT-04 · Coming back after a break (screen 04) · NEW FEATURE · needs owner OK
+## DT-04 · Coming back after a break (screen 04) · NEW FEATURE
 
-**When:** app opened after 3 or more days with no logs (`daysSinceLastLog` in `lib/home/` with tests).
+**When:** app opened when `daysSinceLastLog(meals, now, rollover) >= COMING_BACK_AFTER_DAYS` (`lib/home/comingBack.ts`).
 
 **Layout:** top padding 80. `CharacterAvatar` 72. `Title size="question"` "Good to see you again". Lead "You were away 5 days. Nothing is lost: your streak is paused at 12." Card "Fill in the days you missed?" with `Choice`s: "Mostly my usual meals" / "We'll add your usual day for each, editable" (selected); "Leave them empty" / "They won't count toward averages". Footer primary "Start today".
 
-**Logic:** the streak rule must pause instead of reset for breaks the user returns from (check `lib/` streaks; this changes streak behaviour, so it is part of the owner decision). "Usual meals" fills each missed day with the most frequent meal per slot, marked as estimated. "Leave them empty" marks the days as excluded from averages (this needs a flag on the day; if there is none, this option is out of scope: show only the first option and "Start today").
+**Logic (built):** "Start today" calls `fillMissedDays("usual" | "empty")` (`lib/home/applyComingBack.ts`). Either way the missed days become skipped days, so the streak pauses instead of resetting and the weekly report leaves them out. "usual" also logs each slot's usual meal on each missed day, marked `estimated` (shown as "Estimated" on the meal). The streak number in the lead is `useStreak().current`.
 
 ---
 
-## DT-05 · Pausing the plan (screen 05) · NEW FEATURE · needs owner OK
+## DT-05 · Pausing the plan (screen 05) · NEW FEATURE
 
 **Where:** a "Pause my plan" row in YU-01's Goal card menu, and from the coach.
 
 **Layout:** `ModalHeader` "Pause my plan". `Title size="question"` "Take a break, keep your progress". Reason chips (single): "Unwell", "Travelling", "Festival", "Busy week", "Something else". Card "WHILE PAUSED": "Target" / "2,100 → 2,550 kcal, to recover" (maintenance), "Reminders" / "Off", "Streak" / "Frozen at 12 days", "Workouts" / "Skipped, no catch-up". "Restart on" + `SegmentedControl` "In 3 days", "Monday", "Pick a date" (max 4 weeks). Footer primary "Pause until Monday" (label follows the choice).
 
-**Logic:** `pauseState` stored in the profile or settings repository: `{ reason, from, until }`. While paused: target = maintenance, reminders muted, streak frozen, plan days skipped. On `until`, resume on its own and show a small card on Today "Welcome back. Your plan is on again." Logging still works. "Travelling" also turns on `travelMode` if the user agrees (one chip under the card "Also use simpler meals"). Tests for every state change and the auto-resume date.
+**Logic (built):** the footer calls `startPlanPause(reason, restart)` (`lib/plans/pauseActions.ts`) with `restart` `{ kind: "in_3_days" }`, `{ kind: "monday" }` or `{ kind: "date", day }`; `restartDay` (`lib/plans/planPause.ts`) gives the label date and keeps it within 4 weeks. While paused the day target is maintenance (`useDayCalorieTarget`), reminders stop (only the trial reminder still goes out), and the streak is frozen. `startPlanPauseWatcher` turns it back on by itself on the restart day; Today then shows the welcome card (`pauseEndedToday()`). "End pause now" on the You tab calls `endPlanPause()`. Logging still works. "Travelling" also offers the chip "Also use simpler meals", which turns on travel mode.
 
 ---
 
-## DT-06 · Festival week (screen 06) · NEW FEATURE · needs owner OK
+## DT-06 · Festival week (screen 06) · NEW FEATURE
 
 **Where:** a carbs tint card at the top of Food (FD-07) and Today, shown 5 days before a festival.
 
-**Logic:** a small festival calendar in `shared/` or `lib/mealPlan/festivals.ts` (Diwali, Holi, Eid al-Fitr, Eid al-Adha, Christmas, Pongal, Onam, Durga Puja; dates per year as data, starting with 2027). Owner picks which festivals to include. `festivalBanking(target, festivalDays, daysBefore = 4)` spreads extra calories (100 less on the 4 days before, the saved amount added to festival days). Reuse the weekend banking code if it can take arbitrary days. Tests: banking totals stay equal, safety floor respected, festival on a Monday (fewer days before).
+**Logic (built):** the calendar and `festivalBanking` are in `shared/nutrition/festivals.ts`. The card shows when `festivalOffer()` (`lib/mealPlan/festivalWeek.ts`) returns an offer; "Sounds good" calls `acceptFestivalOffer(offer)` (Undo: `removeDayAdjustments(offer.key)`), "No thanks" calls `declineFestivalOffer(offer)`. The numbers in the text come from the adjustments (`getDayTargets().adjustments` with that id). Which festivals the user keeps: `getKeptFestivals` / `setKeptFestivals` (`lib/db/repositories/festivalRepository.ts`), as chips in YU-02. Add each new year's dates to `FESTIVAL_DATES` before it starts; Pongal and Durga Puja 2027 are still to be added.
 
 **Layout:** card: overline "DIWALI IS ON THURSDAY", 20/26 800 "We've made room for it", 14/20 500 "100 less on the 4 days before, so Thursday and Friday have 600 extra each. Your month stays on track." Buttons: small primary "Sounds good", chip "No thanks". Card "This week, per day" with `BarWeek` (festival days taller, ink). Section "Quick add": chips with festival sweets and kcal ("Kaju katli 46 each", "Gulab jamun 150 each", "Laddoo 185 each", "Namak para 130 a bowl"); tap logs one at once with toast + Undo.
 
 ---
 
-## DT-07 · Reading a restaurant menu (screen 07) · NEW FEATURE · needs owner OK
+## DT-07 · Reading a restaurant menu (screen 07) · NEW FEATURE
 
-**Where:** a third camera mode "Menu" next to Food and Label (`components/camera/CameraModeSwitch.tsx`).
+**Where:** the "Menu" mode of the one scan screen (TD-04). Ripe Pro only.
 
-**Needs a server route:** a new endpoint that takes a menu photo and the user's remaining kcal and protein, and returns picks with kcal ranges. Add the request/response types to `shared/api.ts` first, then `server/`, then `lib/api/client.ts` (layer order from AGENTS.md).
+**Built:** `scanMenu(photoUri, menuScanContext({ targetKcal, targetProtein, eaten, diet, allergies }))` (`lib/api/client.ts`, `lib/meal/menuScanContext.ts`) returns `{ picks, note? }` (`MenuScanResponse` in `shared/api.ts`). A free user gets a "forbidden" error: show the Pro sheet.
 
 **Layout:** the menu photo on top (300 high). A sheet from y = 270: "1,120 kcal left today" 13/500, "Best picks for you" 20/800. Card of up to 3 picks: tile, name, "6 pieces · 360 to 420 kcal" (always a range for restaurant food), and the reason 13/700 ("45 g protein", "Pairs well with 1 roti"), and a 36 "+" button that adds it to the planned dinner. A note "Butter chicken fits too, at about 700 kcal; skip the naan." when the API returns one. The menu photo can highlight picked lines if the API returns their boxes; otherwise no highlight.
 
@@ -153,13 +153,13 @@ Do not force dark mode. It follows the phone (the mockup shows dark because most
 
 ---
 
-## DT-14 · Goal reached, what next (screen 14) · NEW FEATURE · needs owner OK
+## DT-14 · Goal reached, what next (screen 14) · NEW FEATURE
 
 **When:** the trend weight reaches the goal weight (±0.3 kg) for the first time.
 
 **Layout:** top padding 56. A 300-high fiber tint card with the goal character (height 280) and a white pill "68.0 kg · 17 weeks". `Title size="question"` "You made it. Now let's keep it." Card with three radio rows: "Keep this weight" / "2,450 kcal a day · stay within 67 to 69 kg" (selected), "Get stronger" / "Small surplus, 4 workouts a week", "Lose a little more" / "Set a new goal" (opens YU-03). Footer primary "Start maintenance".
 
-**Logic:** maintenance target from the existing `computeNutritionTargets` with goal "keep"; a ±1 kg band stored on the profile, used by Progress to show "Within your range" instead of a goal line. Tests for the band and the trigger (only once).
+**Logic (built):** the check-in already switches to maintenance when the last step ends: it sets `goalReachedAt`, `goal: "maintain"`, the new targets and `maintainAroundKg`, and sends a plan notice of kind "goal". Show this screen for that notice (it comes once). The band text is `maintainBand(maintainAroundKg, trend).label` (`shared/nutrition/maintainBand.ts`). "Lose a little more" opens YU-03; "Get stronger" opens TR-02 with "Build muscle" picked.
 
 ---
 

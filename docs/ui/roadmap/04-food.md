@@ -22,13 +22,13 @@ Today the wizard has 7 steps (diet, cuisine, allergies, leave-out, kitchen, time
 
 **Shared layout:** the onboarding header from OB-00 with 4 segments and "1 of 4" on the right. Title `Title size="question"`. Small labels between groups: 13/700 `textSecondary`. Footer primary "Continue" (last screen "Make my plan"). Pre-fill everything from the profile and onboarding answers.
 
-**FD-02 · Meals (screen 02):** "How do you like to eat?" / "We plan around your day." Single-choice `Choice` cards: "3 meals" / "Breakfast, lunch and dinner"; "3 meals and a snack" / "Plus an evening snack"; "5 small meals" / "Two snacks between meals"; "Fasting" / "Sehri before dawn, iftar at sunset". Map to the existing meals-a-day values; show "Fasting" only if the plan supports it (search `planOptions.ts`), else hide it. Label "Breakfast around" + `SegmentedControl` "7 AM", "8 AM", "9 AM", "Skip" (only if the wizard has a breakfast time; otherwise leave this out).
+**FD-02 · Meals (screen 02):** "How do you like to eat?" / "We plan around your day." Single-choice `Choice` cards: "3 meals" / "Breakfast, lunch and dinner"; "3 meals and a snack" / "Plus an evening snack"; "5 small meals" / "Two snacks between meals"; "Fasting" / "Sehri before dawn, iftar at sunset". Map to the existing meals-a-day values; "Fasting" turns on `ramzanMode`. Label "Breakfast around" + `SegmentedControl` "7 AM", "8 AM", "9 AM", "Skip". A time saves the breakfast reminder slot (`slotTimes.breakfast` in the notification settings). "Skip" saves `profile.data.skipBreakfast = true` (plans of 2 or 3 meals then start at lunch) and turns off the breakfast reminder; with 4 or 5 meals, "Skip" is hidden.
 
 **FD-03 · Food (screen 03):** "What do you eat?" `SegmentedControl` "Veg", "Egg", "Non-veg", "Vegan" (diet). "Cuisine": multi chips. "Never give me": chips of selected dislikes (ink, with an × icon) plus "+ Add" (opens `FoodDislikePicker`); include allergies here as chips with the same look. "Eggs on" / "Meat on" (by diet): seven 40-wide day chips M T W T F S S (`MeatDaysPicker`). Hide this row for Veg and Vegan.
 
 **FD-04 · Kitchen (screen 04):** "Your kitchen". "Cooking time on weekdays": `SegmentedControl` "15 min", "30 min", "45 min+". "You have": appliance chips (`AppliancePicker`). "Cooking for": card with "2 people" + `Stepper` (`household` value if it is there; else read `app/app/(settings)/household.tsx` to find it). "Already in your kitchen": pantry chips + "+ Add" (`PantryPicker`). Who cooks and leftovers from `CookingPicker` go here too, as two more labelled `SegmentedControl`s.
 
-**FD-05 · Budget (screen 05):** "A food budget?" / "Optional. We'll favour cheaper protein when it matters." `SegmentedControl` "No limit", "Weekly budget" (shows an amount field when picked). If the wizard has local prices, show a card of rows "Milk" / "₹ 64 / L" with a pencil to edit, and a note "Typical prices near you. Change any that are off." If it has no prices, leave the card out. Button "Make my plan".
+**FD-05 · Budget (screen 05):** "A food budget?" / "Optional. We'll favour cheaper protein when it matters." `SegmentedControl` "No limit", "Weekly budget" (shows an amount field when picked). Show a card of rows from the plan's `staplePrices`, e.g. "Milk" / "₹ 64 / L", with a pencil to edit, and a note "Typical prices near you. Change any that are off." Button "Make my plan".
 
 ---
 
@@ -62,7 +62,9 @@ Same look as OB-16: ring 120, "Making your week", a card of 5 steps with done / 
 
 **Files:** `components/diet/MealSwapModal.tsx`.
 
-**Layout:** bottom sheet from y = 170. Meta "Dinner · 610 kcal · 32 g protein", title 20/800 "Swap paneer bhurji for". Filter chips (single select, first on): "Quicker", "Cheaper", "More protein", "No cooking" (only filters the API supports; hide others). Card of options: tile, name 16/600, "590 kcal · 30 g protein · 15 min" (third part is the reason: time, "Uses soaked chana", etc., if the API gives it). Tap = swap at once, close, toast "Dinner swapped" with Undo. At the bottom, a text field "Or type what you fancy" with a send button: sends it to the craving API (FD-11) for this slot.
+**Layout:** bottom sheet from y = 170. Meta "Dinner · 610 kcal · 32 g protein", title 20/800 "Swap paneer bhurji for". Filter chips (single select, none on at first): "Quicker", "Cheaper", "More protein", "No cooking", sent as `preference` ("quicker", "cheaper", "more_protein", "no_cook") in the swap request. Card of options: tile, name 16/600, "590 kcal · 30 g protein" then the reason from `swapReason(alt, original, { preference, pantry })` (`lib/mealPlan/swapReason.ts`), e.g. "15 min · +8 g protein".
+
+**One food instead of the whole meal:** each food row in FD-07's meal card and FD-09 has a swap icon that opens a small sheet "Swap brown rice for" with `suggestFoodSwaps({ food, mealTime, diet, allergies, avoid, mealFoods })` (`shared/plans/foodSwap.ts`, runs on the phone, no network). Each option: label 16/600, "180 g · 210 kcal" and its `why` ("+6 g protein", "More fibre", "Cheaper"). Tap: `replacePlanMeal(plan, ref, index, withSwappedFood(meal, foodIndex, option))`, toast "Swapped for Jowar Roti" with Undo. Tap = swap at once, close, toast "Dinner swapped" with Undo. At the bottom, a text field "Or type what you fancy" with a send button: sends it to the craving API (FD-11) for this slot.
 
 ---
 
@@ -76,11 +78,11 @@ Same look as OB-16: ring 120, "Making your week", a card of 5 steps with done / 
 
 ## FD-10 · Cooking, step by step (screen 10)
 
-**Files:** the cook mode in `recipe.tsx` / `cookModeCard` (read it); new `components/mealPlan/CookMode.tsx` if there is no full-screen mode.
+**Files:** new `components/mealPlan/CookMode.tsx` (full screen), opened from `recipe.tsx`; logic already built: `parseStepTimer` / `formatTimer` (`lib/mealPlan/stepTimer.ts`), `useCookTimer` (`lib/mealPlan/useCookTimer.ts`), `expo-keep-awake` (installed).
 
 **Layout:** `ModalHeader` "Step 3 of 6" with a list button (shows all steps in a sheet). A 6-segment progress bar. The step text 30/40 700, letter spacing -0.4. When a step contains a time ("3 minutes"), underline it and show a timer card: ring 64 / stroke 6, "1:57" 28/800 tabular, "Timer running", secondary "Pause" / "Resume". A tip line with `LightbulbIcon` 14 if the recipe has one. Footer: secondary "Back" (flex 1), primary "Next step" (flex 2); last step: "Done cooking" → asks nothing, logs the meal with toast + Undo.
 
-**Behaviour:** keep the screen awake (`expo-keep-awake`; check `package.json` first and state the reason in the commit if you add it). Extract durations with `parseStepTimer(text)` in `lib/mealPlan/` with tests ("3 minutes", "1-2 min", "30 sec", "an hour", none). Timer finishing: haptic + sound if the app already has one; otherwise haptic only.
+**Behaviour:** call `useKeepAwake()` in `CookMode`. `parseStepTimer(step)` gives `{ seconds, start, end }` (underline `text.slice(start, end)`); `useCookTimer(seconds)` gives `{ status, remaining, progress, start, pause, reset }` and plays the success haptic when it ends. Show `formatTimer(remaining)`.
 
 ---
 
@@ -88,7 +90,7 @@ Same look as OB-16: ring 120, "Making your week", a card of 5 steps with done / 
 
 **File:** `app/app/(mealPlan)/craving.tsx`.
 
-**Layout:** `ModalHeader` "Craving". Input "Butter chicken" with send. Result card: overline "FITS YOUR DINNER", name 20/800 "Lighter butter chicken", three tint cards (kcal grey, protein, fat), lead 14/500 with what changed ("Curd instead of cream, 1 tsp butter. Tastes close; 380 kcal less than a restaurant plate."). Buttons: small primary "Swap into dinner" (flex 1), secondary "See recipe". Card row: carbs tile `StarIcon` "Or have the real thing" / "720 kcal. We'll trim tomorrow by 150." (only if the API returns the real dish; trimming uses the existing adaptation logic, so only promise it if it exists). Section "Have a recipe already?" with a row: grey tile `Share2Icon` "Paste a link or caption" / "From Instagram, YouTube or a blog" → FD-12.
+**Layout:** `ModalHeader` "Craving". Input "Butter chicken" with send. Result card: overline "FITS YOUR DINNER", name 20/800 "Lighter butter chicken", three tint cards (kcal grey, protein, fat), lead 14/500 with what changed ("Curd instead of cream, 1 tsp butter. Tastes close; 380 kcal less than a restaurant plate."). Buttons: small primary "Swap into dinner" (flex 1), secondary "See recipe". Card row: carbs tile `StarIcon` "Or have the real thing" / "720 kcal." + `note`, shown when the craving response has `recipe.usual`. Build the offer with `realThingOffer({ id, usualCalories, plannedCalories, day, base, floor, existing, pause })` (`lib/mealPlan/realThing.ts`); its `note` is the second line ("We'll trim tomorrow by 150."). Tapping the row: `addDayAdjustments(offer.trims, today)` (`lib/db/repositories/dayTargetRepository.ts`), toast "Room made for it" with Undo (`removeDayAdjustments(id)`). Section "Have a recipe already?" with a row: grey tile `Share2Icon` "Paste a link or caption" / "From Instagram, YouTube or a blog" → FD-12.
 
 ---
 

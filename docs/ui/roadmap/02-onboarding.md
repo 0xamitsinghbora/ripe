@@ -247,7 +247,7 @@ Tie progress to the real work the step already waits for; if it is a single wait
 
 **Files:** new `components/onboarding/steps/end/OnboardingReminders.tsx`; add it to the `steps` array in `Onboarding.tsx` after `revealStep`. Use `lib/notifications/notifications.ts` for the permission request and `lib/notifications/planner.ts` for the defaults (read both first).
 
-**Layout:** title "A nudge at the times you eat", description "Only if you haven't logged yet. Never more than 3 a day." A dark preview block (`#2C2C33`, radius 30, padding 16): clock "1:40" 44/300 white, then two notification previews (white 90% background, radius 18): "Lunch?" / "Tap to log dal, rotis and curd again." / "now"; "Ripe" / "Water: you are at 1 of 2.5 L." / "2h ago". Then a card with three rows and `Switch`es, all on: "Meals" / "At your usual times", "Water" / "Twice in the afternoon", "Weekly report" / "Monday, 9 AM".
+**Layout:** title "A nudge at the times you eat", description "Only if you haven't logged yet. Never more than 3 a day, and they stop on their own if you ignore them." A dark preview block (`#2C2C33`, radius 30, padding 16): clock "1:40" 44/300 white, then two notification previews (white 90% background, radius 18): "Lunch?" / "Tap to log dal, rotis and curd again." / "now"; "Ripe" / "Water: you are at 1 of 2.5 L." / "2h ago". Then a card with three rows and `Switch`es, all on: "Meals" / "At your usual times", "Water" / "Twice in the afternoon", "Weekly report" / "Monday, 9 AM".
 
 **Bottom:** primary "Turn on reminders" → save the switches, then request the OS permission. `text` "Not now" → save all as off, no permission prompt, advance. If the OS permission is denied, save the switches anyway and advance without an error.
 

@@ -16,7 +16,7 @@ Reference image: `docs/ui/screens/5-you.png` (screens 01 to 14). Mockup source w
 1. Header row: `CharacterAvatar` 56 (current look, from F-13) + `Title size="screen"` "You" + 13/500 "Losing 0.5 kg a week · day 18" (goal, pace and days since start; write `profileSubtitle(profile, today)` in `lib/profile/` with tests for lose, gain, keep). Never show the user's name or initial.
 2. Card "Daily targets" 15/800 with a text link "Change" → YU-02. Four columns: value 18/800 ("2,100", "110 g", "240 g", "70 g") and label 12/600 (kcal in `textSecondary`; protein/carbs/fat in their family ink with a 7 dot).
 3. Card: "Goal" / "68 kg by April · steady pace" → YU-03; "Body" / "77.0 kg · waist 83 cm" → YU-04; "Progress" / "−3.4 kg since 1 Dec" → TD-20.
-4. Card of value rows: "Reminders" / "3 on" → YU-08; "Health Connect" / "Connected" (iOS: "Apple Health") → YU-06; "Household" / "2 people" → YU-07; "Units" / "kg · cm" → YU-09; "Appearance" / "Match phone" → YU-10; "Cycle" / "Day 24" → YU-05 (only shown for female profiles that turned it on, or as "Off" otherwise).
+4. Card of value rows: "Reminders" / "3 on" → YU-08; "Health Connect" / "Connected" (iOS: "Apple Health") → YU-06; "Family" / "4 people" → NF-01; "Units" / "kg · cm" → YU-09; "Appearance" / "Match phone" → YU-10; "Cycle" / "Day 24" → YU-05 (only shown for female profiles that turned it on, or as "Off" otherwise).
 5. Card: carbs tile `StarIcon` "Ripe Pro" / "Batch prep, unlimited photo logs" → YU-11 (when subscribed: "Ripe Pro" / "Active until 3 Mar 2027"); "Account, data and help" → YU-12.
 6. `CaptureBar` + tab bar.
 
@@ -58,7 +58,7 @@ Values that were estimated (`estimateMeasurements`) show "est." after the value 
 
 **Files:** `app/app/(settings)/cycle.tsx`, `lib/body/cycle`, `cycleStore`.
 
-**Layout:** `ModalHeader` "Cycle". Card: "Day 24 of about 29" 13/500, "Period likely in 5 days" 22/800. A strip of 29 bars (gap 2, height 14, radius 3): period days protein data colour, today ink and 22 high, others `#E2E2DE` (dark `#3A3A40`). Note: "Water weight often rises 1 to 2 kg this week. It is not fat; it goes in a few days." (only in the late luteal phase; write the phase text in `cycle` helpers with tests). Card: switches "Hide weight jumps this week" / "Shows the trend only", "Gentler workouts on period days" / "Swaps heavy lower body" (only if the workout side supports it; otherwise leave it out), value row "Log period" / "Last: 25 Nov". Footer note with `LockIcon` 18: "Stored only on this phone unless you turn on sync." (check `lib/sync/syncPayload.ts`; if cycle data is synced, change the sentence to match).
+**Layout:** `ModalHeader` "Cycle". Card: "Day 24 of about 29" 13/500, "Period likely in 5 days" 22/800. A strip of 29 bars (gap 2, height 14, radius 3): period days protein data colour, today ink and 22 high, others `#E2E2DE` (dark `#3A3A40`). Note: "Water weight often rises 1 to 2 kg this week. It is not fat; it goes in a few days." (only in the late luteal phase; write the phase text in `cycle` helpers with tests). Card: switches "Hide weight jumps this week" / "Shows the trend only", a plain row (no switch) "Lighter workouts on period days" / "Train offers a lighter session on your first 3 days" (the offer itself is in TR-04), value row "Log period" / "Last: 25 Nov". Footer note with `LockIcon` 18: "Stored only on this phone unless you turn on sync." (check `lib/sync/syncPayload.ts`; if cycle data is synced, change the sentence to match).
 
 ---
 
@@ -84,7 +84,7 @@ If the household model today is just a number of people, show one row "Cooking f
 
 **File:** `app/app/(settings)/notifications.tsx`, `lib/notifications/planner`.
 
-**Layout:** `ModalHeader` "Reminders". Card of switches, each subtitle says when it fires: "Meals" / "At your usual times, if not logged"; "Water" / "2 PM and 5 PM"; "Workout" / "30 min before, on plan days"; "Weekly report" / "Monday, 9 AM"; "Streak saver" / "9 PM, if nothing logged". Card of value rows: "Quiet hours" / "10 PM to 7 AM"; "Most per day" / "3". Note: "Reminders stop on their own if you ignore one kind for a week." Show only reminder kinds the planner supports, and only the note if that rule exists (if not, leave the note out).
+**Layout:** `ModalHeader` "Reminders". Card of switches, each subtitle says when it fires: "Meals" / "At your usual times, if not logged"; "Water" / "2 PM and 5 PM"; "Workout" / "30 min before, on plan days"; "Weekly report" / "Monday, 9 AM"; "Streak saver" / "9 PM, if nothing logged". Card of value rows: "Quiet hours" / "10 PM to 7 AM"; "Most per day" / "3". Note: "Reminders stop on their own if you ignore one kind for a week." "Most per day" is a `Stepper` from 1 to 5 (`maxPerDay` in the notification settings). Kinds stopped for being ignored are listed under the card as "Paused because you didn't open them: Water" with a `text` "Turn back on" (`unmuteNotificationKind(kind)` in `lib/notifications/notifications.ts`).
 
 If the OS permission is off: a card at the top "Notifications are off for Ripe" + secondary "Open settings".
 
@@ -94,7 +94,7 @@ If the OS permission is off: a card at the top "Notifications are off for Ripe" 
 
 **File:** `app/app/(settings)/units.tsx`, `lib/units/*`.
 
-**Layout:** `ModalHeader` "Units". For each group: name 16/700 left and a live example 13/500 right, then a `SegmentedControl`: Weight "kg" / "lb" / "st" → "77.0 kg"; Height "cm" / "ft · in" → "172 cm"; Energy "kcal" / "kJ" → "2,100 kcal"; Liquids "L · ml" / "fl oz" → "250 ml glass"; "Week starts on" "Monday" / "Sunday". The example updates live using the real formatters (`formatWeight` etc.). Only offer units the formatters support.
+**Layout:** `ModalHeader` "Units". For each group: name 16/700 left and a live example 13/500 right, then a `SegmentedControl`: one "Measurements" switch "Metric" / "Imperial" (the existing single setting; owner decision: no stone, no kJ) with live examples "77.0 kg · 172 cm · 250 ml"; and "Week starts on" "Monday" / "Sunday". The examples use the real formatters (`formatWeight` etc.).
 
 ---
 
@@ -102,7 +102,7 @@ If the OS permission is off: a card at the top "Notifications are off for Ripe" 
 
 **File:** `app/app/(settings)/theme.tsx`, `ThemeContext`.
 
-**Layout:** `ModalHeader` "Appearance". Three cards (height 170, radius 20) drawn as tiny screens: Light (bg `#F6F6F3`, white blocks), Dark (bg `#111113`, `#1B1B1F` blocks), Match phone (split half and half). Under each, the name 14/600 and a 24 radio. Selected card: 2px ink ring. Card: "Larger text" / "Follows your phone setting" + value "Phone"; "Reduce motion" / "Fewer animations" + `Switch` (if the app has this setting; otherwise follow the OS and leave it out); "Haptics" / "A light tap when you log" + `Switch` (if it exists).
+**Layout:** `ModalHeader` "Appearance". Three cards (height 170, radius 20) drawn as tiny screens: Light (bg `#F6F6F3`, white blocks), Dark (bg `#111113`, `#1B1B1F` blocks), Match phone (split half and half). Under each, the name 14/600 and a 24 radio. Selected card: 2px ink ring. Card: "Larger text" / "Follows your phone setting" + value "Phone"; "Haptics" / "A light tap when you log" + `Switch` (`getHapticsEnabled` / `setHapticsEnabled` in `lib/db/repositories/settingsRepository.ts`). Reduced motion follows the phone setting; there is no row for it.
 
 ---
 
@@ -122,9 +122,9 @@ No countdowns, no pre-ticked extras, no fake discounts.
 
 **Files:** `ProfileAccountSection.tsx`, `ProfileDataSection.tsx`, `app/app/(settings)/about.tsx`; new `app/app/(settings)/account.tsx` that gathers these rows.
 
-**Layout:** `ModalHeader` "Account, data and help". Card: grey 44 icon `GlobeIcon` + "Signed in with Google" / "Synced 4 minutes ago" (when signed out: "Not signed in" / "Sign in to sync" → `openAuthSheet`). Card of rows: "Export my data" / "Meals, weights and workouts as a file"; "Privacy" / "What we store and why" (opens the privacy URL); "Help and feedback" / "Usually answered within a day"; "About Ripe" / "Version 2.4.0" (from `expo-application` or the config the app already uses). Card: "Sign out". Card: "Delete account" in deep rose `#76363D` (dark: protein ink) / "Removes all your data for good" → YU-13.
+**Layout:** `ModalHeader` "Account, data and help". Card: grey 44 icon `GlobeIcon` + "Signed in with Google" / "Synced 4 minutes ago" (when signed out: "Not signed in" / "Sign in to sync" → `openAuthSheet`). Card of rows: "Privacy" / "What we store and why" (opens the privacy URL); "Help and feedback" / "Usually answered within a day"; "About Ripe" / "Version 2.4.0" (from `expo-application` or the config the app already uses). Card: "Sign out". Card: "Delete account" in deep rose `#76363D` (dark: protein ink) / "Removes all your data for good" → YU-13.
 
-**Export:** there is no export function in the app today. Do not build one in this task: hide the row and add a note in the PR. (It can be a later task: a JSON file of meals, weigh-ins and workouts shared with the system share sheet.)
+**No export (owner decision):** Ripe has no data export and none is planned. Do not add one.
 
 ---
 
@@ -132,7 +132,7 @@ No countdowns, no pre-ticked extras, no fake discounts.
 
 **File:** `ProfileAccountSection.tsx` (`handleDeleteAccount`, the `AlertDialog` "Delete account?"). Replace the dialog with a full screen.
 
-**Layout:** `ModalHeader` "Delete account". `Title size="question"` "Delete your account and all your data?" Card listing what goes, each with an × icon in deep rose: "142 logged meals", "38 weigh-ins", "27 workouts and your plans" (real counts from the hooks), and one line with an info icon in `textSecondary`: "Your Ripe Pro subscription is not cancelled here" (only when subscribed). Lead "This can't be undone. Export first if you might want it later." (drop the second sentence if export is hidden). Secondary large "Export my data first" (only if export exists). Label "Type DELETE to confirm" 13/700 and an input (16/700, letter spacing 1, `autoCapitalize="characters"`). Footer: deep rose button "Delete account" that stays in the disabled look until the input is exactly "DELETE" (this is the one place a disabled button is right: its label states the requirement); `text` "Keep my account".
+**Layout:** `ModalHeader` "Delete account". `Title size="question"` "Delete your account and all your data?" Card listing what goes, each with an × icon in deep rose: "142 logged meals", "38 weigh-ins", "27 workouts and your plans" (real counts from the hooks), and one line with an info icon in `textSecondary`: "Your Ripe Pro subscription is not cancelled here" (only when subscribed). Lead "This can't be undone." Also list "Your progress photos on this phone" when there are any (they are deleted too), and "You'll leave your family" when in one. Label "Type DELETE to confirm" 13/700 and an input (16/700, letter spacing 1, `autoCapitalize="characters"`). Footer: deep rose button "Delete account" that stays in the disabled look until the input is exactly "DELETE" (this is the one place a disabled button is right: its label states the requirement); `text` "Keep my account".
 
 While deleting: the button shows "Deleting account…" and a spinner. On error: "Couldn't delete your account. Check your connection and try again." and nothing is removed locally.
 
@@ -144,7 +144,7 @@ While deleting: the button shows "Deleting account…" and a spinner. On error: 
 
 **Layout:** under the Today header, a grey card (fill, no shadow, padding 10 / 14): `CloudOffIcon` 18 + "Offline. Saved on this phone, syncs later." 13/500. Meals logged offline show "Dinner · waiting to sync" as their meta. A note card when a photo was taken offline: `CameraIcon` + "Photos are read when you are back online. Typed meals work now."
 
-**Behaviour:** nothing is blocked offline. Typed meals that need the API (`logDescriptionMeal`) are queued if the code supports a queue; if it does not, show the toast "Couldn't log that. Check your connection and try again." and keep the text in the capture bar (same as N-02). Do not build a queue in this task; list it as a follow-up.
+**Behaviour:** nothing is blocked offline. Typed meals are queued by `logDescriptionMeal` itself: offline it returns the meal id with the meal in "pending" status, and `isQueuedTextMeal(id)` (`lib/db/repositories/textMealQueueRepository.ts`) is true; show the toast "Saved. We'll count it when you're back online." (already in `DescribeMealSheet`). The queue retries on its own (`startTextMealQueue`). A pending typed meal's meta reads "Dinner · waiting for connection".
 
 **Done when (phase):**
 - [ ] Every setting row shows its current value.
