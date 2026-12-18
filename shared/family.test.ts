@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { combineFamilyPrep, familyStatusLevel, type FamilyMemberStatus } from "./family";
+import { combineFamilyPrep, familyShoppingList, familyStatusLevel, type FamilyMemberStatus } from "./family";
 
 const D = "2025-03-10";
 
@@ -52,5 +52,17 @@ describe("familyStatusLevel", () => {
     assert.equal(familyStatusLevel(status({ mealsLogged: 0 }), D), "not_logged");
     assert.equal(familyStatusLevel(status({ day: "2025-03-09" }), D), "stale");
     assert.equal(familyStatusLevel(undefined, D), "stale");
+  });
+});
+
+describe("familyShoppingList", () => {
+  it("adds each food up across meals and days", () => {
+    const dal = { name: "Toor Dal", totalGrams: 300, portions: [] };
+    const list = familyShoppingList([
+      [{ mealType: "lunch", dishes: [dal] }, { mealType: "dinner", dishes: [{ ...dal, name: "toor dal" }] }],
+      [{ mealType: "dinner", dishes: [{ name: "Rice", totalGrams: 400, portions: [] }] }],
+    ]);
+    assert.deepEqual(list, [{ name: "Toor Dal", totalGrams: 600 }, { name: "Rice", totalGrams: 400 }]);
+    assert.deepEqual(familyShoppingList([]), []);
   });
 });

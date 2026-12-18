@@ -115,3 +115,24 @@ export function familyStatusLevel(status: FamilyMemberStatus | undefined, today:
   const calories = status.caloriesPct ?? 100;
   return protein >= 60 && calories <= 115 ? "on_track" : "behind";
 }
+
+/**
+ * One shopping list for the family from the prep lists of several days:
+ * each food once, with its total grams, biggest first.
+ */
+export function familyShoppingList(
+  days: readonly (readonly FamilyPrepMealGroup[])[],
+): { name: string; totalGrams: number }[] {
+  const totals = new Map<string, { name: string; totalGrams: number }>();
+  for (const groups of days) {
+    for (const group of groups) {
+      for (const dish of group.dishes) {
+        const key = normalizeName(dish.name);
+        const item = totals.get(key) ?? { name: dish.name, totalGrams: 0 };
+        item.totalGrams += dish.totalGrams;
+        totals.set(key, item);
+      }
+    }
+  }
+  return [...totals.values()].sort((a, b) => b.totalGrams - a.totalGrams || a.name.localeCompare(b.name));
+}
