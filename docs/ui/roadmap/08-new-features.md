@@ -55,7 +55,9 @@ After any change, call `pushFamilyUpdates(Date.now(), true)`.
 
 **Taking one:** primary "Take a photo" opens the camera (front-facing allowed, a 3-second timer button, an outline guide). Save with `addProgressPhoto(uri, pose, latestWeighInKg)`. When `photoDue(photos, now)` is true, TD-20's row says "Time for a new photo".
 
-**Delete:** long press a photo in the strip → "Delete photo" → deleted at once with a toast (no Undo: the file is gone; say "Photo deleted").
+**Delete:** long press a photo in the strip (or the screen reader's "Delete photo" action) → confirmation "Delete this photo?" / "It's deleted from this phone and can't be brought back." → toast "Photo deleted". A confirmation, not Undo, because the file is gone for good.
+
+**Built (first version, current tokens):** `app/app/(home)/photos.tsx`, `components/progress/` (`PhotoCompare`, `PhotoStrip`), `lib/progress/captureProgressPhoto.ts`, `useProgressPhotos`, `weightForPhoto` (a weigh-in from the last 3 days, or none). Photos are taken with the phone's own camera app (it has the front camera and a self-timer) or picked from the gallery, instead of a custom camera screen. Reached from "Progress photos" on the You tab until TD-20 is built.
 
 ---
 
