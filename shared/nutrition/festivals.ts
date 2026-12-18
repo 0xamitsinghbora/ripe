@@ -37,10 +37,13 @@ export const FESTIVAL_NAMES: Record<Festival, string> = {
  */
 export const FESTIVAL_DATES: readonly { festival: Festival; days: readonly string[] }[] = [
   { festival: "christmas", days: ["2026-12-25"] },
+  { festival: "pongal", days: ["2027-01-15"] },
   { festival: "eid_al_fitr", days: ["2027-03-10"] },
   { festival: "holi", days: ["2027-03-23"] },
   { festival: "eid_al_adha", days: ["2027-05-17"] },
   { festival: "onam", days: ["2027-09-12"] },
+  // Saptami and Ashtami: the days every calendar agrees on (Navami and Dashami vary by region).
+  { festival: "durga_puja", days: ["2027-10-06", "2027-10-07"] },
   { festival: "diwali", days: ["2027-10-29", "2027-10-30"] },
   { festival: "christmas", days: ["2027-12-25"] },
 ];

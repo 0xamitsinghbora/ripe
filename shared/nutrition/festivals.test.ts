@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { addDays } from "./dayTargets";
-import { FESTIVAL_DATES, festivalBanking, upcomingFestival } from "./festivals";
+import { FESTIVALS, FESTIVAL_DATES, festivalBanking, upcomingFestival } from "./festivals";
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d).setHours(0, 0, 0, 0);
 const diwali = [day(2027, 10, 29), day(2027, 10, 30)];
@@ -19,6 +19,16 @@ describe("upcomingFestival", () => {
 
   it("has well-formed dates", () => {
     for (const e of FESTIVAL_DATES) for (const d of e.days) assert.match(d, /^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("has a 2027 date for every festival", () => {
+    for (const f of FESTIVALS) {
+      assert.ok(FESTIVAL_DATES.some((e) => e.festival === f && e.days[0].startsWith("2027-")), f);
+    }
+  });
+
+  it("offers Durga Puja as its two agreed days", () => {
+    assert.deepEqual(upcomingFestival(day(2027, 10, 3)), { festival: "durga_puja", days: [day(2027, 10, 6), day(2027, 10, 7)] });
   });
 });
 
