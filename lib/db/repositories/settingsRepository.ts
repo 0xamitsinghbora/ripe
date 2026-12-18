@@ -61,3 +61,16 @@ export function getTimeFormatPreference(): TimeFormatPreference {
 export function setTimeFormatPreference(pref: TimeFormatPreference): void {
   storage.set(TIME_FORMAT_KEY, pref);
 }
+
+// --- Haptics -----------------------------------------------------------------
+
+const HAPTICS_KEY = "haptics_enabled";
+
+/** Whether taps answer with a vibration. On unless the user turned it off. */
+export function getHapticsEnabled(): boolean {
+  return storage.getBoolean(HAPTICS_KEY) ?? true;
+}
+
+export function setHapticsEnabled(enabled: boolean): void {
+  storage.set(HAPTICS_KEY, enabled);
+}
