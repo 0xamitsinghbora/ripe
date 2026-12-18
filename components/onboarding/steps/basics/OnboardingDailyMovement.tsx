@@ -24,7 +24,6 @@ export default function OnboardingDailyMovement() {
   return (
     <OnboardingStep
       eyebrow="Daily NEAT"
-      eyebrowTone="sleep"
       title="What's your day like?"
       highlight="day"
       highlightTone="sleep"

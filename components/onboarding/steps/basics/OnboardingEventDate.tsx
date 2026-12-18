@@ -79,7 +79,6 @@ export default function OnboardingEventDate() {
   return (
     <OnboardingStep
       eyebrow="Milestone"
-      eyebrowTone="recovery"
       title="When is your big day?"
       highlight="big day"
       highlightTone="recovery"

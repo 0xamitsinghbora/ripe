@@ -64,7 +64,6 @@ export default function OnboardingWeight() {
   return (
     <OnboardingStep
       eyebrow="Body metrics"
-      eyebrowTone="diet"
       title="How much do you weigh?"
       highlight="weigh"
       highlightTone="diet"

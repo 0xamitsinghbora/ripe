@@ -16,6 +16,7 @@ import WorkoutSessionProvider from "@/context/WorkoutSessionContext";
 import ActiveWorkoutModal from "@/components/workout/session/ActiveWorkoutModal";
 import WorkoutCompletedModal from "@/components/workout/session/WorkoutCompletedModal";
 import ThemeProvider from "@/context/ThemeContext";
+import useColors from "@/lib/ui/useColors";
 import { startUpdates } from "@/lib/updates/updates";
 import { startNotifications } from "@/lib/notifications/notifications";
 import { startHealth } from "@/lib/health/healthConnect";
@@ -38,6 +39,12 @@ type Props = {
 };
 
 void SplashScreen.preventAutoHideAsync();
+
+/** Status bar icons follow the app's theme, not the phone's: dark icons on Ripe's dark canvas were invisible. */
+function ThemedStatusBar() {
+  const { scheme } = useColors();
+  return <StatusBar style={scheme === "dark" ? "light" : "dark"} />;
+}
 
 export default function RootLayoutProvider({ children }: Props) {
   useEffect(() => {
@@ -72,7 +79,7 @@ export default function RootLayoutProvider({ children }: Props) {
                 <WorkoutSessionProvider>
                   <OnboardingContextProvider>
                     <SplashScreenController>
-                      <StatusBar style="auto" />
+                      <ThemedStatusBar />
                       <AppErrorBoundary>
                         <UpdateRequiredGate>{children}</UpdateRequiredGate>
                       </AppErrorBoundary>

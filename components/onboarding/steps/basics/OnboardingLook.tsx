@@ -15,7 +15,6 @@ export default function OnboardingLook() {
   return (
     <OnboardingStep
       eyebrow="Current build"
-      eyebrowTone="accent"
       title="Which body looks most like yours?"
       description="Tap the closest one."
       fill
