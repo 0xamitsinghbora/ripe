@@ -43,6 +43,7 @@ import {
 import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "../ui/screen/ScreenMain";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
 import {
+  getMeal,
   MAX_SERVINGS,
   MIN_SERVINGS,
   setMealServings,
@@ -138,10 +139,22 @@ export default function Meal({
   const handleDelete = () => {
     if (!mealId || isDeletingRef.current) return;
     isDeletingRef.current = true;
+    const previous = getMeal(mealId)?.status;
     haptic.warning();
     // The meal screen leaves on its own once the meal reads as deleted: one
     // navigation, not two racing each other.
     updateMeal(mealId, { status: "deleted" });
+    if (previous) {
+      Toast.show({
+        text: name ? `Deleted ${name}` : "Meal deleted",
+        action: {
+          label: "Undo",
+          onPress: () => {
+            updateMeal(mealId, { status: previous });
+          },
+        },
+      });
+    }
   };
 
   const handleFixMeal = () => {

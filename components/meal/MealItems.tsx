@@ -68,6 +68,7 @@ export default function MealItems({
             <View key={key} style={styles.item}>
               <PressableScale
                 scaleTo={0.985}
+                accessibilityRole="button"
                 disabled={loading || !item}
                 onPress={() => {
                   if (!item) return;
