@@ -304,6 +304,7 @@ const WorkoutPlanSchema = z.object({
     .optional(),
   injuries: z.array(z.enum(WORKOUT_INJURIES)).max(WORKOUT_INJURIES.length).optional(),
   sessionMinutes: z.number().int().min(20).max(120).optional(),
+  trainingWeekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7).optional(),
   variant: z.number().int().min(0).max(1_000_000).optional(),
   ramzanMode: z.boolean().optional(),
   seniorMode: z.boolean().optional(),

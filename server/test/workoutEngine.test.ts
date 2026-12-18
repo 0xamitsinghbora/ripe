@@ -19,6 +19,7 @@ import { hash32, mulberry32, stableStringify, weightedPick } from "../../shared/
 import { parseWorkoutConstraintNote } from "../../shared/planning";
 import {
   generateRulesWorkoutPlan,
+  trainingWeekdays,
   isPushPullBalanced,
   normalizeWorkoutRequest,
   pushPullSets,
@@ -352,5 +353,29 @@ describe("rules workout engine", () => {
     assert.equal(week5Deload.deloadRecommended, true);
     assert.equal(week5Deload.setScale, 0.6);
     assert.equal(week5Deload.loadScale, 0.9);
+  });
+});
+
+describe("picked training weekdays", () => {
+  test("the plan has one day per picked weekday and names them", () => {
+    const { plan } = generateRulesWorkoutPlan({ daysPerWeek: 5, trainingWeekdays: [5, 1, 3, 3, 9] });
+    assert.equal(plan.days.length, 3);
+    assert.deepEqual(plan.weekdays, [1, 3, 5]);
+  });
+
+  test("the profile's weekdays are used when the request has none", () => {
+    const { plan } = generateRulesWorkoutPlan({
+      profile: { trainingWeekdays: [0, 6] } as WorkoutPlanRequest["profile"],
+    });
+    assert.equal(plan.days.length, 2);
+    assert.deepEqual(plan.weekdays, [0, 6]);
+  });
+
+  test("without weekdays nothing changes", () => {
+    const { plan } = generateRulesWorkoutPlan({ daysPerWeek: 4 });
+    assert.equal(plan.days.length, 4);
+    assert.equal(plan.weekdays, undefined);
+    assert.equal(trainingWeekdays([]), undefined);
+    assert.equal(trainingWeekdays([7, -1, 1.5]), undefined);
   });
 });
