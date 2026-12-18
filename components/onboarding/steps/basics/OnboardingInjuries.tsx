@@ -47,7 +47,6 @@ export default function OnboardingInjuries() {
   return (
     <OnboardingStep
       eyebrow="Safety"
-      eyebrowTone="workout"
       title="Any joint pain or injuries?"
       highlight="injuries"
       highlightTone="workout"

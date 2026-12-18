@@ -175,7 +175,6 @@ export default function OnboardingTwinGoal() {
   return (
     <OnboardingStep
       eyebrow="Target physique"
-      eyebrowTone="workout"
       title="Which body do you want?"
       fill
     >

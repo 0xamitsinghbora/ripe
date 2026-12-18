@@ -117,7 +117,6 @@ export default function OnboardingPlan() {
   return (
     <OnboardingStep
       eyebrow="Your blueprint"
-      eyebrowTone="diet"
       title={revealKind === "updated" ? "Your plan is updated" : "Your plan is ready"}
     >
       <View style={styles.container}>

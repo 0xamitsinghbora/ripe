@@ -70,7 +70,9 @@ export default function Button({
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
-  const disabledOpacity = useSharedValue(disabled ? DISABLED_OPACITY : 1);
+  const disabledOpacity = useSharedValue(
+    disabled && variant !== "primary" && variant !== "destructive" ? DISABLED_OPACITY : 1,
+  );
   const animatedStyle = useAnimatedStyle(
     () => ({
       transform: [{ scale: scale.get() }],
@@ -186,7 +188,15 @@ export default function Button({
     base: {},
   };
 
-  const variantStyle = variantStyles[variant];
+  // A filled button that's off goes quiet in neutral tones: faded brand
+  // orange over the dark canvas read as a broken, muddy brown.
+  const filledOff = disabled === true && (variant === "primary" || variant === "destructive");
+  const variantStyle = filledOff
+    ? {
+        container: { backgroundColor: color("fill") },
+        text: { color: color("textTertiary") },
+      }
+    : variantStyles[variant];
   const sizeStyle = sizeStyles[size];
 
   const composedContainerStyle: PressableProps["style"] =
@@ -269,8 +279,8 @@ export default function Button({
   };
 
   useEffect(() => {
-    disabledOpacity.set(withTiming(disabled ? DISABLED_OPACITY : 1));
-  }, [disabled, disabledOpacity]);
+    disabledOpacity.set(withTiming(disabled && !filledOff ? DISABLED_OPACITY : 1));
+  }, [disabled, filledOff, disabledOpacity]);
 
   useEffect(() => {
     return () => {

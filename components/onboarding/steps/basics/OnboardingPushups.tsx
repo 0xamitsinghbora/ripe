@@ -29,7 +29,6 @@ export default function OnboardingPushups() {
   return (
     <OnboardingStep
       eyebrow="Baseline strength"
-      eyebrowTone="workout"
       title="How many push-ups can you do in a row?"
       highlight="push-ups"
       highlightTone="workout"

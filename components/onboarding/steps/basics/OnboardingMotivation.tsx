@@ -56,7 +56,6 @@ export default function OnboardingMotivation() {
   return (
     <OnboardingStep
       eyebrow="Motivation"
-      eyebrowTone="diet"
       title="Why are you really doing this?"
       highlight="doing this"
       highlightTone="diet"

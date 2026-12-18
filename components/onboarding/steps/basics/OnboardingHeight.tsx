@@ -70,7 +70,6 @@ export default function OnboardingHeight() {
   return (
     <OnboardingStep
       eyebrow="Body metrics"
-      eyebrowTone="diet"
       title="How tall are you?"
       highlight="tall"
       highlightTone="diet"

@@ -1,6 +1,5 @@
 import type { ColorName } from "@/lib/ui/getColor";
-import { continuousCurve, radius, space } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
+import { space } from "@/lib/ui/tokens";
 import { StyleSheet, View } from "react-native";
 import Text from "../ui/Text";
 import Title from "../ui/Title";
@@ -13,10 +12,8 @@ type Props = {
   highlight?: string;
   /** Semantic tone for `highlight` pill (defaults to `"accent"`). */
   highlightTone?: ColorName;
-  /** Optional small overline pill above `title`. */
+  /** Optional small overline label above `title`: the section, in quiet grey so the highlight stays the one accent. */
   eyebrow?: string;
-  /** Semantic tone for `eyebrow` pill (defaults to `"accent"`). */
-  eyebrowTone?: ColorName;
   /**
    * Sit the input low on the screen, just above the bottom button, where the
    * thumb reaches; the question stays at the top. For lists of options.
@@ -34,27 +31,17 @@ export default function OnboardingStep({
   highlight,
   highlightTone = "accent",
   eyebrow,
-  eyebrowTone = "accent",
   inputLow = false,
   fill = false,
 }: Props) {
-  const { color } = useColors();
 
   return (
     <View style={[styles.container, fill && styles.fill]}>
       <View style={styles.heading}>
         {eyebrow ? (
-          <View
-            style={[
-              styles.eyebrowPill,
-              continuousCurve,
-              { backgroundColor: color(eyebrowTone, 0.16) },
-            ]}
-          >
-            <Text variant="overline" color={color(eyebrowTone)}>
-              {eyebrow}
-            </Text>
-          </View>
+          <Text variant="overline" tone="textSecondary">
+            {eyebrow}
+          </Text>
         ) : null}
         <Title variant="title1" highlight={highlight} highlightTone={highlightTone}>
           {title}
@@ -80,12 +67,6 @@ const styles = StyleSheet.create({
   },
   heading: {
     gap: space.sm,
-  },
-  eyebrowPill: {
-    alignSelf: "flex-start",
-    paddingHorizontal: space.sm,
-    paddingVertical: 3,
-    borderRadius: radius.sm,
   },
   content: {
     flexGrow: 1,

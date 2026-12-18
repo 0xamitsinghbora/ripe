@@ -54,7 +54,6 @@ export default function OnboardingWaist() {
   return (
     <OnboardingStep
       eyebrow="Body composition"
-      eyebrowTone="diet"
       title="What waist size are your jeans or trousers?"
       highlight="waist"
       highlightTone="diet"

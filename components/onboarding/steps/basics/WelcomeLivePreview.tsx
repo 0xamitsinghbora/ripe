@@ -329,18 +329,6 @@ export default function WelcomeLivePreview() {
       entering={reduceMotion ? undefined : FadeIn.duration(280).easing(EASE_OUT)}
       style={styles.stage}
     >
-      <View
-        pointerEvents="none"
-        style={[
-          styles.ambientGlow,
-          {
-            width: scaledWidth + 28,
-            backgroundColor: color("accentSoft"),
-            opacity: scheme === "dark" ? 0.24 : 0.72,
-          },
-        ]}
-      />
-
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Interactive Ripe preview. Tap to log a sample meal."
@@ -600,7 +588,7 @@ export default function WelcomeLivePreview() {
               <View style={styles.tabItem}>
                 <DumbbellIcon size={16} color={color("textTertiary")} />
                 <Text variant="caption" tone="textTertiary">
-                  Train
+                  Workout
                 </Text>
               </View>
               <View style={[styles.tabPlus, { backgroundColor: color("accent") }]}>
@@ -618,13 +606,6 @@ const styles = StyleSheet.create({
   stage: {
     alignItems: "center",
     justifyContent: "center",
-  },
-  ambientGlow: {
-    position: "absolute",
-    top: -space.xs,
-    bottom: -space.xs,
-    borderRadius: radius.xl,
-    ...continuousCurve,
   },
   scaledBox: {
     alignItems: "center",
