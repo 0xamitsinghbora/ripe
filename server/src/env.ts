@@ -50,6 +50,13 @@ const EnvSchema = z.object({
   /** Optional PostHog project API key and ingest host for server-side analytics & error tracking. */
   POSTHOG_API_KEY: optional(z.string()),
   POSTHOG_HOST: optional(z.url("POSTHOG_HOST must be a valid URL")),
+  /** Optional Sentry DSN, environment, and trace sample rate for server crash/APM tracking. */
+  SENTRY_DSN: optional(z.url("SENTRY_DSN must be a valid URL")),
+  SENTRY_ENVIRONMENT: optional(z.string()),
+  SENTRY_TRACES_SAMPLE_RATE: z
+    .union([z.literal(""), z.coerce.number().min(0).max(1)])
+    .optional()
+    .transform((v) => (typeof v === "number" ? v : undefined)),
   APPLE_CLIENT_ID: optional(z.string()),
   APPLE_CLIENT_SECRET: optional(z.string()),
   APPLE_APP_BUNDLE_ID: optional(z.string()),

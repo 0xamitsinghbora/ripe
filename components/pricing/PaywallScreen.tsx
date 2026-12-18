@@ -93,12 +93,15 @@ export default function PaywallScreen({ reason, feature, checkoutStatus }: Props
     void refreshPaywall(countryCode);
   }, [countryCode, refreshPaywall]);
 
+  const { refresh: refreshEntitlement } = entitlement;
+  const checkoutHandledRef = useRef(false);
   useEffect(() => {
-    if (checkoutStatus !== "success") return;
-    void entitlement.refresh().then(() => {
+    if (checkoutStatus !== "success" || checkoutHandledRef.current) return;
+    checkoutHandledRef.current = true;
+    void refreshEntitlement().then(() => {
       Toast.show({ text: "Welcome to Ripe Pro!", variant: "success" });
     });
-  }, [checkoutStatus, entitlement]);
+  }, [checkoutStatus, refreshEntitlement]);
 
   const offering = paywallData.offering;
   const plans = paywallData.plans;

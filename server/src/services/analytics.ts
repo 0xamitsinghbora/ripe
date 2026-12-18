@@ -85,11 +85,16 @@ export function createServerAnalytics(
   let rawPostHog: PostHog | null = null;
   let client: PostHogNodeClientLike | null = options.client ?? null;
 
-  if (!client && options.apiKey?.trim()) {
-    rawPostHog = new PostHog(options.apiKey.trim(), {
-      host: options.host?.trim() || DEFAULT_POSTHOG_HOST,
-    });
-    client = rawPostHog;
+  const trimmedKey = options.apiKey?.trim();
+  if (!client && trimmedKey) {
+    if (/^https?:\/\//i.test(trimmedKey)) {
+      console.warn("[analytics] POSTHOG_API_KEY looks like a URL instead of a phc_... project key; PostHog disabled.");
+    } else {
+      rawPostHog = new PostHog(trimmedKey, {
+        host: options.host?.trim() || DEFAULT_POSTHOG_HOST,
+      });
+      client = rawPostHog;
+    }
   }
 
   if (!client) {

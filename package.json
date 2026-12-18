@@ -36,6 +36,7 @@
     "@rn-primitives/alert-dialog": "^1.2.0",
     "@rn-primitives/popover": "^1.2.0",
     "@rn-primitives/portal": "^1.3.0",
+    "@sentry/react-native": "~7.2.0",
     "@shopify/react-native-skia": "2.2.12",
     "babel-plugin-react-compiler": "^19.0.0-beta-af1b7da-20250417",
     "date-fns": "^4.1.0",

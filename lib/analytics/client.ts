@@ -15,6 +15,7 @@ import {
   readAnalyticsOptOut,
   writeAnalyticsOptOut,
 } from "./mmkvStorage";
+import { captureSentryException, isAppSentryEnabled, setSentryUser } from "./sentry";
 
 let clientInstance: PostHog | null | undefined;
 
@@ -43,8 +44,8 @@ export function getPostHogClient(): PostHog | null {
       defaultOptIn: !readAnalyticsOptOut(storage),
       errorTracking: {
         autocapture: {
-          uncaughtExceptions: true,
-          unhandledRejections: true,
+          uncaughtExceptions: !isAppSentryEnabled(),
+          unhandledRejections: !isAppSentryEnabled(),
         },
       },
     });
@@ -117,6 +118,11 @@ export function captureAnalyticsException(
   error: unknown,
   properties?: Record<string, unknown>,
 ): void {
+  if (readAnalyticsOptOut(storage)) return;
+  if (isAppSentryEnabled()) {
+    captureSentryException(error, properties);
+    return;
+  }
   tracker.captureException(error, properties);
 }
 
@@ -134,6 +140,7 @@ export async function setAnalyticsOptOut(optedOut: boolean): Promise<void> {
     trackEvent("analytics_opt_out_changed", { opted_out: true });
     await client?.flush().catch(() => undefined);
     writeAnalyticsOptOut(storage, true);
+    setSentryUser(null);
     tracker.clearCachedIdentity();
     await client?.optOut();
   } else {

@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { SkuId } from "../../shared/pricing/catalog";
+import { getAiContext } from "./ai/context";
 import { createGemini } from "./ai/gemini";
 import {
   DEFAULT_MODEL,
@@ -18,10 +19,12 @@ import { loadIndiaStore } from "./food/india/indiaStore";
 import { loadRecipeLibrary, RECIPE_LIBRARY_FILE } from "./plans/recipes/recipeLibrary";
 import { createLookupCache } from "./services/cache";
 import { createServerAnalytics } from "./services/analytics";
+import { recordAiUsage } from "./services/entitlements";
 import { createFoodService } from "./services/foods";
 import { startBackgroundMaintenance } from "./services/maintenance";
 import { createPhotoStore } from "./services/photos";
 import type { FetchRecipePage } from "./services/recipes";
+import { createServerSentry } from "./services/sentry";
 import { createValkeyClient } from "./services/valkey";
 
 /**
@@ -54,6 +57,48 @@ export async function createServer(
     host: env.POSTHOG_HOST,
     disabled: env.NODE_ENV === "test",
   });
+  const sentry = createServerSentry({
+    dsn: env.SENTRY_DSN,
+    environment: env.SENTRY_ENVIRONMENT ?? env.NODE_ENV,
+    tracesSampleRate: env.SENTRY_TRACES_SAMPLE_RATE ?? 0.1,
+    disabled: env.NODE_ENV === "test",
+  });
+  const recordModelUsage = (
+    fallbackEndpoint: string,
+    model: string,
+    usage: { inputTokens: number; outputTokens: number; thinkingTokens: number },
+  ) => {
+    const ctx = getAiContext();
+    const endpoint = ctx?.endpoint ?? fallbackEndpoint;
+    const distinctId = ctx?.userId || ctx?.distinctId || "server";
+    analytics.capture(distinctId, "ai_call_completed", {
+      endpoint,
+      model,
+      input_tokens: usage.inputTokens,
+      output_tokens: usage.outputTokens,
+      thinking_tokens: usage.thinkingTokens,
+    });
+    void recordAiUsage({
+      db,
+      valkey,
+      userId: ctx?.userId,
+      endpoint,
+      model,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      thinkingTokens: usage.thinkingTokens,
+    });
+  };
+  const recordModelError = (fallbackEndpoint: string, model: string, errorCode: string) => {
+    const ctx = getAiContext();
+    const endpoint = ctx?.endpoint ?? fallbackEndpoint;
+    const distinctId = ctx?.userId || ctx?.distinctId || "server";
+    analytics.capture(distinctId, "ai_call_failed", {
+      endpoint,
+      model,
+      error_code: errorCode,
+    });
+  };
   const ai =
     models?.ai ??
     createGemini({
@@ -62,13 +107,10 @@ export async function createServer(
       thinking: env.AI_THINKING ?? DEFAULT_TEXT_THINKING,
       explicitCache: env.NODE_ENV === "production",
       onUsage: (usage) => {
-        analytics.capture("server", "ai_call_completed", {
-          endpoint: "text",
-          model: aiModel,
-          input_tokens: usage.inputTokens,
-          output_tokens: usage.outputTokens,
-          thinking_tokens: usage.thinkingTokens,
-        });
+        recordModelUsage("text", aiModel, usage);
+      },
+      onError: ({ errorCode }) => {
+        recordModelError("text", aiModel, errorCode);
       },
     });
   const photoAi =
@@ -80,13 +122,10 @@ export async function createServer(
       mediaResolution: env.AI_PHOTO_MEDIA_RESOLUTION ?? DEFAULT_PHOTO_MEDIA_RESOLUTION,
       explicitCache: env.NODE_ENV === "production",
       onUsage: (usage) => {
-        analytics.capture("server", "ai_call_completed", {
-          endpoint: "photo",
-          model: aiPhotoModel,
-          input_tokens: usage.inputTokens,
-          output_tokens: usage.outputTokens,
-          thinking_tokens: usage.thinkingTokens,
-        });
+        recordModelUsage("photo", aiPhotoModel, usage);
+      },
+      onError: ({ errorCode }) => {
+        recordModelError("photo", aiPhotoModel, errorCode);
       },
     });
 
@@ -202,6 +241,7 @@ export async function createServer(
     recipeLibrary,
     photos: photoStore,
     analytics,
+    sentry,
     logRequests: env.NODE_ENV !== "test",
     fetchRecipePage: outbound?.fetchRecipePage,
   });
@@ -214,6 +254,7 @@ export async function createServer(
   async function close() {
     await maintenance?.stop();
     await analytics.shutdown();
+    await sentry.close();
     await valkeyHandle?.close();
     await closeDb();
   }

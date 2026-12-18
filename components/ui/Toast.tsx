@@ -136,52 +136,55 @@ function ToastItem({
         entering={FadeInUp.duration(220).reduceMotion(ReduceMotion.System)}
         exiting={FadeOutUp.duration(160).reduceMotion(ReduceMotion.System)}
         layout={LinearTransition.duration(200).reduceMotion(ReduceMotion.System)}
-        accessibilityRole="alert"
-        accessibilityLiveRegion="polite"
-        style={[
-          styles.toast,
-          {
-            backgroundColor: color("surfaceRaised"),
-            borderColor: color("border"),
-            maxWidth: width - gutter * 2,
-          },
-          getShadow("overlay"),
-          animatedStyle,
-        ]}
       >
-        <View style={styles.row}>
-          {StatusIcon && (
-            <StatusIcon
-              size={18}
-              strokeWidth={2.25}
-              color={color(variant === "success" ? "success" : "danger")}
-            />
-          )}
-          <Text variant="subhead" weight="500" style={styles.text} numberOfLines={2}>
-            {text}
-          </Text>
-          {action ? (
-            <Pressable
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel={action.label}
-              onPress={() => {
-                haptic.selection();
-                action.onPress();
-                onDismiss();
-              }}
-              style={({ pressed }) => [
-                styles.action,
-                { borderStartColor: color("border") },
-                pressed && { opacity: 0.6 },
-              ]}
-            >
-              <Text variant="subhead" weight="600" tone="accent">
-                {action.label}
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
+        <Animated.View
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={[
+            styles.toast,
+            {
+              backgroundColor: color("surfaceRaised"),
+              borderColor: color("border"),
+              maxWidth: width - gutter * 2,
+            },
+            getShadow("overlay"),
+            animatedStyle,
+          ]}
+        >
+          <View style={styles.row}>
+            {StatusIcon && (
+              <StatusIcon
+                size={18}
+                strokeWidth={2.25}
+                color={color(variant === "success" ? "success" : "danger")}
+              />
+            )}
+            <Text variant="subhead" weight="500" style={styles.text} numberOfLines={2}>
+              {text}
+            </Text>
+            {action ? (
+              <Pressable
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={action.label}
+                onPress={() => {
+                  haptic.selection();
+                  action.onPress();
+                  onDismiss();
+                }}
+                style={({ pressed }) => [
+                  styles.action,
+                  { borderStartColor: color("border") },
+                  pressed && { opacity: 0.6 },
+                ]}
+              >
+                <Text variant="subhead" weight="600" tone="accent">
+                  {action.label}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </Animated.View>
       </Animated.View>
     </GestureDetector>
   );

@@ -262,7 +262,10 @@ export async function syncRevenueCatEntitlement(params: {
   if (!params.revenuecatApiKey) return "database";
 
   const fetchFn = params.fetchImpl ?? fetch;
-  const appUserId = params.rcAppUserId?.trim() || params.userId;
+  // Always look up the authenticated user's own RevenueCat app_user_id to prevent
+  // cross-account subscription claims via client-supplied rcAppUserId values.
+  const requestedId = params.rcAppUserId?.trim();
+  const appUserId = requestedId === params.userId ? requestedId : params.userId;
   const res = await fetchFn(
     `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(appUserId)}`,
     {

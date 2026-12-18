@@ -4,6 +4,7 @@ import {
   createServerAnalytics,
   type PostHogNodeClientLike,
 } from "../src/services/analytics";
+import { createServerSentry } from "../src/services/sentry";
 
 describe("server/src/services/analytics", () => {
   it("returns a safe no-op instance when apiKey is missing or disabled", async () => {
@@ -132,5 +133,15 @@ describe("server/src/services/analytics", () => {
     analytics.captureException(new Error("x"), "user-1");
     assert.equal(await analytics.isFeatureEnabled("flag", "user-1", true), true);
     assert.equal(await analytics.getFeatureFlag("flag", "user-1"), undefined);
+  });
+
+  it("createServerSentry returns a safe no-op instance when unconfigured or disabled", async () => {
+    const unconfigured = createServerSentry({});
+    assert.equal(unconfigured.enabled, false);
+    unconfigured.captureException(new Error("boom"), { userId: "u1" });
+    await unconfigured.close();
+
+    const disabled = createServerSentry({ dsn: "https://public@example.ingest.sentry.io/1", disabled: true });
+    assert.equal(disabled.enabled, false);
   });
 });
