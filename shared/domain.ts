@@ -531,6 +531,11 @@ export type ProfileData = {
   asksLook?: boolean;
   /** Set once the last step is done; the plan stops changing itself. */
   goalReachedAt?: number;
+  /**
+   * Set with `goalReachedAt`: the trend weight at the goal. Maintenance keeps
+   * within `MAINTAIN_BAND_KG` of it, shown as a range instead of a goal line.
+   */
+  maintainAroundKg?: number;
   /** When the current step began. */
   phaseStartedAt?: number;
   /** When the gradual protein/fibre adaptation ramp began (preserved across phase transitions). */
