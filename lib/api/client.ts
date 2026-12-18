@@ -14,6 +14,8 @@ import type {
   CheckInRecalibrateResponse,
   CoachAskRequest,
   CoachAskResponse,
+  MenuScanContext,
+  MenuScanResponse,
   FamilyCreateRequest,
   FamilyJoinRequest,
   FamilyMemberUpdateRequest,
@@ -599,6 +601,16 @@ export function revokeOtherSessions(): Promise<RevokeOtherSessionsResponse> {
 
 export function getMe(): Promise<MeResponse> {
   return request<MeResponse>("/v1/me");
+}
+
+// --- Menu scan ----------------------------------------------------------------
+
+/** Ripe Pro: the best picks on a restaurant menu photo for what's left today. */
+export function scanMenu(photoUri: string, context: MenuScanContext): Promise<MenuScanResponse> {
+  const form = new FormData();
+  form.append("photo", { uri: photoUri, type: "image/jpeg", name: "menu.jpg" } as unknown as Blob);
+  form.append("context", JSON.stringify(context));
+  return request<MenuScanResponse>("/v1/analyze/menu", { form, timeoutMs: apiConfig.uploadTimeoutMs });
 }
 
 // --- Family -------------------------------------------------------------------
