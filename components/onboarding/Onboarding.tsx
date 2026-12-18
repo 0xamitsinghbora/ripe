@@ -15,6 +15,7 @@ import { type ProfileData, type Targets } from "@/shared/domain";
 import { detectUserCountry } from "@/lib/units/countries";
 import buildNutritionInputs, { plannedWorkouts } from "@/lib/nutrition/buildNutritionInputs";
 import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
+import { stepProgress } from "@/lib/onboarding/stepProgress";
 
 const steps: OnboardingStepType[] = [
   {
@@ -145,6 +146,11 @@ export default function Onboarding() {
     router.replace("/app/(tabs)");
   }, [isCompletingOnboarding, data, router]);
 
+  const progress = stepProgress(
+    steps.map((s) => s.skip(context)),
+    step,
+  );
+
   const handleNext = useCallback(() => {
     if (isNextDisabled) return;
 
@@ -245,8 +251,8 @@ export default function Onboarding() {
           exiting={isAndroid ? undefined : exitingAnimation}
         >
           <OnboardingStepLayout
-            numSteps={steps.length}
-            currentStep={step}
+            numSteps={progress.total}
+            currentStep={progress.position}
             showHeader={currentStep?.showHeader ?? true}
             scrollView={currentStep?.scrollView ?? true}
             onBack={isFirstStep ? undefined : handleBack}
