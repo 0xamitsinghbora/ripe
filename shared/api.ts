@@ -183,6 +183,11 @@ export type MealPlanRequest = {
   weekendBanking?: boolean;
   /** Ramzan mode (Sehri, Iftar, optional Post-Taraweeh Snack). */
   ramzanMode?: boolean;
+  /**
+   * No breakfast: the day starts at lunch. Only with 2 or 3 meals a day and
+   * outside Ramzan mode; otherwise ignored. Falls back to the profile's.
+   */
+  skipBreakfast?: boolean;
   /** Gradual adaptation week (1–3) for fibre, prebiotics and meal protein spread; 4 = full targets. */
   adaptationWeek?: AdaptationWeek;
 };

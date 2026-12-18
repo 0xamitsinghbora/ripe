@@ -543,6 +543,8 @@ export type ProfileData = {
   weeklyWorkouts?: WeeklyFrequency;
   /** Month-long Ramzan fasting mode (Sehri/Iftar/Taraweeh, evening hydration, reduced workout volume). */
   ramzanMode?: boolean;
+  /** The user doesn't eat breakfast: plans of 2 or 3 meals start at lunch. */
+  skipBreakfast?: boolean;
   trainingFocus?: TrainingFocus;
   /** What the user can train with, asked when a workout plan is generated. */
   workoutEquipment?: WorkoutEquipment[];
