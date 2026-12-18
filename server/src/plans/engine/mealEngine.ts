@@ -2805,27 +2805,35 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
   }, 0);
   const costWindow = origCost > 0 ? origCost * TOLERANCE.swapCost : 0;
   const seen = new Set<string>([signature(meal.foods.map((f) => f.name))]);
+  const origTemplates = meal.foods.flatMap((f) => {
+    const tpl = dbByName.get(f.name.toLowerCase());
+    return tpl ? [{ food: tpl }] : [];
+  });
+  const origActive = origTemplates.length > 0 ? handsOn(origTemplates, req) : undefined;
 
   const tryCategory = (
     catReq: NormalizedMealRequest,
     category: NonNullable<DietPlanMeal["swapCategory"]>,
     predicate?: (items: Item[]) => boolean,
     enforceCost = true,
+    accept?: (draft: { items: Item[]; cost: number; protein: number; active: number }) => boolean,
+    opts: { variants?: number; target?: typeof target } = {},
   ): DietPlanMeal | undefined => {
     const ctx: Context = { req: catReq, pool: poolFor(catReq), avoid, targets: nutrientTargetsFor(catReq), weekday };
-    for (let variant = 1; variant <= MAX_SWAP_VARIANTS; variant++) {
+    const sizeTo = opts.target ?? target;
+    for (let variant = 1; variant <= (opts.variants ?? MAX_SWAP_VARIANTS); variant++) {
       const rng = mulberry32(hash32(`${seed}:${SEED_VERSION}:swap:${category}:${variant}`));
       const chosen = chooseMeal(ctx, slotIndex, mealType, dayFoods, rng);
       if (!chosen) continue;
       if (predicate && !predicate(chosen.items)) continue;
-      const draft = sizeMeals([{ slotIndex, mealType, ...chosen, target }], null, SOLVER_SWEEPS, undefined, undefined, FIBER_PER_1000_KCAL, catReq.adaptationWeek).meals.at(0);
+      const draft = sizeMeals([{ slotIndex, mealType, ...chosen, target: sizeTo }], null, SOLVER_SWEEPS, undefined, undefined, FIBER_PER_1000_KCAL, catReq.adaptationWeek).meals.at(0);
       if (!draft) continue;
-      const calories = sumFoods(draft.items.map((it) => planFood(it.food, it.grams))).calories;
+      const draftTotals = sumFoods(draft.items.map((it) => planFood(it.food, it.grams)));
+      const calories = draftTotals.calories;
       if (Math.abs(calories - mealCalories) > kcalWindow) continue;
-      if (enforceCost && costWindow > 0) {
-        const swapCost = draft.items.reduce((s, it) => s + (it.grams / 100) * effectiveCostPer100g(it.food, catReq), 0);
-        if (Math.abs(swapCost - origCost) > costWindow) continue;
-      }
+      const swapCost = draft.items.reduce((s, it) => s + (it.grams / 100) * effectiveCostPer100g(it.food, catReq), 0);
+      if (enforceCost && costWindow > 0 && Math.abs(swapCost - origCost) > costWindow) continue;
+      if (accept && !accept({ items: draft.items, cost: swapCost, protein: draftTotals.protein, active: handsOn(draft.items, catReq) })) continue;
       const budget = slotMinutes(catReq, mealType, weekday);
       if (category !== "lazy_backup" && budget !== undefined && handsOn(draft.items, catReq) > budget * TIME_SLACK) continue;
       const key = signature(draft.items.map((it) => it.food.name));
@@ -2840,6 +2848,26 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
   };
 
   const alternatives: DietPlanMeal[] = [];
+
+  // A filter chip was picked: every alternative must meet it, so fill the list
+  // from that one rule and skip the mixed categories below.
+  if (request.preference) {
+    const rule = swapPreferenceRule(request.preference, req, { origCost, origActive, protein: target.protein });
+    const ruleTarget = rule.proteinBoost > 0
+      ? { ...target, protein: target.protein + rule.proteinBoost, carbs: Math.max(0, target.carbs - rule.proteinBoost) }
+      : target;
+    const names = new Set([meal.name.toLowerCase()]);
+    // Each call skips meals already offered; a repeat name with other portions is skipped too.
+    for (let tries = 0; tries < count * 2 && alternatives.length < count; tries++) {
+      const found = tryCategory(rule.req, rule.category, undefined, false, rule.accept, { variants: PREFERENCE_SWAP_VARIANTS, target: ruleTarget });
+      if (!found) break;
+      if (names.has(found.name.toLowerCase())) continue;
+      names.add(found.name.toLowerCase());
+      alternatives.push(found);
+    }
+    return alternatives;
+  }
+
   // (A) Same Groceries
   const sameGroceries = tryCategory(req, "same_groceries", undefined, true) ?? tryCategory(req, "same_groceries", undefined, false);
   if (sameGroceries) alternatives.push(sameGroceries);
@@ -2890,6 +2918,64 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
     });
   }
   return alternatives;
+}
+
+/** Hands-on minutes a "no cooking" swap may take: assembling and reheating, the same bar as the lazy backup. */
+const NO_COOK_MINUTES = 10;
+/** A cheaper swap costs at most this share of the original. */
+const CHEAPER_SHARE = 0.85;
+/** A quicker swap saves at least this many hands-on minutes. */
+const QUICKER_SAVES_MIN = 5;
+/** Extra protein, in grams, a "more protein" swap must add; it is sized for twice that, carbs giving way. */
+const MORE_PROTEIN_G = 5;
+/** A filter chip rejects most candidates, so it looks through more of them. */
+const PREFERENCE_SWAP_VARIANTS = 40;
+
+/** The request and acceptance test for one swap filter chip. Exported for tests. */
+export function swapPreferenceRule(
+  preference: NonNullable<MealSwapRequest["preference"]>,
+  req: NormalizedMealRequest,
+  original: { origCost: number; origActive: number | undefined; protein: number },
+): {
+  req: NormalizedMealRequest;
+  category: NonNullable<DietPlanMeal["swapCategory"]>;
+  accept: (draft: { cost: number; protein: number; active: number }) => boolean;
+  /** Grams of protein to add to the sizing target, taken from carbs. */
+  proteinBoost: number;
+} {
+  switch (preference) {
+    case "no_cook":
+      return {
+        req: { ...req, time: { weekday: NO_COOK_MINUTES, weekend: NO_COOK_MINUTES } },
+        category: "lazy_backup",
+        accept: (d) => d.active <= NO_COOK_MINUTES,
+        proteinBoost: 0,
+      };
+    case "quicker": {
+      // Unknown original time: anything that counts as a quick meal.
+      const limit = original.origActive === undefined ? NO_COOK_MINUTES : Math.max(NO_COOK_MINUTES, original.origActive - QUICKER_SAVES_MIN);
+      return {
+        req: { ...req, time: { weekday: limit, weekend: limit } },
+        category: "lazy_backup",
+        accept: (d) => d.active <= limit && (original.origActive === undefined || d.active < original.origActive),
+        proteinBoost: 0,
+      };
+    }
+    case "cheaper":
+      return {
+        req,
+        category: "same_groceries",
+        accept: (d) => original.origCost <= 0 || d.cost <= original.origCost * CHEAPER_SHARE,
+        proteinBoost: 0,
+      };
+    case "more_protein":
+      return {
+        req,
+        category: "same_groceries",
+        accept: (d) => d.protein >= original.protein + MORE_PROTEIN_G,
+        proteinBoost: MORE_PROTEIN_G * 2,
+      };
+  }
 }
 
 // --- Output ------------------------------------------------------------------------------

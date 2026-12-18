@@ -1301,3 +1301,50 @@ describe("seasonal produce, vegan B12 note & learned preferences", () => {
     }
   });
 });
+
+describe("swap filter chips", () => {
+  const indian = () => request({ culinaryPreference: "indian", locale: IN, dietaryPreference: "vegetarian", goal: "maintain" });
+  const macroProtein = (m: { totalMacros?: { protein: number } }) => m.totalMacros?.protein ?? 0;
+
+  test("no cooking and quicker swaps take less hands-on time", () => {
+    const r = indian();
+    const p = plan(r);
+    for (const slotIndex of [0, 1, 2]) {
+      const meal = p.days[0].meals[slotIndex];
+      for (const preference of ["no_cook", "quicker"] as const) {
+        const swaps = suggestRulesMealSwaps({ ...r, meal, slotIndex, mealsPerDay: 3, preference }, counterDeps(), 3);
+        for (const s of swaps) {
+          const active = s.minutes?.active;
+          if (active === undefined) continue;
+          if (preference === "no_cook") assert.ok(active <= 10, `${preference} ${s.name}: ${active} min`);
+          if (preference === "quicker" && meal.minutes) assert.ok(active < meal.minutes.active, `${s.name}: ${active} vs ${meal.minutes.active}`);
+        }
+      }
+    }
+  });
+
+  test("more protein swaps add protein, and every chip still finds something across the day", () => {
+    const r = indian();
+    const p = plan(r);
+    const found: Record<string, number> = {};
+    for (const slotIndex of [0, 1, 2]) {
+      const meal = p.days[0].meals[slotIndex];
+      for (const preference of ["no_cook", "quicker", "cheaper", "more_protein"] as const) {
+        const swaps = suggestRulesMealSwaps({ ...r, meal, slotIndex, mealsPerDay: 3, preference }, counterDeps(), 3);
+        found[preference] = (found[preference] ?? 0) + swaps.length;
+        assert.equal(new Set(swaps.map((s) => s.name)).size, swaps.length, `${preference}: repeated names`);
+        if (preference === "more_protein") {
+          for (const s of swaps) assert.ok(macroProtein(s) >= macroProtein(meal) + 5, `${s.name}: ${macroProtein(s)} vs ${macroProtein(meal)}`);
+        }
+      }
+    }
+    for (const [preference, n] of Object.entries(found)) assert.ok(n > 0, `${preference} found nothing`);
+  });
+
+  test("swaps with a chip are deterministic", () => {
+    const r = indian();
+    const p = plan(r);
+    const swap = { ...r, meal: p.days[0].meals[1], slotIndex: 1, mealsPerDay: 3, preference: "cheaper" as const };
+    assert.deepEqual(suggestRulesMealSwaps(swap, counterDeps()), suggestRulesMealSwaps(swap, counterDeps()));
+  });
+});

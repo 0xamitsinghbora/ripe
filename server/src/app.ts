@@ -33,6 +33,7 @@ import {
   type VoiceWorkoutSet,
   type VoiceWorkoutSetType,
   type WorkoutPlanResponse,
+  MEAL_SWAP_PREFERENCES,
   type WorkoutProgressionResponse,
 } from "../../shared/api";
 import { DAY_MS, HOUR_MS, dayOf, fnv1a32, normalizeName, round1 } from "../../shared/math";
@@ -244,6 +245,7 @@ const MealSwapSchema = PlanPreferencesSchema.extend({
   dayFoods: z.array(z.string().max(300)).max(60).optional(),
   fast: z.literal("fasting").optional(),
   weekday: z.number().int().min(0).max(6).optional(),
+  preference: z.enum(MEAL_SWAP_PREFERENCES).optional(),
 });
 
 const MealRecipeSchema = z.object({

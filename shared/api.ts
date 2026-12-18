@@ -230,7 +230,15 @@ export type MealSwapRequest = Omit<MealPlanRequest, "targetCalories" | "targetMa
   dayFoods?: string[];
   /** The weekday the meal is on (0 = Sunday): weekend meals get the user's weekend minutes. */
   weekday?: number;
+  /**
+   * What the user wants from the swap, from the filter chips: every alternative
+   * then has to be quicker, cheaper, higher in protein, or need no cooking.
+   */
+  preference?: MealSwapPreference;
 };
+
+export const MEAL_SWAP_PREFERENCES = ["quicker", "cheaper", "more_protein", "no_cook"] as const;
+export type MealSwapPreference = (typeof MEAL_SWAP_PREFERENCES)[number];
 
 export type MealSwapResponse = { alternatives: DietPlanMeal[] };
 
