@@ -2,7 +2,8 @@ import { AppState, Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import { useMMKVString } from "react-native-mmkv";
 import { useMemo } from "react";
-import { parseJson, storage, writeJson } from "@/lib/storage/mmkv";
+import { parseJson, readJson, storage, writeJson } from "@/lib/storage/mmkv";
+import { kindsToMute, newlyDelivered, pruneHistory, type Delivery } from "./ignored";
 import { DAY_MS } from "@/shared/math";
 import { getAllMeals } from "@/lib/db/repositories/mealRepository";
 import { getProfile } from "@/lib/db/repositories/profileRepository";
@@ -128,6 +129,47 @@ export async function canNotify(): Promise<boolean> {
   }
 }
 
+// --- Ignored reminders -----------------------------------------------------------
+
+/** What the last run scheduled, to tell later which reminders went out. */
+const SCHEDULED_LOG_KEY = "notification_scheduled_log";
+const DELIVERIES_KEY = "notification_deliveries";
+const APP_OPENS_KEY = "app_opens";
+
+/** Notes an app open: a reminder followed by one within the hour counts as answered. */
+function recordAppOpen(now = Date.now()): void {
+  writeJson(APP_OPENS_KEY, pruneHistory([...readJson<number[]>(APP_OPENS_KEY, []), now], now));
+}
+
+/**
+ * Logs the reminders that went out since the last run and mutes kinds the
+ * user keeps ignoring. Returns the settings to plan with.
+ */
+function muteIgnoredKinds(settings: StoredNotificationSettings, now: number): StoredNotificationSettings {
+  const delivered = newlyDelivered(readJson<Delivery[]>(SCHEDULED_LOG_KEY, []), now);
+  const deliveries = pruneHistory([...readJson<Delivery[]>(DELIVERIES_KEY, []), ...delivered], now);
+  writeJson(DELIVERIES_KEY, deliveries);
+  const newlyMuted = kindsToMute(deliveries, readJson<number[]>(APP_OPENS_KEY, []), now).filter(
+    (kind) => settings.mutedKinds[kind] === undefined,
+  );
+  if (newlyMuted.length === 0) return settings;
+  const mutedKinds = { ...settings.mutedKinds, ...Object.fromEntries(newlyMuted.map((kind) => [kind, now])) };
+  updateNotificationSettings({ mutedKinds });
+  return { ...settings, mutedKinds };
+}
+
+/**
+ * Turns a kind back on after it muted itself, and forgets its ignored
+ * reminders so it doesn't mute again at once. Call it when the user switches
+ * that reminder on in Reminders.
+ */
+export function unmuteNotificationKind(kind: NotificationKind): void {
+  const settings = getNotificationSettings();
+  const { [kind]: _dropped, ...mutedKinds } = settings.mutedKinds;
+  writeJson(DELIVERIES_KEY, readJson<Delivery[]>(DELIVERIES_KEY, []).filter((d) => d.kind !== kind));
+  updateNotificationSettings({ mutedKinds });
+}
+
 // --- One-off ---------------------------------------------------------------------
 
 /**
@@ -162,12 +204,15 @@ export function reschedule(): Promise<void> {
 
 async function doReschedule(): Promise<void> {
   try {
-    const settings = getNotificationSettings();
+    const now = Date.now();
     const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-    if (!settings.enabled || !(await canNotify())) {
+    const stored = getNotificationSettings();
+    if (!stored.enabled || !(await canNotify())) {
       if (scheduled.length) await Notifications.cancelAllScheduledNotificationsAsync();
+      writeJson(SCHEDULED_LOG_KEY, []);
       return;
     }
+    const settings = muteIgnoredKinds(stored, now);
 
     const profile = getProfile();
     const data = profile.data;
@@ -175,7 +220,7 @@ async function doReschedule(): Promise<void> {
     const wanted = planNotifications({
       settings,
       meals: getAllMeals(),
-      now: Date.now(),
+      now,
       weekStartsOn: getFirstDayOfWeek(),
       planUpdatedAt: data && data.goalReachedAt === undefined ? profile.planUpdatedAt : undefined,
       phaseStartedAt: data?.phaseStartedAt,
@@ -222,6 +267,7 @@ async function doReschedule(): Promise<void> {
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, channelId: CHANNEL_ID },
       });
     }
+    writeJson(SCHEDULED_LOG_KEY, wanted.map(({ kind, at }) => ({ kind, at })));
   } catch (error) {
     logError("rescheduleNotifications error", error);
   }
@@ -294,8 +340,10 @@ export function startNotifications(): () => void {
   // Going to the background is the last chance to plan before the app sleeps;
   // coming back, the clock may have moved past a day boundary.
   const appState = AppState.addEventListener("change", (state) => {
+    if (state === "active") recordAppOpen();
     if (state === "background" || state === "active") void reschedule();
   });
+  recordAppOpen();
   void reschedule();
 
   return () => {

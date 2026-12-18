@@ -56,6 +56,13 @@ export type NotificationSettings = {
   prepTime: number;
   /** Suppresses non-fasting reminders during sleep hours. */
   quietHours: QuietHours;
+  /** Most reminders in one day (1 to 5), fasting schedules excepted. */
+  maxPerDay: number;
+  /**
+   * Kinds that went quiet because the user kept ignoring them, with when.
+   * Turning that kind back on in Reminders removes it from here.
+   */
+  mutedKinds: Partial<Record<NotificationKind, number>>;
 };
 
 /** Prep reminders go out after dinner, in time to soak or set curd before bed. */
@@ -84,6 +91,8 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
   prepReminders: true,
   prepTime: PREP_MINUTES,
   quietHours: { ...DEFAULT_QUIET_HOURS },
+  maxPerDay: 3,
+  mutedKinds: {},
 };
 
 export type NotificationRoute =
@@ -296,9 +305,9 @@ const TAPE_DAYS = [3, 17, 31];
 const WEEKLY_ACTIVE_DAYS = 14;
 /** The coach sends the week on Sunday evening, as the week ends. */
 const WEEKLY_HOUR = 19;
-/** Anti-irritation guard: minimum gap and daily cap for non-fasting reminders. */
+/** Anti-irritation guard: minimum gap between non-fasting reminders. The daily cap is the user's `maxPerDay`. */
 const MIN_SPACING_MS = 90 * MINUTE;
-const MAX_DAILY_NOTIFICATIONS = 3;
+export const MAX_PER_DAY_RANGE = [1, 5] as const;
 
 const KIND_PRIORITY: Record<NotificationKind, number> = {
   streak: 7,
@@ -373,6 +382,7 @@ function applyDailyBudgetAndSpacing(
   items: PlannedNotification[],
   rollover: number,
   ramzanMode: boolean,
+  maxPerDay: number,
 ): PlannedNotification[] {
   if (ramzanMode) {
     return items.sort((a, b) => a.at - b.at);
@@ -393,7 +403,7 @@ function applyDailyBudgetAndSpacing(
     );
     const chosen: PlannedNotification[] = [];
     for (const candidate of ordered) {
-      if (chosen.length >= MAX_DAILY_NOTIFICATIONS) break;
+      if (chosen.length >= maxPerDay) break;
       const tooClose = chosen.some((existing) => Math.abs(existing.at - candidate.at) < MIN_SPACING_MS);
       if (!tooClose) chosen.push(candidate);
     }
@@ -609,7 +619,14 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
     });
   }
 
-  return applyDailyBudgetAndSpacing(planned, rollover, ramzanMode);
+  const muted = settings.mutedKinds;
+  const maxPerDay = Math.min(MAX_PER_DAY_RANGE[1], Math.max(MAX_PER_DAY_RANGE[0], Math.round(settings.maxPerDay)));
+  return applyDailyBudgetAndSpacing(
+    planned.filter((n) => muted[n.kind] === undefined),
+    rollover,
+    ramzanMode,
+    maxPerDay,
+  );
 }
 
 /**
