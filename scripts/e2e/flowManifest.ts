@@ -260,4 +260,9 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     group: "settings",
     routes: ["app/app/(tabs)/profile.tsx"],
   },
+  {
+    id: "53-settings-family",
+    group: "settings",
+    routes: ["app/app/(settings)/family.tsx"],
+  },
 ];

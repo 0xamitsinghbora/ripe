@@ -1,6 +1,7 @@
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
 import TravelSheet from "@/components/travel/TravelSheet";
+import { useFamily } from "@/lib/family/familySync";
 import { formatHeight } from "@/lib/units/localization";
 import type { Profile } from "@/shared/domain";
 import { Link } from "expo-router";
@@ -22,6 +23,7 @@ export default function ProfilePlanSection({
 }: Props) {
   const data = profile.data;
   const [travelOpen, setTravelOpen] = useState(false);
+  const family = useFamily();
 
   const aboutSummary = data
     ? formatHeight(data.height, data.measurementSystem)
@@ -59,6 +61,12 @@ export default function ProfilePlanSection({
           </Link>
         ) : null}
         {/* How the meal plan is cooked and where: set up once, changed rarely. */}
+        <Link href={"/app/(settings)/family"} asChild>
+          <ListRow
+            title="Family"
+            value={family ? `${family.members.length} ${family.members.length === 1 ? "person" : "people"}` : undefined}
+          />
+        </Link>
         <Link href={"/app/(settings)/household"} asChild>
           <ListRow
             title="Household kitchen"
