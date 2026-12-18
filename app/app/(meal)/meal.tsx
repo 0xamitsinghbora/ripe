@@ -87,7 +87,7 @@ export default function MealScreen() {
         return;
       }
       if (isAuthRequiredError(e)) {
-        openAuthSheet({ reason: "Sign in to analyze meal photos and save your scans." });
+        openAuthSheet({ reason: "Sign in to analyse meal photos and save your scans." });
         router.replace("/app");
         return;
       }
@@ -97,7 +97,7 @@ export default function MealScreen() {
         return;
       }
       logError("Start meal error", e);
-      Toast.show({ text: "Couldn't analyse this meal", variant: "error" });
+      Toast.show({ text: "Couldn't analyse this meal. Check your connection and try again.", variant: "error" });
       router.replace("/app");
     }
   }, [
