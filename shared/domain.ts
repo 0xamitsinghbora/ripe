@@ -550,6 +550,10 @@ export type ProfileData = {
   workoutEquipment?: WorkoutEquipment[];
   /** Minutes per workout session, asked with the equipment. Unset: 50. */
   workoutSessionMinutes?: number;
+  /** Weekdays the user trains on (0 = Sunday). Unset: any days, `weeklyWorkouts` of them. */
+  trainingWeekdays?: number[];
+  /** Heaviest dumbbell the user has, in kg. Unset: no limit (a gym rack). */
+  maxDumbbellKg?: number;
   /** Orthopedic limitations that hard-exclude contraindicated exercises. */
   injuries?: WorkoutInjury[];
   /** Non-blocking doctor-cleared lifestyle conditions (PCOS, controlled hypothyroidism, prediabetes). */

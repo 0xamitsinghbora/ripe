@@ -433,6 +433,11 @@ export type WorkoutPlanRequest = {
   injuries?: WorkoutInjury[];
   /** Minutes per session, 20-120. Default 50. */
   sessionMinutes?: number;
+  /**
+   * Weekdays to train on (0 = Sunday). When set, the plan has one day per
+   * weekday and `daysPerWeek` is ignored.
+   */
+  trainingWeekdays?: number[];
   /** 0 is the default plan; regenerate sends the next number for a different one. */
   variant?: number;
   /** Ramzan volume reduction (20-30% fewer working sets). */
