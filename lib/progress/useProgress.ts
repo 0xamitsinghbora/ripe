@@ -49,6 +49,7 @@ export function useWeeklyReport(weeksAgo: number): WeeklyReport {
         weekStartsOn,
         rolloverMinutes: rollover,
         now,
+        skippedDays: skippedDaySet(now),
       }),
     [meals, targets, weighIns, workoutHistory, now, weeksAgo, weekStartsOn, rollover],
   );

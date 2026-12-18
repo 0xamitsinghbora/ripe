@@ -310,6 +310,7 @@ function weekToSunday(targets: Profile["targets"], rollover: number) {
     weekStartsOn: 1,
     rolloverMinutes: rollover,
     now: Date.now(),
+    skippedDays: skippedDaySet(),
   });
   return { daysLogged: report.daysLogged, avgCalories: report.avgCalories, avgProtein: report.avgProtein };
 }
