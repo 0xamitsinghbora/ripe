@@ -42,6 +42,7 @@ import buildNutritionInputs, { isSameActivity } from "../../shared/nutrition/bui
 import { computeEnergy } from "../../shared/nutrition/computeNutritionTargets";
 import { formatCheckInFallbackNarrative } from "../../shared/nutrition/checkInNarrative";
 import { tryCoachTemplate } from "./ai/coachTemplates";
+import { readCoachAnswer } from "./ai/coachAnswer";
 import { getAdaptationStepUpdate } from "./nutrition/adaptation";
 import {
   countReadings,
@@ -1283,10 +1284,9 @@ export function createApp(deps: AppDeps) {
       schema: COACH_ANSWER_SCHEMA,
       maxOutputTokens: 2048,
     });
-    const answer =
-      raw && typeof raw === "object" && "answer" in raw && typeof raw.answer === "string" ? raw.answer.trim() : "";
-    if (!answer) throw new ApiError("ai_unavailable", "The coach couldn't answer that. Try again.");
-    return c.json<CoachAskResponse>({ answer });
+    const reply = readCoachAnswer(raw, question);
+    if (!reply) throw new ApiError("ai_unavailable", "The coach couldn't answer that. Try again.");
+    return c.json<CoachAskResponse>(reply);
   });
 
   /** Server-authoritative adaptive TDEE, EMA trend, phase progression, and weekly check-in evaluation. */

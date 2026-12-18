@@ -262,4 +262,10 @@ export const VOICE_WORKOUT_SCHEMA = object(
   ["workout_date", "overall_notes", "exercises", "ambiguities"]
 );
 
-export const COACH_ANSWER_SCHEMA = object({ answer: STRING }, ["answer"]);
+export const COACH_ANSWER_SCHEMA = object(
+  {
+    answer: STRING,
+    followUps: arrayOf(STRING, "Up to 3 short next questions, in the user's voice."),
+  },
+  ["answer"]
+);
