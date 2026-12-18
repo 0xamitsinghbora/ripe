@@ -6,6 +6,7 @@
  * they agree.
  */
 
+import type { Family, FamilyMemberStatus, FamilyPrepMeal, FamilyPrepMealGroup } from "./family";
 import type { BarcodeProduct } from "./barcode";
 import type { Goal, KitchenAppliance, LearnedUnit, MacroNutrients, MealAlternative, MealItemInput, Profile, ProfileData, Targets, WeeklyCheckInSummary, WorkoutEquipment, WorkoutInjury, WeightUnit } from "./domain";
 import type { CulinaryPreference, DietaryPreference, DietPlan, DietPlanMeal, WorkoutPlan } from "./plans";
@@ -596,6 +597,28 @@ export type CoachAskRequest = {
  * `followUps`: up to 3 short questions the user might ask next, in their voice.
  */
 export type CoachAskResponse = { answer: string; followUps?: string[] };
+
+// --- Family -------------------------------------------------------------------
+
+/** `family` is null when the user isn't in one. */
+export type FamilyResponse = { family: Family | null };
+
+export type FamilyCreateRequest = { name: string; displayName: string };
+export type FamilyJoinRequest = { code: string; displayName: string };
+
+/** The signed-in member's own settings in the family. */
+export type FamilyMemberUpdateRequest = {
+  displayName?: string;
+  isCook?: boolean;
+  shareStatus?: boolean;
+};
+
+export type FamilyStatusUpdateRequest = { status: FamilyMemberStatus };
+
+/** This member's planned meals for the next days, replacing what was sent before. */
+export type FamilyPrepUpdateRequest = { meals: FamilyPrepMeal[] };
+
+export type FamilyPrepResponse = { day: string; meals: FamilyPrepMealGroup[] };
 
 // --- Auth, Entitlements, Cloud Sync & Direct Photo Upload -------------------
 
