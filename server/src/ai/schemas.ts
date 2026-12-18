@@ -262,6 +262,27 @@ export const VOICE_WORKOUT_SCHEMA = object(
   ["workout_date", "overall_notes", "exercises", "ambiguities"]
 );
 
+export const MENU_SCAN_SCHEMA = object(
+  {
+    picks: arrayOf(
+      object(
+        {
+          name: STRING,
+          portion: STRING,
+          kcalMin: NUMBER,
+          kcalMax: NUMBER,
+          proteinG: NUMBER,
+          reason: STRING,
+          box: arrayOf(NUMBER, "[ymin, xmin, ymax, xmax], each 0-1000."),
+        },
+        ["name", "portion", "kcalMin", "kcalMax", "reason"]
+      )
+    ),
+    note: STRING,
+  },
+  ["picks"]
+);
+
 export const COACH_ANSWER_SCHEMA = object(
   {
     answer: STRING,
