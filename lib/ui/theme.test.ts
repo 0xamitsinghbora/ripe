@@ -65,7 +65,7 @@ describe("typeScale", () => {
   });
 
   it("uses 800 for titles and the hero number", () => {
-    for (const name of ["display", "title1", "title2", "headline", "overline"] as const) {
+    for (const name of ["display", "title1", "question", "title2", "headline", "overline"] as const) {
       assert.equal(typeScale[name].fontWeight, "800", name);
     }
   });

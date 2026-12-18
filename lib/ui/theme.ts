@@ -213,6 +213,7 @@ export const continuousCurve: Pick<ViewStyle, "borderCurve"> = {
 export type TypeVariant =
   | "display"
   | "title1"
+  | "question"
   | "title2"
   | "headline"
   | "body"
@@ -236,7 +237,9 @@ export const typeScale: Record<TypeVariant, TypeStyle> = {
   display: { fontSize: 54, lineHeight: 56, fontWeight: "800", letterSpacing: -2 },
   /** Screen titles ("Good evening", "Food"). */
   title1: { fontSize: 30, lineHeight: 36, fontWeight: "800", letterSpacing: -0.6 },
-  /** Card and question titles (28/34 via `Title size="question"`). */
+  /** Onboarding and full-screen questions (`Title size="question"`). */
+  question: { fontSize: 28, lineHeight: 34, fontWeight: "800", letterSpacing: -0.6 },
+  /** Card titles. */
   title2: { fontSize: 22, lineHeight: 28, fontWeight: "800", letterSpacing: -0.4 },
   /** Section headings ("Eaten today"). */
   headline: { fontSize: 17, lineHeight: 22, fontWeight: "800" },
