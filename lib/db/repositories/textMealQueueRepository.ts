@@ -25,3 +25,7 @@ export function removeQueuedTextMeal(mealId: string): void {
 export function isQueuedTextMeal(mealId: string): boolean {
   return getTextMealQueue().some((e) => e.mealId === mealId);
 }
+
+export function resetTextMealQueue(): void {
+  writeJson(TEXT_MEAL_QUEUE_KEY, []);
+}

@@ -46,3 +46,7 @@ export function clearPlanPause(): void {
   const { pause: _ended, ...rest } = getDayTargets();
   save(rest);
 }
+
+export function resetDayTargets(): void {
+  writeJson(DAY_TARGETS_KEY, EMPTY_DAY_TARGETS);
+}

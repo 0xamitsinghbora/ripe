@@ -8,6 +8,9 @@ import { deleteActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
 import { deleteActiveWorkoutPlan } from "@/lib/db/repositories/workoutPlanRepository";
 import { resetFavouriteFoods } from "@/lib/db/repositories/foodShortcutsRepository";
 import { resetMeals } from "@/lib/db/repositories/mealRepository";
+import { resetProgressPhotos } from "@/lib/db/repositories/progressPhotoRepository";
+import { resetTextMealQueue } from "@/lib/db/repositories/textMealQueueRepository";
+import { resetDayTargets } from "@/lib/db/repositories/dayTargetRepository";
 import { resetPlanLog } from "@/lib/db/repositories/planLogRepository";
 import { resetProfile } from "@/lib/db/repositories/profileRepository";
 import { resetRecipes } from "@/lib/db/repositories/recipeRepository";
@@ -32,6 +35,9 @@ const RESET_AFTER_DIALOG_MS = 300;
 export function scheduleAppDataReset(resetWorkoutSessions: () => void): void {
   setTimeout(() => {
     resetMeals();
+    resetTextMealQueue();
+    resetDayTargets();
+    resetProgressPhotos();
     resetPlanLog();
     resetRecipes();
     resetFavouriteFoods();
