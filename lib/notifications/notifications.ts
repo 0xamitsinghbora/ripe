@@ -14,6 +14,7 @@ import {
   planNotifications,
   resolveNotificationVoice,
   type NotificationKind,
+  type NotificationRoute,
   type NotificationSettings,
 } from "./planner";
 import { getActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
@@ -124,6 +125,27 @@ export async function canNotify(): Promise<boolean> {
     return (await Notifications.getPermissionsAsync()).granted;
   } catch {
     return false;
+  }
+}
+
+// --- One-off ---------------------------------------------------------------------
+
+/**
+ * Shows a notification now, but only when the user has left the app: a
+ * plan that finishes while they wait on screen needs no ping. Respects the
+ * reminders switch and the OS permission.
+ */
+export async function notifyNowIfAway(content: { title: string; body: string; url: NotificationRoute }): Promise<void> {
+  if (AppState.currentState === "active") return;
+  try {
+    if (!getNotificationSettings().enabled || !(await canNotify())) return;
+    await ensureChannel();
+    await Notifications.scheduleNotificationAsync({
+      content: { title: content.title, body: content.body, data: { url: content.url } },
+      trigger: Platform.OS === "android" ? { channelId: CHANNEL_ID } : null,
+    });
+  } catch (error) {
+    logError("notifyNowIfAway error", error);
   }
 }
 

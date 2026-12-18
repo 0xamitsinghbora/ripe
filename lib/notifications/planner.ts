@@ -90,6 +90,7 @@ export type NotificationRoute =
   | "/app"
   | "/app/(add)/manual-meal"
   | "/app/(tabs)/diet"
+  | "/app/(tabs)/workout"
   | "/app/(settings)/tape"
   | "/app/(mealPlan)/prep"
   | "/app/(home)/weekly-report";

@@ -6,6 +6,7 @@ import type { NotificationRoute } from "./planner";
 const ROUTE_RECORD: Record<Exclude<NotificationRoute, "/app">, Href> = {
   "/app/(add)/manual-meal": "/app/(add)/manual-meal",
   "/app/(tabs)/diet": "/app/(tabs)/diet",
+  "/app/(tabs)/workout": "/app/(tabs)/workout",
   "/app/(settings)/tape": "/app/(settings)/tape",
   "/app/(mealPlan)/prep": "/app/(mealPlan)/prep",
   "/app/(home)/weekly-report": "/app/(home)/weekly-report",
