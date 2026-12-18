@@ -25,8 +25,7 @@
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
-    "@expo-google-fonts/instrument-serif": "^0.4.1",
-    "@expo-google-fonts/inter": "^0.4.3",
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@gorhom/bottom-sheet": "^5.2.6",
     "@legendapp/list": "^3.9.4",
     "@react-native-google-signin/google-signin": "^17.0.0",
