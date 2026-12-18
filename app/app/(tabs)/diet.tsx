@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { Href, useRouter } from "expo-router";
 
 import DietEmpty from "@/components/diet/DietEmpty";
+import FamilyCookCard from "@/components/family/FamilyCookCard";
 import DietPlanView from "@/components/diet/DietPlanView";
 import DietPlanSkeleton from "@/components/diet/DietPlanSkeleton";
 import PlanGenerationErrorBanner from "@/components/plans/PlanGenerationErrorBanner";
@@ -93,6 +94,7 @@ export default function DietTabScreen() {
       >
         {plan || generating ? null : header}
         <PlanGenerationErrorBanner kind="meal" />
+        <FamilyCookCard />
         {body}
         <HomeRecentlyLogged
           meals={loggedToday}
