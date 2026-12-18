@@ -17,7 +17,9 @@ These screens have no mockup yet. Build them from the shared components (F-07 to
 
 **Not in a family:** `Title size="question"` "Plan meals for the whole family". Lead "Everyone keeps their own plan. You cook once." Two cards: "Start a family" / "You'll get a code to share" (asks the family name and what to call you, then `createFamily`), "Join with a code" / "From the person who set it up" (code field, 8 characters, letters and numbers, then `joinFamily`). Save the returned family with `saveFamily(family)`. Not signed in: `openAuthSheet({ reason: "Sign in to link your family." })`.
 
-**In a family:** header with the family name. Card of members, the head first: 40 round tint circle with the first letter of their display name (this is a name the member chose for the family, not the account name), name 16/600, a role pill "Head" / "Cook", and for the head only a status line from `familyStatusLevel(member.status, today)`: "On track" (fiber), "Behind on protein" (protein; when `proteinPct` < 60), "Not logged yet" (grey), "No update today" (grey), plus "Workout done" with a check when `workoutDone`. Percentages only, never grams of anything.
+**In a family:** header with the family name. Card of members, the head first: a person icon (never a name initial), the name 16/600, and a subtitle of roles ("Head", "Cook") and, for the head only, the line from `memberStatusLine(member, today)` (`lib/family/familyView.ts`): "On track", "Protein at 45%", "Calories at 130%", "Nothing logged yet", "No update today" or "Keeps their day private", plus "Workout done". Percentages only, never grams or weight.
+
+**Built (first version, current tokens):** `app/app/(settings)/family.tsx`, `components/family/` (`FamilyStart`, `FamilyHome`, `FamilyMeSection`, `FamilyInviteCard`), `lib/family/useFamilyAction.ts`. When Phase 00 lands, restyle these with the new components; keep the behaviour.
 
 **Your settings card:** "Show my day to the head" `Switch` (`updateFamilyMe({ shareStatus })`, on by default, subtitle "Calories, protein and water as a percent, and workouts. Never your weight."); "I cook for the family" `Switch` (`isCook`); "Name in the family" row.
 
