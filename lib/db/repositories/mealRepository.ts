@@ -137,6 +137,30 @@ export function logCompletedMeal(params: {
   return meal.id;
 }
 
+/**
+ * Logs an estimated meal on a past day (a missed day filled with the usual
+ * meal): done at once, marked `estimated`, at `createdAt`.
+ */
+export function logEstimatedMeal(params: {
+  createdAt: number;
+  name?: string;
+  mealType: MealType;
+  items: MealItemInput[];
+}): string {
+  const meal: Meal = {
+    id: generateId(),
+    status: "done",
+    name: params.name,
+    mealType: params.mealType,
+    estimated: true,
+    createdAt: params.createdAt,
+    updatedAt: Date.now(),
+  };
+  writeMeals([...readMeals(), meal].sort((a, b) => a.createdAt - b.createdAt));
+  replaceMealItems(meal.id, params.items);
+  return meal.id;
+}
+
 export function getMeal(mealId: string): Meal | null {
   return readMeals().find((m) => m.id === mealId) ?? null;
 }

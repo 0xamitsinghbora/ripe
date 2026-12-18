@@ -25,6 +25,9 @@ import { coachPersona } from "@/lib/coach/persona";
 import foodDisplayName from "@/shared/plans/foodDisplayName";
 import { addLocalDays, dayOf } from "@/lib/progress/streaks";
 import { getWeeklyReport } from "@/lib/progress/weeklyReport";
+import { skippedDaySet } from "@/lib/plans/pauseActions";
+import { getDayTargets } from "@/lib/db/repositories/dayTargetRepository";
+import { isPaused } from "@/shared/nutrition/dayTargets";
 import { type Profile, dayRollover } from "@/shared/domain";
 
 /**
@@ -243,6 +246,8 @@ async function doReschedule(): Promise<void> {
       ramzanMode: data?.ramzanMode,
       voice: resolveNotificationVoice(data, settings.nudgeTone),
       trialEndsAt: trialEndsAt(),
+      skippedDays: skippedDaySet(now),
+      paused: isPaused(getDayTargets().pause, dayOf(now, rollover)),
     });
 
     // The coach's own reminders come from the coach: "Arjun · Tonight's prep".

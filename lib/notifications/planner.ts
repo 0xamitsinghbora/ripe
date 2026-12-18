@@ -158,6 +158,10 @@ export type PlannerInput = {
   ramzanMode?: boolean;
   /** When a free trial ends, if the user is on one: they were promised a reminder 2 days before. */
   trialEndsAt?: number;
+  /** Days the streak passes over (breaks the user came back from, pauses). */
+  skippedDays?: ReadonlySet<number>;
+  /** The plan is paused today: only the trial reminder still goes out. */
+  paused?: boolean;
 };
 
 type Moment = "streak" | "nudge0" | "nudge1" | "nudge2";
@@ -419,6 +423,10 @@ function applyDailyBudgetAndSpacing(
 
 export function planNotifications(input: PlannerInput): PlannedNotification[] {
   const { settings, meals, now } = input;
+  if (input.paused) {
+    const trial = trialReminder(input.trialEndsAt, now);
+    return trial ? [trial] : [];
+  }
   const rollover = clampDayRolloverMinutes(input.rolloverMinutes);
   const shiftMode = isNightShiftRollover(rollover);
   const ramzanMode = input.ramzanMode === true;
@@ -428,7 +436,7 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
   const today = dayOf(now, rollover);
   const logged = meals.filter(isLogged);
   const lastLog = logged.reduce<number | undefined>((max, m) => (max === undefined || m.createdAt > max ? m.createdAt : max), undefined);
-  const streak = getStreak(meals, now, rollover);
+  const streak = getStreak(meals, now, rollover, input.skippedDays);
 
   const { voice } = input;
   const tone: NudgeTone = voice ? (voice.tone ?? "direct") : "gentle";

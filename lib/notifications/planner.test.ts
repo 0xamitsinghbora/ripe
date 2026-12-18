@@ -423,3 +423,11 @@ void test("trial: outside the daily cap and never muted", () => {
   });
   assert.ok(out.some((n) => n.kind === "trial"));
 });
+
+void test("pause: no reminders while the plan is paused, except the trial one", () => {
+  const ends = new Date(2026, 6, 9, 18, 0).getTime();
+  assert.ok(plan({ ...busyWeek }).length > 0);
+  const out = plan({ ...busyWeek, paused: true, trialEndsAt: ends });
+  assert.deepEqual(out.map((n) => n.kind), ["trial"]);
+  assert.deepEqual(plan({ ...busyWeek, paused: true }), []);
+});

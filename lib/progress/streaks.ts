@@ -52,23 +52,37 @@ export function addLocalDays(day: number, days: number): number {
 }
 
 /** Local midnights of every waking day with a logged meal. */
-function loggedDays(meals: Pick<Meal, "status" | "createdAt">[], rolloverMinutes = 0): Set<number> {
+type StreakMeal = Pick<Meal, "status" | "createdAt"> & { estimated?: true };
+
+/** Days with a meal the user logged; estimated fill-ins don't count. */
+function loggedDays(meals: readonly StreakMeal[], rolloverMinutes = 0): Set<number> {
   const days = new Set<number>();
   for (const meal of meals) {
-    if (isLogged(meal)) days.add(dayOf(meal.createdAt, rolloverMinutes));
+    if (isLogged(meal) && !meal.estimated) days.add(dayOf(meal.createdAt, rolloverMinutes));
   }
   return days;
 }
 
-export function getStreak(meals: Pick<Meal, "status" | "createdAt">[], now: number, rolloverMinutes = 0): Streak {
+/**
+ * The streak, with `skipped` days (a paused plan, or a break the user came
+ * back from) passed over: they neither count nor break it, so the streak
+ * pauses instead of resetting.
+ */
+export function getStreak(
+  meals: readonly StreakMeal[],
+  now: number,
+  rolloverMinutes = 0,
+  skipped: ReadonlySet<number> = new Set(),
+): Streak {
   const days = loggedDays(meals, rolloverMinutes);
   const today = dayOf(now, rolloverMinutes);
   const isTodayLogged = days.has(today);
 
   let current = 0;
   let day = isTodayLogged ? today : addLocalDays(today, -1);
-  while (days.has(day)) {
-    current += 1;
+  for (;;) {
+    if (days.has(day)) current += 1;
+    else if (!skipped.has(day)) break;
     day = addLocalDays(day, -1);
   }
 
@@ -76,7 +90,11 @@ export function getStreak(meals: Pick<Meal, "status" | "createdAt">[], now: numb
   let run = 0;
   let previous: number | undefined;
   for (const d of [...days].sort((a, b) => a - b)) {
-    run = previous !== undefined && addLocalDays(previous, 1) === d ? run + 1 : 1;
+    let bridged = previous !== undefined;
+    for (let gap = previous === undefined ? d : addLocalDays(previous, 1); bridged && gap < d; gap = addLocalDays(gap, 1)) {
+      if (!skipped.has(gap)) bridged = false;
+    }
+    run = bridged ? run + 1 : 1;
     best = Math.max(best, run);
     previous = d;
   }

@@ -4,6 +4,7 @@ import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { getStreak, type Streak } from "./streaks";
+import { skippedDaySet } from "@/lib/plans/pauseActions";
 import { getWeeklyReport, type WeeklyReport } from "./weeklyReport";
 import { addLocalDays, dayOf } from "./streaks";
 import { dayRollover } from "@/shared/domain";
@@ -23,7 +24,8 @@ export function useStreak(): Streak {
   const meals = useAllMeals();
   const rollover = dayRollover(useProfile().data);
   const now = useVisitTime();
-  return useMemo(() => getStreak(meals, now, rollover), [meals, now, rollover]);
+  // Skipped days change only with a pause or a return from a break; a new visit picks them up.
+  return useMemo(() => getStreak(meals, now, rollover, skippedDaySet(now)), [meals, now, rollover]);
 }
 
 /** The report for this week (`weeksAgo` 0) or an earlier one. */

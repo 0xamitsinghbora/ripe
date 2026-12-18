@@ -15,6 +15,7 @@ import { dayOf } from "@/shared/math";
 import { dayRollover } from "@/shared/domain";
 import type { Family } from "@/shared/family";
 import { memberStatus, prepMeals } from "./familyStatus";
+import { skippedDaySet } from "@/lib/plans/pauseActions";
 
 /** The family as last fetched; null when not in one. */
 export const FAMILY_KEY = "family";
@@ -61,7 +62,7 @@ export async function pushFamilyUpdates(now = Date.now(), force = false): Promis
       waterMl: getDailyHydration(day).totalMl,
       waterTargetMl: getHydrationTarget(weight, profile.data?.sex),
       workoutDone: workouts.some((w) => dayOf(w.startTime, rollover) === today),
-      streakDays: getStreak(getAllMeals(), now, rollover).current,
+      streakDays: getStreak(getAllMeals(), now, rollover, skippedDaySet(now)).current,
     }),
   });
 
