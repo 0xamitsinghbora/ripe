@@ -1,3 +1,4 @@
+import { dayFloor } from "../../shared/nutrition/computeCalorieTarget";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { activeLifestyleConditions, hasLifestyleConditions, type Profile, type ProfileData } from "../../shared/domain";
@@ -99,4 +100,33 @@ void test("Senior 60+ <= 300 kcal deficit cap & 0d Diet+Steps mode", () => {
   assert.equal(pgInputs.buildsMuscle, false);
   const pgTargets = computeNutritionTargets(pgInputs);
   assert.ok(pgTargets.calories >= 1200, `Calories fell below female floor: ${pgTargets.calories}`);
+});
+
+void test("pregnant or breastfeeding: no deficit anywhere, whatever was saved before", () => {
+  for (const maternity of ["pregnant", "breastfeeding"] as const) {
+    const data: ProfileData = {
+      ...base,
+      sex: "female",
+      height: 1.6,
+      weight: 72,
+      goal: "lose",
+      weightChangeRate: 1,
+      targetWeight: 60,
+      phases: [{ plan: "lose", goal: "lose", targetWeight: 60, weeklyRateKg: 1, weeks: 12 }],
+      phaseStartedAt: now - 60 * DAY,
+      maternity,
+    };
+    const { maintenance, target } = computeEnergy(buildNutritionInputs(data));
+    assert.ok(target >= maintenance - 1, `${target} under ${maintenance}`);
+    // A low measured burn from before can't lower it either.
+    const slow = computeEnergy(
+      buildNutritionInputs({ ...data, energyFactor: { value: 0.8, activityLevel: data.activityLevel, dailyMovement: data.dailyMovement } }),
+    );
+    assert.equal(slow.target, target);
+
+    const weighIns = Array.from({ length: 28 }, (_, i) => ({ at: now - i * DAY, kg: 74 }));
+    assert.equal(getPlanUpdate({ profile: profileOf(data), weighIns, intake: [], now }), undefined);
+    assert.equal(dayFloor(data, 2100), 2100);
+    assert.equal(dayFloor({ sex: "male", maternity }, 2100), 1600);
+  }
 });

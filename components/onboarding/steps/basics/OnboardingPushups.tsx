@@ -1,6 +1,7 @@
 import PushupCounter from "@/components/workout/setup/PushupCounter";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { experienceFromPushups } from "@/lib/body/assessBody";
+import { maternityOf } from "@/shared/domain";
 import OnboardingStep from "../../OnboardingStep";
 
 /**
@@ -12,7 +13,11 @@ export default function OnboardingPushups() {
   return (
     <OnboardingStep
       title="How many push-ups can you do in a row?"
-      description="Proper ones, no rest. Not sure? Try now, we'll wait."
+      description={
+        maternityOf(data)
+          ? "Your best guess is fine. Don't test it now."
+          : "Proper ones, no rest. Not sure? Try now, we'll wait."
+      }
     >
       <PushupCounter
         sex={data.sex ?? "male"}

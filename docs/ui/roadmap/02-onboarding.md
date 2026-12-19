@@ -269,7 +269,7 @@ Tie progress to the real work the step already waits for; if it is a single wait
 
 ## As built: where the app differs, and why
 
-- **Health check (OB-06):** "Pregnant or breastfeeding" is not an option. The app has no such condition, so nothing in the plan would change. The screen tells those users to ask a doctor. Adding it needs an owner decision and a "no weight loss" rule in the plan.
+- **Health check (OB-06):** women can also pick "I'm pregnant" or "I'm breastfeeding", one at a time. Either one leaves "Stay as I am" as the only goal and turns off calorie cuts. Pregnant users skip the waist step. Both change later in You, Change goal, "Something else changed", "My health".
 - **Weight (OB-08):** the title is "Your weight today", so the number clears the keypad on a 640 dp tall phone.
 - **Waist (OB-09):** it still asks for the trouser size in inches. The body estimate is built on that, not on a tape measure.
 - **Push-ups (OB-12):** the ranges follow the plan's own bands, which differ for men and women, so the words match what the plan does.

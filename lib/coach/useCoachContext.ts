@@ -11,7 +11,7 @@ import { dayOf } from "@/lib/progress/streaks";
 import getAge from "@/lib/utils/getAge";
 import { DAY_MS } from "@/shared/math";
 import type { CoachContext } from "@/shared/api";
-import { dayRollover, isStepsOnly } from "@/shared/domain";
+import { dayRollover, isStepsOnly, maternityOf } from "@/shared/domain";
 
 /**
  * Everything the coach may know, from what's on the phone: profile, targets,
@@ -101,7 +101,7 @@ export default function useCoachContext(): CoachContext {
           workoutSessionMinutes: data.workoutSessionMinutes,
           injuries: data.injuries?.slice(0, 10),
           menopauseStage: data.menopauseStage,
-          conditions: data.lifestyleConditions?.slice(0, 10),
+          conditions: [maternityOf(data), ...(data.lifestyleConditions ?? [])].filter((c) => c !== undefined).slice(0, 10),
           motivations: motivations.length > 0 ? motivations : undefined,
           cookingMinutes,
           mealCooks,

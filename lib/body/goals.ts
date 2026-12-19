@@ -5,7 +5,7 @@ import {
   type BodyAssessment,
   type MuscleLevel,
 } from "@/lib/body/assessBody";
-import type { ProfileData } from "@/shared/domain";
+import type { MaternityStage, ProfileData } from "@/shared/domain";
 
 type Sex = ProfileData["sex"];
 
@@ -53,11 +53,14 @@ export function getGoalOptions(params: {
   bmi: number;
   body: BodyAssessment;
   minBodyFat: number;
+  /** Pregnant or breastfeeding: keeping their weight is the only goal. */
+  maternity?: MaternityStage;
 }): GoalOption[] {
-  const { sex, bmi, body, minBodyFat } = params;
+  const { sex, bmi, body, minBodyFat, maternity } = params;
   const { age, bodyFat, muscle, extraMuscle } = body;
   const levels = LEVEL_MUSCLE[sex];
   const stay: GoalOption = { key: "stay", bodyFat, muscle, extraMuscle };
+  if (maternity) return [stay];
   const build = (level: MuscleLevel) => ({
     muscle: MUSCLE_LEVELS[Math.max(MUSCLE_LEVELS.indexOf(level), MUSCLE_LEVELS.indexOf(muscle))],
     extraMuscle: muscle === level ? extraMuscle : Math.max(extraMuscle, levels[level]),

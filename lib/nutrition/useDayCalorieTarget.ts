@@ -8,7 +8,7 @@ import {
 import { dayTargetOf } from "@/lib/nutrition/dayTarget";
 import { useStoredJson } from "@/lib/storage/mmkv";
 import { isPaused, weekendBankKcal } from "@/shared/nutrition/dayTargets";
-import { calorieFloor } from "@/shared/nutrition/computeCalorieTarget";
+import { dayFloor } from "@/shared/nutrition/computeCalorieTarget";
 
 /**
  * The calorie target for one day (local midnight), with trims, festival and
@@ -20,7 +20,7 @@ export function useDayCalorieTarget(day: number) {
   const [state] = useStoredJson<DayTargetsState>(DAY_TARGETS_KEY, EMPTY_DAY_TARGETS);
   return useMemo(() => {
     const base = profile.targets.calories;
-    const floor = calorieFloor(profile.data?.sex ?? "female");
+    const floor = dayFloor(profile.data, base);
     const weekendBanking = profile.data?.weekendBanking === true;
     const calories = dayTargetOf(profile, state, day);
     const reasons = [...new Set(state.adjustments.filter((a) => a.day === day).map((a) => a.reason))];

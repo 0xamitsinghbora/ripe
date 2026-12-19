@@ -11,11 +11,13 @@ import assessBody, { getCurrentLook } from "@/lib/body/assessBody";
 import { getAvatar, getTwinAsset } from "@/lib/body/avatars";
 import { planFields, projectFor } from "@/lib/body/goalPlan";
 import { ADULT_AGE, getGoalOptions, getRecommendedGoal, type GoalOption } from "@/lib/body/goals";
+import { MATERNITY_GOAL_NOTE } from "@/lib/body/maternityCopy";
 import { getMinBodyFat, PACES, UNDERWEIGHT_BMI, type Pace } from "@/lib/nutrition/bodyProjection";
 import { formatPlanTime } from "@/lib/nutrition/planTime";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { formatWeight } from "@/lib/units/localization";
+import { maternityOf } from "@/shared/domain";
 import { clamp } from "@/shared/math";
 import { PACE_LABELS } from "../../activityOptions";
 import OnboardingStep from "../../OnboardingStep";
@@ -63,6 +65,7 @@ export default function OnboardingTwinGoal() {
     bmi,
     body,
     minBodyFat: getMinBodyFat(sex, weight, height, body.bodyFat),
+    maternity: maternityOf(data),
   });
 
   const activityLevel = data.activityLevel ?? "moderately_active";
@@ -148,6 +151,11 @@ export default function OnboardingTwinGoal() {
   return (
     <OnboardingStep title="Where do you want to get to?">
       <View style={styles.container}>
+        {maternityOf(data) ? (
+          <Text variant="subhead" tone="textSecondary">
+            {MATERNITY_GOAL_NOTE}
+          </Text>
+        ) : null}
         {body.age < ADULT_AGE && (
           <Text variant="subhead" tone="textSecondary">
             You&apos;re still growing, so we don&apos;t set weight-loss goals. If you&apos;re worried about your weight,

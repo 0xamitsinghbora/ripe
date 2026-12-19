@@ -1,4 +1,4 @@
-import type { ProfileData } from "../domain";
+import { maternityOf, type ProfileData } from "../domain";
 
 type Params = {
   goal: ProfileData["goal"];
@@ -18,6 +18,15 @@ const minKcalFemale = 1200;
 /** The lowest daily target the app ever sets, whatever the height or pace. */
 export function calorieFloor(sex: ProfileData["sex"]): number {
   return sex === "male" ? minKcalMale : minKcalFemale;
+}
+
+/**
+ * The least one day may go to when calories move between days. While pregnant
+ * or breastfeeding that is the whole target, so no day gives any up. Sex
+ * unknown (onboarding not finished): the lower floor.
+ */
+export function dayFloor(data: Pick<ProfileData, "sex" | "maternity"> | undefined, target: number): number {
+  return maternityOf(data) ? target : calorieFloor(data?.sex ?? "female");
 }
 
 export function computeCalorieTargetWithMeta({

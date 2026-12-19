@@ -33,6 +33,16 @@ void test("nobody under 18 goes below what they use", () => {
   assert.ok(range.min >= range.maintenance - 10);
 });
 
+void test("pregnant or breastfeeding, nobody goes below what they use", () => {
+  const woman = { ...person, sex: "female" as const };
+  for (const maternity of ["pregnant", "breastfeeding"] as const) {
+    const range = calorieRange({ ...woman, maternity }, now);
+    assert.ok(range.min >= range.maintenance - 10);
+  }
+  // Left over from before the sex was changed: it doesn't apply.
+  assert.ok(calorieRange({ ...person, maternity: "pregnant" }, now).min < calorieRange(person, now).maintenance - 100);
+});
+
 void test("calories to weekly change", () => {
   assert.equal(Math.round(weeklyChangeKg(2050, 2600) * 10) / 10, -0.5);
   assert.equal(weeklyChangeKg(2600, 2600), 0);

@@ -1,7 +1,7 @@
 import assessBody, { getCurrentLook } from "../../../shared/body/assessBody";
 import { planFields } from "../../../shared/body/goalPlan";
 import { round1 } from "../../../shared/math";
-import type { Profile, ProfileData } from "../../../shared/domain";
+import { maternityOf, type Profile, type ProfileData } from "../../../shared/domain";
 import { getLossRate, getMinBodyFat, projectBody, UNDERWEIGHT_BMI } from "../../../shared/nutrition/bodyProjection";
 import buildNutritionInputs from "../../../shared/nutrition/buildNutritionInputs";
 import computeNutritionTargets from "../../../shared/nutrition/computeNutritionTargets";
@@ -32,6 +32,7 @@ function extendCut(data: ProfileData, now: number): ProfileData {
   const extensions = data.extensions ?? 0;
   if (
     age < ADULT_AGE ||
+    maternityOf(data) ||
     targetBodyFat === undefined ||
     bodyFat <= targetBodyFat + TOLERANCE ||
     extensions >= MAX_EXTENSIONS
@@ -76,6 +77,7 @@ export function planAgain(data: ProfileData, now: number): ProfileData {
   const { sex, weight, height, goalBodyFat, goalExtraMuscle } = data;
   if (
     body.age < ADULT_AGE ||
+    maternityOf(data) ||
     !data.phases?.length ||
     goalBodyFat === undefined ||
     goalExtraMuscle === undefined
@@ -147,7 +149,8 @@ export function updateFromTape(profile: Profile, data: ProfileData, now: number)
 
 /** The picture and the formula disagree a lot: a tape would settle it. */
 export function wouldTapeHelp(data: ProfileData): boolean {
-  if (data.waist !== undefined || getCurrentLook(data) === undefined) return false;
+  // A tape says little about body fat while pregnant.
+  if (maternityOf(data) || data.waist !== undefined || getCurrentLook(data) === undefined) return false;
   const withPicture = assessBody(data).bodyFat;
   const without = assessBody({ ...data, look: undefined }).bodyFat;
   return Math.abs(withPicture - without) >= 4;

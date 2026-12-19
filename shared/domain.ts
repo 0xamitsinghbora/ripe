@@ -324,6 +324,15 @@ export function dayRollover(data: Pick<ProfileData, "dayRolloverMinutes"> | unde
 export const WEIGHT_UNITS = ["kg", "lbs"] as const;
 export type WeightUnit = (typeof WEIGHT_UNITS)[number];
 
+/** Pregnant or breastfeeding: the plan holds weight and never cuts calories. */
+export const MATERNITY_STAGES = ["pregnant", "breastfeeding"] as const;
+export type MaternityStage = (typeof MATERNITY_STAGES)[number];
+
+/** The stage that applies, if any (females only). */
+export function maternityOf(data: { maternity?: MaternityStage; sex?: "male" | "female" } | undefined): MaternityStage | undefined {
+  return data?.sex === "female" ? data.maternity : undefined;
+}
+
 /** Non-blocking lifestyle-managed borderline conditions. */
 export const LIFESTYLE_CONDITIONS = ["pcos", "hypothyroidism", "prediabetes"] as const;
 export type LifestyleCondition = (typeof LIFESTYLE_CONDITIONS)[number];
@@ -390,6 +399,8 @@ export type ProfileData = {
   sex: "male" | "female";
   /** Menopause stage for female users. */
   menopauseStage?: MenopauseStage;
+  /** Pregnant or breastfeeding, for female users; read it with `maternityOf`. */
+  maternity?: MaternityStage;
   /** Temporary travel override: adapts food/workout kit without erasing home setup or PRs. */
   travel?: TravelSettings;
   /** Couple / household shared kitchen link: strictly kitchen preferences, no private health/cycle data. */

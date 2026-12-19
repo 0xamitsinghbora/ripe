@@ -4,7 +4,14 @@ import Choice from "@/components/ui/Choice";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { space } from "@/lib/ui/tokens";
 import { toggleInOrder } from "@/lib/utils/toggleInOrder";
-import { activeLifestyleConditions, LIFESTYLE_CONDITIONS, type LifestyleCondition } from "@/shared/domain";
+import {
+  activeLifestyleConditions,
+  LIFESTYLE_CONDITIONS,
+  MATERNITY_STAGES,
+  maternityOf,
+  type LifestyleCondition,
+  type MaternityStage,
+} from "@/shared/domain";
 import ChoiceList from "../../ChoiceList";
 import { useAdvanceAfterPick } from "../../OnboardingAdvance";
 import OnboardingNote from "../../OnboardingNote";
@@ -17,14 +24,21 @@ const COPY: Record<LifestyleCondition, { label: string; desc: string }> = {
   prediabetes: { label: "Prediabetes", desc: "More fibre, and carbs paired with protein" },
 };
 
+const MATERNITY_COPY: Record<MaternityStage, { label: string; desc: string }> = {
+  pregnant: { label: "I'm pregnant", desc: "No weight loss, and no calorie cuts" },
+  breastfeeding: { label: "I'm breastfeeding", desc: "No weight loss, and no calorie cuts" },
+};
+
 /**
  * Optional health conditions that soften calorie cuts, boost fibre & low-GI
- * meals, and widen check-in windows. "None of these" clears them and moves on.
+ * meals, and widen check-in windows. Pregnant or breastfeeding rules out weight
+ * loss. "None of these" clears them and moves on.
  */
 export default function OnboardingSafety() {
   const { data, setData } = useOnboardingContext();
   const advance = useAdvanceAfterPick();
   const active = activeLifestyleConditions(data);
+  const maternity = maternityOf(data);
   const offered = LIFESTYLE_CONDITIONS.filter((c) => c !== "pcos" || data.sex === "female");
 
   return (
@@ -34,12 +48,30 @@ export default function OnboardingSafety() {
           <Choice
             multi
             title="None of these"
-            selected={data.lifestyleConditions !== undefined && active.length === 0}
+            selected={data.lifestyleConditions !== undefined && active.length === 0 && !maternity}
             onPress={() => {
-              setData((prev) => ({ ...prev, lifestyleConditions: [] }));
+              setData((prev) => ({ ...prev, lifestyleConditions: [], maternity: undefined }));
               advance();
             }}
           />
+          {(data.sex === "female" ? MATERNITY_STAGES : []).map((stage) => (
+            <Choice
+              key={stage}
+              multi
+              title={MATERNITY_COPY[stage].label}
+              subtitle={MATERNITY_COPY[stage].desc}
+              selected={maternity === stage}
+              onPress={() => {
+                setData((prev) => ({
+                  ...prev,
+                  maternity: prev.maternity === stage ? undefined : stage,
+                  // Saving calories for Saturday would cut the weekdays.
+                  weekendBanking: false,
+                  lifestyleConditions: prev.lifestyleConditions ?? [],
+                }));
+              }}
+            />
+          ))}
           {offered.map((condition) => (
             <Choice
               key={condition}
@@ -57,7 +89,9 @@ export default function OnboardingSafety() {
           ))}
         </ChoiceList>
         <OnboardingNote icon={InfoIcon}>
-          Ripe is not medical advice. If you are pregnant or breastfeeding, ask your doctor before you try to lose weight.
+          {maternity
+            ? "Ripe is not medical advice. Ask your doctor how much to eat, which foods to avoid and which exercise is safe for you."
+            : "Ripe is not medical advice. If something worries you, ask your doctor first."}
         </OnboardingNote>
       </View>
     </OnboardingStep>
