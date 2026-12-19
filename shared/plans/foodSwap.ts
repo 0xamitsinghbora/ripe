@@ -34,6 +34,8 @@ type FoodSwapInput = {
 const kcalPer100 = (m: MacroNutrients) => m.protein * 4 + m.carbs * 4 + m.fat * 9;
 /** Portions further than this from the old food's calories aren't offered. */
 const CALORIE_SLACK = 0.15;
+/** A bigger serving than this isn't offered, unless the old food was about as big: 585 g of dahi is no stand-in for paneer. */
+const MAX_SERVING_GRAMS = 400;
 
 function avoided(food: FoodTemplate, terms: readonly string[]): boolean {
   const text = ` ${normalizeName(`${food.name} ${food.label}`)} `;
@@ -72,7 +74,7 @@ export function suggestFoodSwaps(input: FoodSwapInput): FoodSwapOption[] {
     if (per100 <= 0) continue;
     let grams = Math.round((targetKcal / per100) * 100 / 5) * 5;
     if (alt.maxGrams) grams = Math.min(grams, alt.maxGrams);
-    if (grams < 5) continue;
+    if (grams < 5 || grams > Math.max(MAX_SERVING_GRAMS, input.food.grams * 1.5)) continue;
     const calories = Math.round((per100 * grams) / 100);
     if (Math.abs(calories - targetKcal) > targetKcal * CALORIE_SLACK) continue;
 

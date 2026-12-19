@@ -50,3 +50,51 @@ export const E2E_PRODUCT_SWAPS = {
     { name: "Plain makhana", why: "A light, low-sugar snack you can season yourself." },
   ],
 };
+
+/** The recipe the scripted model writes for every planned meal. One step has a timer. */
+export const E2E_RECIPE = {
+  prepMinutes: 5,
+  cookMinutes: 15,
+  ingredients: [
+    { name: "Onion", quantity: 1, unit: "medium", food: 1, allergens: [], scalingType: "discrete" },
+    { name: "Tomato", quantity: 2, unit: "medium", food: 1, allergens: [], scalingType: "discrete" },
+    { name: "Cooking oil", quantity: 1.5, unit: "tsp", food: 1, allergens: [], scalingType: "linear" },
+    { name: "Turmeric", quantity: 0.25, unit: "tsp", food: 1, allergens: [], scalingType: "sublinear" },
+    { name: "Salt", quantity: null, unit: "to taste", food: 1, allergens: [], scalingType: "sublinear" },
+  ],
+  steps: [
+    "Chop the onion and tomatoes finely.",
+    "Heat the oil and cook the onion on medium for 3 minutes, until soft.",
+    "Add the tomatoes, turmeric and salt. Cook until the oil separates.",
+    "Add the rest, mix well and serve hot.",
+  ],
+  tips: ["Keep the flame medium, so the onion turns golden without burning."],
+};
+
+/** The craving and recipe-import reply: 1 serving, with the usual plate for "the real thing". */
+export const E2E_CRAVING = {
+  name: "Lighter butter chicken",
+  usualCalories: 990,
+  usualServing: "a restaurant plate",
+  prepMinutes: 10,
+  cookMinutes: 20,
+  ingredients: [
+    { name: "Chicken breast", quantity: 150, unit: "g", gramsEstimate: 150, allergens: [], scalingType: "linear" },
+    { name: "Curd", quantity: 100, unit: "g", gramsEstimate: 100, allergens: ["lactose"], scalingType: "linear" },
+    { name: "Tomato", quantity: 2, unit: "medium", gramsEstimate: 160, allergens: [], scalingType: "discrete" },
+    { name: "Butter", quantity: 1, unit: "tsp", gramsEstimate: 5, allergens: ["lactose"], scalingType: "linear" },
+  ],
+  steps: ["Marinate the chicken in curd for 10 minutes.", "Cook the tomatoes down, then add the chicken for 12 minutes.", "Stir in the butter and serve."],
+  tips: ["Curd instead of cream keeps it creamy for far fewer calories."],
+};
+
+export const E2E_BATCH_PREP = {
+  totalMinutes: 70,
+  summary: "One session covers the week's dal, gravy and chopped vegetables.",
+  steps: [
+    { windowLabel: "0-15 min", startMinute: 0, endMinute: 15, title: "Pressure cook the dal", detail: "2 cups of dal with turmeric, 3 whistles.", station: "Stove" },
+    { windowLabel: "15-40 min", startMinute: 15, endMinute: 40, title: "Make the onion tomato base", detail: "Cook it down while the cooker cools.", station: "Stove" },
+    { windowLabel: "40-70 min", startMinute: 40, endMinute: 70, title: "Chop and box the vegetables", detail: "Dry them well, so they keep for 4 days.", station: "Counter" },
+  ],
+  storageTips: ["Dal keeps for 3 days in the fridge."],
+};

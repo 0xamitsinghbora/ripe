@@ -6,6 +6,7 @@ import type { DietPlan } from "@/shared/plans";
 
 void test("formatCookHouseholdUnit formats oil spoons, dal katoris, and counted rotis", () => {
   assert.equal(formatCookHouseholdUnit("cooking oil", 15), "1 tbsp");
+  assert.equal(formatCookHouseholdUnit("Butter chicken", 280), "280 g");
   assert.equal(formatCookHouseholdUnit("ghee", 5), "1 tsp");
   assert.equal(formatCookHouseholdUnit("Toor Dal", 150), "1 katori (150 g)");
   assert.equal(formatCookHouseholdUnit("Whole wheat roti", 80), "2 pcs");

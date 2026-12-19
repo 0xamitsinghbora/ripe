@@ -10,7 +10,7 @@ import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
 import { toggleAllergy } from "@/lib/mealPlan/planSetup";
 import type { PlanSetup } from "@/lib/mealPlan/usePlanSetup";
-import { gutter, space } from "@/lib/ui/tokens";
+import { space } from "@/lib/ui/tokens";
 
 type Props = { setup: PlanSetup; visible: boolean; onClose: () => void };
 
@@ -23,7 +23,7 @@ export default function AvoidFoodsModal({ setup, visible, onClose }: Props) {
 
   return (
     <FullScreenModal modalVisible={visible} setModalVisible={onClose}>
-      <ModalHeader title="Never give me" onClose={onClose} style={styles.gutter} />
+      <ModalHeader title="Never give me" onClose={onClose} />
       <ScreenMainScrollView
         scrollViewProps={{ keyboardShouldPersistTaps: "handled" }}
         safeAreaProps={{ edges: ["left", "right"], style: styles.content }}
@@ -77,10 +77,9 @@ export default function AvoidFoodsModal({ setup, visible, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  gutter: { paddingHorizontal: gutter },
-  content: { paddingHorizontal: gutter, paddingTop: space.lg, paddingBottom: space["3xl"], gap: space["2xl"] },
+  content: { paddingHorizontal: 0, paddingTop: space.lg, paddingBottom: space["3xl"], gap: space["2xl"] },
   group: { gap: space.md },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   field: { width: "100%" },
-  footer: { paddingHorizontal: gutter, paddingVertical: space.md },
+  footer: { paddingVertical: space.md },
 });
