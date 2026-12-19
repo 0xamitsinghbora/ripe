@@ -400,6 +400,7 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   calorieTrack: {
+    flexDirection: "row",
     height: 8,
     borderRadius: radius.full,
     overflow: "hidden",
