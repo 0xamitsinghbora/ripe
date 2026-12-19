@@ -1,0 +1,16 @@
+# Pausing the plan (DT-05), and ending the pause from You.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/pause"
+      SCREEN: "screen-settings-pause"
+- extendedWaitUntil:
+    visible: "Take a break, keep your progress"
+    timeout: 15000
+- tapOn: "Pause until Monday"
+- extendedWaitUntil:
+    visible: "Paused until Monday.*"
+    timeout: 15000

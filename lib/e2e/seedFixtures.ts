@@ -4,7 +4,16 @@ import type { ProfileData } from "@/shared/domain";
  * State an e2e flow can ask for before it starts, so every flow sets up its
  * own data instead of relying on the flow that ran before it.
  */
-export const SEED_FIXTURES = ["onboarded", "meal", "meal-plan", "workout-plan"] as const;
+export const SEED_FIXTURES = [
+  "onboarded",
+  "meal",
+  "meal-plan",
+  "workout-plan",
+  "away",
+  "plateau",
+  "milestone",
+  "goal-reached",
+] as const;
 export type SeedFixture = (typeof SEED_FIXTURES)[number];
 
 /** Where the seed route goes when no valid `to` is given. */
@@ -59,3 +68,17 @@ export function e2eProfileData(now: number): ProfileData {
 
 /** The meal flows look for: a Quick add named "Test Meal" at 450 kcal. */
 export const E2E_TEST_MEAL = { name: "Test Meal", calories: 450, protein: 0, carbs: 0, fat: 0 } as const;
+
+/** A breakfast eaten on five days in a row, the last one five days ago. */
+export const AWAY_MEAL_DAYS = [9, 8, 7, 6, 5] as const;
+
+/** Two weeks of steady weigh-ins, with normal day-to-day noise. [days ago, kg] */
+export const PLATEAU_WEIGH_INS = [
+  [21, 68.1], [19, 67.9], [17, 68.2], [15, 67.9], [13, 68.1], [12, 67.8], [10, 68.2], [9, 67.9], [8, 68.1],
+  [6, 67.8], [5, 68.2], [3, 68.0], [2, 67.8], [1, 68.1], [0, 68.0],
+] as const;
+
+/** Four weeks down to 5% lost, the line crossing it with today's weigh-in. [days ago, kg] */
+export const MILESTONE_WEIGH_INS = [
+  [27, 71.6], [20, 70.4], [13, 69.4], [6, 68.6], [1, 68.2], [0, 67.0],
+] as const;

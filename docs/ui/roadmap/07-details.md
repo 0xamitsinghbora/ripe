@@ -174,3 +174,24 @@ If the permission can still be asked (not permanently denied), the primary butto
 ---
 
 **Done when (phase):** each task above is either shipped or listed in `docs/ui/roadmap/README.md` under "Waiting for owner" with the reason.
+
+---
+
+## As built: where this differs
+
+- **DT-01:** the slider rests on a card's point when it comes close, so the pill and the card name the same month. The picture shrinks on short phones.
+- **DT-03:** "Eat 100 kcal less" changes the target through `setTargets`, and Undo puts the old targets back.
+- **DT-05:** the date is picked with a stepper. "Also use simpler meals" opens the travel sheet, which makes the simpler plan. The coach has no entry for it yet.
+- **DT-07:** "+" logs the dish (the middle of its range) instead of changing the plan. A menu gives no carbs or fat, so the calories left after protein are split evenly. Without a connection the screen says so and keeps the photo.
+- **DT-08:** "Move to dinner" is "Move to another meal", which opens the meal picker. Swiping the meal list no longer changes the day: that gesture now deletes.
+- **DT-09:** breads are drawn in proportion to each other, not at real size.
+- **DT-10:** the calories widget has no quick-log buttons any more: the tap opens Today. A widget's water and meal buttons log without opening the app. The rest notification shows the time rest ends, because `expo-notifications` has no running clock, and only appears while Ripe is in the background.
+- **DT-11:** "Log it" opens Ripe, logs the meal and shows Undo. Logging with the app closed would need `expo-task-manager`, a new native package.
+- **DT-12:** lines of text drop their fixed height from 1.3 up, because Android scales large sizes less than small ones.
+- **DT-13:** a late log counts as a snack only once dinner is logged. Night-shift days keep their own clock.
+- **DT-14:** "Get stronger" makes a workout plan and promises no surplus. The button's label follows the choice.
+- The calories left in "Dinner logged" and on the widgets now follow the day's target, so a pause, a trim or a festival counts there too.
+- Left open overnight, the tabs start again on the new day (`useWakingDay`). What's typed in the capture bar stays.
+- A tapped notification is answered once, even if the layout mounts again, so "Log it" can't log twice.
+- The store review prompt waits until Today has been in view for 3 seconds and no full-screen moment is due.
+- Not fixed: in the light theme, the rest screen's status bar icons stay dark on dark. The workout is a separate Android window and takes the icon colour only when it opens.

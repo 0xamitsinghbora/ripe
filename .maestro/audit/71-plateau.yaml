@@ -1,0 +1,16 @@
+# A plateau, explained on Progress (DT-03). The trim can be undone.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded,plateau"
+      TO: "/app/(home)/progress"
+      SCREEN: "screen-home-progress"
+- extendedWaitUntil:
+    visible: "This is normal, and it usually breaks on its own"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Eat 100 kcal less.*"
+- tapOn: "Eat 100 kcal less.*"
+- tapOn: "Undo"

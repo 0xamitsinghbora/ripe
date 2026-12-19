@@ -103,3 +103,11 @@ Every feature that changes how the product behaves has been approved, and its lo
 - **Streaks pause, never reset,** for breaks the user comes back from and for a paused plan (DT-04, DT-05).
 - **Units:** one metric/imperial switch; no stone, no kJ (YU-09).
 - **Progress photos stay on the phone.** They are never uploaded (NF-03).
+
+## Waiting for owner
+
+- **Exact alarms (Android):** reminders and "Rest's over" can arrive late, because Android groups ordinary alarms. On time needs the exact-alarm permission, which Google Play reviews.
+- **Logging from a notification with the app closed:** needs `expo-task-manager`, a new native package. Today the button opens Ripe and logs there.
+- **Pasting a recipe link on import without typing:** needs a clipboard package.
+- **Pregnant or breastfeeding:** should it be a choice in onboarding with a "no weight loss" rule? Today only a note to ask a doctor covers it.
+- **Terms, Privacy and help pages:** there are none to link to yet.

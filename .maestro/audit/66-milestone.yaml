@@ -1,0 +1,16 @@
+# 5% lost (DT-02): opens by itself after the weigh-in, once.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded,milestone"
+      TO: "/app/(tabs)"
+      SCREEN: "screen-home-milestone"
+- extendedWaitUntil:
+    visible: "You've lost 5% of your body weight"
+    timeout: 15000
+- tapOn: "Keep going"
+- extendedWaitUntil:
+    visible: "Eaten today|Good .*"
+    timeout: 15000
