@@ -1,156 +1,59 @@
+import { CheckIcon, CircleAlertIcon, InfoIcon, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
-import { CircleAlertIcon, CircleCheckIcon, InfoIcon, type LucideIcon } from "lucide-react-native";
-
 import Icon from "@/components/ui/Icon";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import Title from "@/components/ui/Title";
-import type { ColorName } from "@/lib/ui/getColor";
-import { continuousCurve, radius, space } from "@/lib/ui/tokens";
+import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
-import { verdictHeadline, type ProductVerdict, type VerdictLevel, type VerdictReason } from "@/shared/nutrition/productVerdict";
+import { verdictHeadline, type ProductVerdict, type VerdictReason } from "@/shared/nutrition/productVerdict";
 
-type Props = {
-  name: string;
-  verdict: ProductVerdict;
+const REASON_ICON: Record<VerdictReason["kind"], LucideIcon> = {
+  minus: CircleAlertIcon,
+  plus: CheckIcon,
+  note: InfoIcon,
 };
 
-const LEVEL_TONE: Record<VerdictLevel, ColorName> = {
-  good: "success",
-  okay: "warning",
-  limit: "danger",
-  avoid: "danger",
-};
-
-const REASON_ICON: Record<VerdictReason["kind"], { icon: LucideIcon; tone: ColorName }> = {
-  minus: { icon: CircleAlertIcon, tone: "danger" },
-  plus: { icon: CircleCheckIcon, tone: "success" },
-  note: { icon: InfoIcon, tone: "textSecondary" },
-};
-
-/** Color-coded bento verdict card on a scanned product: verdict headline, score, and reasons. */
-export default function ProductVerdictCard({ name, verdict }: Props) {
+/** Is it good for you? In words: an ink pill when it needs attention, grey when it doesn't. */
+export default function ProductVerdictCard({ verdict }: { verdict: ProductVerdict }) {
   const { color } = useColors();
-  const tone = LEVEL_TONE[verdict.level];
+  const needsAttention = verdict.level === "limit" || verdict.level === "avoid";
 
   return (
-    <Surface
-      padding="none"
-      style={[styles.card, { borderColor: color(tone, 0.36) }]}
-    >
-      <View
-        style={[
-          styles.heroBand,
-          {
-            backgroundColor: color(tone, 0.12),
-            borderBottomColor: color(tone, 0.24),
-          },
-        ]}
-      >
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            <Text variant="overline" tone={tone}>
-              Product verdict
-            </Text>
-            <Title variant="title1" serif tone={tone} accessibilityRole="header">
-              {verdictHeadline(verdict.level)}
-            </Title>
-            <Text variant="subhead" weight="600" numberOfLines={2}>
-              {name}
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.score,
-              {
-                backgroundColor: color("surface"),
-                borderColor: color(tone, 0.45),
-              },
-            ]}
-            accessible
-            accessibilityLabel={`Health score ${String(verdict.healthScore)} out of 100`}
-          >
-            <Text variant="title2" tone={tone} numeric>
-              {verdict.healthScore}
-            </Text>
-            <Text variant="caption" tone="textSecondary">
-              /100
-            </Text>
-          </View>
+    <Surface padding="lg" style={styles.card}>
+      <View style={styles.top}>
+        <View style={[styles.pill, { backgroundColor: color(needsAttention ? "accent" : "fill") }]}>
+          <Text variant="caption" weight="700" color={color(needsAttention ? "onAccent" : "textSecondary")}>
+            {verdictHeadline(verdict.level)}
+          </Text>
         </View>
+        <Text
+          variant="caption"
+          tone="textSecondary"
+          numeric
+          accessibilityLabel={`Health score ${verdict.healthScore} out of 100`}
+        >
+          {`${verdict.healthScore} / 100`}
+        </Text>
       </View>
-
-      {verdict.reasons.length > 0 ? (
-        <View style={styles.reasons}>
-          {verdict.reasons.map((reason) => {
-            const { icon, tone: reasonTone } = REASON_ICON[reason.kind];
-            return (
-              <View
-                key={reason.text}
-                style={[styles.reason, { backgroundColor: color("fill") }]}
-              >
-                <View style={[styles.reasonBadge, { backgroundColor: color(reasonTone, 0.14) }]}>
-                  <Icon icon={icon} size="sm" tone={reasonTone} />
-                </View>
-                <Text variant="body" style={styles.reasonText}>
-                  {reason.text}
-                </Text>
-              </View>
-            );
-          })}
+      {verdict.reasons.map((reason) => (
+        <View key={reason.text} style={styles.reason}>
+          <View style={styles.icon}>
+            <Icon icon={REASON_ICON[reason.kind]} size="sm" tone={reason.kind === "minus" ? "text" : "textSecondary"} />
+          </View>
+          <Text variant="callout" weight={reason.kind === "minus" ? "600" : "500"} style={styles.grow}>
+            {reason.text}
+          </Text>
         </View>
-      ) : null}
+      ))}
     </Surface>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    overflow: "hidden",
-  },
-  heroBand: {
-    padding: space.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-  },
-  headerText: {
-    flex: 1,
-    gap: space.xs,
-  },
-  score: {
-    minWidth: space["4xl"] + space.md,
-    paddingVertical: space.sm,
-    paddingHorizontal: space.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    alignItems: "center",
-    ...continuousCurve,
-  },
-  reasons: {
-    padding: space.lg,
-    gap: space.sm,
-  },
-  reason: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radius.md,
-    ...continuousCurve,
-  },
-  reasonBadge: {
-    width: space["2xl"] + space.xs,
-    height: space["2xl"] + space.xs,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: space.xs / 2,
-  },
-  reasonText: {
-    flex: 1,
-  },
+  card: { gap: space.md },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
+  pill: { paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.full },
+  reason: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  icon: { paddingTop: 3 },
+  grow: { flex: 1, minWidth: 0 },
 });

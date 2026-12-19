@@ -30,6 +30,8 @@ export type ProductCheckFailure =
   /** Found by barcode, but listed with no nutrition: the label is the way in. */
   | { reason: "no_nutrition"; productName: string }
   | { reason: "unreadable_label" }
+  /** No list has this barcode: its label can teach us. */
+  | { reason: "unknown_product"; barcode: string }
   | { reason: "lookup_failed"; message: string };
 
 export type ProductCheck =
@@ -51,9 +53,7 @@ type Found = { facts: ProductFacts; product?: BarcodeProduct; label?: NutritionL
 
 const LABEL_NAME = "Packaged food (label)";
 
-/** The server's own words for a barcode it doesn't know; a plain line for anything else. */
 function lookupMessage(error: unknown): string {
-  if (error instanceof ApiRequestError && error.code === "not_found") return error.message;
   if (isOfflineError(error)) return "You're offline, so this product can't be looked up. Scan the label instead.";
   return "Couldn't look this product up. Try again, or scan the label.";
 }
@@ -104,11 +104,14 @@ export default function useProductCheck(source: ProductSource): ProductCheck {
       })
       .catch((error: unknown) => {
         if (cancelled) return;
+        // Not in the lists: an answer, not an error.
+        if (!photoUri && barcode && error instanceof ApiRequestError && error.code === "not_found") {
+          setFailure({ reason: "unknown_product", barcode });
+          return;
+        }
         logError("Product check error", error);
         setFailure(
-          photoUri
-            ? { reason: "unreadable_label" }
-            : { reason: "lookup_failed", message: lookupMessage(error) }
+          photoUri ? { reason: "unreadable_label" } : { reason: "lookup_failed", message: lookupMessage(error) }
         );
       });
     return () => {
