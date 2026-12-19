@@ -21,6 +21,7 @@ import { TOLERANCE,
   effectiveCostPer100g,
   expandAvoidTerms,
   fiberBand,
+  applyWeekendBankingTargets,
   generateRulesMealPlan,
   isAvoided,
   isStaple,
@@ -1099,6 +1100,29 @@ describe("seasonal produce, vegan B12 note & learned preferences", () => {
     assert.ok(p.days[1].totalCalories < p.days[6].totalCalories, `Mon ${p.days[1].totalCalories} vs Sat ${p.days[6].totalCalories}`);
     assert.equal(p.days[0].meals[2].antiCraving, true);
     assert.equal(typeof p.uniqueIngredientCount, "number");
+  });
+
+  test("Weekend Banking never takes a weekday under the calorie floor, and Saturday gets only what was saved", () => {
+    const kcal = (m: { protein: number; carbs: number; fat: number }) => m.protein * 4 + m.carbs * 4 + m.fat * 9;
+    const week = (base: { protein: number; carbs: number; fat: number }, sex?: "male" | "female") =>
+      [0, 1, 2, 3, 4, 5, 6].map((day) => kcal(applyWeekendBankingTargets(base, day, sex)));
+    const cases = [
+      { base: { protein: 140, carbs: 240, fat: 64 }, sex: "male", floor: 1600, held: 150 }, // 2,096
+      { base: { protein: 120, carbs: 180, fat: 50 }, sex: "male", floor: 1600, held: 50 }, // 1,650
+      { base: { protein: 80, carbs: 140, fat: 40 }, sex: "female", floor: 1200, held: 40 }, // 1,240
+      { base: { protein: 80, carbs: 130, fat: 40 }, sex: "female", floor: 1200, held: 0 }, // 1,200
+      { base: { protein: 80, carbs: 100, fat: 35 }, sex: undefined, floor: 1200, held: 0 }, // already under
+    ] as const;
+    for (const { base, sex, floor, held } of cases) {
+      const days = week(base, sex);
+      const start = kcal(base);
+      for (const weekday of days.slice(1, 6)) {
+        assert.ok(weekday >= Math.min(floor, start), `${weekday} is under ${floor}`);
+        assert.ok(Math.abs(start - weekday - held) <= 5, `held ${start - weekday}, not ${held}`);
+      }
+      assert.ok(Math.abs(days[6] - start - held * 5) <= 8, `Saturday got ${days[6] - start}, not ${held * 5}`);
+      assert.equal(days[0], start);
+    }
   });
 
   test("3-category swaps tag same_groceries / different_cuisine / lazy_backup and offline parser extracts constraints", () => {

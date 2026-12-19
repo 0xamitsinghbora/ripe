@@ -108,6 +108,8 @@ import {
 } from "./mealArchetypes";
 import { foodUnit } from "../../../../shared/food/foodUnits";
 import { clamp, round1 } from "../../../../shared/math";
+import { calorieFloor } from "../../../../shared/nutrition/computeCalorieTarget";
+import { weekdayHoldKcal } from "../../../../shared/nutrition/dayTargets";
 import macrosToKcal from "../../../../shared/nutrition/macrosToKcal";
 import { hash32, mulberry32, pickTopK, stableStringify, weightedPick, type Rng } from "../../../../shared/planning/random";
 
@@ -188,7 +190,7 @@ type NormalizedMealRequest = {
   staplePrices?: StaplePrices;
   /** Non-blocking doctor-cleared lifestyle conditions. */
   lifestyleConditions?: LifestyleCondition[];
-  /** Weekend Banking opt-in: -150 kcal Mon-Fri -> +750 kcal Saturday dinner. */
+  /** Weekend Banking opt-in: up to 150 kcal off Mon-Fri, all of it given back on Saturday. */
   weekendBanking?: true;
   /** Ramzan schedule (Sehri / Iftar / optional Post-Taraweeh Snack). */
   ramzanMode?: true;
@@ -2481,21 +2483,30 @@ const LEFTOVER_LUNCHES = new Set([2, 3, 4, 5]);
 /** Roles whose dish can be cooked extra at dinner and eaten again at lunch. */
 const LEFTOVER_ROLES = new Set<FoodRole>(["main_protein", "second_protein"]);
 
-/** Trims 150 kcal Mon-Fri from carbs/fat (preserving protein) and banks +750 kcal for Saturday. */
-function applyWeekendBankingTargets(base: MacroNutrients, weekday: number): MacroNutrients {
+/**
+ * Moves up to 150 kcal a day from Mon-Fri to Saturday, out of carbs and fat
+ * (protein stays). No weekday goes under the calorie floor, and Saturday gets
+ * only what the weekdays gave up. The same rule sets the app's daily target.
+ */
+export function applyWeekendBankingTargets(
+  base: MacroNutrients,
+  weekday: number,
+  sex: "male" | "female" = "female"
+): MacroNutrients {
   const baseKcal = Math.max(1, kcalOf(base));
   const nonProteinBase = base.carbs * 4 + base.fat * 9;
-  if (weekday >= 1 && weekday <= 5 && nonProteinBase > 250) {
-    const shift = Math.min(150, Math.round(nonProteinBase * 0.25));
+  const shift = Math.min(weekdayHoldKcal(baseKcal, calorieFloor(sex)), Math.round(nonProteinBase * 0.25));
+  if (shift <= 0) return base;
+  if (weekday >= 1 && weekday <= 5) {
     const carbShare = (base.carbs * 4) / nonProteinBase;
     const minFat = Math.ceil(((baseKcal - shift) * 0.2) / 9);
     const fat = Math.max(minFat, Math.round(base.fat - (shift * (1 - carbShare)) / 9));
     const fatDeltaKcal = (base.fat - fat) * 9;
-    const carbs = Math.max(0, Math.round(base.carbs - Math.max(0, shift - fatDeltaKcal) / 4));
+    const carbs = Math.max(0, Math.ceil(base.carbs - Math.max(0, shift - fatDeltaKcal) / 4));
     return { protein: base.protein, carbs, fat };
   }
   if (weekday === 6) {
-    const bonus = 750;
+    const bonus = shift * 5;
     const carbKcal = Math.round(bonus * 0.65);
     const fatKcal = bonus - carbKcal;
     return {
@@ -2536,7 +2547,9 @@ function planWeek(req: NormalizedMealRequest): WeekResult {
 
   for (let idx = 0; idx < WEEK_ORDER.length; idx++) {
     const weekday = WEEK_ORDER[idx];
-    const bankedTargets = req.weekendBanking ? applyWeekendBankingTargets(req.targets, weekday) : req.targets;
+    const bankedTargets = req.weekendBanking
+      ? applyWeekendBankingTargets(req.targets, weekday, req.person?.sex)
+      : req.targets;
     const dayReqBase: NormalizedMealRequest =
       bankedTargets === req.targets ? req : { ...req, targets: bankedTargets };
     const dayReq: NormalizedMealRequest =
@@ -2603,7 +2616,9 @@ export function generateRulesMealPlan(request: MealPlanRequest, deps: EngineDeps
           return weekResult.days.map((day, weekday) => ({
             day,
             weekday,
-            target: req.weekendBanking ? applyWeekendBankingTargets(req.targets, weekday) : req.targets,
+            target: req.weekendBanking
+              ? applyWeekendBankingTargets(req.targets, weekday, req.person?.sex)
+              : req.targets,
           }));
         })()
       : [{ day: bestDay(req), target: req.targets }];
