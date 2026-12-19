@@ -86,7 +86,7 @@ export default function ReportFoodModal({ visible, onClose, food }: Props) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <ModalHeader title="" pillClose onClose={close} />
+        <ModalHeader title="" onClose={close} />
         <View style={styles.header}>
           <Text variant="overline" tone="diet">
             Food feedback

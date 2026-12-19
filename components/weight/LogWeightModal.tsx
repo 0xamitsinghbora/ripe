@@ -51,7 +51,7 @@ export default function LogWeightModal({ visible, setVisible }: Props) {
   return (
     <FullScreenModal modalVisible={visible} setModalVisible={setVisible}>
       <View style={[styles.container, { backgroundColor: color("bg") }]}>
-        <ModalHeader title="" pillClose onClose={close} />
+        <ModalHeader title="" onClose={close} />
         <View style={styles.header}>
           <Text variant="overline" tone="diet">
             Check-in

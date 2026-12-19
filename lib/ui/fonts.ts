@@ -4,8 +4,7 @@ import {
   PlusJakartaSans_700Bold,
   PlusJakartaSans_800ExtraBold,
 } from "@expo-google-fonts/plus-jakarta-sans";
-import { fontFamilyFor, type FontFace } from "./fontFaces";
-import { typeScale } from "./theme";
+import { type FontFace } from "./fontFaces";
 
 export { fontFamilyFor, type FontRole } from "./fontFaces";
 
@@ -19,9 +18,3 @@ export const fontAssets: Record<FontFace, number> = {
   PlusJakartaSans_700Bold,
   PlusJakartaSans_800ExtraBold,
 };
-
-/** Navigation-bar titles: 17/800. */
-export const navTitleStyle = {
-  fontFamily: fontFamilyFor("text", 800),
-  fontSize: typeScale.headline.fontSize,
-} as const;

@@ -77,7 +77,7 @@ export default function ExercisePickerModal({ visible, onClose, onSelect }: Prop
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={[styles.container, { paddingTop: topPad }]}>
-        <ModalHeader title="Add exercise" onClose={onClose} pillClose style={styles.header} />
+        <ModalHeader title="Add exercise" onClose={onClose} style={styles.header} />
 
         {/* Search Input */}
         <View style={styles.searchWrapper}>

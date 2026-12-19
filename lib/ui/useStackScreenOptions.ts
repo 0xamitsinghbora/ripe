@@ -1,17 +1,14 @@
 import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
-import { navTitleStyle } from "./fonts";
+import { createElement } from "react";
+import StackHeader from "@/components/ui/screen/StackHeader";
 import useColors from "./useColors";
 
-/** The app's stack header: on the screen background, no shadow, minimal back button. */
+/** Every stack uses the app's own top bar (`StackHeader`). */
 export default function useStackScreenOptions(): NativeStackNavigationOptions {
   const { color } = useColors();
   return {
     headerShown: true,
-    headerStyle: { backgroundColor: color("bg") },
-    headerTintColor: color("text"),
-    headerTitleStyle: { ...navTitleStyle, color: color("text") },
-    headerShadowVisible: false,
-    headerBackButtonDisplayMode: "minimal",
+    header: (props) => createElement(StackHeader, props),
     contentStyle: { backgroundColor: color("bg") },
   };
 }
