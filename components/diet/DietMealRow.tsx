@@ -1,251 +1,137 @@
-import { StyleSheet, View } from "react-native";
-import planMealLabel from "@/lib/mealPlan/planMealLabel";
 import { ArrowLeftRightIcon, CheckIcon, XIcon } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { popIn } from "@/lib/ui/motion";
-import PressableScale from "../ui/PressableScale";
-import Text from "../ui/Text";
-import type { DietPlanMeal, PlanMealStatus } from "@/shared/plans";
-import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
-import useFoodName from "@/lib/mealPlan/useFoodName";
-import { formatAmount } from "@/lib/food/formatAmount";
+import { mealSlot } from "@/components/meal/mealSlot";
+import IconTile from "@/components/ui/IconTile";
+import PressableScale from "@/components/ui/PressableScale";
+import Text from "@/components/ui/Text";
 import { useProfile } from "@/lib/db/hooks";
+import { formatAmount } from "@/lib/food/formatAmount";
+import { planMealMeta } from "@/lib/mealPlan/foodTab";
+import planMealLabel from "@/lib/mealPlan/planMealLabel";
+import useFoodName from "@/lib/mealPlan/useFoodName";
+import { popIn } from "@/lib/ui/motion";
+import { minTouch, radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import { dayRollover } from "@/shared/domain";
-import { formatMealSummary } from "@/lib/meal/mealTypes";
+import type { DietPlanMeal, PlanMealStatus } from "@/shared/plans";
 
 type Props = {
   meal: DietPlanMeal;
   index: number;
-  /** Today's mark, if any. */
   status?: PlanMealStatus["status"];
   /** Marks it eaten; absent on a day other than today, which can't be marked. */
   onEat?: () => void;
-  /** Takes the mark back off (and the meal out of the log, if eaten). */
-  onUndo: () => void;
+  /** Takes the mark back off (and the meal out of the log, if eaten). Only for today. */
+  onUndo?: () => void;
   onSwap: () => void;
-  /** Opens how to cook it: the foods with grams, steps, saving and pinning. */
+  /** Opens how to cook it. */
   onRecipe: () => void;
 };
 
-/** The circle drawn; the whole 48dp square around it takes the tap. */
-const CHECK = 32;
-
 const COOK_BY_LABELS: Record<string, string> = {
-  family: "Made by family",
-  cook: "Made by your cook",
-  mess: "From the mess or canteen",
-  tiffin: "From your tiffin service",
+  family: "made by family",
+  cook: "made by your cook",
+  mess: "from the mess",
+  tiffin: "from your tiffin",
 };
 
-/**
- * One planned meal in the day's list. Ahead of you: a check circle, the
- * slot and time, the name, then kcal and protein, with a quiet swap pill at the
- * end. Once eaten (or skipped), it folds to slot, name and kcal.
- */
+/** FD-07: one planned meal. Tap to see how to cook it; swap it, or tick it once eaten. */
 export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap, onRecipe }: Props) {
   const { color } = useColors();
   const foodName = useFoodName();
-  const profileData = useProfile().data;
-  const rollover = dayRollover(profileData);
-  const slot = planMealLabel(meal, index, rollover);
-
-  const eaten = status === "eaten";
-  const skipped = status === "skipped";
-  const done = status !== undefined;
-  const macros = meal.totalMacros;
-  const isDiningOut =
-    profileData?.travel?.active === true &&
-    profileData.travel.foodSetup === "dining_out";
-  const timing = meal.cook
-    ? meal.cook === "mess" && isDiningOut
-      ? "Hotel / dining out"
-      : (COOK_BY_LABELS[meal.cook] ?? meal.cook)
-    : isDiningOut
-      ? "Hotel / dining out"
+  const { data } = useProfile();
+  const slot = planMealLabel(meal, index, dayRollover(data));
+  const isDiningOut = data?.travel?.active === true && data.travel.foodSetup === "dining_out";
+  const timing = isDiningOut
+    ? "eating out"
+    : meal.cook
+      ? (COOK_BY_LABELS[meal.cook] ?? meal.cook)
       : meal.minutes
         ? `${Math.max(meal.minutes.total, meal.minutes.active)} min`
         : undefined;
-  const cookExtra = (meal.cookExtra ?? [])
-    .map((x) => `Cook ${formatAmount(x.name, x.grams)} extra ${foodName(x.name)} for tomorrow's lunch`)
-    .join(" · ");
-
-  const check = onEat ? (
-    <PressableScale
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: eaten }}
-      accessibilityLabel={status ? `Undo ${meal.name}` : `Mark ${meal.name} as eaten`}
-      onPress={status ? onUndo : onEat}
-      style={styles.checkTarget}
-    >
-      <View
-        style={[
-          styles.check,
-          eaten
-            ? { backgroundColor: color("success"), borderColor: color("success") }
-            : skipped
-              ? { backgroundColor: color("fill"), borderColor: color("fill") }
-              : { borderColor: color("diet", 0.75), backgroundColor: color("diet", 0.08) },
-        ]}
-      >
-        {status ? (
-          <Animated.View entering={popIn}>
-            {eaten ? (
-              <CheckIcon size={18} strokeWidth={3} color={color("onAccent")} />
-            ) : (
-              <XIcon size={16} strokeWidth={2.5} color={color("textSecondary")} />
-            )}
-          </Animated.View>
-        ) : null}
-      </View>
-    </PressableScale>
-  ) : null;
-
-  const kcal = (
-    <Text variant="headline" numeric tone={done ? "textSecondary" : "text"}>
-      {meal.totalCalories}
-      <Text variant="caption" tone="textTertiary">
-        {" kcal"}
-      </Text>
-    </Text>
-  );
-
-  if (done) {
-    return (
-      <View style={[styles.row, styles.folded]}>
-        {check}
-        <PressableScale
-          onPress={onRecipe}
-          feedback="selection"
-          accessibilityRole="button"
-          accessibilityLabel={`${isDiningOut ? "Ordering guide" : "How to cook"}: ${meal.name}`}
-          style={styles.foldedBody}
-        >
-          <View style={styles.flex}>
-            <Text variant="caption" tone="textTertiary" numberOfLines={1}>
-              {`${slot} · ${eaten ? "Eaten" : "Skipped"}`}
-            </Text>
-            <Text variant="body" tone="textSecondary" numberOfLines={1} ellipsizeMode="tail">
-              {meal.name}
-            </Text>
-          </View>
-          {kcal}
-        </PressableScale>
-      </View>
-    );
-  }
-
-  const protein = Math.round(macros?.protein ?? 0);
+  const isEaten = status === "eaten";
+  const meta = planMealMeta(slot, meal, status ? (isEaten ? "eaten" : "skipped") : timing);
+  const cookExtra = status
+    ? ""
+    : (meal.cookExtra ?? [])
+        .map((x) => `Cook ${formatAmount(x.name, x.grams)} extra ${foodName(x.name)} for tomorrow's lunch`)
+        .join(" · ");
+  const onCheck = status ? onUndo : onEat;
 
   return (
     <View style={styles.row}>
-      {check}
       <PressableScale
         onPress={onRecipe}
         feedback="selection"
         scaleTo={0.99}
         accessibilityRole="button"
-        accessibilityLabel={`${isDiningOut ? "Ordering guide" : "How to cook"}: ${slot}, ${meal.name}, ${formatMealSummary(meal.totalCalories, protein)}${timing ? `, ${timing}` : ""}`}
+        accessibilityLabel={`${isDiningOut ? "Ordering guide" : "How to cook"}: ${meal.name}, ${meta}`}
         style={styles.body}
       >
-        <Text variant="overline" tone="diet" numberOfLines={1}>
-          {slot}
-          {timing ? (
-            <Text variant="overline" tone="textTertiary">
-              {` · ${timing}`}
+        <IconTile {...mealSlot(meal.mealType)} />
+        <View style={styles.text}>
+          <Text variant="caption" tone="textSecondary" numeric>
+            {meta}
+          </Text>
+          <Text weight="600" tone={status ? "textSecondary" : "text"} numberOfLines={2}>
+            {meal.name}
+          </Text>
+          {cookExtra ? (
+            <Text variant="caption" tone="textSecondary">
+              {cookExtra}
             </Text>
           ) : null}
-        </Text>
-        <Text variant="body" weight="600" numberOfLines={2} ellipsizeMode="tail">
-          {meal.name}
-        </Text>
-        <Text variant="subhead" tone="textTertiary" numeric numberOfLines={1} ellipsizeMode="tail">
-          <Text variant="subhead" weight="600" tone="text" numeric>
-            {meal.totalCalories.toLocaleString()}
-          </Text>
-          {" kcal · "}
-          <Text variant="subhead" weight="600" tone="protein" numeric>
-            {protein}
-          </Text>
-          {` g protein`}
-        </Text>
-        {cookExtra ? (
-          <Text variant="caption" tone="diet" numberOfLines={2}>
-            {cookExtra}
-          </Text>
-        ) : null}
-      </PressableScale>
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel={`Swap: ${meal.name}`}
-        onPress={onSwap}
-        feedback="selection"
-        style={styles.swap}
-      >
-        <View style={[styles.swapPill, continuousCurve, { backgroundColor: color("fill", 0.7) }]}>
-          <ArrowLeftRightIcon size={16} strokeWidth={2} color={color("textSecondary")} />
         </View>
       </PressableScale>
+      {status ? null : (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={`Swap: ${meal.name}`}
+          onPress={onSwap}
+          feedback="selection"
+          style={styles.action}
+        >
+          <ArrowLeftRightIcon size={18} strokeWidth={2} color={color("textSecondary")} />
+        </PressableScale>
+      )}
+      {onCheck || status ? (
+        <PressableScale
+          disabled={!onCheck}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: isEaten, disabled: !onCheck }}
+          accessibilityLabel={status ? `Undo ${meal.name}` : `Mark ${meal.name} as eaten`}
+          onPress={onCheck}
+          style={styles.action}
+        >
+          <View
+            style={[
+              styles.check,
+              status
+                ? { backgroundColor: color(isEaten ? "accent" : "fill"), borderColor: color(isEaten ? "accent" : "fill") }
+                : { borderColor: color("textTertiary") },
+            ]}
+          >
+            {status ? (
+              <Animated.View entering={popIn}>
+                {isEaten ? (
+                  <CheckIcon size={16} strokeWidth={3} color={color("onAccent")} />
+                ) : (
+                  <XIcon size={16} strokeWidth={2.5} color={color("textSecondary")} />
+                )}
+              </Animated.View>
+            ) : null}
+          </View>
+        </PressableScale>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: space.sm,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-  },
-  folded: {
-    alignItems: "center",
-    paddingVertical: space.sm,
-  },
-  checkTarget: {
-    width: minTouch,
-    height: minTouch,
-    alignItems: "center",
-    justifyContent: "center",
-    marginStart: -(minTouch - CHECK) / 2,
-  },
-  check: {
-    width: CHECK,
-    height: CHECK,
-    borderRadius: radius.full,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  body: {
-    flex: 1,
-    minWidth: 0,
-    gap: 3,
-  },
-  foldedBody: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-  },
-  flex: {
-    flex: 1,
-    minWidth: 0,
-  },
-  swap: {
-    width: minTouch,
-    height: minTouch,
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "center",
-    marginEnd: -space.sm,
-  },
-  swapPill: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  row: { minHeight: 72, flexDirection: "row", alignItems: "center", paddingEnd: space.xs },
+  body: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, paddingEnd: space.xs },
+  text: { flex: 1, minWidth: 0, gap: 2 },
+  action: { width: 40, height: minTouch, alignItems: "center", justifyContent: "center" },
+  check: { width: 26, height: 26, borderWidth: 2, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
 });

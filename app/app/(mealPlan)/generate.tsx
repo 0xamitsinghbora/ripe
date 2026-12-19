@@ -434,7 +434,7 @@ export default function GenerateMealPlanScreen() {
     };
 
     void runPlanGeneration("meal", {
-      errorMessage: "Couldn't generate a plan. Try again.",
+      errorMessage: "Couldn't make your plan. Your answers are saved.",
       generate: () =>
         generatePersonalizedMealPlan({
           dietaryPreference,
