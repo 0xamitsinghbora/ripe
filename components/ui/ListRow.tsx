@@ -1,4 +1,4 @@
-import { minTouch, space } from "@/lib/ui/tokens";
+import { space } from "@/lib/ui/tokens";
 import { ChevronRightIcon, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import Icon from "./Icon";
@@ -25,7 +25,7 @@ type Props = {
   onPress?: () => void;
 };
 
-/** One row inside a `ListSection`. Min 52dp tall. */
+/** One row inside a `ListSection`. Min 56dp tall. */
 export default function ListRow({
   title,
   subtitle,
@@ -54,12 +54,12 @@ export default function ListRow({
         </View>
       ) : null}
       <View style={[styles.text, value ? styles.textWithValue : null]}>
-        <Text variant="body" tone={titleTone} numberOfLines={value ? 1 : 2} ellipsizeMode="tail">
+        <Text variant="body" weight="600" tone={titleTone} numberOfLines={value ? 1 : 2} ellipsizeMode="tail">
           {title}
         </Text>
         {subtitle ? (
           <Text
-            variant="subhead"
+            variant="caption"
             tone="textSecondary"
             numberOfLines={subtitleLines}
             ellipsizeMode={subtitleLines ? "tail" : undefined}
@@ -70,7 +70,7 @@ export default function ListRow({
       </View>
       {value ? (
         <Text
-          variant="body"
+          variant="subhead"
           tone="textSecondary"
           numeric
           selectable={selectableValue}
@@ -102,13 +102,16 @@ export default function ListRow({
   );
 }
 
+/** Also where `ListSection` starts its dividers. */
+export const ROW_INSET = 14;
+
 const styles = StyleSheet.create({
   row: {
-    minHeight: Math.max(52, minTouch),
+    minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: ROW_INSET,
     paddingVertical: space.md,
   },
   rowDisabled: {

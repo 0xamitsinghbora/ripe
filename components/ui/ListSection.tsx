@@ -1,7 +1,8 @@
-import { continuousCurve, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, radius, shadowFor, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import React from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
+import { ROW_INSET } from "./ListRow";
 import Text from "./Text";
 
 type Props = {
@@ -12,12 +13,9 @@ type Props = {
   style?: ViewStyle;
 };
 
-/**
- * A grouped list (iOS Settings / Hevy style): optional grey header, rows on a
- * single rounded surface separated by inset hairlines.
- */
+/** A grouped list: an optional small header, then rows on one card with a divider between them. */
 export default function ListSection({ title, footer, children, style }: Props) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
   const rows = React.Children.toArray(children).filter(Boolean);
 
   return (
@@ -27,7 +25,7 @@ export default function ListSection({ title, footer, children, style }: Props) {
           {title}
         </Text>
       ) : null}
-      <View style={[styles.group, { backgroundColor: color("surface") }]}>
+      <View style={[styles.group, { backgroundColor: color("surface"), boxShadow: shadowFor("card", scheme) }]}>
         {rows.map((row, i) => (
           <View key={i}>
             {i > 0 ? (
@@ -60,8 +58,8 @@ const styles = StyleSheet.create({
     ...continuousCurve,
   },
   separator: {
-    height: StyleSheet.hairlineWidth,
-    marginStart: space.lg,
+    height: 1,
+    marginStart: ROW_INSET,
   },
   footer: {
     paddingHorizontal: space.xs,
