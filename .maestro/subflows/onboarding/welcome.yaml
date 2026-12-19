@@ -8,5 +8,5 @@ appId: com.ripe.app
       id: "screen-onboarding-index"
     timeout: 60000
 - extendedWaitUntil:
-    visible: "Let's start"
+    visible: "Get started"
     timeout: 30000

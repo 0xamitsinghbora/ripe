@@ -4,14 +4,11 @@ appId: com.ripe.app
 - runFlow: ../subflows/onboarding/welcome.yaml
 - runFlow: ../subflows/onboarding/basics.yaml
 - runFlow: ../subflows/onboarding/goal.yaml
-- extendedWaitUntil:
-    visible: "How hard do you want to push?"
-    timeout: 15000
-- tapOn: "All in"
-- tapOn: "Relaxed"
-- tapOn: "Steady"
+- assertVisible: ".*, Recommended"
 - scrollUntilVisible:
-    element: ".*Recommended.*"
+    element: "Faster"
     direction: DOWN
     timeout: 10000
-- assertVisible: ".*Recommended.*"
+- tapOn: "Faster"
+- tapOn: "Gentle"
+- tapOn: "Steady"
