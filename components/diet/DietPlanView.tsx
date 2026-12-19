@@ -41,10 +41,12 @@ type Props = {
   plan: DietPlan;
   /** On the Food tab the title is the screen's; elsewhere the header has it. */
   screenTitle?: boolean;
+  /** Shown under the title, over the plan (a festival week). */
+  notice?: React.ReactNode;
 };
 
 /** FD-07: one day of the plan, with a swap on every meal and shopping and prep one tap away. */
-export default function DietPlanView({ plan, screenTitle }: Props) {
+export default function DietPlanView({ plan, screenTitle, notice }: Props) {
   const { color } = useColors();
   const router = useRouter();
   const profile = useProfile();
@@ -152,6 +154,8 @@ export default function DietPlanView({ plan, screenTitle }: Props) {
         />
         <Popover width={220} options={menu} trigger={<RoundButton icon={EllipsisIcon} label="More options" />} />
       </View>
+
+      {notice}
 
       {travel ? (
         <Surface tint="water" padding="lg" style={styles.travel}>

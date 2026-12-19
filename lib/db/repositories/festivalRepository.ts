@@ -14,12 +14,12 @@ export function setKeptFestivals(festivals: readonly Festival[]): void {
   writeJson(KEPT_FESTIVALS_KEY, FESTIVALS.filter((f) => festivals.includes(f)));
 }
 
-export function isFestivalAnswered(key: string): boolean {
-  return readJson<string[]>(ANSWERED_FESTIVALS_KEY, []).includes(key);
+export function getAnsweredFestivals(): string[] {
+  return readJson<string[]>(ANSWERED_FESTIVALS_KEY, []);
 }
 
 export function markFestivalAnswered(key: string): void {
-  const answered = readJson<string[]>(ANSWERED_FESTIVALS_KEY, []);
+  const answered = getAnsweredFestivals();
   if (!answered.includes(key)) writeJson(ANSWERED_FESTIVALS_KEY, [...answered, key].slice(-40));
 }
 

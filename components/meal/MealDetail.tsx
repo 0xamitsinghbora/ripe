@@ -9,6 +9,7 @@ import Popover from "@/components/ui/Popover";
 import LightStatusBar from "@/components/ui/LightStatusBar";
 import PressableScale from "@/components/ui/PressableScale";
 import Stepper from "@/components/ui/Stepper";
+import StackRow from "@/components/ui/StackRow";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { useProfile } from "@/lib/db/hooks";
@@ -101,11 +102,11 @@ export default function MealDetail({ meal, macros, foods }: Props) {
               {`${Math.round(macros.calories).toLocaleString()} kcal`}
             </Text>
           </View>
-          <View style={styles.macros}>
+          <StackRow>
             <MacroCard family="protein" label="Protein" value={macros.protein} />
             <MacroCard family="carbs" label="Carbs" value={macros.carbs} />
             <MacroCard family="fat" label="Fat" value={macros.fat} />
-          </View>
+          </StackRow>
           <View style={styles.macros}>
             {action(PencilIcon, "Fix", () => {
               router.push({ pathname: "/app/(meal)/fix-meal", params: { mealId: meal.id } });

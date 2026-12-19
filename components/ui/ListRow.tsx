@@ -1,4 +1,5 @@
 import { space } from "@/lib/ui/tokens";
+import useLargeText from "@/lib/ui/useLargeText";
 import { ChevronRightIcon, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import Icon from "./Icon";
@@ -39,6 +40,7 @@ export default function ListRow({
   subtitleLines,
   onPress,
 }: Props) {
+  const isLarge = useLargeText();
   const showChevron = chevron ?? (!!onPress && !trailing);
   const titleTone = destructive ? "danger" : "text";
 
@@ -54,7 +56,7 @@ export default function ListRow({
         </View>
       ) : null}
       <View style={[styles.text, value ? styles.textWithValue : null]}>
-        <Text variant="body" weight="600" tone={titleTone} numberOfLines={value ? 1 : 2} ellipsizeMode="tail">
+        <Text variant="body" weight="600" tone={titleTone} numberOfLines={isLarge ? undefined : value ? 1 : 2}>
           {title}
         </Text>
         {subtitle ? (
@@ -74,8 +76,7 @@ export default function ListRow({
           tone="textSecondary"
           numeric
           selectable={selectableValue}
-          numberOfLines={1}
-          ellipsizeMode="tail"
+          numberOfLines={isLarge ? undefined : 1}
           style={styles.value}
         >
           {value}

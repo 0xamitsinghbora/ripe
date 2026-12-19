@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import SetupGroup from "@/components/plans/SetupGroup";
@@ -30,7 +30,11 @@ const lengthLabel = (minutes: number) => `${minutes} min`;
 export default function GenerateWorkoutPlanScreen() {
   const router = useRouter();
   const unit = useWeightUnit();
-  const { answers, set, sex, setPushups, pushupLabel, hasPlan, build } = useWorkoutSetup();
+  // "Get stronger", on reaching the goal weight, opens this with a goal picked.
+  const { goal: askedGoal } = useLocalSearchParams<{ goal?: string }>();
+  const { answers, set, sex, setPushups, pushupLabel, hasPlan, build } = useWorkoutSetup(
+    PLAN_GOALS.find((g) => g.key === askedGoal)?.key,
+  );
   const [editing, setEditing] = useState<Editing>(null);
   const close = () => {
     setEditing(null);

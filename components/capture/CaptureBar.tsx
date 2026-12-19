@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "expo-router";
-import { ArrowUpIcon, CameraIcon, MicIcon, type LucideIcon } from "lucide-react-native";
+import { ArrowUpIcon, CameraIcon, MicIcon, PlusIcon, XIcon, type LucideIcon } from "lucide-react-native";
 import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
+import Button from "@/components/ui/Button";
 import PressableScale from "@/components/ui/PressableScale";
 import { onCaptureRequest } from "@/lib/capture/captureBus";
 import useCaptureSend from "@/lib/capture/useCaptureSend";
@@ -9,6 +10,7 @@ import { currentSlot } from "@/lib/meal/mealLogged";
 import { fontFamilyFor } from "@/lib/ui/fonts";
 import { radius, shadowFor, space, typeScale } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import useLargeText from "@/lib/ui/useLargeText";
 import CaptureSuggestions from "./CaptureSuggestions";
 import VoiceMealSheet from "./VoiceMealSheet";
 
@@ -34,6 +36,8 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
   const { send, sending, logSuggestion } = useCaptureSend();
   const inputRef = useRef<TextInput>(null);
   const [voice, setVoice] = useState<"closed" | "open" | "closing">("closed");
+  const isLarge = useLargeText();
+  const [showsWays, setShowsWays] = useState(false);
   const empty = text.trim().length === 0;
 
   const submit = async (line = text) => {
@@ -58,6 +62,16 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
       clearTimeout(timer);
     };
   }, [voice]);
+
+  const snap = () => {
+    setShowsWays(false);
+    router.push("/app/(add)/camera");
+  };
+  const say = () => {
+    setShowsWays(false);
+    if (training) router.push("/app/(workout)/voice-log");
+    else setVoice("open");
+  };
 
   const iconButton = (Glyph: LucideIcon, label: string, onPress: () => void) => (
     <PressableScale
@@ -84,6 +98,16 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
         />
       ) : null}
       <View style={[styles.wrap, { backgroundColor: color("bg") }]}>
+        {isLarge && showsWays ? (
+          <View style={styles.ways}>
+            <Button variant="secondary" size="lg" onPress={snap}>
+              Snap a meal
+            </Button>
+            <Button variant="secondary" size="lg" onPress={say}>
+              Say it
+            </Button>
+          </View>
+        ) : null}
         <View style={[styles.pill, { backgroundColor: color("surface"), boxShadow: shadowFor("float", scheme) }]}>
           <TextInput
             ref={inputRef}
@@ -108,13 +132,16 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
             onSubmitEditing={() => void submit()}
             style={[styles.input, { color: color("text") }]}
           />
-          {iconButton(CameraIcon, "Snap a meal", () => {
-            router.push("/app/(add)/camera");
-          })}
-          {iconButton(MicIcon, "Say it", () => {
-            if (training) router.push("/app/(workout)/voice-log");
-            else setVoice("open");
-          })}
+          {isLarge ? (
+            iconButton(showsWays ? XIcon : PlusIcon, showsWays ? "Hide other ways to log" : "Other ways to log", () => {
+              setShowsWays(!showsWays);
+            })
+          ) : (
+            <>
+              {iconButton(CameraIcon, "Snap a meal", snap)}
+              {iconButton(MicIcon, "Say it", say)}
+            </>
+          )}
           <PressableScale
             feedback="light"
             disabled={empty || sending}
@@ -152,6 +179,7 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 6 },
+  ways: { gap: space.sm, paddingBottom: space.sm },
   pill: { flexDirection: "row", alignItems: "center", borderRadius: radius.full, padding: 4, paddingStart: 18 },
   input: {
     flex: 1,

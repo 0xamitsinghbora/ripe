@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 
 import DietEmpty from "@/components/diet/DietEmpty";
+import FestivalWeekSection from "@/components/festival/FestivalWeekSection";
 import FamilyCookCard from "@/components/family/FamilyCookCard";
 import DietPlanView from "@/components/diet/DietPlanView";
 import DietPlanMaking from "@/components/diet/DietPlanMaking";
@@ -43,7 +44,7 @@ export default function DietTabScreen() {
   if (isMaking) {
     body = <DietPlanMaking />;
   } else if (plan) {
-    body = <DietPlanView plan={plan} screenTitle />;
+    body = <DietPlanView plan={plan} screenTitle notice={<FestivalWeekSection />} />;
   } else {
     body = (
       <DietEmpty
@@ -66,6 +67,7 @@ export default function DietTabScreen() {
       >
         {plan || isMaking ? null : <Title size="screen">Food</Title>}
         <PlanGenerationErrorBanner kind="meal" />
+        {plan && !isMaking ? null : <FestivalWeekSection />}
         <FamilyCookCard />
         {body}
         {isMaking ? null : <HomeRecentlyLogged meals={loggedToday} title="Eaten today" />}

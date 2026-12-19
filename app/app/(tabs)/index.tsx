@@ -1,3 +1,5 @@
+import FestivalCard, { useFestivalWeek } from "@/components/festival/FestivalCard";
+import HomeBreakfastCard from "@/components/home/HomeBreakfastCard";
 import HomeCheckIn from "@/components/home/HomeCheckIn";
 import HomeDailySummary from "@/components/home/HomeDailySummary";
 import HomeDayComplete from "@/components/home/HomeDayComplete";
@@ -14,7 +16,7 @@ import SafeArea from "@/components/ui/SafeArea";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { useAllMeals, useProfile, useRecentDaysMeals } from "@/lib/db/hooks";
-import { greetingFor } from "@/lib/home/greeting";
+import { greetingFor, isLateNight } from "@/lib/home/greeting";
 import { calculateDayTotals } from "@/lib/nutrition/calculateDayTotals";
 import { pauseEndedToday } from "@/lib/plans/pauseActions";
 import { addLocalDays, dayOf, wakingDayEnd, wakingDayStart } from "@/lib/progress/streaks";
@@ -48,6 +50,9 @@ export default function HomeScreen() {
   const isFirstDay = allMeals.every((m) => m.status === "deleted");
   const weekMeals = useRecentDaysMeals(DAYS);
   const next = useNextPlanMeal(selectedDate);
+  const festival = useFestivalWeek();
+  // After 9 PM there's nothing left to plan: just log and go to sleep. A shift worker's day is still going.
+  const isLate = isToday && rollover === 0 && isLateNight(new Date(now));
 
   const weekTotalMacros = weekMeals.map((meals) => calculateDayTotals(meals).macros);
   const start = wakingDayStart(selectedDate.getTime(), rollover);
@@ -66,10 +71,9 @@ export default function HomeScreen() {
     });
   };
 
-  // Horizontal swipe on the week strip and meal list changes day. Vertical
-  // scroll wins as soon as the finger moves up/down.
-  const makeDaySwipe = () =>
-    Gesture.Pan()
+  // Horizontal swipe on the week strip changes day (on a meal it deletes).
+  // Vertical scroll wins as soon as the finger moves up/down.
+  const stripSwipe = Gesture.Pan()
       .runOnJS(true)
       .activeOffsetX([-24, 24])
       .failOffsetY([-12, 12])
@@ -78,8 +82,6 @@ export default function HomeScreen() {
         const left = e.translationX < 0;
         stepDay(left ? 1 : -1);
       });
-  const stripSwipe = makeDaySwipe();
-  const listSwipe = makeDaySwipe();
 
   // Another day keeps the week open: it's the way back.
   const showWeek = !isFirstDay && (isWeekOpen || !isToday);
@@ -131,28 +133,27 @@ export default function HomeScreen() {
             </Surface>
           ) : null}
 
-          <HomeDailySummary totalMacros={dayMacros} date={selectedDate} isFirstDay={isFirstDay} />
+          {isToday && !isFirstDay && !isLate && festival?.isOffer ? <FestivalCard week={festival} /> : null}
+
+          <HomeDailySummary totalMacros={dayMacros} date={selectedDate} isFirstDay={isFirstDay} isLate={isLate} />
 
           {isFirstDay ? (
             <HomeFirstDay />
           ) : (
             <>
               <HomeMiniCards date={selectedDate} isToday={isToday} />
-              {isToday && next ? <HomeMealPlanCard next={next} /> : null}
-              {isToday ? <HomeWorkoutCard /> : null}
-              <GestureDetector gesture={listSwipe}>
-                <View collapsable={false}>
-                  <HomeRecentlyLogged
-                    key={selectedDate.getTime()}
-                    meals={dayMeals}
-                    title={isToday ? "Eaten today" : "Eaten"}
-                  />
-                </View>
-              </GestureDetector>
+              {isLate ? <HomeBreakfastCard now={now} /> : null}
+              {isToday && !isLate && next ? <HomeMealPlanCard next={next} /> : null}
+              {isToday && !isLate ? <HomeWorkoutCard /> : null}
+              <HomeRecentlyLogged
+                key={selectedDate.getTime()}
+                meals={dayMeals}
+                title={isToday ? "Eaten today" : "Eaten"}
+              />
             </>
           )}
 
-          {isToday && !isFirstDay ? <HomeCheckIn /> : null}
+          {isToday && !isFirstDay && !isLate ? <HomeCheckIn /> : null}
           {isToday ? null : <HomeDayComplete day={selectedDate.getTime()} />}
         </View>
       </ScrollView>

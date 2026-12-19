@@ -1,4 +1,5 @@
 import { StyleSheet, View } from "react-native";
+import FestivalPicker from "@/components/goal/FestivalPicker";
 import MacroTargetRow from "@/components/goal/MacroTargetRow";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import Button from "@/components/ui/Button";
@@ -159,6 +160,8 @@ export default function TargetsScreen() {
               }
             />
           </ListSection>
+
+          <FestivalPicker />
 
           <Surface tone="fill">
             <Text variant="subhead" weight="500" tone="textSecondary" numeric>

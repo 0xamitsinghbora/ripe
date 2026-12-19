@@ -15,7 +15,7 @@ import Skeleton from "../ui/Skeleton";
 import Surface from "../ui/Surface";
 import Text from "../ui/Text";
 import { Toast } from "../ui/Toast";
-import FoodRow from "../meal/FoodRow";
+import LoggedMealRow from "../meal/LoggedMealRow";
 import MealImage from "../meal/MealImage";
 import { mealSlot } from "../meal/mealSlot";
 import { deleteMeal } from "@/lib/db/repositories/mealRepository";
@@ -149,16 +149,7 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
   if (failed || queued) return <View style={styles.row}>{body}</View>;
 
   if (macros && !analysing) {
-    return (
-      <FoodRow
-        name={title}
-        meta={[meal.mealType ? mealTypeLabel(meal.mealType, rollover) : undefined, timeText].filter(Boolean).join(" · ")}
-        calories={macros.calories}
-        family={slot.family}
-        icon={slot.icon}
-        onPress={open}
-      />
-    );
+    return <LoggedMealRow meal={meal} />;
   }
 
   const a11yLabel = analysing ? "Reading your meal" : `${title}, ${timeText}`;
@@ -203,8 +194,8 @@ export default function HomeRecentlyLogged({ meals, title }: Props) {
         {visible.map((meal, i) => (
           <Animated.View key={meal.id} exiting={listExiting} layout={listLayout}>
             {i > 0 ? <View style={[styles.separator, { backgroundColor: color("border") }]} /> : null}
-            {known.has(meal.id) ? null : <NewRowGlow />}
             <MealRow meal={meal} />
+            {known.has(meal.id) ? null : <NewRowGlow />}
           </Animated.View>
         ))}
       </Surface>

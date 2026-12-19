@@ -56,7 +56,7 @@ export default function TabBar({ state, descriptors, navigation }: BottomTabBarP
                 weight={focused ? "800" : "600"}
                 color={tint}
                 numberOfLines={1}
-                maxFontSizeMultiplier={1.2}
+                maxFontSizeMultiplier={1.3}
               >
                 {label}
               </Text>

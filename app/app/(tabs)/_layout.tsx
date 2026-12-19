@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import TabBar from "@/components/tabs/TabBar";
 import CaptureDock from "@/components/capture/CaptureDock";
 import { setTabRowHeight } from "@/components/tabs/tabBarHeight";
+import useWakingDay from "@/lib/progress/useWakingDay";
 import useColors from "@/lib/ui/useColors";
 
 /** Line icon for the custom bar: heavier stroke when selected, the app's icon family. */
@@ -22,9 +23,12 @@ function tabIcon(Glyph: LucideIcon) {
  */
 function AndroidTabs() {
   const { color } = useColors();
+  // Left open overnight: the tabs start again on the new day. What's typed in the capture bar stays.
+  const day = useWakingDay();
   return (
     <View style={styles.root}>
       <Tabs
+        key={day}
         tabBar={(props) => <TabBar {...props} />}
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color("bg") } }}
       >
@@ -50,6 +54,7 @@ const IOS_TAB_BAR = 56;
 function IOSTabs() {
   const { color } = useColors();
   const insets = useSafeAreaInsets();
+  const day = useWakingDay();
   useEffect(() => {
     setTabRowHeight(insets.bottom + IOS_TAB_BAR);
   }, [insets.bottom]);
@@ -57,6 +62,7 @@ function IOSTabs() {
   return (
     <View style={styles.root}>
       <NativeTabs
+        key={day}
         tintColor={color("text")}
         backgroundColor={color("bg")}
         iconColor={{

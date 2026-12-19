@@ -1,5 +1,7 @@
+import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import FilledImage from "@/components/body/FilledImage";
+import PressableScale from "@/components/ui/PressableScale";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { bodyPictures } from "@/lib/body/goalPicture";
@@ -10,8 +12,9 @@ import { radius, space } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
 import { formatWeight } from "@/lib/units/localization";
 
-/** You today and at your goal, with how far along you are between them. */
+/** You today and at your goal, with how far along you are between them. Opens the way there. */
 export default function GoalJourneyCard({ now }: { now: number }) {
+  const router = useRouter();
   const { data: bar, tint } = useColorFamily("fiber");
   const { data } = useProfile();
   const weighIns = useWeighIns();
@@ -31,8 +34,15 @@ export default function GoalJourneyCard({ now }: { now: number }) {
   const to = formatWeight(goalKg, data.measurementSystem);
 
   return (
-    <Surface padding="lg">
-      <View accessible accessibilityLabel={`Your journey. ${line}. From ${from} to ${to}`} style={styles.content}>
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`Your journey. ${line}. From ${from} to ${to}`}
+      accessibilityHint="See yourself along the way"
+      onPress={() => {
+        router.push("/app/(home)/future-self");
+      }}
+    >
+      <Surface padding="lg" style={styles.content}>
         <View>
           <Text variant="title2">Your journey</Text>
           <Text variant="caption" tone="textSecondary" numeric>
@@ -56,8 +66,8 @@ export default function GoalJourneyCard({ now }: { now: number }) {
           </View>
           <FilledImage source={pictures.goal} style={[styles.figure, styles.goal]} />
         </View>
-      </View>
-    </Surface>
+      </Surface>
+    </PressableScale>
   );
 }
 

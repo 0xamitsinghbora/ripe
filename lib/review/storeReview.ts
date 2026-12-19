@@ -1,6 +1,8 @@
-import { useEffect } from "react";
 import * as StoreReview from "expo-store-review";
+import { useFocusEffect } from "expo-router";
+import { useCallback } from "react";
 import { useProfile } from "@/lib/db/hooks";
+import { nextMoment } from "@/lib/home/nextMoment";
 import { useStreak } from "@/lib/progress/useProgress";
 import { readJson, writeJson } from "@/lib/storage/mmkv";
 import { DAY_MS } from "@/shared/math";
@@ -9,6 +11,8 @@ import { recordAsk, shouldAskForReview, type ReviewState, type ReviewTrigger } f
 
 const KEY = "store_review_state";
 const GOAL_FRESH_MS = 3 * DAY_MS;
+/** Today has to stay in view this long first: never over a full-screen moment, or as the app opens. */
+const CALM_MS = 3000;
 
 function readState(now: number): ReviewState {
   const existing = readJson<ReviewState | null>(KEY, null);
@@ -42,11 +46,16 @@ export function useStoreReviewMoments(): void {
   const { current: streakDays, isTodayLogged } = useStreak();
   const goalReachedAt = useProfile().data?.goalReachedAt;
 
-  useEffect(() => {
-    if (streakDays >= 7 && isTodayLogged) void maybeAskForReview("streak_7");
-  }, [streakDays, isTodayLogged]);
-
-  useEffect(() => {
-    if (goalReachedAt !== undefined && Date.now() - goalReachedAt < GOAL_FRESH_MS) void maybeAskForReview("goal_reached");
-  }, [goalReachedAt]);
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setTimeout(() => {
+        if (nextMoment()) return;
+        if (goalReachedAt !== undefined && Date.now() - goalReachedAt < GOAL_FRESH_MS) void maybeAskForReview("goal_reached");
+        else if (streakDays >= 7 && isTodayLogged) void maybeAskForReview("streak_7");
+      }, CALM_MS);
+      return () => {
+        clearTimeout(timer);
+      };
+    }, [streakDays, isTodayLogged, goalReachedAt]),
+  );
 }

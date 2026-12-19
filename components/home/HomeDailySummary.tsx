@@ -4,9 +4,11 @@ import MacroCard from "@/components/nutrition/MacroCard";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import PressableScale from "@/components/ui/PressableScale";
 import ProgressRing from "@/components/ui/ProgressRing";
+import StackRow from "@/components/ui/StackRow";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { useProfile } from "@/lib/db/hooks";
+import { isGoodDay } from "@/lib/home/greeting";
 import { dayTargetNote } from "@/lib/nutrition/dayTargetNote";
 import { useDayCalorieTarget } from "@/lib/nutrition/useDayCalorieTarget";
 import { space } from "@/lib/ui/tokens";
@@ -18,10 +20,12 @@ type Props = {
   date: Date;
   /** Nothing logged ever: only the target, no macros yet. */
   isFirstDay?: boolean;
+  /** After 9 PM: a day close to target gets a kind word. */
+  isLate?: boolean;
 };
 
 /** What is left of the day, the share eaten, and the three macros. Opens the day's nutrients. */
-export default function HomeDailySummary({ totalMacros, date, isFirstDay = false }: Props) {
+export default function HomeDailySummary({ totalMacros, date, isFirstDay = false, isLate = false }: Props) {
   const router = useRouter();
   const { targets } = useProfile();
   const dayTarget = useDayCalorieTarget(date.getTime());
@@ -32,9 +36,11 @@ export default function HomeDailySummary({ totalMacros, date, isFirstDay = false
   const note = dayTargetNote(dayTarget);
   const label = isFirstDay
     ? "kcal to eat today"
-    : left < 0
-      ? `kcal over ${target.toLocaleString()}`
-      : `kcal left of ${target.toLocaleString()}`;
+    : isLate && isGoodDay(totalMacros.calories, target)
+      ? `kcal ${left < 0 ? "over" : "left"} · a good day`
+      : left < 0
+        ? `kcal over ${target.toLocaleString()}`
+        : `kcal left of ${target.toLocaleString()}`;
 
   const hero = (
     <View style={styles.hero}>
@@ -50,10 +56,11 @@ export default function HomeDailySummary({ totalMacros, date, isFirstDay = false
         ) : null}
       </View>
       <ProgressRing progress={ratio} size={92} strokeWidth={9}>
-        <Text weight="800" numeric>
+        {/* The ring doesn't grow with the text. */}
+        <Text weight="800" numeric maxFontSizeMultiplier={1.2}>
           {`${percent}%`}
         </Text>
-        <Text variant="caption" tone="textSecondary">
+        <Text variant="caption" tone="textSecondary" maxFontSizeMultiplier={1.2}>
           eaten
         </Text>
       </ProgressRing>
@@ -75,11 +82,11 @@ export default function HomeDailySummary({ totalMacros, date, isFirstDay = false
         style={styles.content}
       >
         {hero}
-        <View style={styles.macros}>
+        <StackRow>
           <MacroCard family="protein" label="Protein" value={totalMacros.protein} target={targets.protein} />
           <MacroCard family="carbs" label="Carbs" value={totalMacros.carbs} target={targets.carbs} />
           <MacroCard family="fat" label="Fat" value={totalMacros.fat} target={targets.fat} />
-        </View>
+        </StackRow>
       </PressableScale>
     </Surface>
   );
@@ -89,5 +96,4 @@ const styles = StyleSheet.create({
   content: { gap: space.lg },
   hero: { flexDirection: "row", alignItems: "center", gap: space.md },
   numbers: { flex: 1, minWidth: 0, gap: 2 },
-  macros: { flexDirection: "row", gap: space.sm },
 });
