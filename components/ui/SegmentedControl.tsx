@@ -22,6 +22,9 @@ type Props = {
   size?: "sm" | "md";
 };
 
+const TRACK_PADDING = 4;
+const SEGMENT_HEIGHT = 38;
+
 export default function SegmentedControl({
   options,
   selectedOption,
@@ -36,7 +39,7 @@ export default function SegmentedControl({
   const [optionsWidths, setOptionsWidths] = useState<number[]>(
     options.map(() => 0)
   );
-  const [containerHeight, setContainerHeight] = useState(isMd ? 48 : 40);
+  const [containerHeight, setContainerHeight] = useState(SEGMENT_HEIGHT + 2 * TRACK_PADDING);
 
   const { color } = useColors();
   const indicatorInitializedRef = useRef(false);
@@ -81,8 +84,8 @@ export default function SegmentedControl({
 
   const indicatorStyle = useAnimatedStyle(() => ({
     width: indicatorWidth.value,
-    left: indicatorLeft.value,
-    height: containerHeight,
+    left: TRACK_PADDING + indicatorLeft.value,
+    height: containerHeight - 2 * TRACK_PADDING,
   }));
 
   const onOptionLayout = (event: LayoutChangeEvent, index: number) => {
@@ -99,7 +102,6 @@ export default function SegmentedControl({
       <View
         style={[
           styles.buttonsContainer,
-          isMd && styles.buttonsContainerMd,
           { backgroundColor: color("fill") },
         ]}
         onLayout={(e) => {
@@ -111,16 +113,17 @@ export default function SegmentedControl({
           pointerEvents="none"
           style={[
             styles.indicator,
-            isMd && styles.indicatorMd,
-            { backgroundColor: color("surface"), boxShadow: shadows.card },
+            { backgroundColor: color("segment"), boxShadow: shadows.segment },
             indicatorStyle,
           ]}
         />
         {options.map((option, index) => (
           <Button
             key={`option-${option}-${index}`}
-            size={isMd ? "md" : "sm"}
+            size="sm"
             variant="ghost"
+            accessibilityRole="button"
+            accessibilityState={{ selected: option === selectedOption }}
             style={[styles.segmentButton, isMd && styles.segmentButtonMd]}
             onLayout={(event) => {
               onOptionLayout(event, index);
@@ -135,7 +138,6 @@ export default function SegmentedControl({
               selectedIndexSV={selectedIndexSV}
               idleColor={color("textSecondary")}
               activeColor={color("text")}
-              isMd={isMd}
             />
           </Button>
         ))}
@@ -152,10 +154,9 @@ type OptionLabelProps = {
   selectedIndexSV: SharedValue<number>;
   idleColor: string;
   activeColor: string;
-  isMd: boolean;
 };
 
-function OptionLabel({ label, index, selectedIndexSV, idleColor, activeColor, isMd }: OptionLabelProps) {
+function OptionLabel({ label, index, selectedIndexSV, idleColor, activeColor }: OptionLabelProps) {
   const progress = useDerivedValue(() =>
     withTiming(selectedIndexSV.value === index ? 1 : 0, { duration: 180 })
   );
@@ -171,7 +172,7 @@ function OptionLabel({ label, index, selectedIndexSV, idleColor, activeColor, is
 
   return (
     <AnimatedText
-      variant={isMd ? "body" : "subhead"}
+      variant="subhead"
       numberOfLines={1}
       maxFontSizeMultiplier={1.15}
       adjustsFontSizeToFit
@@ -192,35 +193,28 @@ const styles = StyleSheet.create({
   buttonsContainer: {
     flexDirection: "row",
     width: "100%",
-    minHeight: 40,
+    padding: TRACK_PADDING,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     borderCurve: "continuous",
-  },
-  buttonsContainerMd: {
-    minHeight: 48,
-    borderRadius: radius.lg,
   },
   segmentButton: {
     flex: 1,
+    minHeight: SEGMENT_HEIGHT,
     paddingHorizontal: 6,
   },
   segmentButtonMd: {
-    minHeight: 48,
-    paddingVertical: 10,
+    minHeight: 44,
   },
   indicator: {
-    top: 0,
+    top: TRACK_PADDING,
     position: "absolute",
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     borderCurve: "continuous",
   },
-  indicatorMd: {
-    borderRadius: radius.lg,
-  },
   optionText: {
-    fontWeight: 600,
+    fontWeight: "700",
     textAlign: "center",
     width: "100%",
   },

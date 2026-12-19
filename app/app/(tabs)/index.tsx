@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   scrollView: {
     flexGrow: 1,
     paddingTop: space.xs,
-    paddingBottom: space["2xl"],
+    paddingBottom: space["3xl"],
   },
   header: {
     flex: 0,

@@ -32,7 +32,7 @@ export default function AboutYouScreen() {
 
   if (!data) return null;
 
-  const bmi = calculateBmi(trendWeight ?? data.weight, data.height);
+  const bmi = calculateBmi(trendWeight ?? data.weight, data.height * 100);
   const bmiCategory = bmiLabel(bmi);
 
   return (
@@ -124,7 +124,7 @@ export default function AboutYouScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: space.xl,
-    paddingBottom: space.xl,
+    gap: space["2xl"],
+    paddingBottom: space["2xl"],
   },
 });

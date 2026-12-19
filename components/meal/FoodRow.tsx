@@ -1,0 +1,65 @@
+import { StyleSheet, View } from "react-native";
+import type { LucideIcon } from "lucide-react-native";
+import IconTile from "@/components/ui/IconTile";
+import PressableRow from "@/components/ui/PressableRow";
+import { ROW_INSET } from "@/components/ui/ListRow";
+import Text from "@/components/ui/Text";
+import { space, type FamilyKey } from "@/lib/ui/tokens";
+
+type Props = {
+  name: string;
+  /** "1 bowl · 8:30" */
+  meta?: string;
+  calories: number;
+  family: FamilyKey;
+  icon: LucideIcon;
+  onPress?: () => void;
+};
+
+/** One food or meal in a list: icon tile, name with a detail line, and its calories. */
+export default function FoodRow({ name, meta, calories, family, icon, onPress }: Props) {
+  const kcal = Math.round(calories).toLocaleString();
+  const content = (
+    <View style={styles.row}>
+      <IconTile family={family} icon={icon} />
+      <View style={styles.text}>
+        <Text weight="600" numberOfLines={1}>
+          {name}
+        </Text>
+        {meta ? (
+          <Text variant="caption" tone="textSecondary" numberOfLines={1}>
+            {meta}
+          </Text>
+        ) : null}
+      </View>
+      <Text weight="700" numeric>
+        {kcal}
+      </Text>
+    </View>
+  );
+  const label = [name, meta, `${kcal} calories`].filter(Boolean).join(", ");
+  if (!onPress) {
+    return (
+      <View accessible accessibilityLabel={label}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <PressableRow accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+      {content}
+    </PressableRow>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingVertical: space.md,
+    paddingHorizontal: ROW_INSET,
+  },
+  text: { flex: 1, minWidth: 0, gap: 2 },
+});

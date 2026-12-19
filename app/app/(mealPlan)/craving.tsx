@@ -739,7 +739,7 @@ export default function CravingRecipeScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 0 },
   starButton: { flexDirection: "row", alignItems: "center", gap: space.xs },
-  content: { padding: gutter, paddingBottom: space["2xl"] },
+  content: { padding: gutter, paddingBottom: space["3xl"] },
   headerBlock: { gap: space.lg, marginBottom: space.lg },
   card: { gap: space.md },
   resultTop: {

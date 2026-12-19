@@ -180,7 +180,7 @@ export default function UnitsScreen() {
 
 const styles = StyleSheet.create({
   sections: {
-    gap: space.xl,
-    paddingBottom: space.xl,
+    gap: space["2xl"],
+    paddingBottom: space["2xl"],
   },
 });

@@ -101,14 +101,14 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.xs,
     // The undo's height, so the row doesn't jump when it appears.
-    height: space.xl + space.xs,
+    height: space["2xl"] + space.xs,
   },
   title: {
     flex: 1,
   },
   undo: {
-    width: space.xl + space.xs,
-    height: space.xl + space.xs,
+    width: space["2xl"] + space.xs,
+    height: space["2xl"] + space.xs,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",

@@ -206,7 +206,7 @@ export default function Nutrients({ nutrients, title, targetOverrides, notes }: 
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.container,
-          { paddingLeft: insets.left + gutter, paddingRight: insets.right + gutter, paddingBottom: insets.bottom + space["2xl"] },
+          { paddingLeft: insets.left + gutter, paddingRight: insets.right + gutter, paddingBottom: insets.bottom + space["3xl"] },
         ]}
       />
     </ScreenMain>
@@ -215,8 +215,8 @@ export default function Nutrients({ nutrients, title, targetOverrides, notes }: 
 
 const styles = StyleSheet.create({
   container: {
-    gap: space.xl,
-    paddingBottom: space["2xl"],
+    gap: space["2xl"],
+    paddingBottom: space["3xl"],
   },
   section: {
     gap: space.sm,
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xs,
   },
   pct: {
-    width: space["3xl"],
+    width: space["4xl"],
     textAlign: "right",
   },
   track: {

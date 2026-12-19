@@ -1,106 +1,76 @@
 import React from "react";
 import { StyleSheet, View, type TextStyle } from "react-native";
 import type { ColorName } from "@/lib/ui/getColor";
-import { fontFamilyFor } from "@/lib/ui/fonts";
-import { continuousCurve, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, radius, space, type FamilyKey } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { familyFor } from "@/lib/ui/theme";
 import Text, { TextProps } from "./Text";
 
 export type TitleProps = TextProps & {
-  /** Use the editorial Instrument Serif display face at any variant size (default on for `display` and `title1`). */
+  /** `screen` = title1 (30/36); `question` = 28/34, for onboarding and full-screen questions. */
+  size?: "screen" | "question";
+  /** No longer has an effect: titles are Plus Jakarta Sans 800. Kept so callers compile. */
   serif?: boolean;
-  /** Italicize editorial serif titles (`InstrumentSerif_400Regular_Italic`). */
+  /** No longer has an effect: no italic in the redesign. Kept so callers compile. */
   italic?: boolean;
-  /** Wrap the entire title in a color-highlighted pill (`true` uses `highlightTone`, or pass a `ColorName`). */
+  /** Wrap the whole title in a pill (a family's tint and ink). */
   pill?: boolean | ColorName;
-  /** Substring inside a string `children` to render in an inline color-highlighted pill. */
+  /** Substring of a string `children` to set in an inline pill. */
   highlight?: string;
-  /** Color token for `pill` or `highlight` (defaults to `"accent"`). */
+  /** Picks the pill's family from an older colour name (see `familyOfTone`). */
   highlightTone?: ColorName;
-  /** Visual fill style for highlighted pills: `"solid"` (vibrant fill) or `"soft"` (tinted badge). */
+  /** The pill's family; wins over `highlightTone`. Default carbs. */
+  family?: FamilyKey;
+  /** No longer has an effect: pills are always the soft family look. Kept so callers compile. */
   pillVariant?: "solid" | "soft";
 };
 
-function resolvePillColors(
-  tone: ColorName,
-  variant: "solid" | "soft",
-  scheme: "light" | "dark",
-  color: (name: ColorName, opacity?: number) => string,
-) {
-  if (variant === "soft") {
-    return {
-      bg: color(tone, scheme === "dark" ? 0.18 : 0.14),
-      fg: color(tone),
-    };
+/** The family that stands for an older colour token. */
+function familyOfTone(tone: ColorName | undefined): FamilyKey {
+  switch (tone) {
+    case "protein":
+      return "protein";
+    case "fat":
+    case "recovery":
+      return "fat";
+    case "info":
+    case "sleep":
+      return "water";
+    case "workout":
+      return "train";
+    case "diet":
+    case "success":
+      return "fiber";
+    default:
+      return "carbs";
   }
-  if (tone === "bg" || tone === "surface" || tone === "surfaceRaised" || tone === "fill") {
-    return { bg: color(tone), fg: color("text") };
-  }
-  const fg =
-    tone === "accent"
-      ? color("onAccent")
-      : tone === "sleep"
-        ? color("white")
-        : scheme === "dark"
-          ? color("onAccent")
-          : color("onColor");
-  return { bg: color(tone), fg };
 }
 
 export default function Title({
   variant = "title1",
-  serif,
-  italic = false,
+  size,
+  serif: _serif,
+  italic: _italic,
   pill,
   highlight,
-  highlightTone = "accent",
-  pillVariant = "solid",
-  weight,
+  highlightTone,
+  family,
+  pillVariant: _pillVariant,
+  weight = "800",
   style,
   children,
   ...rest
 }: TitleProps) {
-  const { color, scheme } = useColors();
-  const isDisplayVariant = variant === "display" || variant === "title1";
-  const isSerif = serif ?? isDisplayVariant;
-  const resolvedWeight = isSerif ? "400" : (weight ?? "600");
-  const needsExplicitFamily =
-    (serif !== undefined && serif !== isDisplayVariant) || (isSerif && italic);
+  const { scheme } = useColors();
+  const resolvedVariant = size === "question" ? "question" : size === "screen" ? "title1" : variant;
+  const resolvedStyle = style;
   const flatStyle = style ? StyleSheet.flatten<TextStyle>(style) : undefined;
-  const resolvedStyle = [
-    needsExplicitFamily
-      ? {
-          fontFamily: fontFamilyFor(
-            isSerif ? "display" : "text",
-            isSerif ? 400 : Number(resolvedWeight),
-            italic ? "italic" : undefined,
-          ),
-        }
-      : italic
-        ? { fontStyle: "italic" as const }
-        : null,
-    style,
-  ];
-
-  const activeTone: ColorName = typeof pill === "string" ? pill : highlightTone;
-  const pillPalette = resolvePillColors(activeTone, pillVariant, scheme, color);
+  const pillFamily = familyFor(scheme, family ?? familyOfTone(typeof pill === "string" ? pill : highlightTone));
 
   if (pill) {
     return (
-      <View
-        style={[
-          styles.pillContainer,
-          continuousCurve,
-          { backgroundColor: pillPalette.bg },
-        ]}
-      >
-        <Text
-          weight={resolvedWeight}
-          color={pillPalette.fg}
-          {...rest}
-          variant={variant}
-          style={resolvedStyle}
-        >
+      <View style={[styles.pillContainer, continuousCurve, { backgroundColor: pillFamily.tint }]}>
+        <Text weight={weight} color={pillFamily.ink} {...rest} variant={resolvedVariant} style={resolvedStyle}>
           {children}
         </Text>
       </View>
@@ -117,13 +87,7 @@ export default function Title({
       const renderWords = (segment: string, keyPrefix: string) =>
         segment.split(/(\s+)/).map((part, i) =>
           part.length === 0 ? null : (
-            <Text
-              key={`${keyPrefix}-${i}`}
-              weight={resolvedWeight}
-              {...rest}
-              variant={variant}
-              style={resolvedStyle}
-            >
+            <Text key={`${keyPrefix}-${i}`} weight={weight} {...rest} variant={resolvedVariant} style={resolvedStyle}>
               {part}
             </Text>
           ),
@@ -137,20 +101,8 @@ export default function Title({
           style={[styles.inlineRow, isCentered ? styles.inlineCentered : null]}
         >
           {before ? renderWords(before, "pre") : null}
-          <View
-            style={[
-              styles.inlinePill,
-              continuousCurve,
-              { backgroundColor: pillPalette.bg },
-            ]}
-          >
-            <Text
-              weight={resolvedWeight}
-              color={pillPalette.fg}
-              {...rest}
-              variant={variant}
-              style={resolvedStyle}
-            >
+          <View style={[styles.inlinePill, continuousCurve, { backgroundColor: pillFamily.tint }]}>
+            <Text weight={weight} color={pillFamily.ink} {...rest} variant={resolvedVariant} style={resolvedStyle}>
               {match}
             </Text>
           </View>
@@ -161,12 +113,7 @@ export default function Title({
   }
 
   return (
-    <Text
-      weight={resolvedWeight}
-      {...rest}
-      variant={variant}
-      style={resolvedStyle}
-    >
+    <Text weight={weight} {...rest} variant={resolvedVariant} style={resolvedStyle}>
       {children}
     </Text>
   );

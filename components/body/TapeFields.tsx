@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   guideLabel: {
-    width: space["3xl"],
+    width: space["4xl"],
   },
   guideHint: {
     flex: 1,

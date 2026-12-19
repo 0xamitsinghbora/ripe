@@ -119,7 +119,7 @@ export default function CreateRoutineModal({ visible, onClose, onSave }: Props) 
         <ScrollView
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: Math.max(space["3xl"], insets.bottom + space.xl) },
+            { paddingBottom: Math.max(space["4xl"], insets.bottom + space["2xl"]) },
           ]}
           keyboardShouldPersistTaps="handled"
         >

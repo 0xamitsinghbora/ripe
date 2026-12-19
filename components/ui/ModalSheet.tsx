@@ -18,7 +18,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
-import { radius, space, spring } from "@/lib/ui/tokens";
+import { radius, shadows, space, spring } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 type Props = {
@@ -85,7 +85,7 @@ export default function ModalSheet({ visible, onClose, children, style }: Props)
     >
       <View style={styles.root}>
         <Animated.View
-          style={[StyleSheet.absoluteFill, { backgroundColor: color("black", 0.4) }, backdropStyle]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: color("scrim", 0.35) }, backdropStyle]}
         >
           <Pressable
             style={StyleSheet.absoluteFill}
@@ -101,15 +101,15 @@ export default function ModalSheet({ visible, onClose, children, style }: Props)
           style={[
             styles.sheet,
             {
-              backgroundColor: color("surface"),
-              paddingBottom: Math.max(insets.bottom + space.lg, space.xl),
-              maxHeight: windowHeight - insets.top - space.xl,
+              backgroundColor: color("bg"),
+              paddingBottom: Math.max(insets.bottom + space.lg, 34),
+              maxHeight: windowHeight - insets.top - space["2xl"],
             },
             style,
             sheetStyle,
           ]}
         >
-          <View style={[styles.handle, { backgroundColor: color("textTertiary", 0.4) }]} />
+          <View style={[styles.handle, { backgroundColor: color("grabber") }]} />
           {children}
         </Animated.View>
       </View>
@@ -126,14 +126,15 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: SHEET_RADIUS,
     borderTopRightRadius: SHEET_RADIUS,
     borderCurve: "continuous",
-    paddingHorizontal: space.lg,
-    paddingTop: space.sm,
+    boxShadow: shadows.sheet,
+    paddingHorizontal: 18,
+    paddingTop: 10,
     gap: space.md,
   },
   handle: {
     alignSelf: "center",
     width: 36,
-    height: 4,
+    height: 5,
     borderRadius: radius.full,
     marginBottom: space.xs,
   },

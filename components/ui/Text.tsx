@@ -3,7 +3,8 @@ import type { ColorName } from "@/lib/ui/getColor";
 import { typeScale, type TypeVariant } from "@/lib/ui/tokens";
 import resolveFontFamily from "@/lib/ui/resolveFontFamily";
 import type { FontRole } from "@/lib/ui/fonts";
-import React from "react";
+import { TintInkContext } from "./TintInkContext";
+import React, { useContext } from "react";
 import {
   Text as RNText,
   TextProps as RNTextProps,
@@ -55,7 +56,7 @@ export type TextProps = {
   children: React.ReactNode;
   /** Named text style from the type scale (lib/ui/tokens). */
   variant?: TypeVariant;
-  /** Color token. Ignored when `color` is given. Defaults to `text`. */
+  /** Color token. Ignored when `color` is given. Defaults to `text`, or the ink of a tinted `Surface`. */
   tone?: ColorName;
   /** Tabular figures — use for any number that can change. */
   numeric?: boolean;
@@ -72,15 +73,14 @@ export default function Text({
   ...rest
 }: TextProps) {
   const { color: themeColor } = useColors();
-  const resolvedColor = color ?? themeColor(tone ?? "text");
+  const tintInk = useContext(TintInkContext);
+  const resolvedColor = color ?? (tone ? themeColor(tone) : (tintInk ?? themeColor("text")));
   const v = typeScale[variant ?? "body"];
   const fontSize = v.fontSize;
   const fontWeight = weight ?? v.fontWeight;
   const lineHeight = v.lineHeight;
-  // The display face is the voice: hero numbers and screen titles only.
-  // Section titles (title2) read at size, so they use the text face.
-  const role: FontRole =
-    v === typeScale.display || v === typeScale.title1 ? "display" : "text";
+  // One family for every role now; the role is kept for resolveFontFamily's signature.
+  const role: FontRole = v === typeScale.display || v === typeScale.title1 ? "display" : "text";
   return (
     <TextWrapper
       {...rest}

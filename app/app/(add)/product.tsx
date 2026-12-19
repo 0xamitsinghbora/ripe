@@ -118,10 +118,10 @@ const styles = StyleSheet.create({
   loading: {
     flex: 1,
     justifyContent: "center",
-    paddingHorizontal: space.xl,
+    paddingHorizontal: space["2xl"],
   },
   content: {
-    gap: space.xl,
+    gap: space["2xl"],
   },
   actions: {
     gap: space.sm,

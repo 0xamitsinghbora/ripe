@@ -124,9 +124,9 @@ export default function HealthScreen() {
 
 const styles = StyleSheet.create({
   groups: {
-    gap: space.xl,
+    gap: space["2xl"],
     marginTop: space.md,
-    paddingBottom: space.xl,
+    paddingBottom: space["2xl"],
   },
   statusCard: {
     gap: space.xs,

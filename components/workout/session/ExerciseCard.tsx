@@ -389,7 +389,7 @@ export default function ExerciseCard({ exercise }: Props) {
                     strokeWidth={2.5}
                     color={
                       set.completed
-                        ? color("onColor")
+                        ? color("onAccent")
                         : isActive
                           ? color("accent")
                           : color("textTertiary")

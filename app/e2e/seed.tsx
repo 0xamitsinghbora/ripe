@@ -44,5 +44,5 @@ export default function E2eSeedScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", padding: space.xl },
+  container: { flex: 1, justifyContent: "center", padding: space["2xl"] },
 });

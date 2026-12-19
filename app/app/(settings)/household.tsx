@@ -229,8 +229,8 @@ export default function HouseholdScreen() {
 
 const styles = StyleSheet.create({
   form: {
-    paddingTop: space.xl,
-    paddingBottom: space["2xl"],
+    paddingTop: space["2xl"],
+    paddingBottom: space["3xl"],
     gap: space.lg,
   },
   card: {

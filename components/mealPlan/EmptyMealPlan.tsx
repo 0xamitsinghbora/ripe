@@ -32,6 +32,6 @@ const styles = StyleSheet.create({
   empty: {
     flex: 1,
     justifyContent: "center",
-    padding: space.xl,
+    padding: space["2xl"],
   },
 });

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { radius } from "@/lib/ui/tokens";
+import { radius, shadows } from "@/lib/ui/tokens";
 import { BackHandler, View, StyleSheet } from "react-native";
 import {
   BottomSheetModal,
@@ -9,7 +9,6 @@ import {
 } from "@gorhom/bottom-sheet";
 import SafeArea from "@/components/ui/SafeArea";
 import useColors from "@/lib/ui/useColors";
-import getShadow from "@/lib/ui/getShadow";
 
 type Props = {
   Trigger: React.ReactElement<{ onPress?: () => void }>;
@@ -47,9 +46,14 @@ export default function BottomSheet({ Trigger, children, ref }: Props) {
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop {...props} disappearsOnIndex={-1} />
+      <BottomSheetBackdrop
+        {...props}
+        disappearsOnIndex={-1}
+        opacity={1}
+        style={[props.style, { backgroundColor: color("scrim", 0.35) }]}
+      />
     ),
-    []
+    [color]
   );
 
   return (
@@ -69,21 +73,21 @@ export default function BottomSheet({ Trigger, children, ref }: Props) {
         handleComponent={() => (
           <View style={styles.handleContainer}>
             <View
-              style={[styles.handle, { backgroundColor: color("textTertiary", 0.4) }]}
+              style={[styles.handle, { backgroundColor: color("grabber") }]}
             />
           </View>
         )}
         backgroundStyle={{
           borderTopLeftRadius: SHEET_RADIUS,
           borderTopRightRadius: SHEET_RADIUS,
-          backgroundColor: color("surface"),
+          backgroundColor: color("bg"),
         }}
         style={styles.bottomSheet}
       >
         <BottomSheetView>
           <SafeArea
             edges={["bottom", "left", "right"]}
-            style={{ backgroundColor: color("surface") }}
+            style={{ backgroundColor: color("bg") }}
           >
             {children}
           </SafeArea>
@@ -104,12 +108,12 @@ const styles = StyleSheet.create({
   },
   handle: {
     width: 36,
-    height: 4,
+    height: 5,
     borderRadius: radius.full,
   },
   bottomSheet: {
     borderTopLeftRadius: SHEET_RADIUS,
     borderTopRightRadius: SHEET_RADIUS,
-    ...getShadow("overlay", { inverted: true, opacity: 0.06 }),
+    boxShadow: shadows.sheet,
   },
 });

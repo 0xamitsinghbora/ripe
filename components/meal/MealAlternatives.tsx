@@ -64,7 +64,7 @@ export default function MealAlternatives({
 const styles = StyleSheet.create({
   container: {
     gap: space.sm,
-    paddingBottom: space.xl,
+    paddingBottom: space["2xl"],
   },
   row: {
     flexDirection: "row",

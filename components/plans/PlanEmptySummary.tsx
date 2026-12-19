@@ -48,7 +48,7 @@ export default function PlanEmptySummary({
 
 const styles = StyleSheet.create({
   wrap: {
-    gap: space.xl,
+    gap: space["2xl"],
   },
   hero: {
     gap: space.sm,

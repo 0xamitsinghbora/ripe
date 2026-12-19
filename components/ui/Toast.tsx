@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import {
   Gesture,
   GestureDetector,
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
 import Animated, {
-  FadeInUp,
-  FadeOutUp,
+  FadeInDown,
+  FadeOutDown,
   interpolate,
   LinearTransition,
   ReduceMotion,
@@ -15,14 +15,15 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { useSegments } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTabBarHeight } from "@/components/tabs/tabBarHeight";
 import Text from "./Text";
 import generateId from "@/lib/db/id";
 import useColors from "@/lib/ui/useColors";
 import { haptic } from "@/lib/ui/haptics";
-import { continuousCurve, gutter, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, gutter, radius, shadowFor, space } from "@/lib/ui/tokens";
 import { CircleAlertIcon, CircleCheckIcon } from "lucide-react-native";
-import getShadow from "@/lib/ui/getShadow";
 import { scheduleOnRN } from "react-native-worklets";
 
 type ToastOptions = {
@@ -65,7 +66,10 @@ export const Toast = {
 
 export default function ToastProvider() {
   const [toasts, setToasts] = useState<ToastItemType[]>([]);
-  const { top } = useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = useTabBarHeight();
+  const onTabs = useSegments().some((segment) => segment === "(tabs)");
+  const bottom = onTabs && tabBarHeight > 0 ? tabBarHeight + space.lg : insets.bottom + FOOTER_CLEARANCE;
 
   useEffect(() => {
     const unsubscribe = emitter.on((options: ToastOptions) => {
@@ -75,10 +79,19 @@ export default function ToastProvider() {
       setToasts((current) => [...current, toast]);
 
       // Long enough to reach the action.
-      const duration = options.action ? 5000 : 3000;
-      setTimeout(() => {
-        setToasts((current) => current.filter((t) => t.id !== id));
-      }, duration);
+      const dismissAfter = (ms: number) =>
+        setTimeout(() => {
+          setToasts((current) => current.filter((t) => t.id !== id));
+        }, ms);
+      if (!options.action) {
+        dismissAfter(3000);
+        return;
+      }
+      // With a screen reader on, an action stays until it's used or
+      // dismissed: five seconds isn't enough to find it.
+      void AccessibilityInfo.isScreenReaderEnabled().then((reading) => {
+        if (!reading) dismissAfter(5000);
+      });
     });
 
     return unsubscribe;
@@ -87,7 +100,7 @@ export default function ToastProvider() {
   return (
     <GestureHandlerRootView
       pointerEvents="box-none"
-      style={[styles.container, { top: top + space.sm }]}
+      style={[styles.container, { bottom }]}
     >
       {toasts.map((toast) => (
         <ToastItem
@@ -108,10 +121,9 @@ function ToastItem({
   action,
   onDismiss,
 }: ToastItemType & { onDismiss: () => void }) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
   const { width } = useWindowDimensions();
-  const StatusIcon =
-    variant === "success" ? CircleCheckIcon : variant === "error" ? CircleAlertIcon : null;
+  const StatusIcon = variant === "error" ? CircleAlertIcon : CircleCheckIcon;
 
   const translateY = useSharedValue(0);
   const panGesture = Gesture.Pan()
@@ -119,7 +131,7 @@ function ToastItem({
       translateY.value = event.translationY;
     })
     .onEnd((event) => {
-      if (event.translationY < -20) {
+      if (event.translationY > 20) {
         scheduleOnRN(onDismiss);
       } else {
         translateY.value = withSpring(0, { damping: 15, stiffness: 150 });
@@ -127,14 +139,14 @@ function ToastItem({
     });
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
-    opacity: interpolate(translateY.value, [-100, 0], [0.5, 1]),
+    opacity: interpolate(translateY.value, [0, 100], [1, 0.5], "clamp"),
   }));
 
   return (
     <GestureDetector gesture={panGesture}>
       <Animated.View
-        entering={FadeInUp.duration(220).reduceMotion(ReduceMotion.System)}
-        exiting={FadeOutUp.duration(160).reduceMotion(ReduceMotion.System)}
+        entering={FadeInDown.duration(220).reduceMotion(ReduceMotion.System)}
+        exiting={FadeOutDown.duration(160).reduceMotion(ReduceMotion.System)}
         layout={LinearTransition.duration(200).reduceMotion(ReduceMotion.System)}
       >
         <Animated.View
@@ -143,28 +155,25 @@ function ToastItem({
           style={[
             styles.toast,
             {
-              backgroundColor: color("surfaceRaised"),
-              borderColor: color("border"),
+              backgroundColor: color("accent"),
+              boxShadow: shadowFor("float", scheme),
               maxWidth: width - gutter * 2,
             },
-            getShadow("overlay"),
             animatedStyle,
           ]}
         >
           <View style={styles.row}>
-            {StatusIcon && (
-              <StatusIcon
-                size={18}
-                strokeWidth={2.25}
-                color={color(variant === "success" ? "success" : "danger")}
-              />
-            )}
-            <Text variant="subhead" weight="500" style={styles.text} numberOfLines={2}>
+            <StatusIcon size={20} strokeWidth={2.25} color={color("onAccent")} />
+            <Text variant="callout" weight="600" tone="onAccent" style={styles.text} numberOfLines={2}>
               {text}
             </Text>
             {action ? (
               <Pressable
-                hitSlop={12}
+                hitSlop={space.md}
+                accessibilityActions={[{ name: "dismiss", label: "Dismiss" }]}
+                onAccessibilityAction={({ nativeEvent }) => {
+                  if (nativeEvent.actionName === "dismiss") onDismiss();
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={action.label}
                 onPress={() => {
@@ -174,11 +183,10 @@ function ToastItem({
                 }}
                 style={({ pressed }) => [
                   styles.action,
-                  { borderStartColor: color("border") },
                   pressed && { opacity: 0.6 },
                 ]}
               >
-                <Text variant="subhead" weight="600" tone="accent">
+                <Text variant="callout" weight="800" tone="onAccent" style={styles.actionLabel}>
                   {action.label}
                 </Text>
               </Pressable>
@@ -190,24 +198,22 @@ function ToastItem({
   );
 }
 
+/** Off the tabs, sit above a footer button rather than on it. */
+const FOOTER_CLEARANCE = 84;
+
 const styles = StyleSheet.create({
   container: {
     position: "absolute",
-    top: 0,
     left: 0,
     right: 0,
     gap: space.sm,
     alignItems: "center",
   },
-  // A quiet raised card, not a coloured pill: the message is the content, and
-  // only the status icon and the action carry colour.
   toast: {
-    minHeight: 44,
     justifyContent: "center",
-    paddingVertical: space.sm + 2,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: radius.md,
     ...continuousCurve,
   },
   row: {
@@ -219,8 +225,9 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   action: {
-    marginStart: space.xs,
-    paddingStart: space.md,
-    borderStartWidth: StyleSheet.hairlineWidth,
+    marginStart: space.sm,
+  },
+  actionLabel: {
+    textDecorationLine: "underline",
   },
 });

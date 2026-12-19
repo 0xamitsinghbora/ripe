@@ -5,6 +5,7 @@ import useColors from "@/lib/ui/useColors";
 import {
   Canvas,
   Circle,
+  DashPathEffect,
   Group,
   Line,
   matchFont,
@@ -47,6 +48,8 @@ type Props = {
   background?: ColorName;
   /** Tooltip / axis value text. Runs on the JS thread. */
   formatValue?: (value: number) => string;
+  /** A dashed line at this value (the goal weight). */
+  goal?: number;
   /** Appended to tooltip values: "kg", "%". */
   unit?: string;
   emptyLabel?: string;
@@ -59,7 +62,6 @@ const PLOT_TOP = 10;
 const PLOT_RIGHT = 8;
 const Y_LABEL_GAP = 10;
 const MAX_X_LABELS = 4;
-const MAX_DOTS = 16;
 const LINE_W = 2.5;
 const TOOLTIP_GAP = 12;
 const TOOLTIP_H = 44;
@@ -131,8 +133,8 @@ function defaultFormat(value: number) {
 }
 
 /**
- * Line chart (Hevy / Cal AI style): hairline grid, one round-joined series,
- * a dot on the latest value. Drag horizontally — or long-press — to scrub; a
+ * Line chart: hairline grid, one round-joined ink line, a dot on the latest
+ * value, and an optional dashed goal line. No area fill. Drag horizontally — or long-press — to scrub; a
  * tooltip follows the nearest point with a selection haptic per step.
  *
  * Fits the whole `data` in its width — pick the window with a range control.
@@ -143,6 +145,7 @@ export default function LineChart({
   tone = "accent",
   background = "surface",
   formatValue = defaultFormat,
+  goal,
   unit,
   emptyLabel,
   accessibilityLabel,
@@ -163,7 +166,10 @@ export default function LineChart({
     const values = data.map((d) => d.value).filter((v): v is number => v != null);
     if (width === 0 || values.length === 0) return null;
 
-    const { lo, hi, step, ticks } = niceTicks(Math.min(...values), Math.max(...values));
+    const { lo, hi, step, ticks } = niceTicks(
+      Math.min(...values, goal ?? Infinity),
+      Math.max(...values, goal ?? -Infinity),
+    );
     const fmtAxis = (t: number) => (step < 1 ? t.toFixed(1) : String(Math.round(t)));
     const tickLabels = ticks.map(fmtAxis);
     const yLabelW = Math.max(...tickLabels.map((l) => font.measureText(l).width));
@@ -214,6 +220,7 @@ export default function LineChart({
       plotRight,
       plotBottom,
       grid,
+      goalY: goal === undefined ? undefined : yAt(goal),
       xLabels,
       line,
       points,
@@ -222,7 +229,7 @@ export default function LineChart({
       valueText,
       labelText,
     };
-  }, [data, width, height, font, valueFont, labelFont, formatValue, unit]);
+  }, [data, width, height, font, valueFont, labelFont, formatValue, goal, unit]);
 
   // Draw-in on data change.
   const progress = useSharedValue(0);
@@ -327,7 +334,6 @@ export default function LineChart({
   const series = color(tone);
   const ring = color(background);
   const last = model?.points.at(-1);
-  const showDots = (model?.points.length ?? 0) <= MAX_DOTS;
 
   return (
     <GestureDetector gesture={gesture}>
@@ -336,7 +342,7 @@ export default function LineChart({
         onLayout={onLayout}
         accessible
         accessibilityRole="image"
-        accessibilityLabel={accessibilityLabel ?? chartSummary(data, formatValue, unit)}
+        accessibilityLabel={accessibilityLabel ?? chartSummary(data, formatValue, unit, goal)}
       >
         {model && (
           <>
@@ -369,6 +375,17 @@ export default function LineChart({
                 />
               ))}
 
+              {model.goalY === undefined ? null : (
+                <Line
+                  p1={vec(model.plotLeft, model.goalY)}
+                  p2={vec(model.plotRight, model.goalY)}
+                  color={color("goalLine")}
+                  strokeWidth={1.5}
+                >
+                  <DashPathEffect intervals={[5, 5]} />
+                </Line>
+              )}
+
               <Path
                 path={model.line}
                 color={series}
@@ -380,10 +397,6 @@ export default function LineChart({
               />
 
               <Group opacity={restOpacity}>
-                {showDots &&
-                  model.points.map((p) => (
-                    <Circle key={p.i} cx={p.x} cy={p.y} r={3} color={series} />
-                  ))}
                 {last && (
                   <>
                     <Circle cx={last.x} cy={last.y} r={7} color={ring} />
@@ -462,7 +475,8 @@ const styles = StyleSheet.create({
 function chartSummary(
   data: ChartDatum[],
   format: (value: number) => string,
-  unit: string | undefined
+  unit: string | undefined,
+  goal: number | undefined
 ): string {
   const points = data.filter((d): d is ChartDatum & { value: number } => d.value !== null);
   const first = points.at(0);
@@ -470,5 +484,5 @@ function chartSummary(
   if (!first || !last) return "Chart with no data yet";
   const show = (v: number) => `${format(v)}${unit ? ` ${unit}` : ""}`;
   const values = points.map((p) => p.value);
-  return `Chart of ${points.length} values, ${first.label} to ${last.label}. Latest ${show(last.value)}, lowest ${show(Math.min(...values))}, highest ${show(Math.max(...values))}.`;
+  return `Chart of ${points.length} values, ${first.label} to ${last.label}. Latest ${show(last.value)}, lowest ${show(Math.min(...values))}, highest ${show(Math.max(...values))}.${goal === undefined ? "" : ` Goal ${show(goal)}.`}`;
 }

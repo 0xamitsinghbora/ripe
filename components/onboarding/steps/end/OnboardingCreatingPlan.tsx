@@ -264,7 +264,7 @@ const makeStyles = (color: ReturnType<typeof useColors>["color"]) =>
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    gap: space["3xl"],
+    gap: space["4xl"],
   },
   topContainer: {
     alignItems: "center",

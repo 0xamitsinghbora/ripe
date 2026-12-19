@@ -329,7 +329,7 @@ export function WaterSheet({
         </View>
       ) : null}
       {/* Lifts the field and Add above the keyboard (the sheet's own bottom inset sits under it). */}
-      {customOpen && keyboardHeight > 0 ? <View style={{ height: keyboardHeight - space.xl }} /> : null}
+      {customOpen && keyboardHeight > 0 ? <View style={{ height: keyboardHeight - space["2xl"] }} /> : null}
     </ModalSheet>
   );
 }

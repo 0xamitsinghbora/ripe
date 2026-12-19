@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: gutter,
   },
   chip: {
-    minHeight: space.xl + space.md,
+    minHeight: space["2xl"] + space.md,
     paddingHorizontal: space.md,
   },
   row: {
@@ -451,7 +451,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
   multilineInput: {
-    minHeight: space["3xl"] + space["2xl"],
+    minHeight: space["4xl"] + space["3xl"],
     textAlignVertical: "top",
   },
 });

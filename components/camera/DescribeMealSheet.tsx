@@ -156,7 +156,7 @@ export default function DescribeMealSheet({ visible, onClose, onLogged }: Props)
       >
         {isSaving ? "Adding..." : "Add food"}
       </Button>
-      {keyboardHeight > 0 ? <View style={{ height: Math.max(0, keyboardHeight - space.xl) }} /> : null}
+      {keyboardHeight > 0 ? <View style={{ height: Math.max(0, keyboardHeight - space["2xl"]) }} /> : null}
     </ModalSheet>
   );
 }
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   textarea: {
-    minHeight: space["3xl"] * 2,
+    minHeight: space["4xl"] * 2,
     textAlignVertical: "top",
   },
   actions: {

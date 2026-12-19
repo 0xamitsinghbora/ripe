@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   },
   sourceBlock: {
     flex: 0,
-    paddingBottom: space.xl,
+    paddingBottom: space["2xl"],
   },
   sourceCard: {
     gap: space.sm,
@@ -335,6 +335,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
   },
   carousel: {
-    paddingBottom: space.xl,
+    paddingBottom: space["2xl"],
   },
 });

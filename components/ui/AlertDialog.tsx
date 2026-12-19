@@ -155,13 +155,13 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: radius.xl,
-    padding: space.xl,
+    padding: space["2xl"],
   },
   title: {
     paddingBottom: space.sm,
   },
   description: {
-    paddingBottom: space.xl,
+    paddingBottom: space["2xl"],
   },
   buttonRow: {
     flexDirection: "row",

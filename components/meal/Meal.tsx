@@ -265,7 +265,7 @@ export default function Meal({
         )}
         {!loading && mealId ? <View style={styles.amount}>{amountStepper(mealId)}</View> : null}
       </SafeArea>
-      <Carousel showIndicators style={{ paddingBottom: space.xl }}>
+      <Carousel showIndicators style={{ paddingBottom: space["2xl"] }}>
         <MealMacros macros={totalMacros} loading={loading} />
         <MealMicros source="meal" id={mealId} micros={totalMicros} loading={loading} />
       </Carousel>
@@ -488,10 +488,10 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   lower: {
-    gap: space.xl,
+    gap: space["2xl"],
   },
   scrollContent: {
-    paddingBottom: space.xl,
+    paddingBottom: space["2xl"],
   },
   hero: {
     height: HERO_HEIGHT,
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
     marginTop: -radius.xl,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    paddingTop: space.xl,
+    paddingTop: space["2xl"],
     minHeight: 400,
   },
   bar: {

@@ -83,14 +83,14 @@ const styles = StyleSheet.create({
     minWidth: "100%",
   },
   shaft: {
-    width: space["2xl"],
+    width: space["3xl"],
     height: space.md + 2,
     borderTopLeftRadius: radius.xxs,
     borderBottomLeftRadius: radius.xxs,
   },
   collar: {
     width: space.md,
-    height: space["3xl"] + space.sm,
+    height: space["4xl"] + space.sm,
     borderRadius: radius.xxs,
   },
   sleeve: {
@@ -120,6 +120,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   sleeveTip: {
-    width: space["3xl"],
+    width: space["4xl"],
   },
 });

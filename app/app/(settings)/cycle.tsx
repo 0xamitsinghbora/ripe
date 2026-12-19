@@ -327,7 +327,7 @@ export default function CycleScreen() {
 const styles = StyleSheet.create({
   form: {
     gap: space.md,
-    marginTop: space.xl,
+    marginTop: space["2xl"],
   },
   concern: {
     gap: space.xs,
@@ -347,10 +347,10 @@ const styles = StyleSheet.create({
   },
   history: {
     gap: space.md,
-    paddingTop: space.xl,
+    paddingTop: space["2xl"],
   },
   delete: {
-    paddingTop: space.xl,
-    paddingBottom: space["2xl"],
+    paddingTop: space["2xl"],
+    paddingBottom: space["3xl"],
   },
 });

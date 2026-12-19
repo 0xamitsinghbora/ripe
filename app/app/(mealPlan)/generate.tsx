@@ -874,9 +874,9 @@ export default function GenerateMealPlanScreen() {
 const makeStyles = (color: ReturnType<typeof useColors>["color"]) =>
   StyleSheet.create({
     customAllergyWrapper: {
-      marginTop: space.xl,
+      marginTop: space["2xl"],
       gap: space.sm,
-      paddingBottom: space.xl,
+      paddingBottom: space["2xl"],
     },
     customAllergyLabel: {
       color: color("textSecondary"),

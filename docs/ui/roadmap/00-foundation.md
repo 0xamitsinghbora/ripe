@@ -25,7 +25,7 @@ Reference for the whole phase: `docs/ui/look/light-and-dark.png` and the "Design
 | border | `#EEEEEA` | `#26262B` | row dividers |
 | text | `#17171B` | `#F2F2F4` | ink |
 | textSecondary | `#5F6068` | `#A7A8B0` | |
-| textTertiary | `#75767E` | `#8C8D95` | still 4.5:1 on bg |
+| textTertiary | `#6F7078` | `#8C8D95` | still 4.5:1 on bg |
 | accent | `#17171B` | `#F2F2F4` | the main action is ink, not a colour |
 | accentSoft | `#EEEEEA` | `#26262B` | |
 | onAccent | `#FFFFFF` | `#141416` | text on the main button |
@@ -69,7 +69,7 @@ export const families: Record<ColorScheme, Record<FamilyKey, Family>> = {
 
    This is the one place where hex is allowed, because it is the token file.
 
-3. Add a hook `useFamily(key: FamilyKey): Family` in a new file `lib/ui/useFamily.ts`. It reads the current scheme the same way `useColors` does and returns `families[scheme][key]`.
+3. Add a hook `useColorFamily(key: FamilyKey): Family` (not `useFamily`, which `lib/family` already has) in a new file `lib/ui/useColorFamily.ts`. It reads the current scheme the same way `useColors` does and returns `families[scheme][key]`.
 
 4. Add chart greys to the palette as two new keys: `chartBar` (light `#D6D7DC`, dark `#3B3C43`) and `track` (light `#EEEEEA`, dark `#2A2A30`). Add both to `SemanticColors`.
 
@@ -82,7 +82,7 @@ export const families: Record<ColorScheme, Record<FamilyKey, Family>> = {
 **Done when:**
 - [ ] No component file was edited in this task.
 - [ ] The app builds and every screen now shows the neutral background and ink buttons.
-- [ ] `useFamily` has a test in `lib/ui/useFamily.test.ts`, or the pure part (`familyFor(scheme, key)`) is tested.
+- [ ] `useColorFamily` has a test in `lib/ui/useColorFamily.test.ts`, or the pure part (`familyFor(scheme, key)`) is tested.
 - [ ] Contrast check: `ink` on `tint` is at least 7:1 for all twelve pairs (a test that computes WCAG contrast is welcome in `lib/ui/`).
 
 ---

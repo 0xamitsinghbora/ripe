@@ -2,60 +2,55 @@ import type { ReactNode } from "react";
 import { StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
-import { continuousCurve, minTouch, radius, space, type PillarKey } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, shadowFor, space, type PillarKey } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 type Props = {
   label: string;
   selected?: boolean;
   onPress: () => void;
-  /** Selected background token: `"text"` (default, monochrome), `"accent"`, or a pillar accent. */
+  /** No longer has an effect: a selected chip is always ink. Kept so callers compile. */
   selectedTone?: "text" | "accent" | PillarKey;
-  /** Unselected background token: `"fill"` (default, stronger contrast) or `"surface"`. */
+  /** No longer has an effect: an idle chip is always a small card. Kept so callers compile. */
   unselectedTone?: "fill" | "surface";
   weight?: "400" | "600" | "700";
   compact?: boolean;
   icon?: ReactNode;
+  /** Quiet text after the label ("120 g"). */
+  meta?: string;
   accessibilityRole?: "checkbox" | "button" | "radio";
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
 };
 
+const HEIGHT = 36;
+const COMPACT_HEIGHT = 32;
+
 export default function Chip({
   label,
   selected = false,
   onPress,
-  selectedTone = "text",
-  unselectedTone = "fill",
+  selectedTone: _selectedTone,
+  unselectedTone: _unselectedTone,
   weight = "600",
   compact = false,
   icon,
+  meta,
   accessibilityRole = "checkbox",
   accessibilityLabel,
   style,
   textStyle,
 }: Props) {
   const { color, scheme } = useColors();
-  const bg = selected ? color(selectedTone) : color(unselectedTone);
-  const fg = !selected
-    ? color("text")
-    : selectedTone === "text"
-      ? color("bg")
-      : selectedTone === "accent"
-        ? color("onAccent")
-        : selectedTone === "sleep"
-          ? color("white")
-          : scheme === "dark"
-            ? color("onAccent")
-            : color("onColor");
-  const borderColor = selected ? bg : color("border", 0.7);
+  const slop = (minTouch - (compact ? COMPACT_HEIGHT : HEIGHT)) / 2;
+  const fg = selected ? color("onAccent") : color("text");
 
   return (
     <PressableScale
       onPress={onPress}
       feedback="selection"
-      hitSlop={compact ? { top: 6, bottom: 6, left: 4, right: 4 } : undefined}
+      hitSlop={{ top: slop, bottom: slop, left: space.xs, right: space.xs }}
       accessibilityRole={accessibilityRole}
       accessibilityState={
         accessibilityRole === "button"
@@ -64,12 +59,14 @@ export default function Chip({
             ? { selected }
             : { checked: selected }
       }
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={accessibilityLabel ?? (meta ? `${label}, ${meta}` : label)}
       style={[
         styles.chip,
         continuousCurve,
         compact ? styles.compact : styles.regular,
-        { backgroundColor: bg, borderColor },
+        selected
+          ? { backgroundColor: color("accent") }
+          : { backgroundColor: color("surface"), boxShadow: shadowFor("card", scheme) },
         style,
       ]}
     >
@@ -77,6 +74,11 @@ export default function Chip({
       <Text variant="subhead" weight={weight} style={[{ color: fg }, textStyle]}>
         {label}
       </Text>
+      {meta ? (
+        <Text variant="subhead" color={selected ? fg : color("textSecondary")}>
+          {meta}
+        </Text>
+      ) : null}
     </PressableScale>
   );
 }
@@ -87,16 +89,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: space.xs,
-    borderWidth: StyleSheet.hairlineWidth * 2,
     borderRadius: radius.full,
   },
   regular: {
-    minHeight: minTouch,
-    paddingHorizontal: space.md,
+    minHeight: HEIGHT,
+    paddingHorizontal: space.lg,
     paddingVertical: space.sm,
   },
   compact: {
-    minHeight: 32,
+    minHeight: COMPACT_HEIGHT,
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
   },

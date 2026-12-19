@@ -1,5 +1,5 @@
 import { TextStyle } from "react-native";
-import { fontFamilyFor, type FontRole } from "./fonts";
+import { fontFamilyFor, type FontRole } from "./fontFaces";
 
 /**
  * Text uses the brand families from lib/ui/fonts (each weight is its own family).

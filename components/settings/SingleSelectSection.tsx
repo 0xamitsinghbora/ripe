@@ -50,8 +50,8 @@ export default function SingleSelectSection<T extends string>({ title, footer, o
 
 const styles = StyleSheet.create({
   checkPill: {
-    width: space.xl + space.xs,
-    height: space.xl + space.xs,
+    width: space["2xl"] + space.xs,
+    height: space["2xl"] + space.xs,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",

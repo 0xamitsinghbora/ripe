@@ -1137,20 +1137,20 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: gutter,
-    paddingBottom: space["2xl"],
+    paddingBottom: space["3xl"],
   },
   sectionTop: {
-    marginTop: space.xl,
+    marginTop: space["2xl"],
   },
   sectionHeader: {
-    marginTop: space.xl,
+    marginTop: space["2xl"],
     marginBottom: space.sm,
   },
   stepsToggle: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: space.xl,
+    marginTop: space["2xl"],
     marginBottom: space.sm,
     paddingVertical: space.xs,
   },

@@ -1,55 +1,60 @@
-import { XIcon } from "lucide-react-native";
-import { StyleSheet, View, type ViewStyle } from "react-native";
+import { ChevronLeftIcon, XIcon } from "lucide-react-native";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { minTouch, radius, shadowFor, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import PressableScale from "./PressableScale";
 import Text from "./Text";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
 
 type Props = {
   title: string;
-  onClose: () => void;
-  /** Render the close button in a circular fill chip (sheet/pageSheet style). */
-  pillClose?: boolean;
+  /** Goes back or closes. Leave out for a screen with nowhere to go back to. */
+  onClose?: () => void;
+  /** `back` for inner screens, `close` for modals and sheets. */
+  kind?: "close" | "back";
   right?: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 };
 
-/** Consistent modal/sheet header row with title and close button. */
-export default function ModalHeader({ title, onClose, pillClose = false, right, style }: Props) {
-  const { color } = useColors();
+/** The top bar of every inner screen and modal: a round back or close button, a centred title, one action. */
+export default function ModalHeader({ title, onClose, kind = "close", right, style }: Props) {
+  const { color, scheme } = useColors();
+  const Glyph = kind === "back" ? ChevronLeftIcon : XIcon;
   return (
     <View style={[styles.header, style]}>
-      <Text variant="title2" style={styles.title} numberOfLines={1}>
+      <View style={styles.side}>
+        {onClose ? (
+          <PressableScale
+            hitSlop={space.xs}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel={kind === "back" ? "Back" : "Close"}
+            style={[styles.button, { backgroundColor: color("surface"), boxShadow: shadowFor("card", scheme) }]}
+          >
+            <Glyph size={20} strokeWidth={2.25} color={color("text")} />
+          </PressableScale>
+        ) : null}
+      </View>
+      <Text variant="headline" accessibilityRole="header" numberOfLines={1} style={styles.title}>
         {title}
       </Text>
-      {right}
-      <PressableScale
-        hitSlop={8}
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel="Close"
-        style={pillClose ? [styles.pillClose, { backgroundColor: color("fill") }] : undefined}
-      >
-        <XIcon size={pillClose ? 18 : 22} color={pillClose ? color("textSecondary") : color("text")} />
-      </PressableScale>
+      <View style={[styles.side, styles.right]}>{right}</View>
     </View>
   );
 }
 
+const BUTTON = 44;
+
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-  },
-  title: {
-    flex: 1,
-  },
-  pillClose: {
-    width: minTouch - 8,
-    height: minTouch - 8,
+  header: { minHeight: minTouch, flexDirection: "row", alignItems: "center", gap: space.sm },
+  // Both sides take the same room, so the title stays in the middle.
+  side: { minWidth: BUTTON, flexShrink: 0 },
+  right: { alignItems: "flex-end" },
+  button: {
+    width: BUTTON,
+    height: BUTTON,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
   },
+  title: { flex: 1, minWidth: 0, textAlign: "center" },
 });

@@ -150,7 +150,7 @@ export default function ProgressPhotosScreen() {
 const styles = StyleSheet.create({
   stack: {
     paddingTop: space.lg,
-    paddingBottom: space["2xl"],
+    paddingBottom: space["3xl"],
     gap: space.lg,
   },
   privacy: {

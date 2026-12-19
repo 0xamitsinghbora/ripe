@@ -91,7 +91,7 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
         {status ? (
           <Animated.View entering={popIn}>
             {eaten ? (
-              <CheckIcon size={18} strokeWidth={3} color={color("onColor")} />
+              <CheckIcon size={18} strokeWidth={3} color={color("onAccent")} />
             ) : (
               <XIcon size={16} strokeWidth={2.5} color={color("textSecondary")} />
             )}

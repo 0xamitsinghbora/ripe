@@ -340,12 +340,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bottomContainer: {
-    paddingBottom: space["2xl"],
-    gap: space.xl,
+    paddingBottom: space["3xl"],
+    gap: space["2xl"],
   },
   hintPill: {
     alignSelf: "center",
-    marginHorizontal: space.xl,
+    marginHorizontal: space["2xl"],
     marginBottom: space.lg,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     paddingHorizontal: space.lg,
-    gap: space.xl,
+    gap: space["2xl"],
   },
   deniedActions: {
     gap: space.md,
