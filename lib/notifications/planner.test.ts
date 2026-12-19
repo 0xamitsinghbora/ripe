@@ -111,7 +111,7 @@ void test("weekly report carries the week's numbers when there are some", () => 
 void test("settings switch kinds off", () => {
   const all = plan({
     meals: [meal(1, 12), meal(2, 12)],
-    settings: { ...DEFAULT_SETTINGS, mealReminders: false, nudges: false, weeklyReport: false },
+    settings: { ...DEFAULT_SETTINGS, mealReminders: false, waterReminders: false, nudges: false, weeklyReport: false },
   });
   assert.deepEqual(all, []);
 });
@@ -430,4 +430,25 @@ void test("pause: no reminders while the plan is paused, except the trial one", 
   const out = plan({ ...busyWeek, paused: true, trialEndsAt: ends });
   assert.deepEqual(out.map((n) => n.kind), ["trial"]);
   assert.deepEqual(plan({ ...busyWeek, paused: true }), []);
+});
+
+void test("water reminders go out at 2 and 5 PM, and not once today's goal is met", () => {
+  // Every meal slot off, so the daily cap has room.
+  const settings = { ...DEFAULT_SETTINGS, mealReminders: false };
+  const water = (patch: Partial<PlannerInput>) =>
+    plan({ settings, meals: [meal(0, 9)], ...patch }).filter((n) => n.kind === "hydration");
+  const hours = water({}).map((n) => new Date(n.at).getHours());
+  assert.deepEqual(hours, [14, 17]);
+  assert.deepEqual(water({ isWaterDone: true }), []);
+  assert.deepEqual(water({ meals: [meal(3, 9)] }), []);
+  assert.deepEqual(water({ settings: { ...settings, waterReminders: false } }), []);
+});
+
+void test("water never takes a meal's place in the daily cap", () => {
+  const mealsToday = (waterReminders: boolean) =>
+    plan({ meals: [meal(1, 9)], settings: { ...DEFAULT_SETTINGS, waterReminders, maxPerDay: 2 } })
+      .filter((n) => n.kind === "meal" && new Date(n.at).getDate() === new Date(now).getDate())
+      .map((n) => n.title);
+  assert.deepEqual(mealsToday(true), mealsToday(false));
+  assert.equal(mealsToday(true).length, 2);
 });

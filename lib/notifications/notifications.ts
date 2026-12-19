@@ -26,6 +26,7 @@ import foodDisplayName from "@/shared/plans/foodDisplayName";
 import { addLocalDays, dayOf } from "@/lib/progress/streaks";
 import { getWeeklyReport } from "@/lib/progress/weeklyReport";
 import { skippedDaySet } from "@/lib/plans/pauseActions";
+import { getDailyHydration, getHydrationTarget, hydrationLogKey } from "@/lib/nutrition/hydration";
 import { getDayTargets } from "@/lib/db/repositories/dayTargetRepository";
 import { isPaused } from "@/shared/nutrition/dayTargets";
 import { type Profile, dayRollover } from "@/shared/domain";
@@ -243,6 +244,7 @@ async function doReschedule(): Promise<void> {
       prep: planPrep(data?.dietaryPreference, rollover),
       weekly: weekToSunday(profile.targets, rollover),
       rolloverMinutes: rollover,
+      isWaterDone: !!data && getDailyHydration().totalMl >= getHydrationTarget(data.weight, data.sex),
       ramzanMode: data?.ramzanMode,
       voice: resolveNotificationVoice(data, settings.nudgeTone),
       trialEndsAt: trialEndsAt(),
@@ -353,7 +355,7 @@ export function startNotifications(): () => void {
   };
 
   const keys = storage.addOnValueChangedListener((key) => {
-    if (WATCHED_KEYS.has(key)) soon();
+    if (WATCHED_KEYS.has(key) || key === hydrationLogKey()) soon();
   });
   // Going to the background is the last chance to plan before the app sleeps;
   // coming back, the clock may have moved past a day boundary.
