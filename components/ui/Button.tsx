@@ -85,7 +85,6 @@ export default function Button({
     Record<Variant, { container?: ViewStyle; text?: TextStyle }>
   >(
     () => ({
-      // The brand moment: the one thing to do next is persimmon.
       primary: {
         container: {
           backgroundColor: color("accent"),
@@ -121,10 +120,8 @@ export default function Button({
           minHeight: minTouch,
           paddingHorizontal: 0,
         },
-        // A link: brand color carries the affordance, so no underline.
         text: {
-          color: color("accent"),
-          fontWeight: "600",
+          color: color("text"),
         },
       },
       base: {
@@ -169,6 +166,15 @@ export default function Button({
       },
     },
     md: {
+      container:
+        variant === "secondary"
+          ? { minHeight: 44, paddingVertical: space.sm, borderRadius: radius.full }
+          : { minHeight: 52, paddingVertical: space.sm },
+      textDefaults: {
+        variant: "body",
+      },
+    },
+    lg: {
       container: {
         minHeight: 52,
         paddingVertical: space.sm,
@@ -177,25 +183,15 @@ export default function Button({
         variant: "body",
       },
     },
-    lg: {
-      container: {
-        minHeight: 58,
-        paddingVertical: 10,
-      },
-      textDefaults: {
-        variant: "headline",
-      },
-    },
     base: {},
   };
 
-  // A filled button that's off goes quiet in neutral tones: faded brand
-  // orange over the dark canvas read as a broken, muddy brown.
+  // A filled button that's off goes grey instead of fading.
   const filledOff = disabled === true && (variant === "primary" || variant === "destructive");
   const variantStyle = filledOff
     ? {
-        container: { backgroundColor: color("fill") },
-        text: { color: color("textTertiary") },
+        container: { backgroundColor: color("disabledFill") },
+        text: { color: color("textSecondary") },
       }
     : variantStyles[variant];
   const sizeStyle = sizeStyles[size];
@@ -217,7 +213,8 @@ export default function Button({
           incomingStyle,
         ];
 
-  const defaultTextPropsFromSize = sizeStyle.textDefaults ?? {};
+  const defaultTextPropsFromSize: Partial<TextProps> =
+    variant === "text" && size !== "base" ? { variant: "callout" } : (sizeStyle.textDefaults ?? {});
   const composedTextStyle = [
     styles.baseText,
     variantStyle.text,
@@ -291,8 +288,8 @@ export default function Button({
 
   return (
     <AnimatedPressable
-      // `sm` is 40dp tall; pad the touch area to the 48dp minimum.
-      hitSlop={size === "sm" ? (minTouch - 40) / 2 : undefined}
+      // Pad the shorter buttons' touch area to the 48dp minimum.
+      hitSlop={size === "sm" ? (minTouch - 40) / 2 : size === "md" && variant === "secondary" ? (minTouch - 44) / 2 : undefined}
       pressRetentionOffset={16}
       {...restPressable}
       disabled={disabled}
@@ -323,15 +320,14 @@ const styles = StyleSheet.create({
   baseContainer: {
     flexDirection: "row",
     gap: space.sm,
-    // A soft rectangle, not a capsule: pills are for chips. Pair with continuous curve.
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderCurve: "continuous",
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: space.lg,
   },
   baseText: {
-    fontWeight: "600",
+    fontWeight: "700",
     textAlign: "center",
   },
 });
