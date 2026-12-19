@@ -10,7 +10,8 @@ import Text from "@/components/ui/Text";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import useWeightUnit from "@/lib/units/useWeightUnit";
 import { inkPanel } from "@/lib/ui/inkPanel";
-import { radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import type { UpNext } from "@/lib/workout/liveSession";
 import { setText } from "@/lib/workout/sessionLog";
 import formatElapsed from "@/lib/workout/utils/formatElapsed";
@@ -23,6 +24,7 @@ type Props = { next: UpNext; onMinimise: () => void };
 export default function RestView({ next, onMinimise }: Props) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  const { color } = useColors();
   const unit = useWeightUnit();
   const { restTimer, adjustRestTimer, skipRestTimer } = useWorkoutSession();
   const { remainingSeconds, totalSeconds } = restTimer;
@@ -36,101 +38,105 @@ export default function RestView({ next, onMinimise }: Props) {
     <Animated.View
       entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}
       exiting={FadeOut.duration(180).reduceMotion(ReduceMotion.System)}
-      style={[StyleSheet.absoluteFill, { backgroundColor: inkPanel.bg }]}
+      style={[StyleSheet.absoluteFill, { backgroundColor: color("bg"), paddingTop: insets.top }]}
       accessibilityViewIsModal
     >
-      <GestureHandlerRootView style={styles.flex}>
-        <GestureDetector gesture={swipe}>
-          <View style={[styles.body, { paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.xl }]}>
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel="Back to the exercise"
-              onPress={onMinimise}
-              style={[styles.down, { backgroundColor: inkPanel.control }]}
-            >
-              <ChevronDownIcon size={20} strokeWidth={2.2} color={inkPanel.text} />
-            </PressableScale>
-
-            <View style={[styles.middle, height < 700 && styles.middleSmall]}>
-              <Text variant="body" weight="700" color={inkPanel.soft}>
-                Rest
-              </Text>
-              <ProgressRing
-                size={220}
-                strokeWidth={12}
-                progress={totalSeconds > 0 ? remainingSeconds / totalSeconds : 0}
-                color={inkPanel.text}
-                trackColor={inkPanel.control}
+      {/* Below the status bar: this window keeps the icon colour it opened with. */}
+      <View style={[styles.panel, continuousCurve, { backgroundColor: inkPanel.bg }]}>
+        <GestureHandlerRootView style={styles.flex}>
+          <GestureDetector gesture={swipe}>
+            <View style={[styles.body, { paddingBottom: insets.bottom + space.xl }]}>
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel="Back to the exercise"
+                onPress={onMinimise}
+                style={[styles.down, { backgroundColor: inkPanel.control }]}
               >
-                <Text
-                  variant="hero"
-                  numeric
-                  color={inkPanel.text}
-                  accessibilityRole="timer"
-                  maxFontSizeMultiplier={1}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  style={styles.time}
-                >
-                  {formatElapsed(remainingSeconds)}
-                </Text>
-              </ProgressRing>
-              <View style={styles.adjust}>
-                {(
-                  [
-                    ["−15 s", -15, "15 seconds less"],
-                    ["+30 s", 30, "30 seconds more"],
-                  ] as const
-                ).map(([label, seconds, hint]) => (
-                  <PressableScale
-                    key={label}
-                    feedback="selection"
-                    accessibilityRole="button"
-                    accessibilityLabel={hint}
-                    onPress={() => {
-                      adjustRestTimer(seconds);
-                    }}
-                    style={[styles.pill, { backgroundColor: inkPanel.control }]}
-                  >
-                    <Text weight="700" numeric color={inkPanel.text}>
-                      {label}
-                    </Text>
-                  </PressableScale>
-                ))}
-              </View>
-            </View>
+                <ChevronDownIcon size={20} strokeWidth={2.2} color={inkPanel.text} />
+              </PressableScale>
 
-            <View style={[styles.next, { backgroundColor: inkPanel.card }]} accessible>
-              <Text variant="caption" weight="600" color={inkPanel.soft} numeric>
-                {`Up next, set ${next.number} of ${next.exercise.sets.length}`}
-              </Text>
-              <Text variant="headline" weight="800" color={inkPanel.text}>
-                {next.exercise.exerciseName}
-              </Text>
-              <Text variant="callout" weight="500" color={inkPanel.soft} numeric>
-                {setText(next.set, next.exercise, unit)}
-              </Text>
+              <View style={[styles.middle, height < 700 && styles.middleSmall]}>
+                <Text variant="body" weight="700" color={inkPanel.soft}>
+                  Rest
+                </Text>
+                <ProgressRing
+                  size={220}
+                  strokeWidth={12}
+                  progress={totalSeconds > 0 ? remainingSeconds / totalSeconds : 0}
+                  color={inkPanel.text}
+                  trackColor={inkPanel.control}
+                >
+                  <Text
+                    variant="hero"
+                    numeric
+                    color={inkPanel.text}
+                    accessibilityRole="timer"
+                    maxFontSizeMultiplier={1}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    style={styles.time}
+                  >
+                    {formatElapsed(remainingSeconds)}
+                  </Text>
+                </ProgressRing>
+                <View style={styles.adjust}>
+                  {(
+                    [
+                      ["−15 s", -15, "15 seconds less"],
+                      ["+30 s", 30, "30 seconds more"],
+                    ] as const
+                  ).map(([label, seconds, hint]) => (
+                    <PressableScale
+                      key={label}
+                      feedback="selection"
+                      accessibilityRole="button"
+                      accessibilityLabel={hint}
+                      onPress={() => {
+                        adjustRestTimer(seconds);
+                      }}
+                      style={[styles.pill, { backgroundColor: inkPanel.control }]}
+                    >
+                      <Text weight="700" numeric color={inkPanel.text}>
+                        {label}
+                      </Text>
+                    </PressableScale>
+                  ))}
+                </View>
+              </View>
+
+              <View style={[styles.next, { backgroundColor: inkPanel.card }]} accessible>
+                <Text variant="caption" weight="600" color={inkPanel.soft} numeric>
+                  {`Up next, set ${next.number} of ${next.exercise.sets.length}`}
+                </Text>
+                <Text variant="headline" weight="800" color={inkPanel.text}>
+                  {next.exercise.exerciseName}
+                </Text>
+                <Text variant="callout" weight="500" color={inkPanel.soft} numeric>
+                  {setText(next.set, next.exercise, unit)}
+                </Text>
+              </View>
+              <PressableScale
+                feedback="light"
+                accessibilityRole="button"
+                onPress={skipRestTimer}
+                style={[styles.skip, { backgroundColor: inkPanel.text }]}
+              >
+                <Text weight="700" color={inkPanel.bg}>
+                  Skip rest
+                </Text>
+              </PressableScale>
             </View>
-            <PressableScale
-              feedback="light"
-              accessibilityRole="button"
-              onPress={skipRestTimer}
-              style={[styles.skip, { backgroundColor: inkPanel.text }]}
-            >
-              <Text weight="700" color={inkPanel.bg}>
-                Skip rest
-              </Text>
-            </PressableScale>
-          </View>
-        </GestureDetector>
-      </GestureHandlerRootView>
+          </GestureDetector>
+        </GestureHandlerRootView>
+      </View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  body: { flex: 1, paddingHorizontal: space["2xl"], gap: space.md },
+  panel: { flex: 1, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, overflow: "hidden" },
+  body: { flex: 1, paddingTop: space.lg, paddingHorizontal: space["2xl"], gap: space.md },
   down: { width: 44, height: 44, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
   middle: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.xl },
   middleSmall: { gap: space.md },

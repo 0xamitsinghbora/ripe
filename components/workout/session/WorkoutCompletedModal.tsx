@@ -52,7 +52,7 @@ function Done({ session, onClose }: { session: WorkoutSession; onClose: () => vo
 
   return (
     <View style={styles.flex}>
-      <ScreenMainScrollView safeAreaProps={{ edges: [] }}>
+      <ScreenMainScrollView scrollViewProps={{ style: styles.scroll }} safeAreaProps={{ edges: ["left", "right"] }}>
         <View style={styles.body}>
           <IconTile family="train" icon={CheckIcon} size={64} />
           <Title size="question">{`${session.title}, done`}</Title>
@@ -112,6 +112,8 @@ function Done({ session, onClose }: { session: WorkoutSession; onClose: () => vo
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  // Out to the screen edges, so the cards' shadows aren't cut off.
+  scroll: { flex: 1, marginHorizontal: -space.lg },
   body: { paddingTop: space["4xl"], gap: space.xl },
   highlight: { flexDirection: "row", alignItems: "center", gap: space.md },
   text: { flex: 1, minWidth: 0, gap: 2 },

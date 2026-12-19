@@ -27,7 +27,7 @@ import { hasLoggedSets, type WorkoutSession } from "@/lib/workout/sessionTypes";
 import type { SwapChoice } from "@/lib/workout/swapCandidates";
 import { STARTER_ROUTINE_ID } from "@/lib/workout/useStarterRoutine";
 import useKeepSwap from "@/lib/workout/useKeepSwap";
-import formatElapsed from "@/lib/workout/utils/formatElapsed";
+import formatElapsed, { STALE_SESSION_SECONDS } from "@/lib/workout/utils/formatElapsed";
 import ExerciseListSheet from "./ExerciseListSheet";
 import ExerciseMoreSheet from "./ExerciseMoreSheet";
 import LiveExercise from "./LiveExercise";
@@ -105,7 +105,7 @@ export default function LiveWorkout({ session, isRestLarge, setSmallRest }: Prop
           <RoundButton icon={ChevronDownIcon} label="Make the workout small" onPress={minimizeWorkout} />
         </View>
         <Text variant="headline" weight="800" numeric accessibilityRole="timer">
-          {formatElapsed(session.durationSeconds)}
+          {session.durationSeconds > STALE_SESSION_SECONDS ? "Not finished yet" : formatElapsed(session.durationSeconds)}
         </Text>
         <View style={[styles.side, styles.end]}>
           <Button size="sm" variant="secondary" haptics={false} onPress={finish}>
