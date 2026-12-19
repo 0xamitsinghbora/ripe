@@ -44,6 +44,8 @@ export type WorkoutSession = {
   title: string;
   startTime: number; // Timestamp ms
   endTime?: number; // Timestamp ms
+  /** When a set was last marked done, so a forgotten workout can end there. */
+  lastSetAt?: number;
   durationSeconds: number;
   notes?: string;
   exercises: WorkoutSessionExercise[];

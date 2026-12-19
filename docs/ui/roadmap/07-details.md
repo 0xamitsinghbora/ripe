@@ -194,4 +194,5 @@ If the permission can still be asked (not permanently denied), the primary butto
 - Left open overnight, the tabs start again on the new day (`useWakingDay`). What's typed in the capture bar stays.
 - A tapped notification is answered once, even if the layout mounts again, so "Log it" can't log twice.
 - The store review prompt waits until Today has been in view for 3 seconds and no full-screen moment is due.
-- Not fixed: in the light theme, the rest screen's status bar icons stay dark on dark. The workout is a separate Android window and takes the icon colour only when it opens.
+- **Rest screen:** the dark panel starts below the status bar. The workout is a separate Android window that keeps the icon colour it opened with, so dark icons would sit on the dark panel.
+- **Forgotten workouts:** finishing more than an hour after the last set ends the workout at that set (`workoutEnd`). After 12 hours the clock says "Not finished yet".

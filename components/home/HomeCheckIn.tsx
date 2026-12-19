@@ -28,6 +28,7 @@ import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
 import { radius, space, type FamilyKey } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { formatWeight } from "@/lib/units/localization";
+import useWeightUnit from "@/lib/units/useWeightUnit";
 import { formatLocalDate } from "@/lib/units/temporal";
 import { WEEK_MS } from "@/shared/math";
 import { useRouter } from "expo-router";
@@ -136,6 +137,7 @@ function NudgeCard({
 export default function HomeCheckIn() {
   const profile = useProfile();
   const { planNotice: notice, data, hasDeclinedTape } = profile;
+  const unit = useWeightUnit();
   const router = useRouter();
   const { planUpdate, adaptationUpdate, insufficientCheckIn, askForWeight, calibrationLeft, wantsTape } =
     useCheckIn();
@@ -158,19 +160,19 @@ export default function HomeCheckIn() {
 
   const activeSummary = notice?.summary ?? insufficientCheckIn;
   const noticeKey = activeSummary
-    ? `${notice?.kind ?? activeSummary.status}:${activeSummary.new_tdee}:${activeSummary.new_daily_targets.kcal}`
+    ? `${notice?.kind ?? activeSummary.status}:${activeSummary.new_tdee}:${activeSummary.new_daily_targets.kcal}:${unit}`
     : null;
 
   useEffect(() => {
     if (!activeSummary || notice?.narrative || !noticeKey) return;
     if (narrated?.key === noticeKey) return;
-    const cached = readCachedCheckInNarrative(activeSummary);
+    const cached = readCachedCheckInNarrative({ summary: activeSummary, unit });
     if (cached) {
       setNarrated({ key: noticeKey, text: cached });
       return;
     }
     let active = true;
-    void narrateCheckIn({ summary: activeSummary })
+    void narrateCheckIn({ summary: activeSummary, unit })
       .then((res) => {
         if (active && res.narrative.trim()) setNarrated({ key: noticeKey, text: res.narrative.trim() });
       })
@@ -178,7 +180,7 @@ export default function HomeCheckIn() {
     return () => {
       active = false;
     };
-  }, [activeSummary, narrated?.key, notice?.narrative, noticeKey]);
+  }, [activeSummary, narrated?.key, notice?.narrative, noticeKey, unit]);
 
   const logModal = <LogWeightModal visible={isLogging} setVisible={setIsLogging} />;
 
@@ -219,7 +221,7 @@ export default function HomeCheckIn() {
         ...(notice.summary
           ? [
               notice.narrative ??
-                (narrated?.key === noticeKey ? narrated.text : formatCheckInFallbackNarrative(notice.summary)),
+                (narrated?.key === noticeKey ? narrated.text : formatCheckInFallbackNarrative(notice.summary, unit)),
             ]
           : notice.isMeasured
             ? ["Adjusted to how your weight changed."]

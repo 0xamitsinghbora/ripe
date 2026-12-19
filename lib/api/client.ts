@@ -374,11 +374,11 @@ export async function getBatchPrepTimeline(options: BatchPrepRequest): Promise<B
   });
 }
 
-export function readCachedCheckInNarrative(summary: CheckInNarrateRequest["summary"]): string | null {
+export function readCachedCheckInNarrative(body: CheckInNarrateRequest): string | null {
   const cached = readCachedEntry(
     storage,
     API_CACHE_BUCKETS.checkin,
-    checkInNarrativeCacheKey(summary),
+    checkInNarrativeCacheKey(body),
   ) as CheckInNarrateResponse | null;
   return cached?.narrative.trim() || null;
 }
@@ -387,7 +387,7 @@ export function narrateCheckIn(body: CheckInNarrateRequest): Promise<CheckInNarr
   return withClientCache({
     store: storage,
     bucketKey: API_CACHE_BUCKETS.checkin,
-    entryKey: checkInNarrativeCacheKey(body.summary),
+    entryKey: checkInNarrativeCacheKey(body),
     maxEntries: 20,
     shouldCache: canCacheCheckInNarrative,
     fetcher: () => request<CheckInNarrateResponse>("/v1/nutrition/checkin/narrate", { body }),

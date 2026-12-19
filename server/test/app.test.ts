@@ -534,12 +534,17 @@ describe("ai features (unlocked without account)", () => {
     assert.equal(res.json.generatedByModel, true);
     assert.equal(aiCalls, 1);
     assert.match(res.json.narrative, /1790/);
+    // Pounds are their own text, not the cached kilograms.
+    await server.call("POST", "/v1/nutrition/checkin/narrate", { body: { summary, unit: "lbs" } });
+    assert.equal(aiCalls, 2);
     await server.close();
 
     const offlineServer = await makeServer(fakeAi());
     const fallbackRes = await offlineServer.call("POST", "/v1/nutrition/checkin/narrate", { body: { summary } });
     assert.equal(fallbackRes.status, 200);
     assert.equal(fallbackRes.json.generatedByModel, false);
+    const inLbs = await offlineServer.call("POST", "/v1/nutrition/checkin/narrate", { body: { summary, unit: "lbs" } });
+    assert.match(inLbs.json.narrative, /168\.4 lbs/);
     await offlineServer.close();
   });
 

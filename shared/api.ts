@@ -386,6 +386,8 @@ export type BatchPrepResponse = { timeline: BatchPrepTimeline };
 
 export type CheckInNarrateRequest = {
   summary: WeeklyCheckInSummary;
+  /** What the text gives weights in; kg when left out. */
+  unit?: WeightUnit;
 };
 
 export type CheckInNarrateResponse = {

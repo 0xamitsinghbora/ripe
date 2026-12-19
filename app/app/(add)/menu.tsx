@@ -102,6 +102,17 @@ export default function MenuScreen() {
                 else router.replace({ pathname: "/app/(add)/camera", params: { mode: "menu" } });
               }}
             />
+          ) : scan.status === "pro" ? (
+            // Only seen when another screen was on top and Ripe Pro opened over that one.
+            <EmptyState
+              icon={UtensilsIcon}
+              title="Menus are part of Ripe Pro"
+              message="Snap a menu and see the dishes that fit your day."
+              actionLabel="See Ripe Pro"
+              onAction={() => {
+                router.replace("/app/(settings)/pro");
+              }}
+            />
           ) : result ? (
             <>
               <View>

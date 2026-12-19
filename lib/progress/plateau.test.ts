@@ -30,8 +30,10 @@ describe("detectPlateau", () => {
   });
 
   it("mentions the period only when one is near", () => {
-    assert.match(plateauNote(true), /before your period/);
-    assert.doesNotMatch(plateauNote(false), /period/);
+    assert.match(plateauNote(true, "kg"), /before your period/);
+    assert.doesNotMatch(plateauNote(false, "kg"), /period/);
+    assert.match(plateauNote(false, "kg"), /up to 1\.5 kg/);
+    assert.match(plateauNote(false, "lbs"), /up to 3 lbs/);
   });
 });
 

@@ -35,6 +35,16 @@ export function restLeft(endsAt: number, now: number): number {
   return Math.max(0, Math.ceil((endsAt - now) / 1000));
 }
 
+/** This long without a set done means the workout was forgotten, not still going. */
+const FORGOTTEN_MS = 60 * 60 * 1000;
+
+/** When a workout finished now really ended: at its last set, if it was then forgotten. */
+export function workoutEnd(session: Pick<WorkoutSession, "startTime" | "lastSetAt">, now: number): number {
+  const { startTime, lastSetAt } = session;
+  if (lastSetAt === undefined || lastSetAt < startTime || now - lastSetAt <= FORGOTTEN_MS) return now;
+  return lastSetAt;
+}
+
 type Replacement = {
   exerciseId: string;
   exerciseName: string;

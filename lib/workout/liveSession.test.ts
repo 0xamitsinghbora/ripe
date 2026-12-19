@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { currentExercise, exerciseAfter, restLeft, swapInSession, undoSwap, upNext } from "./liveSession";
+import { currentExercise, exerciseAfter, restLeft, swapInSession, undoSwap, upNext, workoutEnd } from "./liveSession";
 import type { WorkoutSessionExercise } from "./sessionTypes";
 
 const ex = (instanceId: string, done: boolean[]): WorkoutSessionExercise => ({
@@ -25,6 +25,15 @@ describe("liveSession", () => {
     assert.deepEqual([upNext(session, "a")?.exercise.instanceId, upNext(session, "a")?.number], ["a", 2]);
     assert.equal(upNext(session, "b")?.exercise.instanceId, "c");
     assert.equal(upNext({ exercises: [ex("b", [true])] }, "b"), undefined);
+  });
+  it("ends a forgotten workout at its last set", () => {
+    const min = 60_000;
+    assert.equal(workoutEnd({ startTime: 0, lastSetAt: 40 * min }, 60 * min), 60 * min);
+    assert.equal(workoutEnd({ startTime: 0, lastSetAt: 40 * min }, 100 * min), 100 * min);
+    assert.equal(workoutEnd({ startTime: 0, lastSetAt: 40 * min }, 4260 * min), 40 * min);
+    // Started by an older version, or the clock was moved back.
+    assert.equal(workoutEnd({ startTime: 0 }, 4260 * min), 4260 * min);
+    assert.equal(workoutEnd({ startTime: 50 * min, lastSetAt: 40 * min }, 4260 * min), 4260 * min);
   });
   it("counts rest from the clock", () => {
     assert.equal(restLeft(10_000, 4_500), 6);

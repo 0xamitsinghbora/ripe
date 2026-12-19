@@ -8,6 +8,7 @@ import Text from "@/components/ui/Text";
 import { compareCaption, type ProgressPhoto } from "@/lib/progress/progressPhotos";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import useWeightUnit from "@/lib/units/useWeightUnit";
 
 export type CompareSlot = "before" | "after";
 
@@ -24,6 +25,7 @@ const dateLabel = (photo: ProgressPhoto) => format(photo.takenAt, "d MMM yyyy");
 /** The first and latest photo of a pose side by side, with how far apart they are. */
 export default function PhotoCompare({ before, after, activeSlot, onSlotPress }: Props) {
   const { color } = useColors();
+  const unit = useWeightUnit();
   const comparing = before !== undefined && after !== undefined;
 
   const slot = (which: CompareSlot, photo: ProgressPhoto | undefined) => {
@@ -66,7 +68,7 @@ export default function PhotoCompare({ before, after, activeSlot, onSlotPress }:
         {slot("after", after)}
       </View>
       {comparing ? (
-        <Text variant="headline">{compareCaption(before, after)}</Text>
+        <Text variant="headline">{compareCaption(before, after, unit)}</Text>
       ) : (
         <Text tone="textSecondary">
           {before ? "Take another in 2 weeks to compare." : "Take your first photo to start."}

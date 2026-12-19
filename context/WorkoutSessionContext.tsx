@@ -22,7 +22,7 @@ import type {
 } from "@/lib/workout/sessionTypes";
 import { DEFAULT_REST_SECONDS, applySetUpdates, hasLoggedSets, isSetLogged } from "@/lib/workout/sessionTypes";
 import { haptic } from "@/lib/ui/haptics";
-import { currentExercise, exerciseAfter, restLeft, swapInSession, undoSwap, upNext } from "@/lib/workout/liveSession";
+import { currentExercise, exerciseAfter, restLeft, swapInSession, undoSwap, upNext, workoutEnd } from "@/lib/workout/liveSession";
 import { lastPerformance } from "@/lib/workout/lastPerformance";
 import { firstTarget, isTimed } from "@/lib/workout/loads";
 import type { CatalogExercise } from "@/lib/workout/workoutCatalog";
@@ -386,7 +386,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       cancelWorkout();
       return;
     }
-    const endTime = Date.now();
+    const endTime = workoutEnd(activeSession, Date.now());
     const durationSeconds = Math.max(1, Math.floor((endTime - activeSession.startTime) / 1000));
     const completed = finalizeAndPersistSession(activeSession, endTime, durationSeconds, true);
     trackEvent("workout_completed", {
@@ -447,7 +447,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
 
   const addSpokenSets = useCallback((parsed: VoiceWorkoutParseResponse) => {
     const spoken = buildSessionExercisesFromVoice(parsed, getVoiceExerciseAliases());
-    setActiveSession((prev) => (prev ? { ...prev, exercises: mergeIntoRunning(prev.exercises, spoken) } : null));
+    setActiveSession((prev) => (prev ? { ...prev, lastSetAt: Date.now(), exercises: mergeIntoRunning(prev.exercises, spoken) } : null));
     const count = spoken.reduce((sum, ex) => sum + ex.sets.length, 0);
     Toast.show({
       text: `${count === 1 ? "1 set" : `${count} sets`} added to ${activeSession?.title ?? "your workout"}`,
@@ -638,10 +638,12 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       if (targetEx && targetSet && !targetSet.completed && openSets > 1) {
         startRestTimer(targetEx.restTimerSeconds || DEFAULT_REST_SECONDS, targetEx.exerciseName);
       }
+      const isDone = Boolean(targetSet && !targetSet.completed);
       setActiveSession((prev) => {
         if (!prev) return null;
         return {
           ...prev,
+          ...(isDone ? { lastSetAt: Date.now() } : {}),
           exercises: prev.exercises.map((ex) =>
             ex.instanceId !== instanceId
               ? ex
@@ -763,6 +765,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
           if (!prev) return null;
           return {
             ...prev,
+            lastSetAt: Date.now(),
             exercises: prev.exercises.map((ex) => {
               if (ex.instanceId !== targetExercise.instanceId) return ex;
               const openIdx = ex.sets.findIndex((s) => !s.completed);
@@ -824,7 +827,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
             },
           ],
         };
-        setActiveSession((prev) => (prev ? { ...prev, exercises: [...prev.exercises, newExercise] } : null));
+        setActiveSession((prev) => (prev ? { ...prev, lastSetAt: Date.now(), exercises: [...prev.exercises, newExercise] } : null));
       }
 
       startRestTimer(restSeconds, targetName);
