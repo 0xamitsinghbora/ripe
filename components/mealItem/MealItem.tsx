@@ -2,7 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { DropletIcon, EllipsisIcon, FlagIcon, StarIcon } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import KeyboardFill from "@/components/ui/KeyboardFill";
 import OilPill from "@/components/meal/OilPill";
 import { mealSlot } from "@/components/meal/mealSlot";
 import MacroCard from "@/components/nutrition/MacroCard";
@@ -12,7 +12,6 @@ import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
 import Popover from "@/components/ui/Popover";
 import PressableScale from "@/components/ui/PressableScale";
-import { useSafeArea } from "@/components/ui/SafeArea";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Stepper from "@/components/ui/Stepper";
 import Surface from "@/components/ui/Surface";
@@ -47,7 +46,6 @@ const UNIT_LABELS = { piece: "Pieces", slice: "Slices", ml: "Millilitres", g: GR
 export default function MealItem({ item }: { item: MealItemType }) {
   const router = useRouter();
   const { color } = useColors();
-  const insets = useSafeArea();
   const rollover = dayRollover(useProfile().data);
   const meal = useMeal(item.mealId);
   const favourites = useFavouriteFoods();
@@ -124,7 +122,7 @@ export default function MealItem({ item }: { item: MealItemType }) {
   return (
     <ScreenMain edges={[]}>
       <Stack.Screen options={{ title: `In ${slot}`, headerRight }} />
-      <KeyboardAvoidingView style={styles.grow} behavior="padding" keyboardVerticalOffset={-insets.bottom + 16}>
+      <KeyboardFill>
         <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
           <View style={styles.stack}>
             <View style={styles.top}>
@@ -221,7 +219,7 @@ export default function MealItem({ item }: { item: MealItemType }) {
             </Button>
           </View>
         </ScreenFooter>
-      </KeyboardAvoidingView>
+      </KeyboardFill>
       <ReportFoodModal
         visible={isReporting}
         onClose={() => {

@@ -1,12 +1,11 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import KeyboardFill from "@/components/ui/KeyboardFill";
 import CorrectionCard from "@/components/meal/CorrectionCard";
 import VoiceInputButton from "@/components/meal/VoiceInputButton";
 import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
-import { useSafeArea } from "@/components/ui/SafeArea";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
 import { Toast } from "@/components/ui/Toast";
@@ -31,7 +30,6 @@ const STARTERS = ["Bigger portion", "Smaller portion", "Made with ghee", "Wrong 
 export default function FixMealScreen() {
   const { mealId } = useLocalSearchParams<{ mealId: string }>();
   const router = useRouter();
-  const insets = useSafeArea();
   const meal = useMeal(mealId);
   const rollover = dayRollover(useProfile().data);
   const slot = mealTypeLabel(meal?.mealType ?? "snack", rollover).toLowerCase();
@@ -74,7 +72,7 @@ export default function FixMealScreen() {
   return (
     <ScreenMain edges={[]}>
       <Stack.Screen options={{ title: `Fix ${slot}` }} />
-      <KeyboardAvoidingView style={styles.grow} behavior="padding" keyboardVerticalOffset={-insets.bottom + 16}>
+      <KeyboardFill>
         <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
           <View style={styles.stack}>
             <Text variant="subhead" tone="textSecondary">
@@ -133,7 +131,7 @@ export default function FixMealScreen() {
             </Button>
           </View>
         </ScreenFooter>
-      </KeyboardAvoidingView>
+      </KeyboardFill>
     </ScreenMain>
   );
 }
