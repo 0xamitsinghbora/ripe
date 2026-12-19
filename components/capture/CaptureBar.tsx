@@ -1,15 +1,19 @@
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "expo-router";
-import { ArrowUpIcon, CameraIcon, MicIcon, SquareIcon, type LucideIcon } from "lucide-react-native";
+import { ArrowUpIcon, CameraIcon, MicIcon, type LucideIcon } from "lucide-react-native";
 import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
 import PressableScale from "@/components/ui/PressableScale";
-import useCaptureSend, { currentSlot } from "@/lib/capture/useCaptureSend";
-import { useFrequentFoods } from "@/lib/db/hooks";
-import { useVoiceInput } from "@/lib/meal/useVoiceInput";
+import { onCaptureRequest } from "@/lib/capture/captureBus";
+import useCaptureSend from "@/lib/capture/useCaptureSend";
+import { currentSlot } from "@/lib/meal/mealLogged";
 import { fontFamilyFor } from "@/lib/ui/fonts";
 import { radius, shadowFor, space, typeScale } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import CaptureSuggestions from "./CaptureSuggestions";
+import VoiceMealSheet from "./VoiceMealSheet";
+
+/** The voice sheet slides away before it is unmounted. */
+const SHEET_EXIT_MS = 300;
 
 type Props = {
   placeholder: string;
@@ -28,15 +32,32 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
   const router = useRouter();
   const [text, setText] = useState("");
   const { send, sending, logSuggestion } = useCaptureSend();
-  const frequentFoods = useFrequentFoods(30);
-  const frequentFoodNames = useMemo(() => frequentFoods.map((food) => food.item.name), [frequentFoods]);
-  const voice = useVoiceInput(setText, { frequentFoodNames });
+  const inputRef = useRef<TextInput>(null);
+  const [voice, setVoice] = useState<"closed" | "open" | "closing">("closed");
   const empty = text.trim().length === 0;
 
-  const submit = async () => {
-    voice.stop();
-    if (await send(text)) setText("");
+  const submit = async (line = text) => {
+    if (await send(line)) setText("");
   };
+
+  useEffect(
+    () =>
+      onCaptureRequest((request) => {
+        if (request === "type") inputRef.current?.focus();
+        else setVoice("open");
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    if (voice !== "closing") return;
+    const timer = setTimeout(() => {
+      setVoice("closed");
+    }, SHEET_EXIT_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [voice]);
 
   const iconButton = (Glyph: LucideIcon, label: string, onPress: () => void) => (
     <PressableScale
@@ -65,11 +86,12 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
       <View style={[styles.wrap, { backgroundColor: color("bg") }]}>
         <View style={[styles.pill, { backgroundColor: color("surface"), boxShadow: shadowFor("float", scheme) }]}>
           <TextInput
+            ref={inputRef}
             testID="capture-input"
             accessibilityLabel="Log a meal, workout, weight or water, or ask a question"
             value={text}
             onChangeText={setText}
-            placeholder={voice.isListening ? "Listening…" : placeholder}
+            placeholder={placeholder}
             placeholderTextColor={color("textTertiary")}
             selectionColor={color("text")}
             numberOfLines={1}
@@ -89,14 +111,10 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
           {iconButton(CameraIcon, "Snap a meal", () => {
             router.push("/app/(add)/camera");
           })}
-          {iconButton(
-            voice.isListening ? SquareIcon : MicIcon,
-            voice.isListening ? "Stop listening" : "Say it",
-            () => {
-              if (training) router.push("/app/(workout)/voice-log");
-              else void voice.toggle(text);
-            },
-          )}
+          {iconButton(MicIcon, "Say it", () => {
+            if (training) router.push("/app/(workout)/voice-log");
+            else setVoice("open");
+          })}
           <PressableScale
             feedback="light"
             disabled={empty || sending}
@@ -114,6 +132,20 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
           </PressableScale>
         </View>
       </View>
+      {voice === "closed" ? null : (
+        <VoiceMealSheet
+          visible={voice === "open"}
+          onClose={() => {
+            setVoice("closing");
+          }}
+          onDone={(spoken) => {
+            setVoice("closing");
+            // In the bar while it logs, so the words are still there if it fails.
+            setText(spoken);
+            void submit(spoken);
+          }}
+        />
+      )}
     </View>
   );
 }
