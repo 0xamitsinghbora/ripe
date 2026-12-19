@@ -42,10 +42,12 @@ Import alias: `@/` = repo root (e.g., `@/lib/meal/mealTypes`, `@/shared/api`).
 
 Visual style, layout and information hierarchy are defined in `.agents/skills/healthos-style/SKILL.md`; tokens live in `lib/ui/theme.ts`.
 
-- **Aesthetic:** Deep dark canvas, high-contrast rounded bento cards, editorial serif display headers (with color-highlighted status pills) paired with clean sans-serif body/numbers, and a floating dark pill `TabBar`.
-- **Color discipline:** Use semantic pillar tokens in `lib/ui/tokens.ts` (distinct vibrant accents for Diet, Workout, Recovery, and Sleep/Hydration). Never hard-code hex values, never use generic purple/blue gradients, and never add `✦` AI sparkles.
-- **Layout hierarchy:** Lead dashboards with a unified daily score + 4-pillar breakdown and horizontal actionable coach cards. Do **not** use large stock cutout photos or full-screen 3D mascots (limit expressive icons/badges to compact streak or check-in indicators).
-- **Spacing & primitives:** Follow a strict 4px/8px spacing grid, consistent card radii, and native safe-area insets. Always upgrade and reuse `lib/ui/` and `components/ui/`—never create parallel theme files.
+- **Aesthetic:** Calm and neutral in both light and dark: white (or graphite) rounded cards on a quiet canvas, with soft colour only where it means something. Plus Jakarta Sans is the only font; no serif, no italic.
+- **Main action:** One ink button (`accent`) per screen says what to do next.
+- **Color discipline:** Six soft families (`protein`, `carbs`, `fat`, `water`, `train`, `fiber`), each with one meaning, through `useColorFamily`. Never hard-code hex values, never use gradients, and never add `✦` AI sparkles.
+- **Layout hierarchy:** A capture bar (type, speak, snap) sits above four tabs. Lead each screen with the one thing to do next; detail is one tap away.
+- **Characters:** The user's character appears in onboarding, goal, progress, milestones and as the avatar. Never as a mascot on every screen, and no stock photos.
+- **Spacing & primitives:** Follow the 4px grid, the card radii in `lib/ui/tokens.ts`, and native safe-area insets. Always upgrade and reuse `lib/ui/` and `components/ui/`—never create parallel theme files.
 - **Refactor scope:** Refactor one screen or feature folder at a time. Preserve all existing hooks, state, and business logic when updating UI.
 
 ---
