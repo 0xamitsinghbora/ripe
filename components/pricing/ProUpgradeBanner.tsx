@@ -63,15 +63,14 @@ export function ProUpgradeBanner({
   const { color } = useColors();
 
   return (
-    <Surface style={[styles.banner, { backgroundColor: color("accentSoft") }]}>
+    <Surface style={styles.banner}>
       <View style={styles.bannerHeader}>
-        <CrownIcon size={16} color={color("accent")} />
-        <Text variant="subhead" weight="600" style={[styles.bannerText, { color: color("accent") }]}>
+        <CrownIcon size={18} color={color("text")} />
+        <Text weight="600" style={styles.bannerText}>
           {message}
         </Text>
       </View>
       <Button
-        size="sm"
         onPress={() => {
           router.push({
             pathname: "/app/(settings)/pro",
@@ -79,7 +78,7 @@ export function ProUpgradeBanner({
           });
         }}
       >
-        Unlock Ripe Pro
+        See Ripe Pro
       </Button>
     </Surface>
   );
@@ -87,7 +86,7 @@ export function ProUpgradeBanner({
 
 const styles = StyleSheet.create({
   banner: {
-    gap: space.sm,
+    gap: space.md,
   },
   bannerHeader: {
     flexDirection: "row",
