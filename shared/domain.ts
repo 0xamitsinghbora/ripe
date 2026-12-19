@@ -735,6 +735,9 @@ export type WeeklyCheckInSummary =
       weekly_rate_kg?: number;
     });
 
+/** One time with the tape, cm. */
+export type TapeEntry = { at: number; neck: number; waist: number; hip: number };
+
 export type Profile = {
   targets: Targets;
   hasCompletedOnboarding: boolean;
@@ -754,6 +757,14 @@ export type Profile = {
    * plan picks the split.
    */
   macroSplit?: { protein: number; fat: number };
+  /** kcal the user added to (or took off) the plan's daily calories by hand. Kept like `macroSplit`. */
+  kcalShift?: number;
+  /** What the plan alone would set, kept while `targets` holds the user's own numbers. */
+  suggestedTargets?: Targets;
+  /** The user turned automatic changes off: the plan still learns, `targets` stay. */
+  holdsTargets?: boolean;
+  /** Tape measurements over time, cm, oldest first. `data` holds the latest. */
+  measurements?: TapeEntry[];
   /** The latest automatic change, until the user has seen it. */
   planNotice?: {
     /** `stopped`: ended early because weight got too low. */

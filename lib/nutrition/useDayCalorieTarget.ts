@@ -6,12 +6,12 @@ import {
   type DayTargetsState,
 } from "@/lib/db/repositories/dayTargetRepository";
 import { useStoredJson } from "@/lib/storage/mmkv";
-import { dayCalorieTarget, isPaused } from "@/shared/nutrition/dayTargets";
+import { dayCalorieTarget, isPaused, weekendBankKcal } from "@/shared/nutrition/dayTargets";
 import { calorieFloor } from "@/shared/nutrition/computeCalorieTarget";
 
 /**
- * The calorie target for one day (local midnight), with trims, festival
- * banking and a paused plan applied. Use this instead of
+ * The calorie target for one day (local midnight), with trims, festival and
+ * weekend banking and a paused plan applied. Use this instead of
  * `profile.targets.calories` wherever a specific day is shown.
  */
 export function useDayCalorieTarget(day: number) {
@@ -20,14 +20,18 @@ export function useDayCalorieTarget(day: number) {
   // Sex unknown (onboarding not finished): use the lower floor, so a trim never lifts a target set below 1,600.
   return useMemo(() => {
     const base = profile.targets.calories;
+    const floor = calorieFloor(profile.data?.sex ?? "female");
+    const weekendBanking = profile.data?.weekendBanking === true;
     const calories = dayCalorieTarget({
       base,
       day,
       adjustments: state.adjustments,
-      floor: calorieFloor(profile.data?.sex ?? "female"),
+      floor,
       pause: state.pause,
+      weekendBanking,
     });
     const reasons = [...new Set(state.adjustments.filter((a) => a.day === day).map((a) => a.reason))];
-    return { calories, base, change: calories - base, reasons, paused: isPaused(state.pause, day) };
+    const banked = weekendBanking ? weekendBankKcal(day, base, floor) : 0;
+    return { calories, base, change: calories - base, reasons, banked, paused: isPaused(state.pause, day) };
   }, [profile, state, day]);
 }

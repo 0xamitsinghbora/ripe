@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { readCachedCheckInRecalibration, readLastCheckInRecalibration, recalibrateCheckIn } from "@/lib/api/client";
+import { planProfile } from "./customTargets";
 import { isWaterDay } from "@/lib/body/cycle";
 import { useCycleLog } from "@/lib/body/cycleStore";
 import { useAllMeals, useProfile, useWeighIns } from "@/lib/db/hooks";
@@ -46,6 +47,7 @@ export default function useCheckIn(): CheckInRecalibrateResponse {
       profile.data.sex === "female" &&
       profile.data.menopauseStage !== "menopause" &&
       cycle.enabled &&
+      cycle.hidesWaterDays !== false &&
       cycle.periods.length > 0;
     const waterFn = cycleWaterActive
       ? (at: number) => isWaterDay(at, cycle.periods, profile.data?.menopauseStage)
@@ -58,7 +60,7 @@ export default function useCheckIn(): CheckInRecalibrateResponse {
       dayBucket: bucket,
       now: nowTs,
       request: {
-        profile,
+        profile: planProfile(profile),
         weighIns: weighIns
           .filter((w) => w.at >= weighInCutoff)
           .map((w) => ({

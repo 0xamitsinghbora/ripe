@@ -3,7 +3,7 @@ import type { Profile, Targets } from "@/shared/domain";
 type MacroSplit = NonNullable<Profile["macroSplit"]>;
 
 /** Bounds a split can be set to, in percent of calories. */
-const SPLIT_LIMITS = {
+export const SPLIT_LIMITS = {
   protein: { min: 10, max: 50 },
   fat: { min: 15, max: 50 },
   /** Carbs get the rest, never less than this. */
@@ -11,9 +11,9 @@ const SPLIT_LIMITS = {
 } as const;
 
 export function clampSplit(split: MacroSplit): MacroSplit {
-  const protein = Math.min(SPLIT_LIMITS.protein.max, Math.max(SPLIT_LIMITS.protein.min, Math.round(split.protein)));
+  const protein = Math.min(SPLIT_LIMITS.protein.max, Math.max(SPLIT_LIMITS.protein.min, split.protein));
   const fatMax = Math.min(SPLIT_LIMITS.fat.max, 100 - SPLIT_LIMITS.carbsMin - protein);
-  const fat = Math.min(fatMax, Math.max(SPLIT_LIMITS.fat.min, Math.round(split.fat)));
+  const fat = Math.min(fatMax, Math.max(SPLIT_LIMITS.fat.min, split.fat));
   return { protein, fat };
 }
 

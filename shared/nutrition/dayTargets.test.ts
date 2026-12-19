@@ -81,3 +81,24 @@ describe("addDays and pruneAdjustments", () => {
     assert.deepEqual(pruneAdjustments(list, MON).map((a) => a.id), ["b"]);
   });
 });
+
+describe("weekend banking", () => {
+  const friday = new Date(2026, 11, 18).getTime();
+  const saturday = addDays(friday, 1);
+  const sunday = addDays(friday, 2);
+  const on = (day: number, base: number) =>
+    dayCalorieTarget({ base, day, adjustments: [], floor: 1600, weekendBanking: true });
+
+  it("holds 150 back on weekdays and gives it all on Saturday", () => {
+    assert.equal(on(friday, 2100), 1950);
+    assert.equal(on(saturday, 2100), 2850);
+    assert.equal(on(sunday, 2100), 2100);
+  });
+
+  it("banks less near the floor, and nothing under it", () => {
+    assert.equal(on(friday, 1650), 1600);
+    assert.equal(on(saturday, 1650), 1900);
+    assert.equal(on(friday, 1600), 1600);
+    assert.equal(on(saturday, 1600), 1600);
+  });
+});

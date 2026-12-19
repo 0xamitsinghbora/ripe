@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   cycleConcern,
+  cycleHeadline,
   cycleLength,
+  cyclePhase,
+  cycleValue,
+  cycleWaterNote,
   dayKeyOf,
   isWaterDay,
   nextPeriodStart,
@@ -79,4 +83,41 @@ void test("perimenopause allows 45-90d intervals and signals menopause at 12 mon
   assert.equal(isWaterDay(at(2026, 11, 12), periPeriods, "menopause"), false);
   assert.equal(cycleConcern([{ start: "2026-11-12" }], now, "menopause"), "postmenopausal");
   assert.equal(cycleConcern([], now, "menopause"), undefined);
+});
+
+void test("where today is in the cycle", () => {
+  // Usual cycle 30 days, last start 29 Nov.
+  const phase = cyclePhase(periods, at(2026, 12, 24));
+  assert.deepEqual(phase, { day: 26, length: 30, daysLeft: 5 });
+  assert.equal(phase && cycleHeadline(phase), "Period likely in 5 days");
+  assert.deepEqual(cyclePhase(periods, at(2026, 11, 29)), { day: 1, length: 30, daysLeft: 30 });
+  assert.equal(cyclePhase([], at(2026, 12, 24)), undefined);
+  assert.equal(cyclePhase(periods, at(2026, 12, 24), "menopause"), undefined);
+  // A forgotten log says nothing about today.
+  assert.equal(cyclePhase(periods, at(2027, 4, 1)), undefined);
+});
+
+void test("the headline around the expected day", () => {
+  const say = (day: number, daysLeft: number) => cycleHeadline({ day, length: 30, daysLeft });
+  assert.equal(say(3, 28), "Your period");
+  assert.equal(say(30, 1), "Period likely tomorrow");
+  assert.equal(say(31, 0), "Period likely today");
+  assert.equal(say(32, -1), "1 day later than usual");
+  assert.equal(say(35, -4), "4 days later than usual");
+});
+
+void test("the water note only on days the scale may read high", () => {
+  const note = (day: number, daysLeft: number) => cycleWaterNote({ day, length: 30, daysLeft });
+  assert.match(note(26, 5) ?? "", /rises 1 to 2 kg/);
+  assert.match(note(2, 29) ?? "", /goes in the next few days/);
+  assert.equal(note(14, 17), undefined);
+  assert.equal(note(40, -9), undefined);
+});
+
+void test("the settings row says the day, or that it's off", () => {
+  const log = { enabled: true, periods };
+  assert.equal(cycleValue(log, at(2026, 12, 22)), "Day 24");
+  assert.equal(cycleValue({ enabled: true, periods: [] }, at(2026, 12, 22)), "On");
+  assert.equal(cycleValue({ ...log, enabled: false }, at(2026, 12, 22)), "Off");
+  assert.equal(cycleValue(log, at(2026, 12, 22), "menopause"), "Menopause");
 });
