@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { milestoneCopy, milestoneReached, milestoneSentence } from "./milestones";
+import { milestoneCopy, milestonePlace, milestoneReached, milestoneSentence, newMilestone } from "./milestones";
 import { trendWeightAt } from "./trendWeight";
 
 const base = { goal: "lose" as const, startKg: 80, shown: [] as number[] };
@@ -33,6 +33,33 @@ describe("milestoneReached", () => {
     });
     assert.match(milestoneSentence(["pcos"]), /PCOS/);
     assert.match(milestoneSentence(undefined), /blood pressure/);
+  });
+});
+
+describe("newMilestone", () => {
+  const DAY = 86_400_000;
+  const path = [
+    { at: 0, kg: 80 },
+    { at: 30 * DAY, kg: 76.4 },
+    { at: 31 * DAY, kg: 75.2 },
+  ];
+
+  it("comes from the newest weigh-in, once", () => {
+    assert.equal(newMilestone({ goal: "lose", weighIns: path, shown: [], now: 31 * DAY }), 5);
+    assert.equal(newMilestone({ goal: "lose", weighIns: path, shown: [5], now: 31 * DAY }), null);
+  });
+
+  it("is nothing for an old weigh-in, or the first one", () => {
+    assert.equal(newMilestone({ goal: "lose", weighIns: path, shown: [], now: 40 * DAY }), null);
+    assert.equal(newMilestone({ goal: "lose", weighIns: path.slice(0, 1), shown: [], now: 0 }), null);
+  });
+});
+
+describe("milestonePlace", () => {
+  it("counts the stops before the goal, and the goal", () => {
+    assert.deepEqual(milestonePlace(5, 80, 64), { number: 1, total: 4 });
+    assert.deepEqual(milestonePlace(10, 80, 70), { number: 2, total: 3 });
+    assert.deepEqual(milestonePlace(5, 80, undefined), { number: 1, total: 4 });
   });
 });
 
