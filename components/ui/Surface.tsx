@@ -1,6 +1,7 @@
 import useColors from "@/lib/ui/useColors";
-import { continuousCurve, radius, shadows, space } from "@/lib/ui/tokens";
-import { StyleSheet, View, type ViewProps } from "react-native";
+import { continuousCurve, familyFor, radius, shadowFor, space, type FamilyKey } from "@/lib/ui/tokens";
+import { View, type ViewProps } from "react-native";
+import { TintInkContext } from "./TintInkContext";
 
 type Props = ViewProps & {
   children?: React.ReactNode;
@@ -8,24 +9,28 @@ type Props = ViewProps & {
   padding?: "none" | "md" | "lg";
   /** `raised` for elements floating above other surfaces. */
   tone?: "default" | "raised" | "fill";
+  /** A colour family: pale background, no shadow, and child `Text` in the family ink. */
+  tint?: FamilyKey;
 };
 
 /**
- * A rounded bento card on the screen background. In dark mode, Graphite
- * surfaces separate from the Night canvas by tone and a subtle hairline edge;
- * in light mode, a crisp contact shadow lifts cards off the canvas.
+ * A card: radius 26, with a soft contact shadow in light and only a hairline
+ * edge in dark. `tint` makes it a flat card in one colour family.
  */
 export default function Surface({
   children,
   padding = "lg",
   tone = "default",
+  tint,
   style,
   ...props
 }: Props) {
   const { color, scheme } = useColors();
+  const family = tint ? familyFor(scheme, tint) : undefined;
   const bg =
-    tone === "raised" ? color("surfaceRaised") : tone === "fill" ? color("fill") : color("surface");
-  const isDarkCard = scheme === "dark" && tone !== "fill";
+    family?.tint ??
+    (tone === "raised" ? color("surfaceRaised") : tone === "fill" ? color("fill") : color("surface"));
+  const flat = family !== undefined || tone === "fill";
 
   return (
     <View
@@ -35,20 +40,16 @@ export default function Surface({
           borderRadius: radius.lg,
           padding: padding === "none" ? 0 : padding === "md" ? space.md : space.lg,
           overflow: padding === "none" ? "hidden" : undefined,
-          borderWidth: isDarkCard ? StyleSheet.hairlineWidth : undefined,
-          borderColor: isDarkCard
-            ? tone === "raised"
-              ? color("text", 0.12)
-              : color("border", 0.65)
-            : undefined,
-          boxShadow: tone !== "fill" && scheme !== "dark" ? shadows.card : undefined,
+          // Callers that reserve a border width get no visible line until they colour it.
+          borderColor: "transparent",
+          boxShadow: flat ? undefined : shadowFor("card", scheme),
         },
         continuousCurve,
         style,
       ]}
       {...props}
     >
-      {children}
+      {family ? <TintInkContext value={family.ink}>{children}</TintInkContext> : children}
     </View>
   );
 }

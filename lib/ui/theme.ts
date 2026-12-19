@@ -56,6 +56,18 @@ type SemanticColors = {
   chartBar: RGB;
   /** Ring and progress-bar tracks. */
   track: RGB;
+  /** A main button that's off. */
+  disabledFill: RGB;
+  /** A switch that's off. */
+  switchOff: RGB;
+  /** The selected segment of a `SegmentedControl`. */
+  segment: RGB;
+  /** Dashed goal and target lines on charts. */
+  goalLine: RGB;
+  /** The grab handle on sheets. */
+  grabber: RGB;
+  /** The dim layer behind sheets; use at 35%. */
+  scrim: RGB;
   /** Scheme-independent white — camera overlays, media scrims. */
   white: RGB;
   /** Scheme-independent black — scrims, shadows. */
@@ -88,6 +100,12 @@ const light: SemanticColors = {
   info: [47, 166, 192], // #2FA6C0 water
   chartBar: [214, 215, 220], // #D6D7DC
   track: [238, 238, 234], // #EEEEEA
+  disabledFill: [220, 220, 216], // #DCDCD8
+  switchOff: [220, 220, 216], // #DCDCD8
+  segment: [255, 255, 255], // #FFFFFF
+  goalLine: [196, 197, 203], // #C4C5CB
+  grabber: [208, 208, 212], // #D0D0D4
+  scrim: [20, 20, 28], // #14141C
   white: [255, 255, 255],
   black: [0, 0, 0],
 };
@@ -118,6 +136,12 @@ const dark: SemanticColors = {
   info: [98, 198, 220], // #62C6DC water
   chartBar: [59, 60, 67], // #3B3C43
   track: [42, 42, 48], // #2A2A30
+  disabledFill: [46, 46, 51], // #2E2E33
+  switchOff: [58, 58, 64], // #3A3A40
+  segment: [58, 58, 64], // #3A3A40
+  goalLine: [90, 90, 98], // #5A5A62
+  grabber: [74, 74, 80], // #4A4A50
+  scrim: [0, 0, 0], // #000000
   white: [255, 255, 255],
   black: [0, 0, 0],
 };
@@ -218,6 +242,7 @@ export type TypeVariant =
   | "title2"
   | "headline"
   | "body"
+  | "callout"
   | "subhead"
   | "caption"
   | "overline";
@@ -246,6 +271,8 @@ export const typeScale: Record<TypeVariant, TypeStyle> = {
   headline: { fontSize: 17, lineHeight: 22, fontWeight: "800" },
   /** Row titles; names use 600 or 700. */
   body: { fontSize: 16, lineHeight: 22, fontWeight: "500" },
+  /** Text buttons and short action labels. */
+  callout: { fontSize: 15, lineHeight: 20, fontWeight: "700" },
   /** Supporting text. */
   subhead: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
   /** Meta lines ("Lunch · 1:30 PM"). */
@@ -266,6 +293,10 @@ export const shadows = {
   card: "0 1px 2px rgba(20, 20, 30, 0.05), 0 0 0 1px rgba(20, 20, 30, 0.04)",
   /** Dark cards: no shadow, only an edge. */
   cardDark: "0 0 0 1px rgba(255, 255, 255, 0.06)",
+  /** The selected segment of a `SegmentedControl`. */
+  segment: "0 1px 3px rgba(0, 0, 0, 0.12)",
+  /** Sheets rising from the bottom edge. */
+  sheet: "0 -10px 40px rgba(0, 0, 0, 0.12)",
   /** The capture bar and other floating bars. */
   float: "0 10px 30px rgba(20, 20, 30, 0.10), 0 0 0 1px rgba(20, 20, 30, 0.05)",
   floatDark: "0 0 0 1px rgba(255, 255, 255, 0.09)",
