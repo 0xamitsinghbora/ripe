@@ -1,0 +1,25 @@
+# Capture bar (N-02): water typed on Today, undone, then a set that opens the workout review.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(tabs)"
+      SCREEN: "screen-tabs-index"
+- tapOn:
+    id: "capture-input"
+- inputText: "water 500"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Water added.*"
+    timeout: 5000
+- tapOn: "Undo"
+- assertNotVisible: "Water added.*"
+- tapOn:
+    id: "capture-input"
+- inputText: "bench 3x8 at 50 kg"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Barbell Bench Press"
+    timeout: 15000
