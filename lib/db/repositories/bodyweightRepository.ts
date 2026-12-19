@@ -15,4 +15,15 @@ export function addWeighIns(entries: readonly Omit<WeighIn, "id">[]): void {
   store.save([...store.get(), ...entries.map((entry) => ({ id: generateId(), ...entry }))]);
 }
 
+/** Saves one weigh-in and returns its id, for Undo. */
+export function addWeighIn(entry: Omit<WeighIn, "id">): string {
+  const id = generateId();
+  store.save([...store.get(), { id, ...entry }]);
+  return id;
+}
+
+export function removeWeighIn(id: string): void {
+  store.save(store.get().filter((entry) => entry.id !== id));
+}
+
 export const resetWeighIns = store.clear;
