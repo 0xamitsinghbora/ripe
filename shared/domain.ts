@@ -692,7 +692,7 @@ export type StaplePrices = Partial<Record<PricedStaple, number>>;
 export const DEFAULT_KITCHEN_APPLIANCES: KitchenAppliance[] = ["gas_stove", "pressure_cooker", "mixer_grinder", "fridge"];
 
 /** Session lengths offered when a workout plan is generated, in minutes. */
-export const WORKOUT_SESSION_MINUTES = [30, 45, 60, 75, 90] as const;
+export const WORKOUT_SESSION_MINUTES = [20, 30, 45, 60] as const;
 export const DEFAULT_WORKOUT_SESSION_MINUTES = 60;
 
 /** Equipment a workout plan can use. Bodyweight is always assumed. */

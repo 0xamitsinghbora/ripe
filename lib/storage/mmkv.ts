@@ -103,3 +103,24 @@ export function subscribeToKey(key: string, onChange: () => void): () => void {
   });
   return () => { listener.remove(); };
 }
+
+/** The last value each key was given by `writeOwn`, as stored. */
+const ownWrites = new Map<string, string | undefined>();
+
+/** Saves state a context holds; null clears the key. Pairs with `subscribeToOthers`. */
+export function writeOwn(key: string, value: unknown): void {
+  const raw = value === null ? undefined : JSON.stringify(value);
+  ownWrites.set(key, raw);
+  if (raw === undefined) storage.delete(key);
+  else storage.set(key, raw);
+}
+
+/**
+ * `subscribeToKey`, minus our own `writeOwn` saves. Reading those back would
+ * put a saved value over a newer one that React hasn't rendered yet.
+ */
+export function subscribeToOthers(key: string, onChange: () => void): () => void {
+  return subscribeToKey(key, () => {
+    if (storage.getString(key) !== ownWrites.get(key)) onChange();
+  });
+}
