@@ -25,6 +25,8 @@ export type WorkoutSessionExercise = {
   equipment: string; // e.g. "Barbell", "Dumbbell", "Cable", "Machine", "Bodyweight"
   restTimerSeconds: number; // Default rest duration (e.g. 90, 120)
   notes?: string;
+  /** What the plan or routine asks for ("8-12", "30 sec"). */
+  targetReps?: string;
   sets: WorkoutSet[];
 };
 
@@ -37,6 +39,8 @@ export type PersonalRecord = {
 
 export type WorkoutSession = {
   id: string;
+  /** The exercise on screen while it runs, when it was picked. */
+  currentId?: string;
   title: string;
   startTime: number; // Timestamp ms
   endTime?: number; // Timestamp ms
@@ -49,6 +53,8 @@ export type WorkoutSession = {
   prs?: PersonalRecord[];
   routineId?: string;
   routineTitle?: string;
+  /** How hard it felt, out of 10: easy 3, just right 6, too hard 9. */
+  rpe?: number;
 };
 
 export type RoutineExerciseTemplate = {
@@ -60,6 +66,9 @@ export type RoutineExerciseTemplate = {
   targetReps: string; // e.g. "8-10"
   restTimerSeconds: number;
   notes?: string;
+  /** The plan's target for the next session, after what was logged before. */
+  nextWeightKg?: number;
+  nextReps?: number;
 };
 
 export type WorkoutRoutine = {
@@ -69,12 +78,18 @@ export type WorkoutRoutine = {
   exercises: RoutineExerciseTemplate[];
   lastPerformed?: number; // Timestamp ms
   color?: string;
+  /** Weekdays it repeats on (0 = Sunday). */
+  weekdays?: number[];
 };
 
 export type RestTimerState = {
   active: boolean;
   remainingSeconds: number;
   totalSeconds: number;
+  /** When it's over. The clock decides, so rest keeps counting with the phone locked. */
+  endsAt: number;
+  /** Tells one rest from the next. */
+  startedAt: number;
   exerciseName?: string;
 };
 
@@ -82,10 +97,10 @@ export const SET_TYPE_LABELS: Record<
   WorkoutSetType,
   { label: string; badge: string; tone: "textSecondary" | "warning" | "info" | "danger" }
 > = {
-  normal: { label: "Normal Set", badge: "", tone: "textSecondary" },
-  warmup: { label: "Warm Up", badge: "W", tone: "warning" },
-  dropset: { label: "Drop Set", badge: "D", tone: "info" },
-  failure: { label: "Failure", badge: "F", tone: "danger" },
+  normal: { label: "Normal", badge: "", tone: "textSecondary" },
+  warmup: { label: "Warm-up", badge: "W", tone: "warning" },
+  dropset: { label: "Drop set", badge: "D", tone: "info" },
+  failure: { label: "To failure", badge: "F", tone: "danger" },
 };
 
 /** A set counts as logged once it is checked off with reps (bodyweight sets carry no weight). */
