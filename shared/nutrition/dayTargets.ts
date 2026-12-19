@@ -46,6 +46,11 @@ export function isPaused(pause: PlanPause | undefined, day: number): pause is Pl
 /** Weekend banking: kcal held back each day Monday to Friday. */
 export const BANK_PER_WEEKDAY = 150;
 
+/** What each weekday gives up for Saturday: 150, or as much as the floor leaves room for. */
+export function weekdayHoldKcal(base: number, floor: number): number {
+  return Math.min(BANK_PER_WEEKDAY, Math.max(0, Math.round(base - floor)));
+}
+
 /**
  * What weekend banking moves on one day: up to 150 off Monday to Friday, and
  * the five days' sum on Saturday. A target near the floor banks less, so no
@@ -53,7 +58,7 @@ export const BANK_PER_WEEKDAY = 150;
  */
 export function weekendBankKcal(day: number, base: number, floor: number): number {
   const weekday = new Date(day).getDay();
-  const held = Math.min(BANK_PER_WEEKDAY, Math.max(0, Math.round(base - floor)));
+  const held = weekdayHoldKcal(base, floor);
   if (weekday >= 1 && weekday <= 5) return held === 0 ? 0 : -held;
   return weekday === 6 ? held * 5 : 0;
 }

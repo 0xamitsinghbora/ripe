@@ -61,7 +61,7 @@ export default function SetupMeals({ setup }: { setup: PlanSetup }) {
         <ListSection>
           <ListRow
             title="Save room for Saturday"
-            subtitle="150 kcal less Monday to Friday, 750 more on Saturday."
+            subtitle="Up to 150 kcal less Monday to Friday, saved for Saturday."
             trailing={
               <Switch
                 value={answers.weekendBanking}

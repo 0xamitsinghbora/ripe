@@ -17,6 +17,9 @@ import planDayTotals from "@/lib/mealPlan/planDayTotals";
 import { fiberNote, planCostNote, planWeek } from "@/lib/mealPlan/planWeek";
 import usePlanNotes from "@/lib/mealPlan/usePlanNotes";
 import { space } from "@/lib/ui/tokens";
+import { calorieFloor } from "@/shared/nutrition/computeCalorieTarget";
+import { weekdayHoldKcal } from "@/shared/nutrition/dayTargets";
+import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 import type { DietPlan } from "@/shared/plans";
 
 /** FD-15: what the plan adds up to. `?view=nutrients` lists today's nutrients one by one. */
@@ -37,6 +40,7 @@ function PlanWeek({ plan }: { plan: DietPlan }) {
   const { notes, fiberGoal } = usePlanNotes(plan);
   const cost = planCostNote(plan.budgetAnalysis?.estimatedMonthlyTotal);
   const isBanked = plan.weekendBankingApplied === true;
+  const held = weekdayHoldKcal(plan.targetMacros ? macrosToKcal(plan.targetMacros) : 0, calorieFloor(data?.sex ?? "female"));
   const wantsBanking = data?.weekendBanking === true;
   const banking =
     wantsBanking === isBanked ? (isBanked ? "On Saturday" : "Off") : `${wantsBanking ? "Starts" : "Stops"} with your next plan`;
@@ -55,7 +59,9 @@ function PlanWeek({ plan }: { plan: DietPlan }) {
         <BarWeek title="Planned calories" days={week.days} highlightIndex={new Date().getDay()} />
         {isBanked ? (
           <Text variant="subhead" weight="500" tone="textSecondary">
-            150 kcal less on weekdays, so Saturday can have 750 more. The week adds up the same.
+            {held > 0
+              ? `${held} kcal less on weekdays, so Saturday can have ${held * 5} more. The week adds up the same.`
+              : "Your target is as low as we go, so no day gives up calories for Saturday."}
           </Text>
         ) : null}
       </Surface>

@@ -148,7 +148,7 @@ export default function TargetsScreen() {
             />
             <ListRow
               title="Weekend banking"
-              subtitle="Eat 150 less on weekdays, more on Saturday"
+              subtitle="Eat up to 150 less on weekdays, more on Saturday"
               trailing={
                 <Switch
                   value={data.weekendBanking === true}
