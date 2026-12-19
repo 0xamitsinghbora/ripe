@@ -18,16 +18,17 @@ appId: com.ripe.app
     timeout: 10000
 - tapOn: "Log weight"
 - extendedWaitUntil:
-    visible: "Log bodyweight"
+    visible: "Today's weight"
     timeout: 5000
-- tapOn: "Bodyweight.*"
+- tapOn: "Weight in kilograms"
+- eraseText: 5
 - inputText: "71.5"
-- tapOn: "Log"
+- tapOn: "Save"
 # Saving shows the value as a toast and closes the modal.
 - extendedWaitUntil:
-    visible: "71.5 kg"
+    visible: "Weight saved.*71.5 kg"
     timeout: 5000
 - extendedWaitUntil:
     visible: "Log weight"
     timeout: 5000
-- assertNotVisible: "Log bodyweight"
+- assertNotVisible: "Today's weight"

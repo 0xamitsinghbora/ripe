@@ -8,3 +8,11 @@ export function trendWeightAt(weighIns: readonly { at: number; kg: number }[], a
   if (window.length === 0) return undefined;
   return Math.round((window.reduce((s, w) => s + w.kg, 0) / window.length) * 10) / 10;
 }
+
+/** How far the trend moved in the last 7 days, kg. Undefined until both ends have a weigh-in. */
+export function weekWeightChange(weighIns: readonly { at: number; kg: number }[], now: number): number | undefined {
+  const current = trendWeightAt(weighIns, now);
+  const before = trendWeightAt(weighIns, now - TREND_DAYS * DAY_MS);
+  if (current === undefined || before === undefined) return undefined;
+  return Math.round((current - before) * 10) / 10;
+}

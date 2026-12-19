@@ -7,9 +7,7 @@ import { findGoalBoost, planFields, projectGoal } from "@/lib/body/goalPlan";
 import Button from "@/components/ui/Button";
 import { plannedWorkouts } from "@/lib/nutrition/buildNutritionInputs";
 import { answeredPerson, planTargets } from "@/lib/onboarding/planTargets";
-import { getTwinAsset } from "@/lib/body/avatars";
-import { getGoalOptions } from "@/lib/body/goals";
-import { getMinBodyFat } from "@/lib/nutrition/bodyProjection";
+import { bodyPictures } from "@/lib/body/goalPicture";
 import assessBody from "@/lib/body/assessBody";
 import { addPlanTime, formatPlanTime, getPlanTimeRange, weightOnDate } from "@/lib/nutrition/planTime";
 import { getCheckpoints, getDisplayCheckpoints } from "@/lib/nutrition/checkpoints";
@@ -115,21 +113,7 @@ export default function OnboardingPlan() {
   const goalPhase = phases.at(-1);
   const goalWeight = goalPhase?.targetWeight;
   const kgToGo = goalWeight === undefined ? 0 : Math.abs(goalWeight - data.weight);
-  // The option behind the saved goal: an untouched recommendation has no key.
-  const goalMuscle =
-    getGoalOptions({
-      sex: person.sex,
-      bmi: data.weight / (data.height * data.height),
-      body,
-      minBodyFat: getMinBodyFat(person.sex, data.weight, data.height, body.bodyFat),
-    }).find((option) => option.extraMuscle === data.goalExtraMuscle && option.bodyFat === data.goalBodyFat)?.muscle ??
-    body.muscle;
-  const goalPicture = getTwinAsset(
-    person.sex,
-    data.targetBodyFat ?? body.bodyFat,
-    goalMuscle,
-    (goalWeight ?? data.weight) / (data.height * data.height),
-  );
+  const goalPicture = bodyPictures(person).goal;
   const planTime = formatPlanTime(totalWeeks, spread, isWeighed);
 
   return (
