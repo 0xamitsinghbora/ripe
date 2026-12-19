@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useOnboardingContext } from "@/context/OnboardingContext";
-import { trackEvent } from "@/lib/analytics";
+import { isAnalyticsOptedOut, trackEvent } from "@/lib/analytics";
 import { planSteps, resolveStep, revealStep, type OnboardingStepType } from "./planSteps";
+import OnboardingConsent, { ConsentFooter } from "./steps/basics/OnboardingConsent";
 import OnboardingWelcome, { HaveAccountButton } from "./steps/basics/OnboardingWelcome";
 import OnboardingReminders, { RemindersFooter } from "./steps/end/OnboardingReminders";
 import OnboardingSave, { NotNowFooter } from "./steps/end/OnboardingSave";
@@ -31,6 +32,15 @@ const steps: OnboardingStepType[] = [
     scrollView: true,
     nextLabel: "Get started",
     below: <HaveAccountButton />,
+  },
+  {
+    // Before the first health question. Only "I agree" moves on.
+    screen: <OnboardingConsent key="consent" />,
+    completed: ({ data }) => data.healthConsentAt !== undefined,
+    skip: () => false,
+    showHeader: true,
+    scrollView: true,
+    footer: <ConsentFooter />,
   },
   ...planSteps,
   revealStep,
@@ -68,7 +78,8 @@ export default function Onboarding() {
   const [isCompletingOnboarding, setIsCompletingOnboarding] = useState(false);
 
   useEffect(() => {
-    if (!startedTrackedRef.current) {
+    // The first steps come before the question, so most people start at the third.
+    if (!startedTrackedRef.current && !isAnalyticsOptedOut()) {
       startedTrackedRef.current = true;
       trackEvent("onboarding_started", { step_count: steps.length });
     }
@@ -121,6 +132,7 @@ export default function Onboarding() {
       motivations: data.motivations ?? [],
       eventDate: data.eventDate,
       weighedAt: data.weighedAt,
+      healthConsentAt: data.healthConsentAt,
       goalOption: data.goalOption,
       lifestyleConditions: data.lifestyleConditions,
       maternity: maternityOf(data),

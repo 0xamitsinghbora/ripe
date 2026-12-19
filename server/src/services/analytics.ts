@@ -67,7 +67,15 @@ export type CreateServerAnalyticsOptions = {
   host?: string;
   disabled?: boolean;
   client?: PostHogNodeClientLike;
+  /**
+   * Whether the person behind the current request shares how they use the app.
+   * Without a yes, events are counted but linked to nobody.
+   */
+  hasConsent?: () => boolean;
 };
+
+/** Everyone who doesn't share their usage, counted together. */
+const ANONYMOUS_ID = "server";
 
 const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
 
@@ -101,9 +109,12 @@ export function createServerAnalytics(
     return createNoopAnalytics();
   }
 
-  const middleware: MiddlewareHandler = rawPostHog
-    ? posthogHonoMiddleware(rawPostHog)
-    : noopMiddleware;
+  const hasConsent = options.hasConsent ?? (() => false);
+  const idFor = (distinctId: string) => (hasConsent() ? distinctId : ANONYMOUS_ID);
+
+  const posthogMiddleware = rawPostHog ? posthogHonoMiddleware(rawPostHog) : noopMiddleware;
+  const middleware: MiddlewareHandler = (c, next) =>
+    hasConsent() ? posthogMiddleware(c, next) : noopMiddleware(c, next);
 
   return {
     enabled: true,
@@ -112,7 +123,7 @@ export function createServerAnalytics(
       if (!distinctId) return;
       try {
         client.capture({
-          distinctId,
+          distinctId: idFor(distinctId),
           event,
           properties: sanitizeEventProperties(properties),
         });
@@ -121,7 +132,7 @@ export function createServerAnalytics(
       }
     },
     identify(distinctId, properties) {
-      if (!distinctId) return;
+      if (!distinctId || !hasConsent()) return;
       try {
         const cleaned = sanitizeEventProperties(properties);
         if (Object.keys(cleaned).length === 0) return;
@@ -136,7 +147,7 @@ export function createServerAnalytics(
     captureException(error, distinctId, properties) {
       try {
         client.captureException(error, {
-          distinctId: distinctId || "server",
+          distinctId: idFor(distinctId || ANONYMOUS_ID),
           properties: sanitizeEventProperties(properties),
         });
       } catch {

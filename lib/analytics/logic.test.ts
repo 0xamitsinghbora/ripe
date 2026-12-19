@@ -75,6 +75,7 @@ describe("lib/analytics/logic", () => {
 
   it("emits first_food_log once and marks subsequent meals with is_first_meal=false", () => {
     const store = createMemoryStorage();
+    writeAnalyticsOptOut(store, false);
     const { client, calls } = createFakeClient();
     const tracker = createAnalyticsTracker({ getClient: () => client, store });
 
@@ -147,6 +148,7 @@ describe("lib/analytics/logic", () => {
 
   it("deduplicates repeated identify calls with identical traits and resets cleanly", () => {
     const store = createMemoryStorage();
+    writeAnalyticsOptOut(store, false);
     const { client, calls } = createFakeClient();
     const tracker = createAnalyticsTracker({ getClient: () => client, store });
 
@@ -163,6 +165,7 @@ describe("lib/analytics/logic", () => {
 
   it("returns correlation headers and sanitizes screen tracking", () => {
     const store = createMemoryStorage();
+    writeAnalyticsOptOut(store, false);
     const { client, calls } = createFakeClient();
     const tracker = createAnalyticsTracker({ getClient: () => client, store });
 

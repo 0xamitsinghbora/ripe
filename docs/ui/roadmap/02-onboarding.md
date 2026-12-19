@@ -50,7 +50,7 @@ Remove the editorial highlight pill from `OnboardingStep` (titles are plain now)
 
 **File:** `components/onboarding/steps/basics/OnboardingSex.tsx`. It uses `Select` with Mars/Venus icons today.
 
-**Layout:** title "What sex should we use for your plan?", description "It changes how many calories your body uses." Two cards side by side (gap 10), each 300 high, `Surface`, content at the bottom: the character image (height 240) then the label 16/700 "Female" / "Male". Image: `getAvatar("female", "average", "never").source` and the male equivalent from `lib/body/avatars.ts`. Selected card: 2px ink ring. At the bottom of the screen: `LockIcon` 18 + "Stays on your phone and in your account. Never shared or sold." 13/500.
+**Layout:** title "What sex should we use for your plan?", description "It changes how many calories your body uses." Two cards side by side (gap 10), each 300 high, `Surface`, content at the bottom: the character image (height 240) then the label 16/700 "Female" / "Male". Image: `getAvatar("female", "average", "never").source` and the male equivalent from `lib/body/avatars.ts`. Selected card: 2px ink ring. At the bottom of the screen: `LockIcon` 18 + "Used for your plan and your answers. Never sold." 13/500.
 
 **Behaviour:** tapping a card saves and advances (keep `useAdvanceAfterPick`). Each card is a `radio` with label "Female" / "Male".
 
@@ -269,6 +269,7 @@ Tie progress to the real work the step already waits for; if it is a single wait
 
 ## As built: where the app differs, and why
 
+- **Consent (new, after OB-01):** before the first question, "Can we use your health details?" needs "I agree". "Share how I use the app" is a separate switch there, off by default.
 - **Health check (OB-06):** women can also pick "I'm pregnant" or "I'm breastfeeding", one at a time. Either one leaves "Stay as I am" as the only goal and turns off calorie cuts. Pregnant users skip the waist step. Both change later in You, Change goal, "Something else changed", "My health".
 - **Weight (OB-08):** the title is "Your weight today", so the number clears the keypad on a 640 dp tall phone.
 - **Waist (OB-09):** it still asks for the trouser size in inches. The body estimate is built on that, not on a tape measure.

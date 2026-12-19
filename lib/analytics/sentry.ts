@@ -22,10 +22,12 @@ export function isAppSentryEnabled(): boolean {
 
 /**
  * Initializes Sentry once when `EXPO_PUBLIC_SENTRY_DSN` is configured.
- * Safe no-op in E2E builds and when no DSN is present.
+ * Safe no-op in E2E builds, when no DSN is present, and until someone shares
+ * how they use the app.
  */
 export function initAppSentry(): boolean {
   if (sentryInitialized) return true;
+  if (readAnalyticsOptOut(storage)) return false;
   const dsn = getSentryDsn();
   if (!dsn) return false;
 
@@ -39,6 +41,9 @@ export function initAppSentry(): boolean {
       beforeSend(event) {
         if (readAnalyticsOptOut(storage)) return null;
         return event;
+      },
+      beforeSendTransaction(event) {
+        return readAnalyticsOptOut(storage) ? null : event;
       },
     });
     Sentry.setTag("platform", Platform.OS);

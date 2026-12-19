@@ -3,6 +3,7 @@
 appId: com.ripe.app
 ---
 - tapOn: "Get started"
+- tapOn: "I agree"
 - tapOn: "Male"
 - tapOn: "My health.*"
 # Motivation is multi-select, so it needs Continue.

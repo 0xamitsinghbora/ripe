@@ -12,10 +12,11 @@ import {
   ANALYTICS_OPT_OUT_KEY,
   clearFirstFoodLogRecorded,
   createPostHogMmkvStorage,
+  isOptedOutValue,
   readAnalyticsOptOut,
   writeAnalyticsOptOut,
 } from "./mmkvStorage";
-import { captureSentryException, isAppSentryEnabled, setSentryUser } from "./sentry";
+import { captureSentryException, initAppSentry, isAppSentryEnabled, setSentryUser } from "./sentry";
 
 let clientInstance: PostHog | null | undefined;
 
@@ -26,10 +27,12 @@ function toClientLike(client: PostHog | null): PostHogClientLike | null {
 
 /**
  * Lazily initializes the singleton `PostHog` client when `EXPO_PUBLIC_POSTHOG_API_KEY`
- * is set (and never during E2E builds).
+ * is set (and never during E2E builds). Not before someone has turned usage
+ * statistics on: nothing is loaded or sent until then.
  */
 export function getPostHogClient(): PostHog | null {
   if (clientInstance !== undefined) return clientInstance;
+  if (readAnalyticsOptOut(storage)) return null;
   const config = getPostHogConfig();
   if (!config) {
     clientInstance = null;
@@ -41,7 +44,6 @@ export function getPostHogClient(): PostHog | null {
       host: config.host,
       customStorage: createPostHogMmkvStorage(storage),
       captureAppLifecycleEvents: true,
-      defaultOptIn: !readAnalyticsOptOut(storage),
       errorTracking: {
         autocapture: {
           uncaughtExceptions: !isAppSentryEnabled(),
@@ -135,8 +137,8 @@ export function isAnalyticsOptedOut(): boolean {
 }
 
 export async function setAnalyticsOptOut(optedOut: boolean): Promise<void> {
-  const client = getPostHogClient();
   if (optedOut) {
+    const client = getPostHogClient();
     trackEvent("analytics_opt_out_changed", { opted_out: true });
     await client?.flush().catch(() => undefined);
     writeAnalyticsOptOut(storage, true);
@@ -145,14 +147,16 @@ export async function setAnalyticsOptOut(optedOut: boolean): Promise<void> {
     await client?.optOut();
   } else {
     writeAnalyticsOptOut(storage, false);
-    await client?.optIn();
+    // First, so PostHog leaves crash reports to it.
+    initAppSentry();
+    await getPostHogClient()?.optIn();
     trackEvent("analytics_opt_out_changed", { opted_out: false });
   }
 }
 
 export function useAnalyticsOptOut(): [boolean, (optedOut: boolean) => void] {
   const [raw] = useMMKVString(ANALYTICS_OPT_OUT_KEY, storage);
-  const optedOut = raw === "1";
+  const optedOut = isOptedOutValue(raw);
   const update = useCallback((next: boolean) => {
     void setAnalyticsOptOut(next);
   }, []);

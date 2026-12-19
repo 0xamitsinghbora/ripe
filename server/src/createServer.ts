@@ -56,6 +56,9 @@ export async function createServer(
     apiKey: env.POSTHOG_API_KEY,
     host: env.POSTHOG_HOST,
     disabled: env.NODE_ENV === "test",
+    // The app sends its id only while "Share how I use the app" is on. Payment
+    // webhooks and deleted accounts have none.
+    hasConsent: () => getAiContext()?.distinctId !== undefined,
   });
   const sentry = createServerSentry({
     dsn: env.SENTRY_DSN,
