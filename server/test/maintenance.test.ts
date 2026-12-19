@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { eq } from "drizzle-orm";
-import { aiUsageLedger, foodRequests, lookupCache, mealCorrections, photos, session, user, verification } from "../src/db/schema";
+import { aiUsageLedger, foodReports, foodRequests, lookupCache, mealCorrections, photos, session, user, verification } from "../src/db/schema";
 import { purgeExpiredLookupCache } from "../src/services/cache";
 import { checkGlobalDailyAiBudget, flushAiUsageBuffer, recordAiUsage } from "../src/services/entitlements";
 import { AUDIT_RETENTION_DAYS, purgeExpiredAuthRows, purgeOldAuditRows } from "../src/services/maintenance";
@@ -85,8 +85,14 @@ describe("maintenance, photo 7-day TTL, lookup_cache purge & buffered usage", ()
     await db.insert(mealCorrections).values([
       { original: [], correction: "old", result: [], method: "rules", createdAt: oldDate },
     ]);
+    const report = { foodSource: "usda", foodId: "1", issue: "other" };
+    await db.insert(foodReports).values([
+      { ...report, foodName: "Old report", createdAt: oldDate },
+      { ...report, foodName: "Fresh report" },
+    ]);
     const deleted = await purgeOldAuditRows(db);
-    assert.equal(deleted, 2);
+    assert.equal(deleted, 3);
+    assert.deepEqual((await db.select().from(foodReports)).map((r) => r.foodName), ["Fresh report"]);
     assert.equal((await db.select().from(foodRequests)).length, 1);
 
     await db.insert(user).values({ id: "u_maint", name: "Maint", email: "maint@example.com" });

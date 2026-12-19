@@ -1,3 +1,4 @@
+import ShareUsageRow from "@/components/account/ShareUsageRow";
 import * as Application from "expo-application";
 import { useRouter } from "expo-router";
 import { GlobeIcon } from "lucide-react-native";
@@ -11,10 +12,8 @@ import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
 import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
 import Surface from "@/components/ui/Surface";
-import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
-import { useAnalyticsOptOut } from "@/lib/analytics";
 import { openAuthSheet } from "@/lib/auth/authModalBus";
 import { signedInWith } from "@/lib/auth/signInMethods";
 import { scheduleAppDataReset } from "@/lib/profile/resetAppData";
@@ -32,7 +31,6 @@ export default function AccountScreen() {
   const visitedAt = useVisitTime();
   const syncedAt = useSyncedAt();
   const { resetWorkoutSessions } = useWorkoutSession();
-  const [isOptedOut, setIsOptedOut] = useAnalyticsOptOut();
   const [dialog, setDialog] = useState<"restore" | "erase" | null>(null);
 
   // A backup made while the screen is open is newer than the visit.
@@ -100,19 +98,7 @@ export default function AccountScreen() {
           ) : null}
 
           <ListSection>
-            <ListRow
-              title="Share how I use the app"
-              subtitle="Which screens and buttons get used, to make Ripe better"
-              trailing={
-                <Switch
-                  value={!isOptedOut}
-                  accessibilityLabel="Share how I use the app"
-                  onValueChange={(on) => {
-                    setIsOptedOut(!on);
-                  }}
-                />
-              }
-            />
+            <ShareUsageRow />
             <ListRow
               title="About Ripe"
               value={`Version ${Application.nativeApplicationVersion ?? "unknown"}`}

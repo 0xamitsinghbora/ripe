@@ -53,7 +53,7 @@ describe("server/src/services/analytics", () => {
       },
     };
 
-    const analytics = createServerAnalytics({ client: fakeClient });
+    const analytics = createServerAnalytics({ client: fakeClient, hasConsent: () => true });
     assert.equal(analytics.enabled, true);
 
     analytics.capture("user-1", "trial_started", {
@@ -112,6 +112,31 @@ describe("server/src/services/analytics", () => {
     assert.equal(shutDown, true);
   });
 
+  it("links nothing to a person who doesn't share their usage", () => {
+    const captured: { distinctId: string }[] = [];
+    const identified: unknown[] = [];
+    const exceptions: unknown[] = [];
+    let shares = false;
+    const analytics = createServerAnalytics({
+      client: {
+        capture: (msg) => captured.push(msg),
+        identify: (msg) => identified.push(msg),
+        captureException: (_error, options) => exceptions.push(options?.distinctId),
+      },
+      hasConsent: () => shares,
+    });
+    analytics.capture("user-1", "account_deleted", { source: "server" });
+    analytics.identify("user-1", { country: "IN" });
+    analytics.captureException(new Error("x"), "user-1");
+    assert.deepEqual(captured.map((m) => m.distinctId), ["server"]);
+    assert.equal(identified.length, 0);
+    assert.deepEqual(exceptions, ["server"]);
+
+    shares = true;
+    analytics.capture("user-1", "account_deleted", { source: "server" });
+    assert.equal(captured[1]?.distinctId, "user-1");
+  });
+
   it("swallows client errors so analytics never crashes request handlers", async () => {
     const brokenClient: PostHogNodeClientLike = {
       capture: () => {
@@ -127,7 +152,7 @@ describe("server/src/services/analytics", () => {
       getFeatureFlag: () => Promise.reject(new Error("timeout")),
     };
 
-    const analytics = createServerAnalytics({ client: brokenClient });
+    const analytics = createServerAnalytics({ client: brokenClient, hasConsent: () => true });
     analytics.capture("user-1", "account_deleted", { source: "server" });
     analytics.identify("user-1", { country: "US" });
     analytics.captureException(new Error("x"), "user-1");

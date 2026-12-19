@@ -1,5 +1,5 @@
 import { clearAllApiResponseCaches, clearLastCheckInRecalibrationKey } from "@/lib/api/responseCache";
-import { trackEvent } from "@/lib/analytics";
+import { setAnalyticsOptOut, trackEvent } from "@/lib/analytics";
 import { signOut } from "@/lib/auth/authClient";
 import { deleteCycleData } from "@/lib/body/cycleStore";
 import { storage } from "@/lib/storage/mmkv";
@@ -71,6 +71,8 @@ export function scheduleAppDataReset(resetWorkoutSessions: () => void): void {
     resetWorkoutSessions();
     trackEvent("app_data_reset", {});
     void signOut("reset");
+    // Whoever starts over is asked again.
+    void setAnalyticsOptOut(true);
     clearSyncMetadata(storage);
     resetProfile();
   }, RESET_AFTER_DIALOG_MS);

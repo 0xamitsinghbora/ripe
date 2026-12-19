@@ -1,7 +1,7 @@
 import { lt } from "drizzle-orm";
 import { DAY_MS, HOUR_MS } from "../../../shared/math";
 import type { Db } from "../db/client";
-import { aiUsageLedger, foodRequests, mealCorrections, session, verification } from "../db/schema";
+import { aiUsageLedger, foodReports, foodRequests, mealCorrections, session, verification } from "../db/schema";
 import { purgeExpiredLookupCache } from "./cache";
 import { flushAiUsageBuffer } from "./entitlements";
 import type { PhotoStore } from "./photos";
@@ -24,12 +24,13 @@ export async function purgeExpiredAuthRows(db: Db, nowMs = Date.now()): Promise<
 /** Prunes old telemetry/correction rows (>90 days) so Postgres stays lean at scale. */
 export async function purgeOldAuditRows(db: Db, nowMs = Date.now()): Promise<number> {
   const cutoff = new Date(nowMs - AUDIT_RETENTION_DAYS * DAY_MS);
-  const [corr, reqs, ledger] = await Promise.all([
+  const [corr, reqs, reports, ledger] = await Promise.all([
     db.delete(mealCorrections).where(lt(mealCorrections.createdAt, cutoff)).returning({ id: mealCorrections.id }),
     db.delete(foodRequests).where(lt(foodRequests.createdAt, cutoff)).returning({ id: foodRequests.id }),
+    db.delete(foodReports).where(lt(foodReports.createdAt, cutoff)).returning({ id: foodReports.id }),
     db.delete(aiUsageLedger).where(lt(aiUsageLedger.createdAt, cutoff)).returning({ id: aiUsageLedger.id }),
   ]);
-  return corr.length + reqs.length + ledger.length;
+  return corr.length + reqs.length + reports.length + ledger.length;
 }
 
 /**

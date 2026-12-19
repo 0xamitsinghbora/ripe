@@ -33,20 +33,21 @@ export function createPostHogMmkvStorage(store: StorageLike): PostHogStorageAdap
   };
 }
 
+/** Off until someone turns it on: "0" is the only stored yes. */
+export function isOptedOutValue(raw: string | undefined): boolean {
+  return raw !== "0";
+}
+
 export function readAnalyticsOptOut(store: StorageLike): boolean {
   try {
-    return store.getString(ANALYTICS_OPT_OUT_KEY) === "1";
+    return isOptedOutValue(store.getString(ANALYTICS_OPT_OUT_KEY));
   } catch {
-    return false;
+    return true;
   }
 }
 
 export function writeAnalyticsOptOut(store: StorageLike, optedOut: boolean): void {
-  if (optedOut) {
-    store.set(ANALYTICS_OPT_OUT_KEY, "1");
-  } else {
-    store.delete(ANALYTICS_OPT_OUT_KEY);
-  }
+  store.set(ANALYTICS_OPT_OUT_KEY, optedOut ? "1" : "0");
 }
 
 export function hasRecordedFirstFoodLog(store: StorageLike): boolean {

@@ -15,4 +15,3 @@ export {
   useAnalyticsOptOut,
 } from "./client";
 export { useFeatureFlag, useFeatureFlagValue } from "./hooks";
-export { usePostHog } from "posthog-react-native";

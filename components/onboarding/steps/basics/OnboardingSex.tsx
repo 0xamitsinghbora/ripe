@@ -37,7 +37,7 @@ export default function OnboardingSex() {
             </PictureCard>
           ))}
         </View>
-        <OnboardingNote icon={LockIcon}>Stays on your phone and in your account. Never shared or sold.</OnboardingNote>
+        <OnboardingNote icon={LockIcon}>Used for your plan and your answers. Never sold.</OnboardingNote>
       </View>
     </OnboardingStep>
   );

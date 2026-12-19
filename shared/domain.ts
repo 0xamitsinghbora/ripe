@@ -484,6 +484,8 @@ export type ProfileData = {
    * weight is a memory, so the goal date is a wider guess.
    */
   weighedAt?: number;
+  /** When they agreed to Ripe using their health details, epoch ms. */
+  healthConsentAt?: number;
   /** Weight when the tape was last used. */
   tapeWeight?: number;
   /** Trouser waist size in inches, as the user remembers it, and their weight then. */

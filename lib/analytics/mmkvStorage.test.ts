@@ -41,9 +41,9 @@ describe("lib/analytics/mmkvStorage", () => {
     assert.equal(store.getString("posthog:distinct_id"), "anon-123");
   });
 
-  it("persists analytics opt-out preference", () => {
+  it("shares nothing until someone turns it on, and remembers the choice", () => {
     const store = createMemoryStorage();
-    assert.equal(readAnalyticsOptOut(store), false);
+    assert.equal(readAnalyticsOptOut(store), true);
     writeAnalyticsOptOut(store, true);
     assert.equal(readAnalyticsOptOut(store), true);
     writeAnalyticsOptOut(store, false);
