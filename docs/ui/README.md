@@ -37,7 +37,7 @@ Every screen of the app, mapped to the real routes in `app/`. Each screen has a 
 | Fill / line | `#EEEEEA` | `#26262B` |
 | Ink (text, main action) | `#17171B` | `#F2F2F4` |
 | Secondary text | `#5F6068` | `#A7A8B0` |
-| Tertiary text | `#75767E` | `#8C8D95` |
+| Tertiary text | `#6F7078` | `#8C8D95` |
 
 Soft data colours, as tint / data / ink (light). Text on a tint is about 7:1.
 
