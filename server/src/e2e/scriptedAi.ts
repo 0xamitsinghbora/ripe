@@ -4,12 +4,13 @@ import {
   COACH_ANSWER_SCHEMA,
   CRAVING_OR_IMPORT_RECIPE_SCHEMA,
   CRAVING_RECIPE_SCHEMA,
+  MENU_SCAN_SCHEMA,
   PHOTO_SCHEMA,
   PRODUCT_SWAPS_SCHEMA,
   RECIPE_SCHEMA,
 } from "../ai/schemas";
 import { ApiError } from "../http";
-import { E2E_BATCH_PREP, E2E_COACH_ANSWER, E2E_CRAVING, E2E_PHOTO, E2E_PRODUCT_SWAPS, E2E_RECIPE } from "./fixtures";
+import { E2E_BATCH_PREP, E2E_COACH_ANSWER, E2E_CRAVING, E2E_MENU_SCAN, E2E_PHOTO, E2E_PRODUCT_SWAPS, E2E_RECIPE } from "./fixtures";
 
 /**
  * A model stand-in for e2e runs: fixed replies for the prompts app flows
@@ -20,6 +21,7 @@ export function createScriptedAi(): Ai {
   const replies = new Map<unknown, unknown>([
     [COACH_ANSWER_SCHEMA, { answer: E2E_COACH_ANSWER }],
     [PHOTO_SCHEMA, E2E_PHOTO],
+    [MENU_SCAN_SCHEMA, E2E_MENU_SCAN],
     [PRODUCT_SWAPS_SCHEMA, E2E_PRODUCT_SWAPS],
     [RECIPE_SCHEMA, E2E_RECIPE],
     [CRAVING_RECIPE_SCHEMA, E2E_CRAVING],
