@@ -106,6 +106,9 @@ Every feature that changes how the product behaves has been approved, and its lo
 
 ## Waiting for owner
 
+Every building task is done. What is left needs a decision:
+
+- **Style rules (F-14):** written on the branch `docs/ui-style-rules`. They change `AGENTS.md`, so they need a review before merging.
 - **Exact alarms (Android):** reminders and "Rest's over" can arrive late, because Android groups ordinary alarms. On time needs the exact-alarm permission, which Google Play reviews.
 - **Logging from a notification with the app closed:** needs `expo-task-manager`, a new native package. Today the button opens Ripe and logs there.
 - **Pasting a recipe link on import without typing:** needs a clipboard package.
