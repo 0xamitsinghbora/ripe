@@ -11,7 +11,7 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 import Text from "./Text";
-import { radius } from "@/lib/ui/tokens";
+import { radius, shadowFor } from "@/lib/ui/tokens";
 import { haptic } from "@/lib/ui/haptics";
 import { PICKER_DECELERATION } from "@/lib/ui/motion";
 import useColors from "@/lib/ui/useColors";
@@ -29,6 +29,8 @@ type Props = {
    * easier to grab.
    */
   visibleRows?: number;
+  /** The question on the screen: the picked value is big, on a card band. */
+  large?: boolean;
 };
 
 /** Height of one row, dp (meets 44pt+ touch target). */
@@ -62,8 +64,9 @@ export default function WheelPicker({
   ref,
   accessibilityLabel,
   visibleRows = 5,
+  large = false,
 }: Props) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
   const numVisibleItems = visibleRows;
   const itemHeight = WHEEL_ROW_HEIGHT;
   const containerHeight = itemHeight * numVisibleItems;
@@ -94,6 +97,19 @@ export default function WheelPicker({
     const outputRange = [...ROW_OPACITY.slice(1).reverse(), ...ROW_OPACITY];
     return scrollY.interpolate({ inputRange, outputRange, extrapolate: "clamp" });
   };
+  // Large wheels swap to a bigger, heavier copy of the value as it reaches the middle.
+  const pickedOpacity = (dataIndex: number) =>
+    scrollY.interpolate({
+      inputRange: [(dataIndex - 0.5) * itemHeight, dataIndex * itemHeight, (dataIndex + 0.5) * itemHeight],
+      outputRange: [0, 1, 0],
+      extrapolate: "clamp",
+    });
+  const aroundOpacity = (dataIndex: number) =>
+    scrollY.interpolate({
+      inputRange: [-3, -2, -1, -0.5, 0, 0.5, 1, 2, 3].map((step) => (dataIndex + step) * itemHeight),
+      outputRange: [0.15, 0.3, 0.55, 0.6, 0, 0.6, 0.55, 0.3, 0.15],
+      extrapolate: "clamp",
+    });
   const setListRef = (list: FlatList<string> | null) => {
     listRef.current = list;
     if (typeof ref === "function") ref(list);
@@ -150,8 +166,9 @@ export default function WheelPicker({
             style={[
               styles.indicator,
               {
-                height: itemHeight - 4,
-                backgroundColor: color("fill"),
+                height: itemHeight - (large ? 0 : 4),
+                backgroundColor: color(large ? "surface" : "fill"),
+                boxShadow: large ? shadowFor("card", scheme) : undefined,
               },
             ]}
           />
@@ -187,9 +204,28 @@ export default function WheelPicker({
                   itemStyle,
                 ]}
               >
-                <Animated.View style={{ opacity: rowOpacity(index - paddingCount) }}>
-                  <Text weight="600">{item}</Text>
-                </Animated.View>
+                {large ? (
+                  <>
+                    <Animated.View style={{ opacity: aroundOpacity(index - paddingCount) }}>
+                      <Text variant="title2" weight="600" numeric>
+                        {item}
+                      </Text>
+                    </Animated.View>
+                    <Animated.View
+                      style={[styles.picked, { opacity: pickedOpacity(index - paddingCount) }]}
+                      importantForAccessibility="no-hide-descendants"
+                      accessibilityElementsHidden
+                    >
+                      <Text variant="title1" numeric>
+                        {item}
+                      </Text>
+                    </Animated.View>
+                  </>
+                ) : (
+                  <Animated.View style={{ opacity: rowOpacity(index - paddingCount) }}>
+                    <Text weight="600">{item}</Text>
+                  </Animated.View>
+                )}
               </Pressable>
             )
           }
@@ -218,6 +254,11 @@ const styles = StyleSheet.create({
   indicator: {
     width: "100%",
     borderRadius: radius.md,
+  },
+  picked: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
   },
   item: {
     justifyContent: "center",

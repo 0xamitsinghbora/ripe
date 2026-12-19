@@ -8,4 +8,4 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Your daily target"
     timeout: 15000
-- assertVisible: "Get started"
+- assertVisible: "Start with .*"

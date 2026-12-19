@@ -43,6 +43,8 @@ export type NotificationSettings = {
   mealReminders: boolean;
   mealSlots: EnabledSlots;
   slotTimes: SlotTimes;
+  /** 2 PM and 5 PM, on days the water goal isn't met yet. */
+  waterReminders: boolean;
   /** Streak-at-risk and come-back nudges. */
   nudges: boolean;
   /** Motivation voice style for streak and come-back nudges. */
@@ -84,6 +86,7 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
   mealReminders: true,
   mealSlots: { ...DEFAULT_MEAL_SLOTS },
   slotTimes: { breakfast: 8 * 60 + 30, lunch: 13 * 60, dinner: 19 * 60 + 30 },
+  waterReminders: true,
   nudges: true,
   nudgeTone: "balanced",
   planUpdates: true,
@@ -154,6 +157,8 @@ export type PlannerInput = {
   weekly?: { daysLogged: number; avgCalories?: number; avgProtein?: number };
   /** Custom waking-day rollover minutes after midnight (`0` = midnight, `360` = 06:00 AM). */
   rolloverMinutes?: number;
+  /** Today's water goal is already met: no water reminder today. */
+  isWaterDone?: boolean;
   /** Ramzan mode: shifts meal & hydration pings strictly to non-fasting evening/pre-dawn hours. */
   ramzanMode?: boolean;
   /** When a free trial ends, if the user is on one: they were promised a reminder 2 days before. */
@@ -296,6 +301,8 @@ const DAY = DAY_MS;
 const MINUTE = 60_000;
 /** Meal reminders are scheduled this many days ahead. */
 const MEAL_DAYS_AHEAD = 7;
+/** Twice in the afternoon, when drinking usually drops off. */
+const WATER_MINUTES = [14 * 60, 17 * 60] as const;
 /** After this many quiet days without a log, meal reminders pause so nudges can take over cleanly. */
 const QUIET_AFTER_DAYS = 1;
 /** Come-back nudges, in days after the last log. */
@@ -324,7 +331,8 @@ const KIND_PRIORITY: Record<NotificationKind, number> = {
   weekly: 4,
   prep: 3,
   meal: 2,
-  hydration: 2,
+  // Below meals, so water never takes a meal's place in the daily cap.
+  hydration: 1.5,
   tape: 1,
 };
 
@@ -531,6 +539,27 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
           url: "/app/(add)/manual-meal",
         });
       }
+    }
+  }
+
+  // --- Water ------------------------------------------------------------------
+  // Only for a day the app was opened on: planning ahead would nag someone who
+  // has gone quiet, when meal reminders already drop to one a day.
+  if (
+    settings.waterReminders &&
+    !ramzanMode &&
+    !input.isWaterDone &&
+    lastLog !== undefined &&
+    today < addLocalDays(dayOf(lastLog, rollover), QUIET_AFTER_DAYS + 1)
+  ) {
+    for (const minutes of WATER_MINUTES) {
+      add({
+        kind: "hydration",
+        at: clockOnWakingDay(today, minutes, rollover),
+        title: "Time for a glass of water",
+        body: "Add it in one tap on Today.",
+        url: "/app",
+      });
     }
   }
 

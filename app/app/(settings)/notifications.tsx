@@ -138,7 +138,7 @@ export default function NotificationSettingsScreen() {
     setAllowed(granted);
   };
 
-  const toggle = (key: "mealReminders" | "nudges" | "planUpdates" | "weeklyReport" | "prepReminders") => (value: boolean) => {
+  const toggle = (key: "mealReminders" | "nudges" | "planUpdates" | "weeklyReport" | "prepReminders" | "waterReminders") => (value: boolean) => {
     updateNotificationSettings({ [key]: value });
   };
 
@@ -189,7 +189,7 @@ export default function NotificationSettingsScreen() {
 
           {isOn ? (
             <>
-              <ListSection title="Meals" footer="Only enabled slots remind you, and meal pings pause automatically after a quiet day so you're never spammed.">
+              <ListSection title="Meals and water" footer="Only enabled slots remind you, and meal pings pause automatically after a quiet day so you're never spammed.">
                 <ListRow
                   title="Meal reminders"
                   trailing={
@@ -232,6 +232,17 @@ export default function NotificationSettingsScreen() {
                       );
                     })
                   : null}
+                <ListRow
+                  title="Water reminders"
+                  subtitle="Twice in the afternoon, until you reach your goal"
+                  trailing={
+                    <Switch
+                      value={settings.waterReminders}
+                      accessibilityLabel="Water reminders"
+                      onValueChange={toggle("waterReminders")}
+                    />
+                  }
+                />
                 <ListRow
                   title="Prep reminders"
                   subtitle="What to soak, ferment or set for tomorrow's meals."

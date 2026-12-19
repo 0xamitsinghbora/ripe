@@ -1,12 +1,19 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
-import { CircleHelpIcon } from "lucide-react-native";
-import Select from "@/components/ui/Select";
+import { Image } from "expo-image";
+import Svg, { Path } from "react-native-svg";
+import Button from "@/components/ui/Button";
+import Stepper from "@/components/ui/Stepper";
+import Surface from "@/components/ui/Surface";
+import Text from "@/components/ui/Text";
+import { PICTURE_ASPECT } from "@/components/body/FilledImage";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { getCurrentTrouser, neutralTrouserSize } from "@/lib/body/assessBody";
+import { getAvatar } from "@/lib/body/avatars";
 import { space } from "@/lib/ui/tokens";
-import { useAdvanceAfterPick } from "../../OnboardingAdvance";
-import { OnboardingNumberInput } from "../../OnboardingNumberInput";
+import useColors from "@/lib/ui/useColors";
+import { clamp } from "@/shared/math";
+import { useAdvance } from "../../OnboardingAdvance";
 import OnboardingStep from "../../OnboardingStep";
 
 /** Trouser waist sizes, inches: every size, odd ones too, up to big sizes. */
@@ -15,25 +22,30 @@ const SIZES = {
   female: { min: 22, max: 52 },
 };
 
-const NOT_SURE = "not_sure";
+const CROP = { width: 130, height: 150 };
+/** The whole character, so the crop shows chest to thighs. */
+const FIGURE_HEIGHT = 440;
+const FIGURE_WIDTH = FIGURE_HEIGHT * PICTURE_ASPECT;
+/** Where the waistband sits in the crop. */
+const WAISTBAND = 98;
 
 /**
  * Trouser waist size, from memory. It tells fat from muscle where height and
- * weight can't, and needs no tape. "I'm not sure" sits directly below as a
- * full-width option card and moves on.
+ * weight can't, and needs no tape.
  */
 export default function OnboardingWaist() {
-  const { data, setData, picked, markPicked, setHasInvalidInput } = useOnboardingContext();
-  const advance = useAdvanceAfterPick();
+  const { data, setData, picked, markPicked } = useOnboardingContext();
+  const { color } = useColors();
+  const sex = data.sex ?? "male";
+  const { min, max } = SIZES[sex];
   const selected = getCurrentTrouser(data);
-  const { min, max } = SIZES[data.sex ?? "male"];
-  const start = Math.min(max, Math.max(min, neutralTrouserSize(data)));
+  const start = clamp(neutralTrouserSize(data), min, max);
   const isInRange = selected !== undefined && selected >= min && selected <= max;
   const shown = isInRange ? selected : start;
-  const isNotSure = picked.waist === true && data.trouser === undefined;
+  const isSkipped = picked.waist === true && data.trouser === undefined;
 
-  // Once, on first arrival: save the starting size unless they already chose
-  // "I'm not sure" earlier.
+  // Once, on first arrival: save the starting size unless they already
+  // skipped it earlier.
   const savedOnArrival = useRef(false);
   useEffect(() => {
     if (savedOnArrival.current) return;
@@ -44,61 +56,97 @@ export default function OnboardingWaist() {
     setData((prev) => ({ ...prev, trouser: { size: start, weight: prev.weight } }));
   }, [isInRange, start, setData, picked.waist, markPicked]);
 
-  const handleValidityChange = useCallback(
-    (valid: boolean) => {
-      setHasInvalidInput(!valid);
-    },
-    [setHasInvalidInput],
-  );
+  const save = (size: number) => {
+    setData((prev) => ({ ...prev, trouser: { size: clamp(size, min, max), weight: prev.weight } }));
+  };
 
   return (
     <OnboardingStep
-      eyebrow="Body composition"
-      title="What waist size are your jeans or trousers?"
-      highlight="waist"
-      highlightTone="diet"
-      description="The number on the label, like 32. It tells us how much of your weight is fat and how much is muscle."
-      inputLow
+      title="Your waist size, if you know it"
+      description="It tells us how much of your weight is fat and how much is muscle."
     >
       <View style={styles.container}>
-        <OnboardingNumberInput
-          value={shown}
-          min={min}
-          max={max}
-          unit="in"
-          maxLength={2}
-          muted={isNotSure}
-          accessibilityLabel="What waist size are your jeans or trousers?"
-          stepDownLabel="Decrease waist size"
-          stepUpLabel="Increase waist size"
-          errorMessage={`Enter a waist size from ${min} to ${max} inches.`}
-          onChangeValue={(size) => {
-            setData((prev) => ({ ...prev, trouser: { size, weight: prev.weight } }));
-          }}
-          onValidityChange={handleValidityChange}
-          onSubmitValid={advance}
-        />
-        <Select
-          options={[
-            {
-              name: NOT_SURE,
-              label: "I'm not sure",
-              Icon: CircleHelpIcon,
-            },
-          ]}
-          selectedOptions={isNotSure ? [NOT_SURE] : []}
-          onSelectOption={() => {
-            setData((prev) => ({ ...prev, trouser: undefined }));
-            advance();
-          }}
-        />
+        <Surface padding="none" style={styles.guide}>
+          <View style={styles.crop}>
+            <Image
+              source={getAvatar(sex, "average", "never").source}
+              contentFit="contain"
+              cachePolicy="disk"
+              style={styles.figure}
+            />
+            <Svg width={CROP.width} height={24} style={styles.line}>
+              <Path
+                d={`M26 6 Q ${CROP.width / 2} 22 ${CROP.width - 26} 6`}
+                stroke={color("text")}
+                strokeWidth={3}
+                strokeDasharray="6 4"
+                fill="none"
+              />
+            </Svg>
+          </View>
+          <View style={styles.guideText}>
+            <Text weight="700">Check your jeans</Text>
+            <Text variant="caption" tone="textSecondary">
+              The waist number on the label, like 32.
+            </Text>
+          </View>
+        </Surface>
+        <Surface padding="md" style={styles.size}>
+          <Text weight="700" style={styles.sizeName}>
+            Waist
+          </Text>
+          <Stepper
+            value={shown}
+            label={isSkipped ? "–" : String(shown)}
+            min={min}
+            max={max}
+            accessibilityLabel="Waist size in inches"
+            onDecrement={() => {
+              save(shown - 1);
+            }}
+            onIncrement={() => {
+              save(shown + 1);
+            }}
+          />
+          <Text variant="caption" tone="textSecondary">
+            in
+          </Text>
+        </Surface>
       </View>
     </OnboardingStep>
   );
 }
 
+/** Leaves the waist empty and moves on. Sits above Continue. */
+export function SkipWaistButton() {
+  const { setData } = useOnboardingContext();
+  const advance = useAdvance();
+  return (
+    <Button
+      variant="text"
+      onPress={() => {
+        setData((prev) => ({ ...prev, trouser: undefined }));
+        advance();
+      }}
+    >
+      Skip for now
+    </Button>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
-    gap: space.md,
+  container: { gap: 10 },
+  guide: { flexDirection: "row", alignItems: "center", height: CROP.height },
+  crop: { ...CROP, overflow: "hidden" },
+  figure: {
+    position: "absolute",
+    width: FIGURE_WIDTH,
+    height: FIGURE_HEIGHT,
+    left: (CROP.width - FIGURE_WIDTH) / 2,
+    top: -112,
   },
+  line: { position: "absolute", top: WAISTBAND, left: 0 },
+  guideText: { flex: 1, minWidth: 0, gap: space.xs, paddingHorizontal: space.lg },
+  size: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingLeft: space.lg },
+  sizeName: { flex: 1 },
 });

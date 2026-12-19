@@ -1,16 +1,20 @@
-import Select from "@/components/ui/Select";
+import { FootprintsIcon, LightbulbIcon, PackageIcon, SmartphoneIcon, type LucideIcon } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
+import Choice from "@/components/ui/Choice";
 import { useOnboardingContext } from "@/context/OnboardingContext";
+import { space, type FamilyKey } from "@/lib/ui/tokens";
 import { DAILY_MOVEMENTS, type DailyMovement } from "@/shared/domain";
-import { HammerIcon, LaptopIcon, FootprintsIcon, StoreIcon } from "lucide-react-native";
 import { DAILY_MOVEMENT_COPY } from "../../activityOptions";
+import ChoiceList from "../../ChoiceList";
 import { useAdvanceAfterPick } from "../../OnboardingAdvance";
+import OnboardingNote from "../../OnboardingNote";
 import OnboardingStep from "../../OnboardingStep";
 
-const ICONS: Record<DailyMovement, typeof LaptopIcon> = {
-  desk: LaptopIcon,
-  walking: FootprintsIcon,
-  on_feet: StoreIcon,
-  manual: HammerIcon,
+const TILES: Record<DailyMovement, { family: FamilyKey | "neutral"; icon: LucideIcon }> = {
+  desk: { family: "neutral", icon: SmartphoneIcon },
+  walking: { family: "water", icon: FootprintsIcon },
+  on_feet: { family: "fiber", icon: FootprintsIcon },
+  manual: { family: "carbs", icon: PackageIcon },
 };
 
 /**
@@ -22,31 +26,30 @@ export default function OnboardingDailyMovement() {
   const advance = useAdvanceAfterPick();
 
   return (
-    <OnboardingStep
-      eyebrow="Daily NEAT"
-      title="What's your day like?"
-      highlight="day"
-      highlightTone="sleep"
-      description="Apart from exercise. Walking and work burn more than most workouts."
-      inputLow
-    >
-      <Select
-        options={DAILY_MOVEMENTS.map((m) => ({
-          name: m,
-          label: DAILY_MOVEMENT_COPY[m].label,
-          description: DAILY_MOVEMENT_COPY[m].desc,
-          Icon: ICONS[m],
-        }))}
-        selectedOptions={data.dailyMovement ? [data.dailyMovement] : []}
-        onSelectOption={(name) => {
-          const dailyMovement = DAILY_MOVEMENTS.find((m) => m === name);
-          if (!dailyMovement) return;
-          setData((prev) => ({ ...prev, dailyMovement }));
-          advance();
-        }}
-        animated
-        animationDelay={100}
-      />
+    <OnboardingStep title="What's your day like?" description="Apart from exercise.">
+      <View style={styles.container}>
+        <ChoiceList>
+          {DAILY_MOVEMENTS.map((movement) => (
+            <Choice
+              key={movement}
+              title={DAILY_MOVEMENT_COPY[movement].label}
+              subtitle={DAILY_MOVEMENT_COPY[movement].desc}
+              family={TILES[movement].family}
+              icon={TILES[movement].icon}
+              selected={data.dailyMovement === movement}
+              onPress={() => {
+                setData((prev) => ({ ...prev, dailyMovement: movement }));
+                advance();
+              }}
+            />
+          ))}
+        </ChoiceList>
+        <OnboardingNote icon={LightbulbIcon}>Connect Health later and we&apos;ll use your real steps.</OnboardingNote>
+      </View>
     </OnboardingStep>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { gap: space.lg },
+});

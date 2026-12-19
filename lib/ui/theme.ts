@@ -236,7 +236,9 @@ export const continuousCurve: Pick<ViewStyle, "borderCurve"> = {
 };
 
 export type TypeVariant =
+  | "hero"
   | "display"
+  | "headlineXl"
   | "title1"
   | "question"
   | "title2"
@@ -259,8 +261,12 @@ type TypeStyle = {
  * only overline is under 12. Numbers that change use `numeric` on `Text`.
  */
 export const typeScale: Record<TypeVariant, TypeStyle> = {
+  /** One number filling a screen: the height or weight being set. */
+  hero: { fontSize: 72, lineHeight: 76, fontWeight: "800", letterSpacing: -3 },
   /** The hero number (calories left). */
   display: { fontSize: 54, lineHeight: 56, fontWeight: "800", letterSpacing: -2 },
+  /** The one sentence on the welcome screen. */
+  headlineXl: { fontSize: 38, lineHeight: 44, fontWeight: "800", letterSpacing: -1 },
   /** Screen titles ("Good evening", "Food"). */
   title1: { fontSize: 30, lineHeight: 36, fontWeight: "800", letterSpacing: -0.6 },
   /** Onboarding and full-screen questions (`Title size="question"`). */

@@ -1,7 +1,7 @@
 # Onboarding: pick the current body -> the goal screen.
 appId: com.ripe.app
 ---
-- tapOn: "Choose →"
+- tapOn: "Average"
 - extendedWaitUntil:
-    visible: "Which body do you want?"
+    visible: "Where do you want to get to?"
     timeout: 10000

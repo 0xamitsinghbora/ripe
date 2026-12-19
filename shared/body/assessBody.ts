@@ -47,10 +47,10 @@ export function getLookForFat(sex: ProfileData["sex"], bodyFat: number): Physiqu
 }
 
 /**
- * Pictures that look alike at card size, leanest first. Two of one group are
- * never offered side by side: people couldn't tell them apart, so the pick said
- * nothing. Men: the two leanest share visible abs, the two heaviest the same
- * round belly. Women: lean and fit differ only in a slightly fuller face.
+ * Pictures that look alike at card size, leanest first. A pick counts as its
+ * whole group: people can't tell the two apart, so the exact one says nothing.
+ * Men: the two leanest share visible abs, the two heaviest the same round
+ * belly. Women: lean and fit differ only in a slightly fuller face.
  */
 const LOOK_GROUPS: Record<ProfileData["sex"], LookKey[][]> = {
   male: [["ultra_lean", "lean"], ["fit"], ["average"], ["obese", "severely_obese"]],
@@ -68,56 +68,6 @@ function groupOf(sex: ProfileData["sex"], key: LookKey): LookKey[] {
 export function getLookBand(sex: ProfileData["sex"], key: LookKey): [number, number] {
   const group = groupOf(sex, key);
   return [LOOK_BANDS[sex][group[0]][0], LOOK_BANDS[sex][group[group.length - 1]][1]];
-}
-
-/** How far a body fat is from a picture's band; 0 inside it. */
-function distanceToBand(sex: ProfileData["sex"], key: LookKey, bodyFat: number): number {
-  const [min, max] = LOOK_BANDS[sex][key];
-  return Math.max(0, min - bodyFat, bodyFat - max);
-}
-
-const LOOK_MIN_OPTIONS = 2;
-const LOOK_MAX_OPTIONS = 3;
-const LOOK_BAND_MARGIN = 8;
-
-/** Distance from `bodyFat` to a look-alike group's body fat band; 0 inside it. */
-function groupDistance(sex: ProfileData["sex"], group: LookKey[], bodyFat: number): number {
-  const min = LOOK_BANDS[sex][group[0]][0];
-  const max = LOOK_BANDS[sex][group[group.length - 1]][1];
-  return Math.max(0, min - bodyFat, bodyFat - max);
-}
-
-/**
- * The pictures to show: the 2–3 look-alike groups nearest the user's estimated
- * body fat (leanest first), so obviously irrelevant extremes stay hidden.
- * A previously picked picture keeps its group included and in place.
- */
-export function getLookOptions(data: BodyFacts, selected?: LookKey): LookKey[] {
-  const sex = data.sex ?? "male";
-  const { bodyFat } = assessBody({ ...data, look: undefined });
-  const candidates = LOOK_GROUPS[sex].map((group, index) => ({
-    index,
-    key:
-      selected && group.includes(selected)
-        ? selected
-        : group.reduce((best, key) =>
-            distanceToBand(sex, key, bodyFat) < distanceToBand(sex, best, bodyFat) ? key : best,
-          ),
-    distance: groupDistance(sex, group, bodyFat),
-    isSelected: Boolean(selected && group.includes(selected)),
-  }));
-
-  const selectedEntry = candidates.find((c) => c.isSelected);
-  const byProximity = [...candidates].sort((a, b) => a.distance - b.distance || a.index - b.index);
-  const withinMargin = byProximity.filter((c) => c.distance <= LOOK_BAND_MARGIN);
-  const targetCount = Math.min(LOOK_MAX_OPTIONS, Math.max(LOOK_MIN_OPTIONS, withinMargin.length));
-  const picked = byProximity.slice(0, targetCount);
-
-  if (selectedEntry && !picked.some((c) => c.index === selectedEntry.index)) {
-    picked[picked.length - 1] = selectedEntry;
-  }
-
-  return picked.sort((a, b) => a.index - b.index).map((c) => c.key);
 }
 
 /**

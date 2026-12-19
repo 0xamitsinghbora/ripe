@@ -1,11 +1,19 @@
-# Onboarding checkpoint 5: "Get started" hands over to Today with the new targets.
+# Onboarding checkpoint 5: plan -> reminders -> save -> Today with the new targets.
 appId: com.ripe.app
 ---
 - runFlow: ../subflows/onboarding/welcome.yaml
 - runFlow: ../subflows/onboarding/basics.yaml
 - runFlow: ../subflows/onboarding/goal.yaml
 - runFlow: ../subflows/onboarding/plan.yaml
-- tapOn: "Get started"
+- tapOn: "Start with .*"
+- extendedWaitUntil:
+    visible: "A nudge at the times you eat"
+    timeout: 10000
+- tapOn: "Not now"
+- extendedWaitUntil:
+    visible: "Not now, keep it on this phone"
+    timeout: 10000
+- tapOn: "Not now, keep it on this phone"
 - extendedWaitUntil:
     visible:
       id: "screen-tabs-index"
