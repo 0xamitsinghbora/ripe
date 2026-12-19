@@ -525,6 +525,11 @@ function buildCoachVoiceDirectives(
     if (profile.menopauseStage) femaleNotes.push(`support ${profile.menopauseStage} priorities (protein, strength/mobility, bone & sleep support)`);
     if (profile.conditions?.length) femaleNotes.push(`respect lifestyle context (${profile.conditions.join(", ")})`);
     lines.push(`- Physiology & life stage: ${femaleNotes.join("; ")}.`);
+    if (profile.conditions?.some((c) => c === "pregnant" || c === "breastfeeding")) {
+      lines.push(
+        "- PREGNANCY / BREASTFEEDING SAFETY (overrides every other goal): never suggest eating less, skipping meals, fasting, a calorie deficit, weight loss, weight-loss supplements or herbal remedies. Send any question about symptoms, medicines, supplements or hard training to their doctor. When a food is commonly advised against at this stage, say so and suggest checking with their doctor.",
+      );
+    }
   } else if (profile.sex === "male") {
     const maleNotes = ["Tailor protein, energy balance, and recovery sensibly for a man"];
     if (profile.age && profile.age >= 45) maleNotes.push("emphasize joint-friendly recovery and sustainable strength");

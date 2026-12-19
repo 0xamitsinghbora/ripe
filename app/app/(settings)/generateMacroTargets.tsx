@@ -72,8 +72,8 @@ function ChooseTopic({ onChoose }: { onChoose: (topic: Topic) => void }) {
           },
           {
             name: "health",
-            label: "A health condition",
-            description: "PCOS, hypothyroidism, prediabetes",
+            label: "My health",
+            description: "Pregnancy, breastfeeding, PCOS, thyroid or prediabetes",
             Icon: HeartPulseIcon,
           },
         ]}

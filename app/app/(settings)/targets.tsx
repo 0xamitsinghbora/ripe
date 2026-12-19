@@ -19,6 +19,8 @@ import {
   setTargets,
   updateProfileData,
 } from "@/lib/db/repositories/profileRepository";
+import { MATERNITY_TARGET_NOTE } from "@/lib/body/maternityCopy";
+import { maternityOf } from "@/shared/domain";
 import { calorieRange } from "@/lib/nutrition/calorieRange";
 import { isCustom } from "@/lib/nutrition/customTargets";
 import { macroRange, rebalanceMacros, withCalories, type Macro } from "@/lib/nutrition/rebalanceMacros";
@@ -36,6 +38,7 @@ export default function TargetsScreen() {
   if (!data) return null;
 
   const range = calorieRange(data);
+  const maternity = maternityOf(data);
   const shown = {
     calories: Math.round(targets.calories),
     protein: Math.round(targets.protein),
@@ -132,40 +135,45 @@ export default function TargetsScreen() {
             />
           </ListSection>
 
-          <ListSection>
-            <ListRow
-              title="Adjust automatically"
-              subtitle="When your weight trend shows a change"
-              trailing={
-                <Switch
-                  value={!profile.holdsTargets}
-                  accessibilityLabel="Adjust automatically"
-                  onValueChange={(on) => {
-                    setHoldsTargets(!on);
-                  }}
+          {/* Nothing moves calories around while pregnant or breastfeeding. */}
+          {maternity ? null : (
+            <>
+              <ListSection>
+                <ListRow
+                  title="Adjust automatically"
+                  subtitle="When your weight trend shows a change"
+                  trailing={
+                    <Switch
+                      value={!profile.holdsTargets}
+                      accessibilityLabel="Adjust automatically"
+                      onValueChange={(on) => {
+                        setHoldsTargets(!on);
+                      }}
+                    />
+                  }
                 />
-              }
-            />
-            <ListRow
-              title="Weekend banking"
-              subtitle="Eat up to 150 less on weekdays, more on Saturday"
-              trailing={
-                <Switch
-                  value={data.weekendBanking === true}
-                  accessibilityLabel="Weekend banking"
-                  onValueChange={(weekendBanking) => {
-                    updateProfileData({ ...data, weekendBanking });
-                  }}
+                <ListRow
+                  title="Weekend banking"
+                  subtitle="Eat up to 150 less on weekdays, more on Saturday"
+                  trailing={
+                    <Switch
+                      value={data.weekendBanking === true}
+                      accessibilityLabel="Weekend banking"
+                      onValueChange={(weekendBanking) => {
+                        updateProfileData({ ...data, weekendBanking });
+                      }}
+                    />
+                  }
                 />
-              }
-            />
-          </ListSection>
+              </ListSection>
 
-          <FestivalPicker />
+              <FestivalPicker />
+            </>
+          )}
 
           <Surface tone="fill">
             <Text variant="subhead" weight="500" tone="textSecondary" numeric>
-              {targetsNote(shown.calories, range, data.measurementSystem)}
+              {maternity ? MATERNITY_TARGET_NOTE : targetsNote(shown.calories, range, data.measurementSystem)}
             </Text>
           </Surface>
 

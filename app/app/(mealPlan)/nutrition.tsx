@@ -17,6 +17,7 @@ import planDayTotals from "@/lib/mealPlan/planDayTotals";
 import { fiberNote, planCostNote, planWeek } from "@/lib/mealPlan/planWeek";
 import usePlanNotes from "@/lib/mealPlan/usePlanNotes";
 import { space } from "@/lib/ui/tokens";
+import { maternityOf } from "@/shared/domain";
 import { calorieFloor } from "@/shared/nutrition/computeCalorieTarget";
 import { weekdayHoldKcal } from "@/shared/nutrition/dayTargets";
 import macrosToKcal from "@/shared/nutrition/macrosToKcal";
@@ -83,20 +84,22 @@ function PlanWeek({ plan }: { plan: DietPlan }) {
       </View>
 
       <ListSection>
-        <ListRow
-          title="Save room for Saturday"
-          subtitle={banking}
-          trailing={
-            <Switch
-              value={wantsBanking}
-              disabled={!data}
-              accessibilityLabel="Save room for Saturday"
-              onValueChange={(weekendBanking) => {
-                if (data) updateProfileData({ ...data, weekendBanking });
-              }}
-            />
-          }
-        />
+        {maternityOf(data) ? null : (
+          <ListRow
+            title="Save room for Saturday"
+            subtitle={banking}
+            trailing={
+              <Switch
+                value={wantsBanking}
+                disabled={!data}
+                accessibilityLabel="Save room for Saturday"
+                onValueChange={(weekendBanking) => {
+                  if (data) updateProfileData({ ...data, weekendBanking });
+                }}
+              />
+            }
+          />
+        )}
         <ListRow title="Fibre" subtitle={fiberNote(week.fiber, fiberGoal)} />
         {cost ? <ListRow title="Cost" subtitle={cost} /> : null}
         <ListRow

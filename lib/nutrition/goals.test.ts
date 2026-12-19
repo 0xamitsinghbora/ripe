@@ -18,6 +18,17 @@ function facts(
   return { sex, birthDate: d.getTime(), weight, height, resistanceTrainingExperience: "beginner", ...more };
 }
 
+void test("pregnant or breastfeeding: staying as you are is the only goal", () => {
+  for (const weight of [44, 60, 95]) {
+    const f = facts("female", 28, weight, 1.6);
+    const body = assessBody(f);
+    const bmi = weight / 1.6 ** 2;
+    const options = getGoalOptions({ sex: "female", bmi, body, minBodyFat: 18, maternity: "pregnant" });
+    assert.deepEqual(options.map((o) => o.key), ["stay"]);
+    assert.equal(getRecommendedGoal({ sex: "female", body, isUnderweight: bmi < UNDERWEIGHT_BMI, options }), "stay");
+  }
+});
+
 function goals(f: BodyFacts) {
   const sex = f.sex ?? "male";
   const body = assessBody(f);

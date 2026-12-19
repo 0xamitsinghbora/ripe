@@ -1,5 +1,5 @@
 import assessBody from "../body/assessBody";
-import { hasLifestyleConditions, type ProfileData, isStepsOnly } from "../domain";
+import { hasLifestyleConditions, maternityOf, type ProfileData, isStepsOnly } from "../domain";
 import type { Pace } from "./bodyProjection";
 import type { NutritionInputs } from "./computeNutritionTargets";
 
@@ -25,6 +25,7 @@ type Source = Pick<
   | "phases"
   | "pace"
   | "menopauseStage"
+  | "maternity"
   | "lifestyleConditions"
   | "weeklyWorkouts"
 > & {
@@ -96,6 +97,9 @@ export default function buildNutritionInputs(
   recent?: { proteinG?: number; fiberPer1000Kcal?: number },
 ): NutritionInputs {
   const noLifting = isStepsOnly(data);
+  // Pregnant or breastfeeding: weight is held whatever goal is saved, and a low measured burn can't cut calories.
+  const holdsWeight = maternityOf(data) !== undefined;
+  const measured = data.energyFactor && isSameActivity(data.energyFactor, data) ? data.energyFactor.value : 1;
   const weeklyWorkouts = noLifting ? "0-2" : getWorkouts(data);
   // Any step ahead that builds muscle: the cut before it is lifted through too.
   const buildsMuscle = !noLifting && (data.phases ?? []).some((p) => p.plan !== "lose");
@@ -114,13 +118,11 @@ export default function buildNutritionInputs(
       noLifting || (!buildsMuscle && data.activityLevel === "sedentary" && weeklyWorkouts === "0-2")
         ? "none"
         : "both",
-    goal: data.goal,
+    goal: holdsWeight ? "maintain" : data.goal,
     liftingExperience: data.resistanceTrainingExperience ?? "beginner",
-    weightChangeRate: data.weightChangeRate,
+    weightChangeRate: holdsWeight ? 0 : data.weightChangeRate,
     bodyFat: assessBody(data).bodyFat,
-    energyFactor:
-      data.energyFactor && isSameActivity(data.energyFactor, data)
-        ? data.energyFactor.value : 1,
+    energyFactor: holdsWeight ? Math.max(1, measured) : measured,
     menopauseStage: data.sex === "female" ? data.menopauseStage : undefined,
     buildsMuscle,
     ...(hasLifestyleConditions(data) ? { lifestyleManaged: true } : {}),

@@ -11,7 +11,7 @@ import {
 import { getProfile } from "@/lib/db/repositories/profileRepository";
 import { dayOf } from "@/lib/progress/streaks";
 import { dayRollover, type Profile } from "@/shared/domain";
-import { calorieFloor } from "@/shared/nutrition/computeCalorieTarget";
+import { dayFloor } from "@/shared/nutrition/computeCalorieTarget";
 import type { DayAdjustment } from "@/shared/nutrition/dayTargets";
 import { FESTIVALS, festivalBanking, upcomingFestival, type Festival } from "@/shared/nutrition/festivals";
 
@@ -47,8 +47,7 @@ function bankingFor(offer: FestivalOffer, today: number, { profile, dayTargets }
   return festivalBanking({
     id: offer.key,
     base: profile.targets.calories,
-    // Unknown sex: the lower floor, as elsewhere in the app.
-    floor: calorieFloor(profile.data?.sex ?? "female"),
+    floor: dayFloor(profile.data, profile.targets.calories),
     today,
     festivalDays: offer.days,
     pause: dayTargets.pause,

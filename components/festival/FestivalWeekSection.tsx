@@ -10,7 +10,7 @@ import { festivalWeekDays } from "@/lib/mealPlan/festivalDays";
 import { FESTIVAL_FOODS, type FestivalFood } from "@/lib/mealPlan/festivalFoods";
 import { space } from "@/lib/ui/tokens";
 import { formatLocalDate } from "@/lib/units/temporal";
-import { calorieFloor } from "@/shared/nutrition/computeCalorieTarget";
+import { dayFloor } from "@/shared/nutrition/computeCalorieTarget";
 import { dayCalorieTarget } from "@/shared/nutrition/dayTargets";
 import FestivalCard, { useFestivalWeek } from "./FestivalCard";
 
@@ -28,7 +28,7 @@ export default function FestivalWeekSection() {
       base: targets.calories,
       day,
       adjustments: week.adjustments,
-      floor: calorieFloor(data?.sex ?? "female"),
+      floor: dayFloor(data, targets.calories),
       weekendBanking: data?.weekendBanking === true,
     }),
   }));

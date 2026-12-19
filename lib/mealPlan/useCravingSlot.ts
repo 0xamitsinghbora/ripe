@@ -7,7 +7,7 @@ import {
 } from "@/lib/db/repositories/dayTargetRepository";
 import { getActiveMealPlan, saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
 import { dayRollover } from "@/shared/domain";
-import { calorieFloor } from "@/shared/nutrition/computeCalorieTarget";
+import { dayFloor } from "@/shared/nutrition/computeCalorieTarget";
 import { catalogPlanMeal, type CatalogRecipe } from "./catalogMeal";
 import { mealRecipeRequest, rememberMealRecipe } from "./mealRecipes";
 import { dietOfDay, parsePlanDayRef, planDayAt, replacePlanMeal } from "./planDay";
@@ -48,8 +48,7 @@ export default function useCravingSlot(params: { day?: string; index?: string })
       plannedCalories: meal?.totalCalories ?? targetCalories,
       day: today,
       base: targets.calories,
-      // Unknown sex: the lower floor, as elsewhere in the app.
-      floor: calorieFloor(data?.sex ?? "female"),
+      floor: dayFloor(data, targets.calories),
       existing: adjustments,
       pause,
     });

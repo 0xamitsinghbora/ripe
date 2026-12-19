@@ -21,10 +21,11 @@ import { ADULT_AGE, getGoalOptions, type GoalKey } from "@/lib/body/goals";
 import { useProfile } from "@/lib/db/hooks";
 import { completeOnboarding, planProfileFor } from "@/lib/db/repositories/profileRepository";
 import { getMinBodyFat, PACES, type Pace } from "@/lib/nutrition/bodyProjection";
+import { MATERNITY_GOAL_NOTE } from "@/lib/body/maternityCopy";
 import { goalChanges } from "@/lib/nutrition/goalChanges";
 import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
-import type { Profile, ProfileData } from "@/shared/domain";
+import { maternityOf, type Profile, type ProfileData } from "@/shared/domain";
 
 const DIRECTION_LABELS: Record<GoalDirection, string> = {
   lose: "Lose weight",
@@ -51,6 +52,7 @@ function GoalForm({ profile, data }: { profile: Profile; data: ProfileData }) {
     bmi: weight / square,
     body,
     minBodyFat: getMinBodyFat(sex, weight, height, body.bodyFat),
+    maternity: maternityOf(data),
   });
   const groups = groupGoals(options);
   const saved = currentGoal(options, data) ?? options[0];
@@ -91,6 +93,11 @@ function GoalForm({ profile, data }: { profile: Profile; data: ProfileData }) {
     <>
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
         <View style={styles.stack}>
+          {maternityOf(data) ? (
+            <Text variant="subhead" tone="textSecondary">
+              {MATERNITY_GOAL_NOTE}
+            </Text>
+          ) : null}
           {isAdult ? null : (
             <Text variant="subhead" tone="textSecondary">
               You&apos;re still growing, so we don&apos;t set weight-loss goals. If you&apos;re worried about your
@@ -170,7 +177,7 @@ function GoalForm({ profile, data }: { profile: Profile; data: ProfileData }) {
           <ListSection>
             <ListRow
               title="Something else changed"
-              subtitle="Your weight, how active you are, a health condition"
+              subtitle="Your weight, how active you are, your health"
               onPress={() => {
                 router.push("/app/(settings)/generateMacroTargets");
               }}

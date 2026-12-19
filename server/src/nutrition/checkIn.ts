@@ -1,5 +1,5 @@
 import { planAgain } from "./replan";
-import { hasLifestyleConditions, LIFESTYLE_CALIBRATION_DAYS, type CheckInHoldReason, type Profile, type ProfileData, type Targets, type WeeklyCheckInSummary, dayRollover } from "../../../shared/domain";
+import { hasLifestyleConditions, maternityOf, LIFESTYLE_CALIBRATION_DAYS, type CheckInHoldReason, type Profile, type ProfileData, type Targets, type WeeklyCheckInSummary, dayRollover } from "../../../shared/domain";
 import assessBody from "../../../shared/body/assessBody";
 import { getLossRate, lossRateAlong, simulateWeeks, UNDERWEIGHT_BMI } from "../../../shared/nutrition/bodyProjection";
 import buildNutritionInputs, { isSameActivity } from "../../../shared/nutrition/buildNutritionInputs";
@@ -476,7 +476,8 @@ export function getPlanUpdate(params: {
 }): PlanUpdate | undefined {
   const { profile, intake, now, isWaterDay, lastLogAt } = params;
   const { data, targets: oldTargets } = profile;
-  if (!data || data.goalReachedAt !== undefined) return undefined;
+  // Weight changes for other reasons while pregnant or breastfeeding, so the plan doesn't follow it.
+  if (!data || data.goalReachedAt !== undefined || maternityOf(data)) return undefined;
 
   const rollover = dayRollover(data);
   const weighIns = params.weighIns.filter((w) => w.at >= (data.phaseStartedAt ?? 0) && !isWaterDay?.(w.at));
@@ -616,7 +617,7 @@ export function getPlanUpdate(params: {
 export function needsWeighIn(params: { profile: Profile; weighIns: WeighIn[]; now: number }) {
   const { profile, weighIns, now } = params;
   const { data } = profile;
-  if (!data || data.goalReachedAt !== undefined) return false;
+  if (!data || data.goalReachedAt !== undefined || maternityOf(data)) return false;
   const quietSince = Math.max(profile.weighInAskedAt ?? 0, data.phaseStartedAt ?? 0);
   if (now - quietSince < REMIND_EVERY) return false;
   const rollover = dayRollover(data);
@@ -639,7 +640,7 @@ export function getInsufficientCheckInSummary(params: {
 }): WeeklyCheckInSummary | undefined {
   const { profile, intake, now, isWaterDay } = params;
   const { data, targets, planNotice } = profile;
-  if (!data || planNotice || data.goalReachedAt !== undefined) return undefined;
+  if (!data || planNotice || data.goalReachedAt !== undefined || maternityOf(data)) return undefined;
   const rollover = dayRollover(data);
   const isBorderline = hasLifestyleConditions(data);
   const coldStartDays = isBorderline ? 21 : COLD_START_DAYS;

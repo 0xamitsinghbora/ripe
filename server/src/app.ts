@@ -38,7 +38,7 @@ import {
   type WorkoutProgressionResponse,
 } from "../../shared/api";
 import { DAY_MS, HOUR_MS, dayOf, fnv1a32, normalizeName, round1 } from "../../shared/math";
-import { dayRollover, CHECK_IN_HOLD_REASONS, KITCHEN_APPLIANCES, LIFESTYLE_CONDITIONS, LEARNED_UNITS, TRAINING_FOCUSES, WEIGHT_UNITS, WORKOUT_EQUIPMENT, WORKOUT_INJURIES, type Profile, type ProfileData, type WeightUnit } from "../../shared/domain";
+import { dayRollover, maternityOf, CHECK_IN_HOLD_REASONS, KITCHEN_APPLIANCES, LIFESTYLE_CONDITIONS, LEARNED_UNITS, TRAINING_FOCUSES, WEIGHT_UNITS, WORKOUT_EQUIPMENT, WORKOUT_INJURIES, type Profile, type ProfileData, type WeightUnit } from "../../shared/domain";
 import buildNutritionInputs, { isSameActivity } from "../../shared/nutrition/buildNutritionInputs";
 import { computeEnergy } from "../../shared/nutrition/computeNutritionTargets";
 import { checkInFacts, formatCheckInFallbackNarrative } from "../../shared/nutrition/checkInNarrative";
@@ -1420,7 +1420,7 @@ export function createApp(deps: AppDeps) {
       : undefined;
     return c.json<CheckInRecalibrateResponse>({
       calibrationLeft:
-        data && data.weighedAt === undefined
+        data && data.weighedAt === undefined && !maternityOf(data)
           ? Math.max(0, MIN_READINGS - countReadings(sincePlan, now, rollover))
           : 0,
       ...(planUpdate ? { planUpdate } : {}),

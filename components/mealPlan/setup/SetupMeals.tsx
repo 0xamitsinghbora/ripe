@@ -6,6 +6,8 @@ import ListSection from "@/components/ui/ListSection";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Switch from "@/components/ui/Switch";
 import { BREAKFAST_HOURS, canSkipBreakfast, type MealPattern } from "@/lib/mealPlan/planSetup";
+import { useProfile } from "@/lib/db/hooks";
+import { maternityOf } from "@/shared/domain";
 import type { PlanSetup } from "@/lib/mealPlan/usePlanSetup";
 import SetupGroup from "@/components/plans/SetupGroup";
 import { PATTERN_LABELS } from "./setupLabels";
@@ -22,6 +24,8 @@ const hourLabel = (hour: number) => `${hour} AM`;
 /** FD-02: how many meals, and when the first one is. */
 export default function SetupMeals({ setup }: { setup: PlanSetup }) {
   const { answers, change, idealMeals, breakfastHour } = setup;
+  // Pregnant or breastfeeding: no day gives up calories for another.
+  const canBank = !maternityOf(useProfile().data);
   const canSkip = canSkipBreakfast(answers.pattern);
   const isSkipped = canSkip && answers.breakfast === "skip";
 
@@ -57,23 +61,25 @@ export default function SetupMeals({ setup }: { setup: PlanSetup }) {
           />
         </SetupGroup>
       )}
-      <SetupGroup label="Weekends">
-        <ListSection>
-          <ListRow
-            title="Save room for Saturday"
-            subtitle="Up to 150 kcal less Monday to Friday, saved for Saturday."
-            trailing={
-              <Switch
-                value={answers.weekendBanking}
-                accessibilityLabel="Save room for Saturday"
-                onValueChange={(on) => {
-                  change({ weekendBanking: on });
-                }}
-              />
-            }
-          />
-        </ListSection>
-      </SetupGroup>
+      {canBank ? (
+        <SetupGroup label="Weekends">
+          <ListSection>
+            <ListRow
+              title="Save room for Saturday"
+              subtitle="Up to 150 kcal less Monday to Friday, saved for Saturday."
+              trailing={
+                <Switch
+                  value={answers.weekendBanking}
+                  accessibilityLabel="Save room for Saturday"
+                  onValueChange={(on) => {
+                    change({ weekendBanking: on });
+                  }}
+                />
+              }
+            />
+          </ListSection>
+        </SetupGroup>
+      ) : null}
     </OnboardingStep>
   );
 }

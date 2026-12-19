@@ -1,4 +1,4 @@
-import type { OnboardingContextValue } from "@/context/OnboardingContext";
+import { useOnboardingContext, type OnboardingContextValue } from "@/context/OnboardingContext";
 import { getCurrentLook } from "@/lib/body/assessBody";
 import { UNDERWEIGHT_BMI } from "@/lib/nutrition/bodyProjection";
 import OnboardingActivityLevel from "./steps/basics/OnboardingActivityLevel";
@@ -20,6 +20,7 @@ import OnboardingCreatingPlan from "./steps/end/OnboardingCreatingPlan";
 import OnboardingTwinGoal from "./steps/goal/OnboardingTwinGoal";
 import Button from "@/components/ui/Button";
 import { planTargets } from "@/lib/onboarding/planTargets";
+import { maternityOf } from "@/shared/domain";
 import { useStepBack } from "./OnboardingAdvance";
 
 export type OnboardingStepType = {
@@ -116,9 +117,9 @@ export const planSteps: OnboardingStepType[] = [
   },
   {
     screen: <OnboardingWaist key="waist" />,
-    // Optional: "Skip for now" clears it and moves on.
+    // Optional: "Skip for now" clears it and moves on. A waist says little while pregnant.
     completed: () => true,
-    skip: () => false,
+    skip: ({ data }) => maternityOf(data) === "pregnant",
     showHeader: true,
     scrollView: true,
     above: <SkipWaistButton />,
@@ -174,9 +175,11 @@ export const planSteps: OnboardingStepType[] = [
   },
 ];
 
-/** "Adjust the pace": back to the goal, which is always the step before. */
+/** "Adjust the pace": back to the goal, which is always the step before. Nothing to adjust without a pace. */
 function AdjustPaceButton() {
   const back = useStepBack();
+  const { data } = useOnboardingContext();
+  if (maternityOf(data)) return null;
   return (
     <Button variant="text" onPress={back}>
       Adjust the pace

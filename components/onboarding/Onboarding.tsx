@@ -15,7 +15,7 @@ import Animated from "react-native-reanimated";
 import { useWizardSlide } from "@/lib/ui/wizardMotion";
 import { BackHandler, Platform } from "react-native";
 import { completeOnboarding as saveOnboarding } from "@/lib/db/repositories/profileRepository";
-import { type ProfileData, type Targets } from "@/shared/domain";
+import { maternityOf, type ProfileData, type Targets } from "@/shared/domain";
 import { detectUserCountry } from "@/lib/units/countries";
 import buildNutritionInputs, { plannedWorkouts } from "@/lib/nutrition/buildNutritionInputs";
 import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
@@ -123,6 +123,8 @@ export default function Onboarding() {
       weighedAt: data.weighedAt,
       goalOption: data.goalOption,
       lifestyleConditions: data.lifestyleConditions,
+      maternity: maternityOf(data),
+      weekendBanking: data.weekendBanking,
       pace: data.pace,
       goalBodyFat: data.goalBodyFat,
       goalExtraMuscle: data.goalExtraMuscle,

@@ -3,9 +3,9 @@ import assessBody from "@/lib/body/assessBody";
 import { getTwinAsset } from "@/lib/body/avatars";
 import { getGoalOptions } from "@/lib/body/goals";
 import { getMinBodyFat } from "@/lib/nutrition/bodyProjection";
-import type { ProfileData } from "@/shared/domain";
+import { maternityOf, type ProfileData } from "@/shared/domain";
 
-type Person = Pick<ProfileData, "sex" | "weight" | "height" | "phases" | "goalBodyFat" | "goalExtraMuscle" | "targetBodyFat"> &
+type Person = Pick<ProfileData, "sex" | "weight" | "height" | "phases" | "goalBodyFat" | "goalExtraMuscle" | "targetBodyFat" | "maternity"> &
   Parameters<typeof assessBody>[0];
 
 /** The user's character today, and at the goal they picked. */
@@ -21,6 +21,7 @@ export function bodyPictures(data: Person): { now: ImageSourcePropType; goal: Im
       bmi: weight / square,
       body,
       minBodyFat: getMinBodyFat(sex, weight, height, body.bodyFat),
+      maternity: maternityOf(data),
     }).find((option) => option.extraMuscle === data.goalExtraMuscle && option.bodyFat === data.goalBodyFat)?.muscle ??
     body.muscle;
   return {
