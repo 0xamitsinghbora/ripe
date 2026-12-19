@@ -98,8 +98,7 @@ export default function DietTabScreen() {
         {body}
         <HomeRecentlyLogged
           meals={loggedToday}
-          title="Recently logged"
-          inset={false}
+          title="Eaten today"
         />
       </ScrollView>
     </SafeArea>

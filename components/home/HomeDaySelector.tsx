@@ -5,7 +5,6 @@ import { format } from "date-fns";
 import { useDerivedValue } from "react-native-reanimated";
 import CircularProgress from "../ui/CircularProgress";
 import PressableScale from "../ui/PressableScale";
-import SafeArea from "../ui/SafeArea";
 import Text from "../ui/Text";
 import { Toast } from "../ui/Toast";
 import { Macros } from "@/shared/domain";
@@ -169,7 +168,6 @@ export default function HomeDaySelector({
   });
 
   return (
-    <SafeArea edges={["left", "right"]} style={styles.safeArea}>
       <View
         style={[
           styles.strip,
@@ -202,15 +200,10 @@ export default function HomeDaySelector({
           );
         })}
       </View>
-    </SafeArea>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 0,
-    backgroundColor: "transparent",
-  },
   strip: {
     flexDirection: "row",
     justifyContent: "space-between",

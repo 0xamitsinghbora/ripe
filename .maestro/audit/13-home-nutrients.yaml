@@ -7,7 +7,7 @@ appId: com.ripe.app
       FIXTURES: "meal"
       TO: "/app/(tabs)"
       SCREEN: "screen-tabs-index"
-- tapOn: ".*Quality.*"
+- tapOn: ".*% eaten.*"
 - extendedWaitUntil:
     visible:
       id: "screen-home-nutrients"
