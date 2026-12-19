@@ -1,375 +1,256 @@
-import Animated from "react-native-reanimated";
-import { useTabScreenBottomInset } from "@/components/tabs/constants";
-import React, { memo, useCallback, useMemo, useState } from "react";
-import { useRouter } from "expo-router";
-import { StyleSheet, View } from "react-native";
-import type { LegendListRenderItemProps } from "@legendapp/list/react-native";
-import { AnimatedLegendList } from "@legendapp/list/reanimated";
-import { PlusIcon, TriangleAlertIcon } from "lucide-react-native";
-
-import Text from "@/components/ui/Text";
-import Title from "@/components/ui/Title";
-import EmptyState, { GhostCard } from "@/components/ui/EmptyState";
-import SegmentedControl from "@/components/ui/SegmentedControl";
-import Surface from "@/components/ui/Surface";
-import Button from "@/components/ui/Button";
-import AlertDialog from "@/components/ui/AlertDialog";
-import useColors from "@/lib/ui/useColors";
-import { radius, space } from "@/lib/ui/tokens";
-import SafeArea from "@/components/ui/SafeArea";
-import { useWorkoutSession } from "@/context/WorkoutSessionContext";
-import RoutineCard from "@/components/workout/session/RoutineCard";
-import WorkoutHistoryCard from "@/components/workout/session/WorkoutHistoryCard";
-import CreateRoutineModal from "@/components/workout/session/CreateRoutineModal";
-import WorkoutPlanHeader from "@/components/workout/WorkoutPlanHeader";
-import WorkoutEmpty from "@/components/workout/WorkoutEmpty";
-import { WorkoutPlanHeaderSkeleton, WorkoutRoutinesSkeleton } from "@/components/workout/WorkoutPlanSkeleton";
+import { useFocusEffect, useRouter } from "expo-router";
+import { ChartNoAxesColumnIcon, DumbbellIcon, MicIcon, SlidersHorizontalIcon, TimerIcon, TriangleAlertIcon } from "lucide-react-native";
+import { useCallback, useMemo, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import PlanGenerationErrorBanner from "@/components/plans/PlanGenerationErrorBanner";
-import { usePlanGeneration } from "@/lib/plans/planGeneration";
+import { useTabScreenBottomInset } from "@/components/tabs/constants";
+import Chip from "@/components/ui/Chip";
+import ListSection from "@/components/ui/ListSection";
+import RoundButton from "@/components/ui/RoundButton";
+import SafeArea from "@/components/ui/SafeArea";
+import Surface from "@/components/ui/Surface";
+import Text from "@/components/ui/Text";
+import TileRow from "@/components/ui/TileRow";
+import Title from "@/components/ui/Title";
+import CreateRoutineModal from "@/components/workout/session/CreateRoutineModal";
+import useStartWorkout from "@/components/workout/session/useStartWorkout";
+import SectionHead from "@/components/workout/train/SectionHead";
+import SessionRow from "@/components/workout/train/SessionRow";
+import TodayCard from "@/components/workout/train/TodayCard";
+import WeekCard from "@/components/workout/train/WeekCard";
+import WorkoutPlanMaking from "@/components/workout/train/WorkoutPlanMaking";
+import WorkoutEmpty from "@/components/workout/WorkoutEmpty";
+import { useWorkoutSession } from "@/context/WorkoutSessionContext";
+import { useCycleLog } from "@/lib/body/cycleStore";
 import { useProfile } from "@/lib/db/hooks";
-import { computeStepFloor } from "@/shared/planning";
-import {
-  DEFAULT_REST_SECONDS,
-  type WorkoutRoutine,
-  type WorkoutSession,
-} from "@/lib/workout/sessionTypes";
-import { listExiting, listLayout } from "@/lib/ui/motion";
-import { getRecentWorkoutPainAlerts } from "@/lib/workout/voiceWorkoutStorage";
-import usePlanRoutines from "@/lib/workout/usePlanRoutines";
+import { usePlanGeneration } from "@/lib/plans/planGeneration";
+import { useVisitTime } from "@/lib/progress/useProgress";
+import { gutter, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
+import { periodDayOf } from "@/lib/workout/periodDay";
+import useTrainWeek from "@/lib/workout/useTrainWeek";
+import { STARTER_ROUTINE_ID } from "@/lib/workout/useStarterRoutine";
+import { getQueuedVoiceWorkouts, getRecentWorkoutPainAlerts } from "@/lib/workout/voiceWorkoutStorage";
 import { isStepsOnly } from "@/shared/domain";
+import { computeStepFloor } from "@/shared/planning";
 
-type RoutineTag = { label: string; tone: "accent" | "success" | "textSecondary" };
+const RECENT = 2;
 
-type TabKey = "routines" | "history";
-
-type WorkoutListItem =
-  | { kind: "routine"; routine: WorkoutRoutine; tag?: RoutineTag; fromPlan?: boolean }
-  | { kind: "history"; session: WorkoutSession };
-
-const keyExtractor = (item: WorkoutListItem) =>
-  item.kind === "routine" ? `routine-${item.routine.id}` : `history-${item.session.id}`;
-const getItemType = (item: WorkoutListItem) => item.kind;
-
-const ItemSeparator = memo(function ItemSeparator() {
-  return <View style={styles.itemGap} />;
-});
-
-const WorkoutRoutineRow = memo(function WorkoutRoutineRow({
-  routine,
-  tag,
-  onStart,
-  onDelete,
-}: {
-  routine: WorkoutRoutine;
-  tag?: RoutineTag;
-  onStart: (routine: WorkoutRoutine) => void;
-  onDelete?: (id: string) => void;
-}) {
-  return (
-    <Animated.View exiting={listExiting}>
-      <RoutineCard routine={routine} tag={tag} onStart={onStart} onDelete={onDelete} />
-    </Animated.View>
-  );
-});
-
-const WorkoutHistoryRow = memo(function WorkoutHistoryRow({
-  session,
-  onRepeat,
-}: {
-  session: WorkoutSession;
-  onRepeat: (session: WorkoutSession) => void;
-}) {
-  return (
-    <Animated.View exiting={listExiting}>
-      <WorkoutHistoryCard session={session} onRepeat={onRepeat} />
-    </Animated.View>
-  );
-});
-
+/** Train: today's workout first, then the week, the routines and what was done. */
 export default function WorkoutScreen() {
-  const bottomInset = useTabScreenBottomInset();
-  const {
-    activeSession,
-    workoutHistory,
-    routines,
-    startWorkout,
-    saveRoutine,
-    deleteRoutine,
-  } = useWorkoutSession();
-
-  const [activeTab, setActiveTab] = useState<TabKey>("routines");
-  const [isCreateRoutineVisible, setIsCreateRoutineVisible] = useState(false);
-  const { color } = useColors();
-  const profile = useProfile();
-  const stepsOnly = profile.data ? isStepsOnly(profile.data) : false;
-  const stepFloor = useMemo(() => computeStepFloor(profile.data), [profile.data]);
-  const painAlerts = useMemo(() => getRecentWorkoutPainAlerts(workoutHistory, 2), [workoutHistory]);
-  const { plan, routines: planRoutines, today: planDay } = usePlanRoutines();
   const router = useRouter();
-  const hasPlan = (plan?.days.length ?? 0) > 0;
-  // A plan being made shows as its skeleton, in place of the old one's days.
-  const generation = usePlanGeneration("workout");
-  const generating = generation.status === "running";
+  const bottomInset = useTabScreenBottomInset();
+  const { color } = useColors();
+  const now = useVisitTime();
+  const { activeSession, workoutHistory, saveRoutine } = useWorkoutSession();
+  const { start, dialog } = useStartWorkout();
+  const [isCreating, setIsCreating] = useState(false);
 
-  // Starting a workout replaces the running one and drops its logged sets,
-  // so a start while one is running waits for the user to confirm.
-  const [pendingStart, setPendingStart] = useState<{ routine: WorkoutRoutine; title?: string } | null>(null);
+  const data = useProfile().data;
+  // Diet and steps mode hides the plan; saved routines stay.
+  const stepsOnly = data ? isStepsOnly(data) : false;
+  const isMaking = usePlanGeneration("workout").status === "running" && !stepsOnly;
+  const week = useTrainWeek(now, stepsOnly);
+  const period = periodDayOf(now, useCycleLog());
+  const painAlerts = useMemo(() => getRecentWorkoutPainAlerts(workoutHistory, 2), [workoutHistory]);
 
-  const requestStart = useCallback(
-    (routine: WorkoutRoutine, title?: string) => {
-      if (activeSession) setPendingStart({ routine, title });
-      else startWorkout(routine, title);
-    },
-    [activeSession, startWorkout]
+  // Workouts said offline wait here until they can be read.
+  const [queued, setQueued] = useState(() => getQueuedVoiceWorkouts().length);
+  useFocusEffect(
+    useCallback(() => {
+      setQueued(getQueuedVoiceWorkouts().length);
+    }, []),
   );
 
-  const handleStartRoutine = useCallback(
-    (routine: WorkoutRoutine) => {
-      requestStart(routine);
-    },
-    [requestStart]
-  );
+  const openPreview = (id: string, lighter = false) => {
+    router.push({ pathname: "/app/(workout)/preview", params: lighter ? { id, lighter: "1" } : { id } });
+  };
+  const openSetup = () => {
+    router.push("/app/(workout)/generate");
+  };
+  const openStarter = () => {
+    openPreview(STARTER_ROUTINE_ID);
+  };
+  const { today } = week;
 
-  const handleRepeatSession = useCallback(
-    (session: WorkoutSession) => {
-      const routineFromSession: WorkoutRoutine = {
-        id: `repeat-${session.id}`,
-        title: session.title,
-        exercises: session.exercises.map((e) => ({
-          exerciseId: e.exerciseId,
-          exerciseName: e.exerciseName,
-          muscleGroup: e.muscleGroup,
-          equipment: e.equipment,
-          targetSets: e.sets.length,
-          targetReps: "8-12",
-          restTimerSeconds: e.restTimerSeconds || DEFAULT_REST_SECONDS,
-        })),
-      };
-      requestStart(routineFromSession, session.title);
-    },
-    [requestStart]
-  );
+  return (
+    <SafeArea testID="screen-tabs-workout" edges={["top"]}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomInset }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.head}>
+          <Title size="screen">Train</Title>
+          {week.hasPlan || workoutHistory.length > 0 ? (
+            <RoundButton
+              icon={ChartNoAxesColumnIcon}
+              label="Strength and body progress"
+              onPress={() => {
+                router.push("/app/(workout)/statistics/bodyweight");
+              }}
+            />
+          ) : null}
+        </View>
 
-  const tabLabels = useMemo<Record<TabKey, string>>(
-    () => ({
-      routines: "Routines",
-      history: "History",
-    }),
-    []
-  );
-
-  // 0d Diet+Steps mode: hide lifting splits when opted out.
-  const showPlan = !stepsOnly;
-  const tabKeys = useMemo<TabKey[]>(() => ["routines", "history"], []);
-  const tabOptions = useMemo(() => tabKeys.map((k) => tabLabels[k]), [tabKeys, tabLabels]);
-  const shownTab = activeTab;
-
-  // Routines: the plan's days first, today's leading, the way the Diet tab
-  // lists the meal plan's meals; then the ones the user saved.
-  const listData = useMemo<WorkoutListItem[]>(() => {
-    if (shownTab === "history") return workoutHistory.map((session) => ({ kind: "history", session }));
-    const fromPlan: WorkoutListItem[] = showPlan && !generating
-      ? planRoutines.map(({ routine, dayIndex }) => ({
-          kind: "routine",
-          routine,
-          fromPlan: true,
-          tag:
-            dayIndex === planDay.index
-              ? planDay.done
-                ? { label: "Done today", tone: "success" }
-                : { label: "Today", tone: "accent" }
-              : { label: "Your plan", tone: "textSecondary" },
-        }))
-      : [];
-    return [...fromPlan, ...routines.map((routine): WorkoutListItem => ({ kind: "routine", routine }))];
-  }, [shownTab, workoutHistory, showPlan, generating, planRoutines, planDay.index, planDay.done, routines]);
-
-  const headerBlock = useMemo(
-    () => (
-      <View style={styles.headerBlock}>
-        {/* With a plan, its name is the screen's title, as on the Diet tab;
-            without one the screen keeps its own "Workout" title. */}
-        {showPlan && generating ? (
-          <WorkoutPlanHeaderSkeleton />
-        ) : showPlan && hasPlan ? (
-          <WorkoutPlanHeader />
-        ) : (
-          <View style={styles.headerRow}>
-            <Title variant="title1">Workout</Title>
-          </View>
-        )}
-
-        {showPlan ? <PlanGenerationErrorBanner kind="workout" /> : null}
-
-        {showPlan && !hasPlan && !generating ? (
-          <WorkoutEmpty
-            onGenerate={() => {
-              router.push("/app/(workout)/generate");
-            }}
-          />
-        ) : null}
+        {stepsOnly ? null : <PlanGenerationErrorBanner kind="workout" />}
 
         {stepsOnly ? (
-          <Surface style={{ padding: space.md, gap: space.xs }}>
+          <Surface style={styles.note}>
             <Text variant="headline">Diet and steps mode</Text>
-            <Text variant="subhead" tone="textSecondary">
-              {`Lifting is hidden while you focus on food and ${stepFloor.toLocaleString()} steps a day.`}
+            <Text tone="textSecondary">
+              {`Lifting is hidden while you focus on food and ${computeStepFloor(data).toLocaleString()} steps a day.`}
             </Text>
-          </Surface>
-        ) : painAlerts.length > 0 ? (
-          <Surface style={[styles.painBanner, { backgroundColor: color("warning", 0.12) }]}>
-            <View style={styles.painHeader}>
-              <TriangleAlertIcon size={14} color={color("warning")} />
-              <Text variant="caption" weight="600" color={color("warning")}>
-                Recent pain & form notes
-              </Text>
-            </View>
-            {painAlerts.map((alert) => (
-              <Text key={alert.exerciseName} variant="caption" tone="textSecondary" numberOfLines={2}>
-                • {alert.exerciseName}: {alert.note}
-              </Text>
-            ))}
           </Surface>
         ) : null}
 
-        <SegmentedControl
-          options={tabOptions}
-          selectedOption={tabLabels[shownTab]}
-          onChange={(label) => {
-            const key = tabKeys.find((k) => tabLabels[k] === label);
-            if (key) setActiveTab(key);
-          }}
-        />
-
-        {shownTab === "routines" && listData.length > 0 ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            onPress={() => {
-              setIsCreateRoutineVisible(true);
-            }}
-            style={styles.newRoutineBtn}
-          >
-            <PlusIcon size={16} strokeWidth={2} color={color("accent")} />
-            <Text variant="subhead" weight="600" color={color("accent")} numberOfLines={1}>
-              New routine
-            </Text>
-          </Button>
-        ) : null}
-
-        {showPlan && generating && shownTab === "routines" ? <WorkoutRoutinesSkeleton /> : null}
-      </View>
-    ),
-    [color, generating, hasPlan, stepsOnly, router, listData.length, painAlerts, showPlan, shownTab, stepFloor, tabKeys, tabLabels, tabOptions]
-  );
-
-  const emptyComponent = useMemo(
-    () =>
-      shownTab === "routines" && showPlan && generating ? null : shownTab === "routines" ? (
-        // Flat on the screen, no card: the empty slot where a routine will go
-        // is itself the "create" button.
-        <EmptyState
-          preview={
-            <View style={styles.ghosts}>
-              <GhostCard
-                actionLabel="Create routine"
-                onPress={() => {
-                  setIsCreateRoutineVisible(true);
+        {isMaking ? (
+          <WorkoutPlanMaking />
+        ) : (
+          <>
+            {today ? (
+              <TodayCard
+                routine={today.routine}
+                state={today.state}
+                minutes={week.minutes}
+                next={week.next}
+                note={week.deloadNote}
+                onOpen={() => {
+                  openPreview(today.routine.id);
                 }}
               />
-              <GhostCard style={styles.ghostFaded} />
+            ) : stepsOnly ? null : (
+              <WorkoutEmpty
+                onBuild={openSetup}
+                onLog={() => {
+                  start({ title: "Quick workout" });
+                }}
+                onStarter={openStarter}
+              />
+            )}
+            {today?.state === "todo" && week.hasPlan && period && !activeSession ? (
+              <Chip
+                label="Lighter session today?"
+                accessibilityRole="button"
+                onPress={() => {
+                  openPreview(today.routine.id, true);
+                }}
+                style={styles.chip}
+              />
+            ) : null}
+
+            {painAlerts.length > 0 ? (
+              <Surface style={styles.note}>
+                <View style={styles.painHead}>
+                  <TriangleAlertIcon size={16} color={color("warning")} />
+                  <Text variant="callout" tone="warning">
+                    You noted pain last time
+                  </Text>
+                </View>
+                {painAlerts.map((alert) => (
+                  <Text key={alert.exerciseName} variant="caption" tone="textSecondary">
+                    {`${alert.exerciseName}: ${alert.note}`}
+                  </Text>
+                ))}
+              </Surface>
+            ) : null}
+
+            {week.hasPlan || workoutHistory.length > 0 ? <WeekCard days={week.days} /> : null}
+
+            {queued > 0 || week.hasPlan ? (
+              <ListSection>
+                {queued > 0 ? (
+                  <TileRow
+                    family="train"
+                    icon={MicIcon}
+                    title={queued === 1 ? "1 workout waiting" : `${queued} workouts waiting`}
+                    subtitle="You said it offline. Tap to review and save."
+                    onPress={() => {
+                      router.push("/app/(workout)/voice-log");
+                    }}
+                  />
+                ) : null}
+                {week.hasPlan ? (
+                  <TileRow
+                    family="neutral"
+                    icon={TimerIcon}
+                    title="Short on time?"
+                    subtitle="20 min, no equipment"
+                    onPress={openStarter}
+                  />
+                ) : null}
+              </ListSection>
+            ) : null}
+
+            <View style={styles.section}>
+              <SectionHead
+                title="Routines"
+                action={{
+                  label: "New",
+                  accessibilityLabel: "New routine",
+                  onPress: () => {
+                    setIsCreating(true);
+                  },
+                }}
+              />
+              <ListSection>
+                {week.routines.map(({ routine, detail }) => (
+                  <TileRow
+                    key={routine.id}
+                    family="train"
+                    icon={DumbbellIcon}
+                    title={routine.title}
+                    subtitle={detail}
+                    onPress={() => {
+                      openPreview(routine.id);
+                    }}
+                  />
+                ))}
+                {week.hasPlan ? (
+                  <TileRow
+                    family="neutral"
+                    icon={SlidersHorizontalIcon}
+                    title="Change my plan"
+                    subtitle="Days, time, equipment, what to avoid"
+                    onPress={openSetup}
+                  />
+                ) : week.routines.length === 0 ? (
+                  <Text tone="textSecondary" style={styles.emptyRow}>
+                    Save a workout you repeat, and start it in one tap.
+                  </Text>
+                ) : null}
+              </ListSection>
             </View>
-          }
-          title="No routines yet"
-          message="Save the workouts you repeat and start them in one tap."
-          style={styles.empty}
-        />
-      ) : (
-        <EmptyState
-            preview={
-              <View style={styles.ghosts}>
-                <GhostCard lines={3} />
-                <GhostCard lines={3} style={styles.ghostFaded} />
+
+            {workoutHistory.length > 0 ? (
+              <View style={styles.section}>
+                <SectionHead
+                  title="Recent"
+                  action={{
+                    label: "See all",
+                    accessibilityLabel: "See all workouts",
+                    onPress: () => {
+                      router.push("/app/(workout)/history");
+                    },
+                  }}
+                />
+                <ListSection>
+                  {workoutHistory.slice(0, RECENT).map((session) => (
+                    <SessionRow key={session.id} session={session} history={workoutHistory} />
+                  ))}
+                </ListSection>
               </View>
-            }
-            title="No workouts logged yet"
-            message="Start a routine, or tap + to log your first session."
-            // Workouts start from + or a routine; only the steps-only
-            // profile (no routines to start) needs a way out here.
-            actionLabel={stepsOnly ? "Browse routines" : undefined}
-            actionVariant="secondary"
-            onAction={
-              stepsOnly
-                ? () => {
-                    setActiveTab("routines");
-                  }
-                : undefined
-            }
-            style={styles.empty}
-          />
-      ),
-    [generating, stepsOnly, showPlan, shownTab]
-  );
+            ) : null}
+          </>
+        )}
+      </ScrollView>
 
-  const renderItem = useCallback(
-    ({ item }: LegendListRenderItemProps<WorkoutListItem>) =>
-      item.kind === "routine" ? (
-        <WorkoutRoutineRow
-          routine={item.routine}
-          tag={item.tag}
-          onStart={handleStartRoutine}
-          // The plan's days change with the plan (regenerate, swap), not one by one.
-          onDelete={item.fromPlan ? undefined : deleteRoutine}
-        />
-      ) : (
-        <WorkoutHistoryRow session={item.session} onRepeat={handleRepeatSession} />
-      ),
-    [deleteRoutine, handleRepeatSession, handleStartRoutine]
-  );
-
-  return (
-    <SafeArea testID="screen-tabs-workout" style={[styles.safeArea, { backgroundColor: color("bg") }]} edges={["top"]}>
-      <AnimatedLegendList
-        contentInsetAdjustmentBehavior="automatic"
-        data={listData}
-        keyExtractor={keyExtractor}
-        getItemType={getItemType}
-        itemLayoutAnimation={listLayout}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomInset }]}
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={headerBlock}
-        ItemSeparatorComponent={ItemSeparator}
-        renderItem={renderItem}
-        // Rows keep the handlers they were drawn with; redraw them when the
-        // handlers change, or Start/Repeat act on a stale running workout.
-        extraData={renderItem}
-        ListEmptyComponent={emptyComponent}
-      />
-
-      <AlertDialog
-        open={pendingStart !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingStart(null);
-        }}
-        destructive
-        title="Replace current workout?"
-        description={
-          activeSession?.title
-            ? `"${activeSession.title}" is still running. Starting ${pendingStart?.title ?? pendingStart?.routine.title ?? "a new workout"} discards the sets you logged in it.`
-            : `Your current workout is still running. Starting ${pendingStart?.title ?? pendingStart?.routine.title ?? "a new workout"} discards the sets you logged in it.`
-        }
-        confirmText="Start new"
-        cancelText="Keep current"
-        onConfirm={() => {
-          if (pendingStart) startWorkout(pendingStart.routine, pendingStart.title);
-          setPendingStart(null);
-        }}
-      />
-
-      {/* Create Custom Routine Modal */}
+      {dialog}
       <CreateRoutineModal
-        visible={isCreateRoutineVisible}
-        onClose={() => { setIsCreateRoutineVisible(false); }}
+        visible={isCreating}
+        onClose={() => {
+          setIsCreating(false);
+        }}
         onSave={saveRoutine}
       />
     </SafeArea>
@@ -377,52 +258,11 @@ export default function WorkoutScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: space.lg,
-    paddingBottom: space["3xl"],
-  },
-  headerBlock: {
-    gap: space.md,
-    marginBottom: space.md,
-  },
-  itemGap: {
-    height: space.md,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: space.sm,
-  },
-  painBanner: {
-    padding: space.md,
-    gap: space.xs,
-    borderRadius: radius.md,
-  },
-  painHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-  },
-  newRoutineBtn: {
-    alignSelf: "flex-start",
-    paddingHorizontal: space.xs,
-    marginStart: -space.xs,
-  },
-  empty: {
-    paddingHorizontal: 0,
-    paddingTop: space.sm,
-  },
-  ghosts: {
-    alignSelf: "stretch",
-    gap: space.md,
-    paddingTop: space.xs,
-  },
-  /** The second sketch fades out: "more of these", without drawing a list. */
-  ghostFaded: {
-    opacity: 0.45,
-  },
+  scroll: { flexGrow: 1, paddingHorizontal: gutter, paddingTop: space.sm, gap: 14 },
+  head: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  note: { gap: space.xs },
+  painHead: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  chip: { alignSelf: "flex-start" },
+  section: { gap: space.md, paddingTop: space.sm },
+  emptyRow: { padding: space.lg },
 });

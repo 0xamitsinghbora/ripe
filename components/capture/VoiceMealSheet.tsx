@@ -1,48 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
 import Button from "@/components/ui/Button";
 import ModalSheet from "@/components/ui/ModalSheet";
 import Text from "@/components/ui/Text";
 import VoicePermissionBanner from "@/components/ui/VoicePermissionBanner";
+import VoiceWave from "@/components/ui/VoiceWave";
 import { useFrequentFoods } from "@/lib/db/hooks";
 import { useVoiceInput } from "@/lib/meal/useVoiceInput";
 import { radius, space } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
 import useColors from "@/lib/ui/useColors";
-
-/** Resting heights of the waveform's bars. */
-const BARS = [10, 18, 30, 22, 36, 16, 28, 12, 24, 34, 14, 20, 8];
-const BAR_MS = 420;
-
-function WaveBar({ height, index, moving }: { height: number; index: number; moving: boolean }) {
-  const { color } = useColors();
-  const scale = useSharedValue(1);
-  useEffect(() => {
-    if (moving) {
-      scale.set(
-        withDelay(index * 60, withRepeat(withTiming(0.35, { duration: BAR_MS, easing: Easing.inOut(Easing.quad) }), -1, true)),
-      );
-    } else {
-      cancelAnimation(scale);
-      scale.set(withTiming(0.35, { duration: 150 }));
-    }
-    return () => {
-      cancelAnimation(scale);
-    };
-  }, [index, moving, scale]);
-  const style = useAnimatedStyle(() => ({ transform: [{ scaleY: scale.get() }] }));
-  return <Animated.View style={[styles.bar, { height, backgroundColor: color("text") }, style]} />;
-}
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
@@ -61,7 +28,6 @@ type Props = {
 export default function VoiceMealSheet({ visible, onClose, onDone }: Props) {
   const { color } = useColors();
   const { data: dot } = useColorFamily("protein");
-  const reduceMotion = useReducedMotion();
   const [text, setText] = useState("");
   const frequentFoods = useFrequentFoods(30);
   const frequentFoodNames = useMemo(() => frequentFoods.map((food) => food.item.name), [frequentFoods]);
@@ -109,11 +75,7 @@ export default function VoiceMealSheet({ visible, onClose, onDone }: Props) {
         </Text>
       )}
 
-      <View style={styles.wave} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        {BARS.map((height, i) => (
-          <WaveBar key={i} height={height} index={i} moving={voice.isListening && !reduceMotion} />
-        ))}
-      </View>
+      <VoiceWave active={voice.isListening} />
 
       <View style={styles.buttons}>
         <Button size="lg" variant="secondary" onPress={close} style={styles.cancel}>
@@ -147,8 +109,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   dot: { width: 10, height: 10, borderRadius: radius.full },
   transcript: { minHeight: 96 },
-  wave: { height: 40, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
-  bar: { width: 5, borderRadius: radius.full },
   buttons: { flexDirection: "row", gap: 10 },
   cancel: { flex: 1 },
   done: { flex: 2 },

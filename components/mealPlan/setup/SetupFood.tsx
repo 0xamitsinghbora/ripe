@@ -12,7 +12,7 @@ import type { PlanAnswers, PlanSetup } from "@/lib/mealPlan/usePlanSetup";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import AvoidFoodsModal from "./AvoidFoodsModal";
-import SetupGroup from "./SetupGroup";
+import SetupGroup from "@/components/plans/SetupGroup";
 import { allergyLabel, capitalised, DIET_SEGMENTS } from "./setupLabels";
 
 /** FD-03: the diet, the cuisine and what never to serve. */

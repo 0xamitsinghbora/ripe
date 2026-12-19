@@ -37,7 +37,7 @@ export default function CoachComposer({ busy, onSend }: { busy: boolean; onSend:
           accessibilityLabel="Ask the coach"
           placeholder={voice.isListening ? "Listening…" : "Ask anything"}
           placeholderTextColor={color("textTertiary")}
-          selectionColor={color("text")}
+          cursorColor={color("text")} selectionColor={color("text", 0.2)}
           multiline
           maxLength={1000}
           style={[styles.input, { color: color("text") }]}

@@ -1,0 +1,12 @@
+# History (TR-14) before any workout.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(workout)/history"
+      SCREEN: "screen-workout-history"
+- extendedWaitUntil:
+    visible: "No workouts yet"
+    timeout: 15000

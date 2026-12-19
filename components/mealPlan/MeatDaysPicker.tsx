@@ -1,5 +1,4 @@
 import { StyleSheet, View } from "react-native";
-import { WEEKDAY_NAMES } from "@/components/mealPlan/planOptions";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
@@ -7,6 +6,7 @@ import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { toggleInOrder } from "@/lib/utils/toggleInOrder";
+import { WEEKDAY_NAMES } from "@/lib/utils/weekdays";
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 const DAY_SHORT = ["S", "M", "T", "W", "T", "F", "S"] as const;

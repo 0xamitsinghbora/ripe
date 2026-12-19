@@ -1,46 +1,51 @@
-import PlanEmptySummary from "@/components/plans/PlanEmptySummary";
-import {
-  EQUIP_PRESET_LABELS,
-  EXPERIENCE_COPY,
-  FOCUS_COPY,
-  formatWeeklyDaysShort,
-} from "@/components/workout/workoutOptions";
+import { DumbbellIcon, PencilIcon, PlayIcon } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
+import Button from "@/components/ui/Button";
+import IconTile from "@/components/ui/IconTile";
+import ListSection from "@/components/ui/ListSection";
+import Surface from "@/components/ui/Surface";
+import Text from "@/components/ui/Text";
+import TileRow from "@/components/ui/TileRow";
 import { useProfile } from "@/lib/db/hooks";
 import { activeWorkoutKit } from "@/lib/travel/travelMode";
-import { matchingPreset, normalizeEquipment } from "@/lib/workout/workoutEquipment";
+import { planPitch } from "@/lib/workout/planSetup";
 
-type Props = {
-  onGenerate: () => void;
-};
+type Props = { onBuild: () => void; onLog: () => void; onStarter: () => void };
 
-/** No workout plan yet, as the Diet tab without a meal plan: what it will be based on, and one clear CTA. */
-export default function WorkoutEmpty({ onGenerate }: Props) {
+/** TR-01: no plan yet. Have one built, or just train. */
+export default function WorkoutEmpty({ onBuild, onLog, onStarter }: Props) {
   const data = useProfile().data;
-  const kit = activeWorkoutKit(data);
-  const equipment = normalizeEquipment(kit.equipment);
-  const preset = matchingPreset(equipment);
-  const experience = data?.resistanceTrainingExperience ?? "beginner";
-  const frequency = data?.weeklyWorkouts && data.weeklyWorkouts !== "0" ? data.weeklyWorkouts : "3-5";
-
+  const pitch = planPitch(data && { ...data, workoutSessionMinutes: activeWorkoutKit(data).sessionMinutes });
   return (
-    <PlanEmptySummary
-      title="Get a workout plan"
-      description="Customized for your lifting experience, training days & fitness goal."
-      rows={[
-        { title: "Lifting experience", value: EXPERIENCE_COPY[experience].label },
-        { title: "Weekly workout days", value: formatWeeklyDaysShort(frequency) },
-        { title: "Primary training focus", value: FOCUS_COPY[data?.trainingFocus ?? "hypertrophy"].label },
-        ...(kit.equipment
-          ? [
-              {
-                title: "Available equipment",
-                value: preset ? EQUIP_PRESET_LABELS[preset] : `${equipment.length} items`,
-              },
-            ]
-          : []),
-      ]}
-      ctaLabel="Generate plan"
-      onGenerate={onGenerate}
-    />
+    <View style={styles.wrap}>
+      <Surface style={styles.card}>
+        <IconTile family="train" icon={DumbbellIcon} size={52} />
+        <Text variant="title2" weight="800" accessibilityRole="header">
+          A workout plan that fits your week and your joints
+        </Text>
+        <Text tone="textSecondary">{pitch}</Text>
+        <Button size="lg" onPress={onBuild}>
+          Build my plan
+        </Button>
+      </Surface>
+      <ListSection>
+        <TileRow
+          family="neutral"
+          icon={PencilIcon}
+          title="Log a workout you did"
+          subtitle="Type, say or pick exercises"
+          onPress={onLog}
+        />
+        <TileRow
+          family="neutral"
+          icon={PlayIcon}
+          title="Try a 20-minute starter"
+          subtitle="Full body, no equipment"
+          onPress={onStarter}
+        />
+      </ListSection>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({ wrap: { gap: 14 }, card: { gap: 14 } });

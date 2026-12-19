@@ -44,8 +44,6 @@ import type {
   ProductSwapsRequest,
   ProductSwapsResponse,
   ParsePlanConstraintsResponse,
-  ParseWorkoutConstraintsRequest,
-  ParseWorkoutConstraintsResponse,
   PresignPhotoRequest,
   PresignPhotoResponse,
   RevokeOtherSessionsResponse,
@@ -91,7 +89,6 @@ import {
   canCacheProductCheck,
   canCacheProductSwaps,
   canCacheVoiceWorkout,
-  canCacheWorkoutConstraints,
   checkInNarrativeCacheKey,
   checkInRecalibrateCacheKey,
   coalesceInFlight,
@@ -106,7 +103,6 @@ import {
   textAnalysisCacheKey,
   voiceWorkoutCacheKey,
   withClientCache,
-  workoutConstraintsCacheKey,
   workoutProgressionCacheKey,
 } from "./responseCache";
 import { timeoutSignal } from "./timeout";
@@ -475,17 +471,6 @@ export function parsePlanConstraints(body: ParsePlanConstraintsRequest): Promise
     maxEntries: 40,
     shouldCache: canCachePlanConstraints,
     fetcher: () => request<ParsePlanConstraintsResponse>("/v1/plans/constraints/parse", { body }),
-  });
-}
-
-export function parseWorkoutConstraints(body: ParseWorkoutConstraintsRequest): Promise<ParseWorkoutConstraintsResponse> {
-  return withClientCache({
-    store: storage,
-    bucketKey: API_CACHE_BUCKETS.workoutConstraints,
-    entryKey: workoutConstraintsCacheKey(body),
-    maxEntries: 40,
-    shouldCache: canCacheWorkoutConstraints,
-    fetcher: () => request<ParseWorkoutConstraintsResponse>("/v1/plans/workout/constraints/parse", { body }),
   });
 }
 

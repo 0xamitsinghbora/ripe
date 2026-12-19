@@ -108,7 +108,7 @@ export default function Onboarding() {
       weeklyWorkouts:
         data.weeklyWorkouts ??
         plannedWorkouts({ activityLevel: data.activityLevel ?? "moderately_active", pace: data.pace }),
-      trainingFocus: data.trainingFocus ?? "hypertrophy",
+      trainingFocus: data.trainingFocus ?? (data.goal === "lose" ? "fitness" : "hypertrophy"),
       dietaryPreference: data.dietaryPreference ?? "none",
       allergies: data.allergies ?? ["none"],
       monthlyBudget: data.monthlyBudget ?? "moderate",

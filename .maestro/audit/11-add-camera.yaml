@@ -1,0 +1,9 @@
+# The one camera for food, barcodes and labels opens.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(add)/camera"
+      SCREEN: "screen-add-camera"

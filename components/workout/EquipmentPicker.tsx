@@ -1,11 +1,11 @@
-import React from "react";
+import { CheckIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
-import { Building2Icon, CheckIcon, HouseIcon, PersonStandingIcon, type LucideIcon } from "lucide-react-native";
-
-import PressableScale from "@/components/ui/PressableScale";
+import Chip from "@/components/ui/Chip";
+import Choice from "@/components/ui/Choice";
 import Text from "@/components/ui/Text";
 import { EQUIP_PRESET_LABELS } from "@/components/workout/workoutOptions";
-import type { WorkoutEquipment } from "@/shared/domain";
+import { space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import {
   EQUIPMENT_PRESETS,
   SELECTABLE_EQUIPMENT,
@@ -13,23 +13,21 @@ import {
   normalizeEquipment,
   type EquipmentPreset,
 } from "@/lib/workout/workoutEquipment";
-import { minTouch, radius, space } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
+import type { WorkoutEquipment } from "@/shared/domain";
 
-const PRESETS: { key: EquipmentPreset; Icon: LucideIcon }[] = [
-  { key: "gym", Icon: Building2Icon },
-  { key: "home", Icon: HouseIcon },
-  { key: "bodyweight", Icon: PersonStandingIcon },
+const PRESETS: { key: EquipmentPreset; detail: string }[] = [
+  { key: "gym", detail: "Machines, racks, cables, free weights" },
+  { key: "home", detail: "Dumbbells, a kettlebell, resistance bands" },
+  { key: "bodyweight", detail: "Bodyweight only" },
 ];
 
-const EQUIPMENT_LABELS: Record<WorkoutEquipment, string> = {
+const EQUIPMENT_LABELS: Record<(typeof SELECTABLE_EQUIPMENT)[number], string> = {
   barbell: "Barbell",
   dumbbell: "Dumbbells",
   machine: "Machines",
   cable: "Cables",
-  kettlebell: "Kettlebells",
-  band: "Bands",
-  bodyweight: "Bodyweight",
+  kettlebell: "Kettlebell",
+  band: "Resistance bands",
 };
 
 type Props = {
@@ -37,75 +35,46 @@ type Props = {
   onChange: (value: WorkoutEquipment[]) => void;
 };
 
-/** Quick presets plus a toggle per item; bodyweight is always on. */
+/** Three presets, then a chip per item. With the chips changed, no preset shows as picked. */
 export default function EquipmentPicker({ value, onChange }: Props) {
   const { color } = useColors();
   const selected = normalizeEquipment(value);
   const preset = matchingPreset(selected);
 
-  const toggle = (item: WorkoutEquipment) => {
-    onChange(normalizeEquipment(selected.includes(item) ? selected.filter((e) => e !== item) : [...selected, item]));
-  };
-
   return (
     <View style={styles.container}>
-      <View style={styles.presetRow}>
-        {PRESETS.map(({ key, Icon }) => {
-          const isSelected = preset === key;
-          return (
-            <View key={key} style={styles.presetWrap}>
-              <PressableScale
-                feedback="selection"
-                accessibilityRole="radio"
-                accessibilityState={{ selected: isSelected }}
-                onPress={() => { onChange(normalizeEquipment(EQUIPMENT_PRESETS[key])); }}
-                style={[
-                  styles.presetCard,
-                  { backgroundColor: color("fill") },
-                  isSelected && { borderColor: color("accent"), backgroundColor: color("bg") },
-                ]}
-              >
-                <Icon size={20} color={isSelected ? color("accent") : color("textSecondary")} />
-                <Text variant="caption" style={styles.center}>
-                  {EQUIP_PRESET_LABELS[key]}
-                </Text>
-              </PressableScale>
-            </View>
-          );
-        })}
+      <View style={styles.presets} accessibilityRole="radiogroup">
+        {PRESETS.map(({ key, detail }) => (
+          <Choice
+            key={key}
+            title={EQUIP_PRESET_LABELS[key]}
+            subtitle={detail}
+            selected={preset === key}
+            onPress={() => {
+              onChange(normalizeEquipment(EQUIPMENT_PRESETS[key]));
+            }}
+          />
+        ))}
       </View>
-
-      <Text variant="caption" tone="textSecondary">
-        Or pick exactly what you have
-      </Text>
-      <View style={styles.chips}>
-        {SELECTABLE_EQUIPMENT.map((item) => {
-          const isSelected = selected.includes(item);
-          return (
-            <PressableScale
-              key={item}
-              feedback="selection"
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: isSelected }}
-              onPress={() => { toggle(item); }}
-              style={[
-                styles.chip,
-                { backgroundColor: color("fill") },
-                isSelected && { borderColor: color("accent"), backgroundColor: color("bg") },
-              ]}
-            >
-              {isSelected && <CheckIcon size={12} strokeWidth={3} color={color("accent")} />}
-              <Text variant="caption">
-                {EQUIPMENT_LABELS[item]}
-              </Text>
-            </PressableScale>
-          );
-        })}
-        <View style={[styles.chip, styles.chipLocked, { backgroundColor: color("fill") }]} accessibilityState={{ checked: true, disabled: true }}>
-          <CheckIcon size={12} strokeWidth={3} color={color("textSecondary")} />
-          <Text variant="caption" tone="textSecondary">
-            Bodyweight
-          </Text>
+      <View style={styles.tune}>
+        <Text weight="700" accessibilityRole="header">
+          Fine-tune
+        </Text>
+        <View style={styles.chips}>
+          {SELECTABLE_EQUIPMENT.map((item) => {
+            const isOn = selected.includes(item);
+            return (
+              <Chip
+                key={item}
+                label={EQUIPMENT_LABELS[item]}
+                selected={isOn}
+                icon={isOn ? <CheckIcon size={14} strokeWidth={3} color={color("onAccent")} /> : null}
+                onPress={() => {
+                  onChange(normalizeEquipment(isOn ? selected.filter((e) => e !== item) : [...selected, item]));
+                }}
+              />
+            );
+          })}
         </View>
       </View>
     </View>
@@ -113,48 +82,8 @@ export default function EquipmentPicker({ value, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: space.md,
-  },
-  presetRow: {
-    flexDirection: "row",
-    gap: space.sm,
-  },
-  presetWrap: {
-    flex: 1,
-  },
-  presetCard: {
-    flex: 1,
-    minHeight: minTouch,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: space.md,
-    paddingHorizontal: space.xs,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: "transparent",
-  },
-  center: {
-    textAlign: "center",
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: space.sm,
-  },
-  chip: {
-    minHeight: minTouch,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-    paddingVertical: space.sm,
-    paddingHorizontal: space.md,
-    borderRadius: radius.full,
-    borderWidth: 1.5,
-    borderColor: "transparent",
-  },
-  chipLocked: {
-    opacity: 0.7,
-  },
+  container: { gap: space["2xl"] },
+  presets: { gap: space.sm },
+  tune: { gap: space.md },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
 });

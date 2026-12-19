@@ -1,17 +1,12 @@
-# Quick add: log "Test Meal" at 450 kcal from the Add tab.
+# Quick add: log "Test Meal" at 450 kcal on the manual screen.
 appId: com.ripe.app
 ---
 - runFlow:
     file: ../subflows/seed.yaml
     env:
       FIXTURES: "onboarded"
-      TO: "/app/(tabs)/add"
-      SCREEN: "screen-tabs-add"
-- tapOn: "Quick add"
-- extendedWaitUntil:
-    visible:
-      id: "screen-add-manual-meal"
-    timeout: 10000
+      TO: "/app/(add)/manual-meal?mode=nutrition"
+      SCREEN: "screen-add-manual-meal"
 - tapOn: ".*Calories.*"
 - inputText: "450"
 - tapOn: ".*Name \\(optional\\).*"

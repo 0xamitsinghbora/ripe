@@ -3,7 +3,7 @@ import { ListChecksIcon } from "lucide-react-native";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import EmptyMealPlan from "@/components/mealPlan/EmptyMealPlan";
-import { WEEKDAY_NAMES } from "@/components/mealPlan/planOptions";
+import { WEEKDAY_NAMES } from "@/lib/utils/weekdays";
 import BatchPrep from "@/components/mealPlan/prep/BatchPrep";
 import PrepEvening from "@/components/mealPlan/prep/PrepEvening";
 import EmptyState from "@/components/ui/EmptyState";

@@ -12,7 +12,7 @@ import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
 import { useProfile } from "@/lib/db/hooks";
 import type { PlanSetup } from "@/lib/mealPlan/usePlanSetup";
-import SetupGroup from "./SetupGroup";
+import SetupGroup from "@/components/plans/SetupGroup";
 
 /** FD-04: the time, tools and people there are to cook with. */
 export default function SetupKitchen({ setup }: { setup: PlanSetup }) {

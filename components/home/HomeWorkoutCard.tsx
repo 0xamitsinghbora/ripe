@@ -9,6 +9,7 @@ import Text from "@/components/ui/Text";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { dayTitle } from "@/lib/workout/dayRoutine";
 import usePlanRoutines from "@/lib/workout/usePlanRoutines";
 
 /**
@@ -25,7 +26,7 @@ export default function HomeWorkoutCard({ first = false }: { first?: boolean }) 
   const day = plan?.days[today.index];
   if (!up || !day || (today.rest && !activeSession && !first)) return null;
 
-  const title = first ? `First workout: ${day.name}` : today.done ? `Done today: ${day.name}` : `Today: ${day.name}`;
+  const title = first ? `First workout: ${dayTitle(day.name)}` : today.done ? `Done today: ${dayTitle(day.name)}` : `Today: ${dayTitle(day.name)}`;
   // The count first: a long focus ("Chest, Back, Shoulders & Arms") is what gets cut.
   const detail = [`${day.exercises.length} exercises`, day.focus].filter(Boolean).join(" · ");
 
@@ -61,7 +62,7 @@ export default function HomeWorkoutCard({ first = false }: { first?: boolean }) 
       ) : first || today.done ? null : (
         <Button
           size="sm"
-          accessibilityLabel={`Start ${day.name}`}
+          accessibilityLabel={`Start ${dayTitle(day.name)}`}
           onPress={() => {
             startWorkout(up.routine);
           }}

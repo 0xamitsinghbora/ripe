@@ -24,7 +24,7 @@ export default function SearchField({ value, onChange, placeholder }: Props) {
         accessibilityLabel={placeholder}
         placeholder={placeholder}
         placeholderTextColor={color("textTertiary")}
-        selectionColor={color("text")}
+        cursorColor={color("text")} selectionColor={color("text", 0.2)}
         returnKeyType="search"
         autoCorrect={false}
         style={[styles.input, { color: color("text") }]}

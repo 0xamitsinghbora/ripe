@@ -81,9 +81,9 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     routes: ["app/app/(tabs)/index.tsx"],
   },
   {
-    id: "11-add-tab-and-weight-modal",
+    id: "11-add-camera",
     group: "add",
-    routes: ["app/app/(tabs)/add.tsx", "app/app/(add)/camera.tsx"],
+    routes: ["app/app/(add)/camera.tsx"],
   },
   {
     id: "12-add-manual-meal",
@@ -179,7 +179,7 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
   {
     id: "32-workout-active-modal",
     group: "workout",
-    routes: ["app/app/(tabs)/workout.tsx", "app/app/(workout)/_layout.tsx"],
+    routes: ["app/app/(tabs)/workout.tsx", "app/app/(workout)/preview.tsx", "app/app/(workout)/_layout.tsx"],
   },
   {
     id: "33-workout-voice-log",
@@ -289,5 +289,20 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     id: "58-mealplan-import",
     group: "mealPlan",
     routes: ["app/app/(mealPlan)/import.tsx"],
+  },
+  {
+    id: "59-workout-preview",
+    group: "workout",
+    routes: ["app/app/(workout)/preview.tsx"],
+  },
+  {
+    id: "60-workout-history",
+    group: "workout",
+    routes: ["app/app/(workout)/history.tsx"],
+  },
+  {
+    id: "61-workout-session",
+    group: "workout",
+    routes: ["app/app/(workout)/session.tsx"],
   },
 ];

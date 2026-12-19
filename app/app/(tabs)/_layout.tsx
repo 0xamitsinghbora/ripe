@@ -32,8 +32,6 @@ function AndroidTabs() {
         <Tabs.Screen name="diet" options={{ title: "Food", tabBarIcon: tabIcon(UtensilsIcon) }} />
         <Tabs.Screen name="workout" options={{ title: "Train", tabBarIcon: tabIcon(DumbbellIcon) }} />
         <Tabs.Screen name="profile" options={{ title: "You", tabBarIcon: tabIcon(CircleUserRoundIcon) }} />
-        {/* Opens by link only, until its last actions have new homes. */}
-        <Tabs.Screen name="add" options={{ title: "Add" }} />
       </Tabs>
       <CaptureDock />
     </View>
