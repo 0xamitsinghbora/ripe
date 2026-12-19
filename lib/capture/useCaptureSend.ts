@@ -30,8 +30,8 @@ export default function useCaptureSend() {
   const system = useMeasurementSystem();
   const [sending, setSending] = useState(false);
 
-  const logMeal = async (text: string): Promise<boolean> => {
-    const slot = currentSlot();
+  /** Reads and logs a typed meal. False when it wasn't logged; the reason has been shown. */
+  const logMeal = async (text: string, slot = currentSlot()): Promise<boolean> => {
     setSending(true);
     try {
       showMealLogged(await logDescriptionMeal({ description: text, mealType: slot, discardOnFailure: true }), slot);
@@ -120,5 +120,5 @@ export default function useCaptureSend() {
     }
   };
 
-  return { send, sending, logSuggestion };
+  return { send, sending, logSuggestion, logMeal };
 }

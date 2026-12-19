@@ -1,5 +1,6 @@
 import type { MealItemInput } from "@/shared/domain";
 import { canonicalWord } from "@/shared/food/foodNames";
+import { foodUnit, toGrams, toUnitAmount } from "@/shared/food/foodUnits";
 import buildPlanMealItemInput from "@/shared/nutrition/buildPlanMealItemInput";
 import { INDIAN_FOOD_DATABASE, type FoodTemplate } from "@/shared/plans/regionalDatabases";
 
@@ -63,8 +64,15 @@ export function searchOfflineFoods(query: string, limit = 8): FoodTemplate[] {
     .map(({ e }) => e.food);
 }
 
+/** The usual portion, in whole pieces for food that's counted: 2 rotis, never 2.5. */
+export function usualPortionGrams(food: Pick<FoodTemplate, "name" | "defaultGrams">): number {
+  const unit = foodUnit(food.name);
+  if (unit.unit !== "piece" && unit.unit !== "slice") return food.defaultGrams;
+  return toGrams(unit, Math.max(1, Math.floor(toUnitAmount(unit, food.defaultGrams))));
+}
+
 /** A meal item for the food at its usual portion (or the grams given). */
-export function offlineFoodItem(food: FoodTemplate, id: string, grams = food.defaultGrams): MealItemInput {
+export function offlineFoodItem(food: FoodTemplate, id: string, grams = usualPortionGrams(food)): MealItemInput {
   const f = grams / 100;
   const m = food.macrosPer100g;
   return buildPlanMealItemInput(

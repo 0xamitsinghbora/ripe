@@ -215,18 +215,29 @@ export function logRecipe(recipeId: string, mealType?: MealType): string {
 
   const mealId = logCompletedMeal({ name: recipe.name, mealType: mealType ?? recipe.mealType, items: recipe.items });
   recordMealLoggedEvent(mealId, "recipe");
-
-  const now = Date.now();
-  writeRecipes(
-    recipes.map((r) =>
-      r.id === recipeId ? { ...r, timesLogged: r.timesLogged + 1, lastLoggedAt: now, updatedAt: now } : r
-    )
-  );
+  countRecipeLogged(recipeId);
   return mealId;
 }
 
-export function deleteRecipe(recipeId: string): void {
+/** Counts a saved meal as logged, when it went in with other foods. */
+export function countRecipeLogged(recipeId: string): void {
+  const now = Date.now();
+  writeRecipes(
+    readRecipes().map((r) =>
+      r.id === recipeId ? { ...r, timesLogged: r.timesLogged + 1, lastLoggedAt: now, updatedAt: now } : r
+    )
+  );
+}
+
+/** Deletes a saved meal. Returns what brings it back, or null when it's already gone. */
+export function deleteRecipe(recipeId: string): (() => void) | null {
+  const removed = readRecipes().find((r) => r.id === recipeId);
+  if (!removed) return null;
   writeRecipes(readRecipes().filter((r) => r.id !== recipeId));
+  return () => {
+    const now = readRecipes();
+    if (!now.some((r) => r.id === recipeId)) writeRecipes([...now, removed]);
+  };
 }
 
 export function resetRecipes(): void {
