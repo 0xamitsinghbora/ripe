@@ -5,39 +5,58 @@ description: Ripe's visual style. Use when building or restyling any Ripe screen
 
 # Ripe visual style
 
-The tokens in `lib/ui/theme.ts` (re-exported from `lib/ui/tokens.ts`) are the source of truth. This file says how to use them. Never hard-code a hex value or a spacing number.
+The tokens in `lib/ui/theme.ts` (re-exported from `lib/ui/tokens.ts`) are the source of truth. This file says how to use them. Never hard-code a hex value or a spacing number. The pictures to match are in `docs/ui/`.
 
 ## Direction
 
-A dark-first canvas with tonal cards, an editorial serif for screen titles and hero numbers, and Inter for everything read at size. One accent per pillar. Calm and dense with data, never decorative.
+Calm and neutral, so food and progress carry the colour. A warm off-white canvas with white cards in light, near-black with graphite cards in dark. Design both; neither is the default. One ink button says what to do next.
 
 ## Colour
 
-- Canvas `bg` (Night), cards `surface` (Graphite), raised `surfaceRaised`, tracks and chips `fill`.
-- Text: `text` for values, `textSecondary` for labels, `textTertiary` for hints only. All three must reach 4.5:1 on `surface`.
-- Pillars: `diet` orange, `workout` pink, `recovery` lilac, `sleep` blue (also hydration). A pillar colour means that pillar and nothing else. Don't reuse it for an unrelated series in the same view.
-- Status: `success`, `warning`, `danger` only for status. Never carry status by colour alone; pair it with a label, icon or text.
-- No purple/blue gradients, no `✦` sparkles, no stock cutout photos, no mascots beyond compact streak badges.
+- Canvas `bg`, cards `surface`, tracks `track`, inputs and secondary buttons `fill`.
+- The main action is ink (`accent` / `onAccent`). One per screen.
+- Text: `text` for values, `textSecondary` for labels, `textTertiary` for hints. All reach 4.5:1 on `bg` and `surface`.
+- Six soft families, each with one meaning. Get them from `useColorFamily(key)`:
+
+| Family | Means | Meal |
+| --- | --- | --- |
+| `protein` (rose) | Protein | Snack |
+| `carbs` (honey) | Carbs | Breakfast |
+| `fat` (blue) | Fat, recovery | |
+| `water` (aqua) | Water | |
+| `train` (lavender) | Training | Dinner |
+| `fiber` (sage) | Fibre, diet | Lunch |
+
+- In a family: `tint` is a background, `data` is bars, dots and rings, `ink` is text and icons on the tint. Never use `data` for text.
+- Status (`success`, `warning`, `danger`) is only for status, always with a label or icon too.
+- No gradients, no `✦` sparkles, no stock photos.
 
 ## Type
 
-`Title` (Instrument Serif) for screen titles and one hero number per card. `Text` (Inter) variants from `typeScale` for everything else. At most three type levels in one card.
+Plus Jakarta Sans only. No serif, no italic. `Title` for screen titles and onboarding questions, `Text` with a `typeScale` variant for everything else. At most three type levels in one card.
 
 ## Space and shape
 
-- Spacing from `space` only (4px grid). Screen edge `gutter`. Fixed gaps between cards: `space.lg`.
-- Radii from `radius`: cards `lg`, sheets `xl`, rows/buttons `md`, chips `sm`. Pair with `continuousCurve`.
-- Touch targets ≥ `minTouch`. Don't nest a control inside another pressable.
+- `space` only (4px grid). Screen edge `gutter` (20).
+- Radii: cards `lg` (26), tiles and choices `md` (20), sheets `xl` (30), pills and round buttons `full`. Pair with `continuousCurve`.
+- `shadowFor("card", scheme)` on cards, `"float"` on floating bars. Tinted cards have no shadow.
+- Touch targets at least `minTouch`. Don't nest a control inside another pressable.
 
-## Layout (dashboards)
+## Use these first
 
-1. Serif greeting with one highlighted word, then the week strip.
-2. One hero card: the daily score and the single most important number (calories left). Detail lives one tap away, not on Home.
-3. Actionable cards (next meal, workout, water): one control per task, each appearing once per screen.
-4. Lists and trends below.
+`Surface` (with `tint`), `Button`, `Chip`, `Choice`, `SegmentedControl`, `Switch`, `Stepper`, `ListSection` + `ListRow`, `FoodRow`, `IconTile`, `MacroCard`, `ProgressRing`, `BarWeek`, `LineChart`, `ModalSheet`, `ModalHeader`, `Toast` (with Undo).
 
-Floating dark pill `TabBar`. Respect safe-area insets.
+## Layout
+
+- Four tabs, with the capture bar (type, speak, snap) above them.
+- One thing to do next at the top of a screen. Detail is one tap away.
+- Each action appears once per screen.
+- Undo in a toast, not an "Are you sure?", for anything that can be put back.
+
+## Characters
+
+The user's character appears in onboarding, goal, progress, milestones and as the avatar (`CharacterAvatar`). Never as a mascot on every screen.
 
 ## Done when
 
-`npm run typecheck`, `npm run lint` and `npm test` pass, and the screen is checked on the Android device (see AGENTS.md §5).
+`npm run typecheck`, `npm run lint` and `npm test` pass, and the screen is checked on the Android device in light and dark (see AGENTS.md §5).
