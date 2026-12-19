@@ -1,114 +1,66 @@
+import { ImageIcon, ZapIcon, ZapOffIcon, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
-import { ImageIcon, ZapIcon, ZapOffIcon } from "lucide-react-native";
 import PressableScale from "@/components/ui/PressableScale";
+import Text from "@/components/ui/Text";
 import getColor from "@/lib/ui/getColor";
 import { haptic } from "@/lib/ui/haptics";
-import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
+import { radius, space } from "@/lib/ui/tokens";
 
 type Props = {
   enableTorch: boolean;
   onToggleTorch: () => void;
-  onTakePhoto: () => void;
   onUpload: () => void;
+  /** Left out when there's nothing to press: a barcode scans by itself. */
+  onTakePhoto?: () => void;
 };
 
-/**
- * Minimal camera controls: gallery upload, shutter capture, and flash toggle.
- * Dark translucent overlays guarantee crisp contrast over live camera previews.
- */
-export default function CameraControls({
-  enableTorch,
-  onToggleTorch,
-  onTakePhoto,
-  onUpload,
-}: Props) {
-  const foreground = getColor("text", undefined, "dark");
-  const surfaceBg = getColor("surface", 0.82, "dark");
-  const surfaceBorder = getColor("white", 0.18, "dark");
-  const torchActiveBg = getColor("diet", undefined, "dark");
-  const torchActiveFg = getColor("bg", undefined, "dark");
+/** Gallery, shutter and light, on the camera's dark bar. */
+export default function CameraControls({ enableTorch, onToggleTorch, onTakePhoto, onUpload }: Props) {
+  const white = getColor("white", undefined, "dark");
 
-  const onShutter = () => {
-    haptic.medium();
-    onTakePhoto();
-  };
+  const side = (Glyph: LucideIcon, label: string, a11y: string, onPress: () => void, active = false) => (
+    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={styles.side}>
+      <View style={[styles.round, { backgroundColor: active ? white : getColor("fill", undefined, "dark") }]}>
+        <Glyph size={20} color={active ? getColor("black", undefined, "dark") : white} />
+      </View>
+      <Text variant="caption" weight="600" color={white}>
+        {label}
+      </Text>
+    </PressableScale>
+  );
 
   return (
-    <View style={styles.shutterRow}>
-      <PressableScale
-        onPress={onUpload}
-        accessibilityRole="button"
-        accessibilityLabel="Gallery"
-        style={[
-          styles.round,
-          { backgroundColor: surfaceBg, borderColor: surfaceBorder },
-        ]}
-      >
-        <ImageIcon size={22} color={foreground} />
-      </PressableScale>
-
-      <PressableScale
-        onPress={onShutter}
-        scaleTo={0.9}
-        accessibilityRole="button"
-        accessibilityLabel="Take photo"
-        style={[
-          styles.shutterOuter,
-          {
-            borderColor: foreground,
-            backgroundColor: getColor("bg", 0.35, "dark"),
-          },
-        ]}
-      >
-        <View style={[styles.shutterInner, { backgroundColor: foreground }]} />
-      </PressableScale>
-
-      <PressableScale
-        onPress={onToggleTorch}
-        accessibilityRole="button"
-        accessibilityLabel={enableTorch ? "Turn flash off" : "Turn flash on"}
-        style={[
-          styles.round,
-          enableTorch
-            ? { backgroundColor: torchActiveBg, borderColor: torchActiveBg }
-            : { backgroundColor: surfaceBg, borderColor: surfaceBorder },
-        ]}
-      >
-        {enableTorch ? (
-          <ZapIcon size={20} color={torchActiveFg} fill={torchActiveFg} />
-        ) : (
-          <ZapOffIcon size={20} color={foreground} />
-        )}
-      </PressableScale>
+    <View style={styles.row}>
+      {side(ImageIcon, "Gallery", "Gallery", onUpload)}
+      {onTakePhoto ? (
+        <PressableScale
+          onPress={() => {
+            haptic.medium();
+            onTakePhoto();
+          }}
+          scaleTo={0.92}
+          accessibilityRole="button"
+          accessibilityLabel="Take photo"
+          style={[styles.shutter, { borderColor: white }]}
+        >
+          <View style={[styles.disc, { backgroundColor: white }]} />
+        </PressableScale>
+      ) : null}
+      {side(
+        enableTorch ? ZapIcon : ZapOffIcon,
+        "Light",
+        enableTorch ? "Turn the light off" : "Turn the light on",
+        onToggleTorch,
+        enableTorch,
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  shutterRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: space["2xl"],
-  },
-  round: {
-    width: minTouch,
-    height: minTouch,
-    borderRadius: radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: "center",
-    justifyContent: "center",
-    ...continuousCurve,
-  },
-  shutterOuter: {
-    width: 76,
-    height: 76,
-    borderRadius: radius.full,
-    borderWidth: space.xs,
-    padding: space.xs,
-  },
-  shutterInner: {
-    flex: 1,
-    borderRadius: radius.full,
-  },
+  row: { minHeight: 76, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 30 },
+  side: { width: 60, alignItems: "center", gap: 6 },
+  round: { width: 44, height: 44, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
+  shutter: { width: 76, height: 76, borderRadius: radius.full, borderWidth: space.xs, alignItems: "center", justifyContent: "center" },
+  disc: { width: 60, height: 60, borderRadius: radius.full },
 });

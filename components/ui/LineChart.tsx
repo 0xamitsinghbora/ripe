@@ -1,6 +1,7 @@
 import type { ColorName } from "@/lib/ui/getColor";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space, typeScale } from "@/lib/ui/tokens";
+import useColorFamily from "@/lib/ui/useColorFamily";
 import useColors from "@/lib/ui/useColors";
 import {
   Canvas,
@@ -10,6 +11,7 @@ import {
   Line,
   matchFont,
   Path,
+  Rect,
   Skia,
   Text as SkiaText,
   vec,
@@ -37,6 +39,8 @@ export type ChartDatum = {
   axisLabel?: string;
   /** `null` = no data that day; the line connects across gaps. */
   value: number | null;
+  /** What was measured that day, as a small grey dot beside a smoothed line. */
+  dot?: number | null;
 };
 
 type Props = {
@@ -50,8 +54,14 @@ type Props = {
   formatValue?: (value: number) => string;
   /** A dashed line at this value (the goal weight). */
   goal?: number;
+  /** Written on the goal line, at its end: "Goal 68 kg". */
+  goalLabel?: string;
+  /** A soft strip between two values (the range to stay in). */
+  band?: { low: number; high: number };
   /** Appended to tooltip values: "kg", "%". */
   unit?: string;
+  /** For counts (reps): no axis steps between whole numbers. */
+  wholeNumbers?: boolean;
   emptyLabel?: string;
   /** What a screen reader says; default: a summary of the points (range, latest, low, high). */
   accessibilityLabel?: string;
@@ -70,7 +80,7 @@ const TOOLTIP_VALUE_SIZE = typeScale.subhead.fontSize;
 const TOOLTIP_LABEL_SIZE = typeScale.caption.fontSize;
 
 /** Round step for ~`count` grid lines over [min, max]. */
-function niceTicks(min: number, max: number, count = 3) {
+function niceTicks(min: number, max: number, minStep = 0, count = 3) {
   if (min === max) {
     const pad = Math.abs(min) * 0.05 || 1;
     min -= pad;
@@ -79,7 +89,7 @@ function niceTicks(min: number, max: number, count = 3) {
   const raw = (max - min) / count;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const norm = raw / mag;
-  const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+  const step = Math.max((norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag, minStep);
   const lo = Math.floor(min / step) * step;
   const hi = Math.ceil(max / step) * step;
   const ticks: number[] = [];
@@ -146,11 +156,15 @@ export default function LineChart({
   background = "surface",
   formatValue = defaultFormat,
   goal,
+  goalLabel,
+  band,
   unit,
+  wholeNumbers = false,
   emptyLabel,
   accessibilityLabel,
 }: Props) {
   const { color } = useColors();
+  const { tint: bandTint } = useColorFamily("fiber");
   const [width, setWidth] = useState(0);
 
   const [font, valueFont, labelFont] = useMemo(() => {
@@ -162,13 +176,18 @@ export default function LineChart({
     ];
   }, []);
 
+  // As numbers: a band written inline is a new object on every render.
+  const bandLow = band?.low;
+  const bandHigh = band?.high;
   const model = useMemo(() => {
     const values = data.map((d) => d.value).filter((v): v is number => v != null);
     if (width === 0 || values.length === 0) return null;
 
+    const measured = data.map((d) => d.dot).filter((v): v is number => v != null);
     const { lo, hi, step, ticks } = niceTicks(
-      Math.min(...values, goal ?? Infinity),
-      Math.max(...values, goal ?? -Infinity),
+      Math.min(...values, ...measured, goal ?? Infinity, bandLow ?? Infinity),
+      Math.max(...values, ...measured, goal ?? -Infinity, bandHigh ?? -Infinity),
+      wholeNumbers ? 1 : 0,
     );
     const fmtAxis = (t: number) => (step < 1 ? t.toFixed(1) : String(Math.round(t)));
     const tickLabels = ticks.map(fmtAxis);
@@ -190,6 +209,7 @@ export default function LineChart({
     });
 
     const line = monotonePath(points);
+    const dots = data.flatMap((d, i) => (d.dot == null ? [] : [{ x: xAt(i), y: yAt(d.dot), i }]));
 
     const grid = ticks.map((t, k) => ({ y: yAt(t), label: tickLabels[k] }));
 
@@ -221,6 +241,12 @@ export default function LineChart({
       plotBottom,
       grid,
       goalY: goal === undefined ? undefined : yAt(goal),
+      goalLabelX: goalLabel ? plotRight - font.measureText(goalLabel).width : 0,
+      band:
+        bandLow === undefined || bandHigh === undefined
+          ? undefined
+          : { y: yAt(bandHigh), h: yAt(bandLow) - yAt(bandHigh) },
+      dots,
       xLabels,
       line,
       points,
@@ -229,7 +255,7 @@ export default function LineChart({
       valueText,
       labelText,
     };
-  }, [data, width, height, font, valueFont, labelFont, formatValue, goal, unit]);
+  }, [data, width, height, font, valueFont, labelFont, formatValue, goal, goalLabel, bandLow, bandHigh, unit, wholeNumbers]);
 
   // Draw-in on data change.
   const progress = useSharedValue(0);
@@ -347,6 +373,15 @@ export default function LineChart({
         {model && (
           <>
             <Canvas style={StyleSheet.absoluteFill}>
+              {model.band ? (
+                <Rect
+                  x={model.plotLeft}
+                  y={model.band.y}
+                  width={model.plotRight - model.plotLeft}
+                  height={model.band.h}
+                  color={bandTint}
+                />
+              ) : null}
               {model.grid.map((g) => (
                 <Group key={g.label}>
                   <Line
@@ -385,6 +420,19 @@ export default function LineChart({
                   <DashPathEffect intervals={[5, 5]} />
                 </Line>
               )}
+              {model.goalY !== undefined && goalLabel ? (
+                <SkiaText
+                  x={model.goalLabelX}
+                  y={model.goalY - 6}
+                  text={goalLabel}
+                  font={font}
+                  color={color("textSecondary")}
+                />
+              ) : null}
+
+              {model.dots.map((d) => (
+                <Circle key={d.i} cx={d.x} cy={d.y} r={2} color={color("textTertiary")} />
+              ))}
 
               <Path
                 path={model.line}

@@ -1,21 +1,15 @@
 import {
   CheckIcon,
   CoinsIcon,
-  DrumstickIcon,
-  EggIcon,
   IndianRupeeIcon,
-  LeafIcon,
   MapIcon,
   MapPinIcon,
-  SaladIcon,
   ShieldAlertIcon,
-  SproutIcon,
   WalletIcon,
   WheatIcon,
-  type LucideIcon,
 } from "lucide-react-native";
 import type { SelectOption } from "@/components/ui/Select";
-import { DIET_COPY } from "@/lib/mealPlan/labels";
+import { TIER_LABELS } from "@/lib/mealPlan/labels";
 import { getLocalizedBudgetOptions } from "@/lib/units/localization";
 import {
   INDIAN_REGIONS,
@@ -24,16 +18,6 @@ import {
   type MealCook,
 } from "@/shared/domain";
 import type { DietaryPreference } from "@/shared/plans";
-
-export const WEEKDAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-] as const;
 
 export const APPLIANCE_LABELS: Record<KitchenAppliance, string> = {
   gas_stove: "Gas stove",
@@ -60,26 +44,6 @@ export const MEAL_COOK_LABELS: Record<MealCook, string> = {
 export { MEAL_TYPE_LABELS } from "@/lib/meal/mealTypes";
 
 /** Option lists for the meal-plan preferences flow (`app/app/(mealPlan)/generate.tsx`). */
-
-/** Shown in this order: the common choices first. */
-const DIET_ORDER: readonly DietaryPreference[] = ["vegetarian", "none", "eggetarian", "jain", "vegan"];
-
-const DIET_ICONS: Record<DietaryPreference, LucideIcon> = {
-  vegetarian: SaladIcon,
-  none: DrumstickIcon,
-  eggetarian: EggIcon,
-  jain: SproutIcon,
-  vegan: LeafIcon,
-};
-
-export function getDietaryOptions(): SelectOption[] {
-  return DIET_ORDER.map((name) => ({
-    name,
-    Icon: DIET_ICONS[name],
-    label: DIET_COPY[name].label,
-    description: DIET_COPY[name].desc,
-  }));
-}
 
 const ALLERGY_OPTIONS: Pick<SelectOption, "name" | "Icon">[] = [
   {
@@ -238,8 +202,8 @@ export function getBudgetOptions(diet: DietaryPreference = "none"): SelectOption
   const group = budgetExampleGroup(diet);
   return localizedBudgets.map((b) => ({
     name: b.id,
-    label: `${b.label} (${b.amountFormatted})`,
-    description: `${b.dailyRateFormatted} • ${BUDGET_EXAMPLES[group][b.id]}`,
+    label: `${TIER_LABELS[b.id]} · ${b.amountFormatted}`,
+    description: BUDGET_EXAMPLES[group][b.id],
     Icon:
       b.id === "budget"
         ? WalletIcon

@@ -1,4 +1,4 @@
-# Settings: tape measurements.
+# Settings: Measurements (YU-04).
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,5 +8,9 @@ appId: com.ripe.app
       TO: "/app/(settings)/tape"
       SCREEN: "screen-settings-tape"
 - extendedWaitUntil:
-    visible: "Got a measuring tape\\?.*"
+    visible: "Waist.*"
+    timeout: 15000
+- tapOn: "Add measurements"
+- extendedWaitUntil:
+    visible: "Save"
     timeout: 15000

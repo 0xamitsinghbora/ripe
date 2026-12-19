@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { readCachedCheckInRecalibration, readLastCheckInRecalibration, recalibrateCheckIn } from "@/lib/api/client";
+import { planProfile } from "./customTargets";
 import { isWaterDay } from "@/lib/body/cycle";
 import { useCycleLog } from "@/lib/body/cycleStore";
 import { useAllMeals, useProfile, useWeighIns } from "@/lib/db/hooks";
@@ -13,6 +14,8 @@ const DEFAULT_RESULT: CheckInRecalibrateResponse = {
   askForWeight: false,
   wantsTape: false,
 };
+
+const ASK_AFTER_MS = 600;
 
 /**
  * Fetches and caches the server-authoritative check-in recalibration
@@ -46,6 +49,7 @@ export default function useCheckIn(): CheckInRecalibrateResponse {
       profile.data.sex === "female" &&
       profile.data.menopauseStage !== "menopause" &&
       cycle.enabled &&
+      cycle.hidesWaterDays !== false &&
       cycle.periods.length > 0;
     const waterFn = cycleWaterActive
       ? (at: number) => isWaterDay(at, cycle.periods, profile.data?.menopauseStage)
@@ -58,7 +62,7 @@ export default function useCheckIn(): CheckInRecalibrateResponse {
       dayBucket: bucket,
       now: nowTs,
       request: {
-        profile,
+        profile: planProfile(profile),
         weighIns: weighIns
           .filter((w) => w.at >= weighInCutoff)
           .map((w) => ({
@@ -99,15 +103,19 @@ export default function useCheckIn(): CheckInRecalibrateResponse {
       return;
     }
     let active = true;
-    void recalibrateCheckIn({ ...request, now }, dayBucket)
-      .then((res) => {
-        if (active) setState(res);
-      })
-      .catch(() => {
-        // Offline / server down: keep last cached server state.
-      });
+    // A short wait: stepping a target up five times is one question, not five.
+    const timer = setTimeout(() => {
+      recalibrateCheckIn({ ...request, now }, dayBucket)
+        .then((res) => {
+          if (active) setState(res);
+        })
+        .catch(() => {
+          // Offline / server down: keep last cached server state.
+        });
+    }, ASK_AFTER_MS);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [dayBucket, now, request]);
 

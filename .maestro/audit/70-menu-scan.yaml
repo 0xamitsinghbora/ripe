@@ -1,0 +1,12 @@
+# A menu with no photo (DT-07): says so and offers the camera.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(add)/menu"
+      SCREEN: "screen-add-menu"
+- extendedWaitUntil:
+    visible: "Couldn't read this menu"
+    timeout: 15000

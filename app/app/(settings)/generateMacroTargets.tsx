@@ -1,9 +1,10 @@
-import { planSteps, revealStep, type OnboardingStepType } from "@/components/onboarding/planSteps";
+import { planSteps, resolveStep, revealStep, type OnboardingStepType } from "@/components/onboarding/planSteps";
 import OnboardingSectionLayout from "@/components/onboarding/OnboardingSectionLayout";
 import OnboardingStepLayout from "@/components/onboarding/OnboardingStepLayout";
 import OnboardingStep from "@/components/onboarding/OnboardingStep";
 import {
   OnboardingAdvanceProvider,
+  OnboardingStepBackProvider,
   useAdvanceAfterPick,
 } from "@/components/onboarding/OnboardingAdvance";
 import { PlanRevealKind } from "@/components/onboarding/steps/end/OnboardingPlan";
@@ -53,7 +54,6 @@ function ChooseTopic({ onChoose }: { onChoose: (topic: Topic) => void }) {
     <OnboardingStep
       title="What do you want to change?"
       description="We'll update your plan from there."
-      inputLow
     >
       <Select
         options={[
@@ -189,6 +189,12 @@ export default function GenerateMacroTargetsScreen() {
     handleNextRef.current();
   }, []);
 
+  const handleBackRef = useRef(handleBack);
+  handleBackRef.current = handleBack;
+  const stepBack = useCallback(() => {
+    handleBackRef.current();
+  }, []);
+
   const isFirstStep = step === 0;
   const isAndroid = process.env.EXPO_OS === "android";
   usePreventRemove(!isFirstStep && isAndroid && !isDone.current, () => {
@@ -207,13 +213,16 @@ export default function GenerateMacroTargetsScreen() {
   return (
     <PlanRevealKind.Provider value="updated">
       <OnboardingAdvanceProvider value={advance}>
+        <OnboardingStepBackProvider value={stepBack}>
         <OnboardingSectionLayout
           onNext={handleNext}
           isNextDisabled={isNextDisabled}
           nextButtonText={
             step === steps.length - 1 ? "Save" : undefined
           }
-          hideNext={currentStep?.hideNext}
+          hideNext={currentStep ? resolveStep(currentStep.hideNext, context) : undefined}
+          above={currentStep?.above}
+          below={currentStep ? resolveStep(currentStep.below, context) : undefined}
         >
           <Animated.View
             // The chooser's key leaves the topic out: picking one changes the
@@ -237,6 +246,7 @@ export default function GenerateMacroTargetsScreen() {
             </OnboardingStepLayout>
           </Animated.View>
         </OnboardingSectionLayout>
+        </OnboardingStepBackProvider>
       </OnboardingAdvanceProvider>
     </PlanRevealKind.Provider>
   );

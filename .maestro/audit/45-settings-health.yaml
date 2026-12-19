@@ -1,4 +1,4 @@
-# Settings: Health Connect.
+# Settings: Health Connect (YU-06).
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,5 +8,5 @@ appId: com.ripe.app
       TO: "/app/(settings)/health"
       SCREEN: "screen-settings-health"
 - extendedWaitUntil:
-    visible: "What's shared"
+    visible: "(Not connected|Connected).*"
     timeout: 15000

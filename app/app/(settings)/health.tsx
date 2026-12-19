@@ -1,121 +1,164 @@
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { ActivityIcon, FootprintsIcon, ScaleIcon, UtensilsIcon } from "lucide-react-native";
+import { useCallback, useEffect, useState } from "react";
+import { AppState, Platform, StyleSheet, View } from "react-native";
+import { CheckIcon, HeartPulseIcon } from "lucide-react-native";
 import Button from "@/components/ui/Button";
+import IconTile from "@/components/ui/IconTile";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
+import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
 import Surface from "@/components/ui/Surface";
+import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
-import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
 import {
   connectHealth,
   disconnectHealth,
   isHealthSupported,
   openHealthSettings,
+  setHealthKind,
+  sharedHealthKinds,
   syncHealth,
   useHealthState,
+  useHealthToday,
+  type HealthKind,
 } from "@/lib/health/healthConnect";
-import { radius, space } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
+import { space } from "@/lib/ui/tokens";
+import { timeAgo } from "@/lib/utils/timeAgo";
 
 const CONNECT_ERRORS: Record<string, string> = {
-  denied: "No permissions were granted.",
+  denied: "Nothing was allowed, so Ripe can't read anything yet.",
   unavailable: "Health Connect isn't available on this phone.",
   needs_update: "Install or update Health Connect from the Play Store first.",
 };
 
+/** YU-06: what Ripe reads and writes, one line and one switch each. */
 export default function HealthScreen() {
-  const { color } = useColors();
   const { connected } = useHealthState();
-  const [busy, setBusy] = useState(false);
+  const today = useHealthToday();
+  const [isBusy, setIsBusy] = useState(false);
+  const [shared, setShared] = useState<HealthKind[]>([]);
+  const updatedAt = today?.updatedAt;
+
+  const refresh = useCallback(async () => {
+    setShared(await sharedHealthKinds());
+  }, []);
+
+  // Permissions also change in Health Connect itself.
+  useEffect(() => {
+    void refresh();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refresh();
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [connected, refresh]);
 
   const connect = async () => {
-    setBusy(true);
+    setIsBusy(true);
     const result = await connectHealth();
-    setBusy(false);
-    if (result === "connected") {
-      Toast.show({ text: "Connected to Health Connect", variant: "success" });
-    } else {
-      Toast.show({ text: CONNECT_ERRORS[result] ?? "Could not connect to Health Connect.", variant: "error" });
-      if (result === "needs_update") openHealthSettings();
-    }
+    setIsBusy(false);
+    if (result === "connected") return;
+    Toast.show({ text: CONNECT_ERRORS[result] ?? "Couldn't connect to Health Connect.", variant: "error" });
+    if (result === "needs_update") openHealthSettings();
   };
+
+  const row = (kind: HealthKind, title: string, subtitle: string) => (
+    <ListRow
+      title={title}
+      subtitle={subtitle}
+      trailing={
+        <Switch
+          value={shared.includes(kind)}
+          accessibilityLabel={title}
+          onValueChange={(on) => {
+            void setHealthKind(kind, on).then((isDone) => {
+              if (!isDone) {
+                Toast.show({
+                  text: `Allow ${title.toLowerCase()} in Health Connect first.`,
+                  action: { label: "Open", onPress: openHealthSettings },
+                });
+              }
+              void refresh();
+            });
+          }}
+        />
+      }
+    />
+  );
 
   return (
     <ScreenMain edges={[]}>
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right", "bottom"] }}>
-        <ScreenMainTitle description="Share data with Health Connect so Ripe sees your activity and weigh-ins, and other apps see what you eat." />
-
-        <View style={styles.groups}>
-          <Surface
-            padding="md"
-            style={[
-              styles.statusCard,
-              connected
-                ? { borderColor: color("success", 0.4), backgroundColor: color("success", 0.08) }
-                : undefined,
-            ]}
-          >
-            <View style={styles.statusRow}>
-              <View
-                style={[
-                  styles.statusDot,
-                  { backgroundColor: connected ? color("success") : color("textTertiary") },
-                ]}
-              />
-              <View style={styles.statusText}>
-                <Text variant="overline" tone="textSecondary">
-                  Connection status
-                </Text>
-                <Text variant="headline" tone={connected ? "success" : "text"}>
+        <View style={styles.stack}>
+          <Surface style={styles.card}>
+            <View style={styles.status}>
+              <IconTile family={connected ? "fiber" : "neutral"} icon={connected ? CheckIcon : HeartPulseIcon} />
+              <View style={styles.text}>
+                <Text weight="700">{connected ? "Connected" : "Not connected"}</Text>
+                <Text variant="caption" weight="500" tone="textSecondary">
                   {!isHealthSupported
-                    ? "Android only"
+                    ? `${Platform.OS === "ios" ? "Apple Health" : "Health"} isn't supported yet`
                     : connected
-                      ? "Connected to Health Connect"
-                      : "Not connected"}
+                      ? updatedAt === undefined
+                        ? "Not synced yet today"
+                        : `Last synced ${timeAgo(updatedAt, Date.now())}`
+                      : "See your activity and weigh-ins here"}
                 </Text>
               </View>
             </View>
-          </Surface>
-
-          <ListSection title="What's shared">
-            <ListRow icon={FootprintsIcon} title="Steps and active calories" subtitle="Shown on Today" />
-            <ListRow icon={ActivityIcon} title="Workouts" />
-            <ListRow icon={ScaleIcon} title="Weight" subtitle="Weigh-ins from scales and other apps feed your plan check-ins" />
-            <ListRow icon={UtensilsIcon} title="Meals you log" subtitle="Calories and macros, written to Health Connect" />
-          </ListSection>
-
-          {!isHealthSupported ? (
-            <Surface tone="raised" padding="md">
-              <Text variant="subhead" tone="textSecondary">
-                Health Connect is available on Android.
-              </Text>
-            </Surface>
-          ) : connected ? (
-            <View style={styles.buttons}>
+            {isHealthSupported && !connected ? (
               <Button
-                variant="secondary"
+                disabled={isBusy}
                 onPress={() => {
-                  void syncHealth().then(() => {
-                    Toast.show({ text: "Synced", variant: "success" });
-                  });
+                  void connect();
                 }}
               >
-                Sync now
+                {isBusy ? "Connecting…" : "Connect"}
               </Button>
-              <Button variant="secondary" onPress={openHealthSettings}>
-                Manage permissions
-              </Button>
-              <Button variant="secondary" onPress={disconnectHealth}>
-                Disconnect
-              </Button>
-            </View>
-          ) : (
-            <Button disabled={busy} onPress={() => void connect()}>
-              Connect Health Connect
-            </Button>
-          )}
+            ) : null}
+          </Surface>
+
+          {connected ? (
+            <>
+              <ListSection title="Ripe reads">
+                {row(
+                  "steps",
+                  "Steps",
+                  today && shared.includes("steps")
+                    ? `${today.steps.toLocaleString("en-IN")} steps, ${today.activeKcal} kcal active today`
+                    : "Your steps and active calories today",
+                )}
+                {row(
+                  "workouts",
+                  "Workouts",
+                  today && shared.includes("workouts") ? `${today.workoutMinutes} min today` : "Minutes from other apps",
+                )}
+                {row("weight", "Weight", "Weigh-ins from your smart scale")}
+              </ListSection>
+              <ListSection title="Ripe writes">
+                {row("meals", "Meals and nutrition", "So other apps can see them")}
+              </ListSection>
+              <ListSection>
+                <ListRow
+                  title="Sync now"
+                  chevron={false}
+                  onPress={() => {
+                    void syncHealth().then(() => {
+                      Toast.show({ text: "Synced", variant: "success" });
+                    });
+                  }}
+                />
+                <ListRow title="Open Health Connect" onPress={openHealthSettings} />
+                <ListRow title="Disconnect" chevron={false} onPress={disconnectHealth} />
+              </ListSection>
+            </>
+          ) : isHealthSupported ? (
+            <Text variant="caption" tone="textSecondary" style={styles.note}>
+              Ripe can read steps, workouts and weight, and write your meals. You choose each one, and can switch it off
+              here any time.
+            </Text>
+          ) : null}
         </View>
       </ScreenMainScrollView>
     </ScreenMain>
@@ -123,29 +166,9 @@ export default function HealthScreen() {
 }
 
 const styles = StyleSheet.create({
-  groups: {
-    gap: space["2xl"],
-    marginTop: space.md,
-    paddingBottom: space["2xl"],
-  },
-  statusCard: {
-    gap: space.xs,
-  },
-  statusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-  },
-  statusDot: {
-    width: space.sm + 2,
-    height: space.sm + 2,
-    borderRadius: radius.full,
-  },
-  statusText: {
-    flex: 1,
-    gap: space.xs / 2,
-  },
-  buttons: {
-    gap: space.sm,
-  },
+  stack: { gap: space.lg },
+  card: { gap: space.lg },
+  status: { flexDirection: "row", alignItems: "center", gap: space.md },
+  text: { flex: 1, minWidth: 0 },
+  note: { paddingHorizontal: space.xs },
 });

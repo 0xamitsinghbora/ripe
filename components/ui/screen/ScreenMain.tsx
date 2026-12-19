@@ -14,6 +14,8 @@ import Text from "../Text";
 import { radius, space } from "@/lib/ui/tokens";
 /** Space kept between a focused text field and the keyboard, dp. */
 const KEYBOARD_GAP = 24;
+/** A large button and its padding, when one rides above the keyboard. */
+const FOOTER_HEIGHT = 88;
 
 export function ScreenMain(props: ComponentProps<typeof SafeArea>) {
   return <SafeArea {...props} />;
@@ -23,8 +25,11 @@ export function ScreenMainScrollView({
   children,
   scrollViewProps,
   safeAreaProps,
+  hasStickyFooter = false,
 }: {
   children: React.ReactNode;
+  /** A footer rides above the keyboard, so focused fields scroll clear of it too. */
+  hasStickyFooter?: boolean;
   scrollViewProps?: ScrollViewProps;
   safeAreaProps?: ComponentProps<typeof SafeArea>;
 }) {
@@ -33,7 +38,7 @@ export function ScreenMainScrollView({
   return (
     <KeyboardAwareScrollView
       ScrollViewComponent={Animated.ScrollView}
-      bottomOffset={KEYBOARD_GAP}
+      bottomOffset={hasStickyFooter ? KEYBOARD_GAP + FOOTER_HEIGHT : KEYBOARD_GAP}
       contentInsetAdjustmentBehavior="automatic"
       style={{ flex: 1 }}
       contentContainerStyle={styles.scrollView}

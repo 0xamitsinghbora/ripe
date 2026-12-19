@@ -1,6 +1,6 @@
 import Button from "@/components/ui/Button";
 import PressableScale from "@/components/ui/PressableScale";
-import SafeArea from "@/components/ui/SafeArea";
+import IconTile from "@/components/ui/IconTile";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import LogWeightModal from "@/components/weight/LogWeightModal";
@@ -23,17 +23,16 @@ import {
 import { formatCheckInFallbackNarrative } from "@/lib/nutrition/checkIn";
 import { PLAN_PHASE_LABELS } from "@/lib/nutrition/planPhaseLabels";
 import useCheckIn from "@/lib/nutrition/useCheckIn";
-import type { ColorName } from "@/lib/ui/getColor";
 import { haptic } from "@/lib/ui/haptics";
 import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
-import { continuousCurve, gutter, radius, space } from "@/lib/ui/tokens";
+import { radius, space, type FamilyKey } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { formatWeight } from "@/lib/units/localization";
+import useWeightUnit from "@/lib/units/useWeightUnit";
 import { formatLocalDate } from "@/lib/units/temporal";
 import { WEEK_MS } from "@/shared/math";
 import { useRouter } from "expo-router";
 import {
-  ArrowRightIcon,
   DropletIcon,
   DrumstickIcon,
   ListChecksIcon,
@@ -44,7 +43,7 @@ import {
   XIcon,
 } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 type CardContent = {
@@ -63,17 +62,17 @@ const CHECKIN_TITLES: Record<string, string> = {
   phase: "You've finished this step",
   goal: "You reached your goal!",
   stopped: "Fat loss stopped: your weight is low",
-  ahead: "You're ahead of plan!",
+  ahead: "You're ahead of plan",
   calibrated: "Your plan now uses your real weight",
 };
 
-const NUDGE_META: Record<CoachNudgeKind, { icon: LucideIcon; tone: ColorName }> = {
-  prep: { icon: ListChecksIcon, tone: "diet" },
-  meal: { icon: UtensilsIcon, tone: "diet" },
-  log: { icon: PlusIcon, tone: "diet" },
-  protein: { icon: DrumstickIcon, tone: "workout" },
-  water: { icon: DropletIcon, tone: "sleep" },
-  weigh: { icon: ScaleIcon, tone: "recovery" },
+const NUDGE_META: Record<CoachNudgeKind, { icon: LucideIcon; family: FamilyKey | "neutral" }> = {
+  prep: { icon: ListChecksIcon, family: "fiber" },
+  meal: { icon: UtensilsIcon, family: "carbs" },
+  log: { icon: PlusIcon, family: "neutral" },
+  protein: { icon: DrumstickIcon, family: "protein" },
+  water: { icon: DropletIcon, family: "water" },
+  weigh: { icon: ScaleIcon, family: "train" },
 };
 
 function NudgeCard({
@@ -87,17 +86,20 @@ function NudgeCard({
 }) {
   const { color } = useColors();
   const meta = NUDGE_META[nudge.kind];
-  const Icon = meta.icon;
-  const accent = color(meta.tone);
 
   return (
     <Animated.View entering={listEntering} exiting={listExiting} layout={listLayout}>
       <Surface padding="md" style={styles.nudgeCard}>
         <View style={styles.nudgeTop}>
-          <View style={[styles.nudgeIcon, continuousCurve, { backgroundColor: color(meta.tone, 0.16) }]}>
-            <Icon size={16} strokeWidth={2.2} color={accent} />
+          <IconTile family={meta.family} icon={meta.icon} />
+          <View style={styles.nudgeCopy}>
+            <Text weight="700" numberOfLines={2}>
+              {nudge.title}
+            </Text>
+            <Text variant="caption" tone="textSecondary" numberOfLines={3}>
+              {nudge.body}
+            </Text>
           </View>
-          <View style={styles.nudgeSpacer} />
           <PressableScale
             feedback="light"
             hitSlop={10}
@@ -109,32 +111,19 @@ function NudgeCard({
             }}
             style={styles.dismissBtn}
           >
-            <XIcon size={15} color={color("textTertiary")} />
+            <XIcon size={16} color={color("textTertiary")} />
           </PressableScale>
         </View>
-
-        <View style={styles.nudgeCopy}>
-          <Text variant="headline" numberOfLines={1}>
-            {nudge.title}
-          </Text>
-          <Text variant="subhead" tone="textSecondary" numberOfLines={2}>
-            {nudge.body}
-          </Text>
-        </View>
-
         {nudge.action ? (
-          <PressableScale
-            feedback="light"
-            accessibilityRole="button"
+          <Button
+            size="sm"
+            variant="secondary"
             accessibilityLabel={`${nudge.title}: ${nudge.action.label}`}
             onPress={onPress}
-            style={[styles.nudgeCta, continuousCurve, { backgroundColor: color(meta.tone, 0.14) }]}
+            style={styles.nudgeCta}
           >
-            <Text variant="caption" weight="700" color={accent}>
-              {nudge.action.label}
-            </Text>
-            <ArrowRightIcon size={13} strokeWidth={2.4} color={accent} />
-          </PressableScale>
+            {nudge.action.label}
+          </Button>
         ) : null}
       </Surface>
     </Animated.View>
@@ -146,13 +135,15 @@ function NudgeCard({
  * today's coach recommendations as clean horizontal cards.
  */
 export default function HomeCheckIn() {
-  const { color } = useColors();
   const profile = useProfile();
   const { planNotice: notice, data, hasDeclinedTape } = profile;
+  const unit = useWeightUnit();
   const router = useRouter();
   const { planUpdate, adaptationUpdate, insufficientCheckIn, askForWeight, calibrationLeft, wantsTape } =
     useCheckIn();
-  const { nudges, dismiss } = useCoachNudges();
+  const { nudges: allNudges, dismiss } = useCoachNudges();
+  // The next meal has its own card on this screen.
+  const nudges = allNudges.filter((nudge) => nudge.kind !== "meal");
   const [isLogging, setIsLogging] = useState(false);
   const [narrated, setNarrated] = useState<{ key: string; text: string } | null>(null);
   const hasLogged = useAllMeals().some((m) => m.status === "done");
@@ -169,19 +160,19 @@ export default function HomeCheckIn() {
 
   const activeSummary = notice?.summary ?? insufficientCheckIn;
   const noticeKey = activeSummary
-    ? `${notice?.kind ?? activeSummary.status}:${activeSummary.new_tdee}:${activeSummary.new_daily_targets.kcal}`
+    ? `${notice?.kind ?? activeSummary.status}:${activeSummary.new_tdee}:${activeSummary.new_daily_targets.kcal}:${unit}`
     : null;
 
   useEffect(() => {
     if (!activeSummary || notice?.narrative || !noticeKey) return;
     if (narrated?.key === noticeKey) return;
-    const cached = readCachedCheckInNarrative(activeSummary);
+    const cached = readCachedCheckInNarrative({ summary: activeSummary, unit });
     if (cached) {
       setNarrated({ key: noticeKey, text: cached });
       return;
     }
     let active = true;
-    void narrateCheckIn({ summary: activeSummary })
+    void narrateCheckIn({ summary: activeSummary, unit })
       .then((res) => {
         if (active && res.narrative.trim()) setNarrated({ key: noticeKey, text: res.narrative.trim() });
       })
@@ -189,7 +180,7 @@ export default function HomeCheckIn() {
     return () => {
       active = false;
     };
-  }, [activeSummary, narrated?.key, notice?.narrative, noticeKey]);
+  }, [activeSummary, narrated?.key, notice?.narrative, noticeKey, unit]);
 
   const logModal = <LogWeightModal visible={isLogging} setVisible={setIsLogging} />;
 
@@ -206,7 +197,7 @@ export default function HomeCheckIn() {
       checkpoint !== undefined && notice.kind === "update" && !isAhead && !notice.calibrated;
     card = {
       title: isAhead
-        ? "You're ahead of plan!"
+        ? "You're ahead of plan"
         : notice.calibrated
           ? "Your plan now uses your real weight"
           : isCheckpointTitle
@@ -230,7 +221,7 @@ export default function HomeCheckIn() {
         ...(notice.summary
           ? [
               notice.narrative ??
-                (narrated?.key === noticeKey ? narrated.text : formatCheckInFallbackNarrative(notice.summary)),
+                (narrated?.key === noticeKey ? narrated.text : formatCheckInFallbackNarrative(notice.summary, unit)),
             ]
           : notice.isMeasured
             ? ["Adjusted to how your weight changed."]
@@ -265,7 +256,7 @@ export default function HomeCheckIn() {
             : `${calibrationLeft} more weigh-ins this week turn your estimate into a real date.`
           : "A few weigh-ins a week keep your calories accurate.",
       ],
-      action: "Log bodyweight",
+      action: "Log weight",
       onAction: () => {
         setIsLogging(true);
       },
@@ -282,7 +273,7 @@ export default function HomeCheckIn() {
           ? narrated.text
           : formatCheckInFallbackNarrative(insufficientCheckIn),
       ],
-      action: needsWeight ? "Log bodyweight" : "Done",
+      action: needsWeight ? "Log weight" : "Done",
       onAction: needsWeight
         ? () => {
             setIsLogging(true);
@@ -332,13 +323,10 @@ export default function HomeCheckIn() {
     <View style={styles.section}>
       {card ? (
         <Animated.View entering={listEntering} exiting={listExiting} layout={listLayout}>
-          <SafeArea edges={["left", "right"]} style={styles.safeArea}>
             <Surface style={styles.card}>
-              <View style={[styles.badge, continuousCurve, { backgroundColor: color("recovery", 0.16) }]}>
-                <Text variant="overline" color={color("recovery")}>
-                  Check-in
-                </Text>
-              </View>
+              <Text variant="overline" tone="textSecondary">
+                Check-in
+              </Text>
               <View style={styles.text}>
                 <Text variant="headline">{card.title}</Text>
                 {card.lines.map((line) => (
@@ -370,35 +358,26 @@ export default function HomeCheckIn() {
                 </Button>
               </View>
             </Surface>
-          </SafeArea>
         </Animated.View>
       ) : null}
 
       {nudges.length > 0 ? (
         <View style={styles.nudgesBlock}>
-          <SafeArea edges={["left", "right"]} style={styles.nudgesHeader}>
-            <Text variant="overline" tone="textSecondary">
-              Coach notes
-            </Text>
-          </SafeArea>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.nudgesRow}
-          >
-            {nudges.map((nudge) => (
-              <NudgeCard
-                key={nudge.id}
-                nudge={nudge}
-                onPress={() => {
-                  runNudgeAction(nudge);
-                }}
-                onDismiss={() => {
-                  dismiss(nudge.id);
-                }}
-              />
-            ))}
-          </ScrollView>
+          <Text variant="title2" accessibilityRole="header">
+            Coach notes
+          </Text>
+          {nudges.map((nudge) => (
+            <NudgeCard
+              key={nudge.id}
+              nudge={nudge}
+              onPress={() => {
+                runNudgeAction(nudge);
+              }}
+              onDismiss={() => {
+                dismiss(nudge.id);
+              }}
+            />
+          ))}
         </View>
       ) : null}
 
@@ -409,21 +388,10 @@ export default function HomeCheckIn() {
 
 const styles = StyleSheet.create({
   section: {
-    paddingTop: space.md,
-    gap: space.md,
-  },
-  safeArea: {
-    flex: 0,
-    backgroundColor: "transparent",
+    gap: 14,
   },
   card: {
     gap: space.sm,
-  },
-  badge: {
-    alignSelf: "flex-start",
-    paddingHorizontal: space.sm,
-    paddingVertical: 3,
-    borderRadius: radius.sm,
   },
   text: {
     gap: space.xs,
@@ -438,32 +406,13 @@ const styles = StyleSheet.create({
   nudgesBlock: {
     gap: space.sm,
   },
-  nudgesHeader: {
-    flex: 0,
-    backgroundColor: "transparent",
-  },
-  nudgesRow: {
-    paddingHorizontal: gutter,
-    gap: space.md,
-  },
   nudgeCard: {
-    width: 244,
-    justifyContent: "space-between",
-    gap: space.sm,
+    gap: space.md,
   },
   nudgeTop: {
     flexDirection: "row",
-    alignItems: "center",
-  },
-  nudgeIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nudgeSpacer: {
-    flex: 1,
+    alignItems: "flex-start",
+    gap: space.md,
   },
   dismissBtn: {
     width: 28,
@@ -473,16 +422,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   nudgeCopy: {
-    gap: 3,
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
   },
   nudgeCta: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-    paddingHorizontal: space.md,
-    paddingVertical: 6,
-    borderRadius: radius.full,
-    marginTop: space.xs,
+    alignSelf: "flex-end",
   },
 });

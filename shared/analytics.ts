@@ -74,7 +74,7 @@ export type AnalyticsEventMap = {
     total_ml: number;
     target_ml: number;
     goal_reached: boolean;
-    source: "home_quick" | "home_sheet" | "add_tab";
+    source: "home_quick" | "home_sheet" | "add_tab" | "capture_bar";
   };
   bodyweight_logged: { unit: WeightUnit | "kg"; source: "manual" | "health_connect"; count?: number };
 

@@ -22,6 +22,31 @@ export function bodyFatAt(startKg: number, startFat: number, kg: number): number
 }
 
 /**
+ * The point a share (0 to 1) of the way along the path: the weight between
+ * today and the goal, when the plan gets there, and the last real picture
+ * passed on the way.
+ */
+export function futureSelfAt(steps: readonly FutureStep[], share: number): FutureStep {
+  const first = steps[0];
+  const last = steps[steps.length - 1];
+  const weightKg = Math.round((first.weightKg + (last.weightKg - first.weightKg) * Math.min(1, Math.max(0, share))) * 10) / 10;
+  const isDown = last.weightKg < first.weightKg;
+  const passed = steps.filter((s) => (isDown ? s.weightKg >= weightKg : s.weightKg <= weightKg));
+  const from = passed.at(-1) ?? first;
+  const to = steps[Math.min(steps.length - 1, steps.indexOf(from) + 1)];
+  const span = to.weightKg - from.weightKg;
+  const at = span === 0 ? from.at : from.at + ((weightKg - from.weightKg) / span) * (to.at - from.at);
+  return { weightKg, at: Math.round(at), look: from.look };
+}
+
+/** How far along the path a step is, 0 to 1. */
+export function shareOf(steps: readonly FutureStep[], step: FutureStep): number {
+  const first = steps[0];
+  const span = steps[steps.length - 1].weightKg - first.weightKg;
+  return span === 0 ? 0 : (step.weightKg - first.weightKg) / span;
+}
+
+/**
  * The look along the weight path, for "You at your goal": today, each point
  * where the body moves into the next real picture band, and the goal. Only
  * band pictures that exist; no invented in-betweens. One step when keeping

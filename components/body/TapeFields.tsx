@@ -3,7 +3,7 @@ import Text from "@/components/ui/Text";
 import WheelPicker, { WHEEL_ROW_HEIGHT } from "@/components/ui/WheelPicker";
 import { space } from "@/lib/ui/tokens";
 import { cmToIn, inToCm } from "@/lib/units/conversions";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 type TapeKey = "neck" | "waist" | "hip";
 
@@ -70,29 +70,33 @@ export default function TapeFields({ values, isMetric, isFemale, onChange }: Pro
         </View>
       </Surface>
 
-      <Surface tone="raised" padding="md" style={styles.guideCard}>
-        <Text variant="overline" tone="textSecondary">
-          How to measure
-        </Text>
-        <View style={styles.guideList}>
-          {fields.map(({ key, label, hint }) => (
-            <View key={key} style={styles.guideRow}>
-              <Text variant="caption" weight="600" style={styles.guideLabel}>
-                {label}
-              </Text>
-              <Text variant="caption" tone="textSecondary" style={styles.guideHint}>
-                {hint}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </Surface>
+      {/* Only this scrolls on a short phone: the wheels can't sit in a scroll view. */}
+      <ScrollView style={styles.guide} showsVerticalScrollIndicator={false}>
+        <Surface tone="raised" padding="md" style={styles.guideCard}>
+          <Text variant="overline" tone="textSecondary">
+            How to measure
+          </Text>
+          <View style={styles.guideList}>
+            {fields.map(({ key, label, hint }) => (
+              <View key={key} style={styles.guideRow}>
+                <Text variant="caption" weight="600" style={styles.guideLabel}>
+                  {label}
+                </Text>
+                <Text variant="caption" tone="textSecondary" style={styles.guideHint}>
+                  {hint}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </Surface>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    flexShrink: 1,
     gap: space.md,
   },
   wheelsCard: {
@@ -111,6 +115,10 @@ const styles = StyleSheet.create({
   },
   centered: {
     textAlign: "center",
+  },
+  guide: {
+    flexGrow: 0,
+    flexShrink: 1,
   },
   guideCard: {
     gap: space.sm,

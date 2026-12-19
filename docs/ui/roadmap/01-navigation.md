@@ -93,6 +93,8 @@ After any log from the capture bar: `Toast.show({ message: "Dinner logged · 370
 
 ## N-05 · Remove the Add tab and the coach button
 
+> **Status:** the tab, the coach button and `CoachFab.tsx` are gone. `add.tsx` still opens by link and is deleted once TD-02, TD-10 and TR-04 give its last actions a home (phase 05). Until TD-07, the mic types what you say into the bar.
+
 **Files:** `app/app/(tabs)/_layout.tsx`, `app/app/(tabs)/add.tsx`, `components/coach/CoachFab.tsx`.
 
 Only after N-02 to N-04 work:

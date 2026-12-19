@@ -1,7 +1,7 @@
 import { format, startOfDay } from "date-fns";
-import { CheckIcon, DropletIcon, PlusIcon } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import { Keyboard, Platform, StyleSheet, View } from "react-native";
+import { CheckIcon } from "lucide-react-native";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useMMKVNumber } from "react-native-mmkv";
 import Button from "@/components/ui/Button";
 import ModalSheet from "@/components/ui/ModalSheet";
@@ -13,7 +13,6 @@ import { trackEvent } from "@/lib/analytics";
 import {
   flOzToMl,
   formatFluid,
-  formatFluidParts,
   getDailyHydration,
   getQuickWaterMl,
   QUICK_WATER_KEY,
@@ -21,19 +20,18 @@ import {
   removeHydrationLog,
   setQuickWaterMl,
 } from "@/lib/nutrition/hydration";
-import useDayWater from "@/lib/nutrition/useDayWater";
 import type { MeasurementSystem } from "@/shared/domain";
 import { parseLocaleFloat } from "@/shared/math";
 import { storage } from "@/lib/storage/mmkv";
 import { haptic } from "@/lib/ui/haptics";
-import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
+import { minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 /** No glass is bigger than this; a typo like 2500 for 250 shouldn't count. */
 const MAX_ML = 3000;
 
 /** Adds water to a day with a toast to undo it; a stronger buzz when it reaches the target. */
-function addWater(
+export function addWater(
   amountMl: number,
   date: Date,
   system: MeasurementSystem,
@@ -68,7 +66,7 @@ function addWater(
 }
 
 /** The usual glass: the size last picked on the sheet, live. */
-function useQuickWaterMl(system: MeasurementSystem): number {
+export function useQuickWaterMl(system: MeasurementSystem): number {
   const [stored] = useMMKVNumber(QUICK_WATER_KEY, storage);
   return stored && stored > 0 ? stored : getQuickWaterMl(system);
 }
@@ -84,114 +82,6 @@ type Props = {
   system: MeasurementSystem;
   targetMl: number;
 };
-
-/**
- * Vibrant Hydration-pillar bento card for the Home bento grid.
- * Tap logs the usual glass (`quickMl`) with an undo toast; hold or tap Sizes opens `WaterSheet`.
- */
-export function HomeWaterBentoCard({ date }: { date: Date }) {
-  const { color } = useColors();
-  const water = useDayWater(date);
-  const quickMl = useQuickWaterMl(water.system);
-  const [sheetVisible, setSheetVisible] = useState(false);
-
-  if (!canAddWater(date)) return null;
-
-  const valueParts = formatFluidParts(water.totalMl, water.system);
-  const targetParts = formatFluidParts(water.targetMl, water.system);
-  const ratio = water.targetMl > 0 ? Math.min(1, water.totalMl / water.targetMl) : 0;
-  const fg = color("white");
-  const fgMuted = color("white", 0.82);
-  const badgeBg = color("white", 0.18);
-
-  return (
-    <View style={styles.bentoWrap}>
-      <PressableScale
-        scaleTo={0.98}
-        delayLongPress={350}
-        accessibilityRole="button"
-        accessibilityLabel={`Hydration: ${valueParts.value} of ${targetParts.value} ${targetParts.unit}. Tap to add ${formatFluid(quickMl, water.system)}`}
-        accessibilityHint="Hold to choose another water amount"
-        onPress={() => {
-          addWater(quickMl, date, water.system, water.targetMl, "home_quick");
-        }}
-        onLongPress={() => {
-          haptic.medium();
-          setSheetVisible(true);
-        }}
-        style={[
-          styles.bentoCard,
-          continuousCurve,
-          { backgroundColor: color("sleep") },
-        ]}
-      >
-        <View style={styles.bentoTop}>
-          <View style={[styles.bentoIconTile, continuousCurve, { backgroundColor: badgeBg }]}>
-            <DropletIcon size={17} strokeWidth={2.2} color={fg} />
-          </View>
-          <View style={[styles.bentoQuickPill, { backgroundColor: badgeBg }]}>
-            <PlusIcon size={13} strokeWidth={2.5} color={fg} />
-            <Text variant="caption" weight="700" color={fg} numeric>
-              {formatFluid(quickMl, water.system)}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.bentoBody}>
-          <Text variant="overline" color={fgMuted} numberOfLines={1}>
-            Hydration
-          </Text>
-          <Text variant="title2" weight="700" color={fg} numeric numberOfLines={1}>
-            {valueParts.value}
-            <Text variant="subhead" color={fgMuted} numeric>
-              {` / ${targetParts.value} ${targetParts.unit}`}
-            </Text>
-          </Text>
-          <View style={[styles.bentoTrack, { backgroundColor: color("white", 0.24) }]}>
-            <View
-              style={[
-                styles.bentoFill,
-                { width: `${Math.round(ratio * 100)}%`, backgroundColor: fg },
-              ]}
-            />
-          </View>
-        </View>
-      </PressableScale>
-
-      <WaterSheet
-        visible={sheetVisible}
-        date={date}
-        system={water.system}
-        targetMl={water.targetMl}
-        onClose={() => {
-          setSheetVisible(false);
-        }}
-      />
-    </View>
-  );
-}
-
-/** Hold on +: every glass size and a field for any other amount. A pick is added and becomes the usual glass. */
-/**
- * The keyboard's height while it's up. The sheet lives in a Modal, which the
- * window doesn't resize for the keyboard, so the sheet makes room itself.
- */
-function useKeyboardHeight(): number {
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", (e) => {
-      setHeight(e.endCoordinates.height);
-    });
-    const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => {
-      setHeight(0);
-    });
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return height;
-}
 
 /** The sheet's sizes: named the way people think of them, the amount underneath. */
 function waterSizes(system: MeasurementSystem) {
@@ -220,7 +110,6 @@ export function WaterSheet({
   const [other, setOther] = useState("");
   const [customOpen, setCustomOpen] = useState(false);
   const selectedMl = useQuickWaterMl(system);
-  const keyboardHeight = useKeyboardHeight();
   const sizes = waterSizes(system);
   const unit = system === "imperial" ? "fl oz" : "ml";
   // A default that isn't one of the three is a custom one: show it on the Custom tile.
@@ -328,8 +217,6 @@ export function WaterSheet({
           </Button>
         </View>
       ) : null}
-      {/* Lifts the field and Add above the keyboard (the sheet's own bottom inset sits under it). */}
-      {customOpen && keyboardHeight > 0 ? <View style={{ height: keyboardHeight - space["2xl"] }} /> : null}
     </ModalSheet>
   );
 }
@@ -379,50 +266,5 @@ const styles = StyleSheet.create({
   },
   otherInput: {
     flex: 1,
-  },
-  bentoWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
-  bentoCard: {
-    flex: 1,
-    padding: space.lg,
-    borderRadius: radius.lg,
-    justifyContent: "space-between",
-    gap: space.md,
-    minHeight: 132,
-  },
-  bentoTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.sm,
-  },
-  bentoIconTile: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  bentoQuickPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    paddingHorizontal: space.sm,
-    paddingVertical: space.xs,
-    borderRadius: radius.full,
-  },
-  bentoBody: {
-    gap: space.sm,
-  },
-  bentoTrack: {
-    height: 5,
-    borderRadius: radius.full,
-    overflow: "hidden",
-  },
-  bentoFill: {
-    height: "100%",
-    borderRadius: radius.full,
   },
 });

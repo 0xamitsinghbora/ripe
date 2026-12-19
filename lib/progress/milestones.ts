@@ -1,4 +1,7 @@
 import type { Goal, LifestyleCondition } from "@/shared/domain";
+import { trendWeightAt } from "./trendWeight";
+
+const DAY_MS = 86_400_000;
 
 /** Share of starting weight lost that counts as a milestone, in percent. */
 export const MILESTONE_PCTS = [5, 10, 15] as const;
@@ -24,6 +27,36 @@ export function milestoneReached(input: {
   return crossed.at(-1) ?? null;
 }
 
+/**
+ * The milestone the newest weigh-in crossed, or null. Only for one from the
+ * last day: an old weigh-in synced in later isn't a moment.
+ */
+export function newMilestone(input: {
+  goal: Goal | undefined;
+  weighIns: readonly { at: number; kg: number }[];
+  shown: readonly number[];
+  now: number;
+}): MilestonePct | null {
+  const last = input.weighIns.at(-1);
+  const before = input.weighIns.at(-2);
+  const first = input.weighIns.at(0);
+  if (!last || !before || !first || input.now - last.at > DAY_MS) return null;
+  return milestoneReached({
+    goal: input.goal,
+    startKg: first.kg,
+    previousTrendKg: trendWeightAt(input.weighIns, before.at) ?? before.kg,
+    newTrendKg: trendWeightAt(input.weighIns, last.at) ?? last.kg,
+    shown: input.shown,
+  });
+}
+
+/** Which stop this is of those before the goal, the goal counted last: "1 of 4". */
+export function milestonePlace(pct: number, startKg: number, goalKg: number | undefined): { number: number; total: number } {
+  const goalPct = goalKg === undefined ? Infinity : ((startKg - goalKg) / startKg) * 100;
+  const stops = MILESTONE_PCTS.filter((m) => m < goalPct || m <= pct);
+  return { number: stops.filter((m) => m <= pct).length, total: stops.length + 1 };
+}
+
 /** One sentence on what this loss tends to mean, by condition; the first matching condition wins. */
 const MILESTONE_SENTENCES: Record<LifestyleCondition | "none", string> = {
   pcos: "For PCOS, this is often when cycles start to settle and energy improves.",
@@ -37,11 +70,17 @@ export function milestoneSentence(conditions: readonly LifestyleCondition[] | un
   return MILESTONE_SENTENCES[first ?? "none"];
 }
 
-/** "You've lost 5% of your body weight" with "80.4 to 76.4 kg in 7 weeks." */
-export function milestoneCopy(pct: MilestonePct, startKg: number, nowKg: number, weeks: number): { title: string; lead: string } {
+/** "You've lost 5% of your body weight" with "80.4 to 76.4 kg in 7 weeks." Weights are in `unit`. */
+export function milestoneCopy(
+  pct: MilestonePct,
+  startKg: number,
+  nowKg: number,
+  weeks: number,
+  unit: "kg" | "lbs" = "kg",
+): { title: string; lead: string } {
   const span = weeks === 1 ? "1 week" : `${weeks} weeks`;
   return {
     title: `You've lost ${pct}% of your body weight`,
-    lead: `${startKg.toFixed(1)} to ${nowKg.toFixed(1)} kg in ${span}.`,
+    lead: `${startKg.toFixed(1)} to ${nowKg.toFixed(1)} ${unit} in ${span}.`,
   };
 }

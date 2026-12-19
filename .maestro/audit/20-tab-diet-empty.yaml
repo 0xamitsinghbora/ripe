@@ -8,6 +8,6 @@ appId: com.ripe.app
       TO: "/app/(tabs)/diet"
       SCREEN: "screen-tabs-diet"
 - extendedWaitUntil:
-    visible: "Your personalised meal plan"
+    visible: "Or just log what you eat"
     timeout: 15000
-- assertVisible: "Generate meal plan"
+- assertVisible: "Make my plan"

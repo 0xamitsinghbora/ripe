@@ -1,0 +1,16 @@
+# The goal weight is reached (DT-14): maintenance, or what's next.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded,goal-reached"
+      TO: "/app/(tabs)"
+      SCREEN: "screen-home-goal-reached"
+- extendedWaitUntil:
+    visible: "You made it. Now let's keep it."
+    timeout: 15000
+- tapOn: "Get stronger.*"
+- extendedWaitUntil:
+    visible: "Make my workout plan"
+    timeout: 15000

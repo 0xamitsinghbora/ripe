@@ -1,30 +1,38 @@
-import { memo, useState } from "react";
+import IconTile from "@/components/ui/IconTile";
+import { memo, useEffect, useState } from "react";
 import { useRouter } from "expo-router";
-import { AlertCircleIcon, CheckIcon, Trash2Icon } from "lucide-react-native";
+import { XIcon } from "lucide-react-native";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import Button from "../ui/Button";
 import PressableRow from "../ui/PressableRow";
 import Skeleton from "../ui/Skeleton";
 import Surface from "../ui/Surface";
 import Text from "../ui/Text";
 import { Toast } from "../ui/Toast";
+import LoggedMealRow from "../meal/LoggedMealRow";
 import MealImage from "../meal/MealImage";
+import { mealSlot } from "../meal/mealSlot";
 import { deleteMeal } from "@/lib/db/repositories/mealRepository";
 import { isNotFood, retryMealPhoto } from "@/lib/meal/analyzeMeal";
 import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
 import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
-import { Meal } from "@/shared/domain";
-import { formatMealSummary } from "@/lib/meal/mealTypes";
+import { useProfile } from "@/lib/db/hooks";
+import { isQueuedTextMeal } from "@/lib/db/repositories/textMealQueueRepository";
+import { dayRollover, type Meal } from "@/shared/domain";
+import { mealTypeLabel } from "@/lib/meal/mealTypes";
 import { formatTime } from "@/lib/units/temporal";
-import { continuousCurve, gutter, radius, space } from "@/lib/ui/tokens";
+import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { listExiting, listLayout } from "@/lib/ui/motion";
-import { eatPlanMealWithFeedback } from "../mealPlan/eatPlanMeal";
-import PressableScale from "../ui/PressableScale";
-import type { NextPlanMeal } from "./HomeMealPlanCard";
 
 const THUMB = 44;
+const GLOW_MS = 1200;
 
 /** The meal's photo; nothing at all when there isn't one (no placeholder tile). */
 const MealThumb = memo(function MealThumb({ meal }: { meal: Meal }) {
@@ -50,7 +58,16 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
   const failed = meal.status === "error";
   const macros = meal.totalMacros;
   const title = meal.name ?? "Untitled meal";
+  const name = meal.name ?? (meal.photoUri ? "Photo" : title);
   const timeText = formatTime(meal.createdAt);
+  // Logged while offline: it is waiting, not being read.
+  const queued = analysing && isQueuedTextMeal(meal.id);
+  const rollover = dayRollover(useProfile().data);
+  const slot = mealSlot(meal.mealType);
+
+  const open = () => {
+    router.push({ pathname: "/app/(meal)/meal", params: { mealId: meal.id } });
+  };
 
   const handleRetry = () => {
     if (!meal.photoUri || retrying) return;
@@ -72,7 +89,7 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
           router.push({ pathname: "/app/(settings)/pro", params: { reason: "quota" } });
           return;
         }
-        Toast.show({ text: isNotFood(error) ? "No food found in this photo. Try another one." : "Couldn't analyse. Tap to retry", variant: "error" });
+        Toast.show({ text: isNotFood(error) ? "No food found in this photo. Try another one." : "Couldn't read this photo. Try again, or type what you ate.", variant: "error" });
       })
       .finally(() => {
         setRetrying(false);
@@ -81,46 +98,26 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
 
   const body = (
     <>
-      <MealThumb meal={meal} />
+      {queued && !meal.photoUri ? <IconTile family={slot.family} icon={slot.icon} size={44} /> : <MealThumb meal={meal} />}
       <View style={styles.body}>
-        <Text variant="body" weight="500" numberOfLines={1}>
-          {analysing ? "Analysing food…" : title}
+        <Text variant={failed ? "subhead" : "body"} weight="600" numberOfLines={failed ? 2 : 1}>
+          {failed ? (meal.photoUri ? "Couldn't read this photo" : "Couldn't log this one") : analysing && !queued ? "Reading your meal…" : name}
         </Text>
-        {analysing ? (
-          <Skeleton style={{ height: 10, width: "60%", borderRadius: radius.full }} />
-        ) : failed ? (
-          <View style={styles.inline}>
-            <AlertCircleIcon size={14} color={color("danger")} />
-            <Text variant="subhead" tone="danger" numberOfLines={1} style={styles.shrink}>
-              Couldn’t analyse. Tap to retry
-            </Text>
-          </View>
-        ) : !macros ? (
-          <Text variant="subhead" tone="textSecondary" numeric>
-            {timeText}
+        {queued ? (
+          <Text variant="caption" tone="textSecondary">
+            {meal.mealType ? `${mealTypeLabel(meal.mealType, rollover)} · waiting for connection` : "Waiting for connection"}
           </Text>
-        ) : (
-          <Text variant="subhead" tone="textSecondary" numeric numberOfLines={1}>
-            {`Protein ${Math.round(macros.protein)} · Carbs ${Math.round(macros.carbs)} · Fat ${Math.round(macros.fat)} g`}
+        ) : analysing ? (
+          <Skeleton style={{ height: 10, width: "60%", borderRadius: radius.full }} />
+        ) : failed ? null : (
+          <Text variant="caption" tone="textSecondary" numeric>
+            {timeText}
           </Text>
         )}
       </View>
-      {failed || analysing || !macros ? null : (
-        <View style={styles.trailing}>
-          <Text variant="headline" numeric>
-            {Math.round(macros.calories).toLocaleString()}
-            <Text variant="caption" tone="textTertiary">
-              {" kcal"}
-            </Text>
-          </Text>
-          <Text variant="caption" tone="textTertiary" numeric>
-            {timeText}
-          </Text>
-        </View>
-      )}
-      {failed ? (
+      {failed || queued ? (
         <View style={styles.failedActions}>
-          {meal.photoUri ? (
+          {failed && meal.photoUri ? (
             <Button
               size="sm"
               variant="secondary"
@@ -138,31 +135,30 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
             onPress={() => {
               deleteMeal(meal.id);
             }}
-            accessibilityLabel="Delete"
+            accessibilityLabel="Remove"
             style={styles.deleteBtn}
           >
-            <Trash2Icon size={16} color={color("danger")} />
+            <XIcon size={16} color={color("textSecondary")} />
           </Button>
         </View>
       ) : null}
     </>
   );
 
-  if (failed) return <View style={styles.row}>{body}</View>;
+  // Nothing to open until it has been read.
+  if (failed || queued) return <View style={styles.row}>{body}</View>;
 
-  const a11yLabel = analysing
-    ? "Analysing food…"
-    : !macros
-      ? `${title}, ${timeText}`
-      : `${title}, ${timeText}, ${Math.round(macros.calories)} kcal, ${Math.round(macros.protein)}g P, ${Math.round(macros.carbs)}g C, ${Math.round(macros.fat)}g F`;
+  if (macros && !analysing) {
+    return <LoggedMealRow meal={meal} />;
+  }
+
+  const a11yLabel = analysing ? "Reading your meal" : `${title}, ${timeText}`;
 
   return (
     <PressableRow
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
-      onPress={() => {
-        router.push({ pathname: "/app/(meal)/meal", params: { mealId: meal.id } });
-      }}
+      onPress={open}
       style={styles.row}
     >
       {body}
@@ -170,148 +166,64 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
   );
 });
 
-/**
- * The plan's next meal, as the last row of the day's list: tick it once it's
- * eaten (it lands in the log above), tap the rest to see the day in Diet.
- */
-function UpNextRow({ next }: { next: NextPlanMeal }) {
-  const router = useRouter();
-  const { color } = useColors();
-  const { meal, key, slot } = next;
-  const protein = Math.round(
-    meal.totalMacros?.protein ?? meal.foods.reduce((sum, f) => sum + f.macros.protein, 0),
-  );
-
-  const eat = () => {
-    eatPlanMealWithFeedback(key, meal);
-  };
-
-  return (
-    <View style={styles.row}>
-      <PressableScale
-        feedback="none"
-        scaleTo={0.9}
-        hitSlop={8}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: false }}
-        accessibilityLabel={`Mark ${meal.name} as eaten`}
-        onPress={eat}
-        style={[styles.check, { borderColor: color("accent") }]}
-      >
-        <CheckIcon size={16} strokeWidth={2.5} color={color("accent")} />
-      </PressableScale>
-      <PressableScale
-        scaleTo={0.99}
-        accessibilityRole="button"
-        accessibilityLabel={`Next: ${slot}, ${meal.name}, ${formatMealSummary(meal.totalCalories, protein)}`}
-        onPress={() => {
-          router.push("/app/(tabs)/diet");
-        }}
-        style={styles.nextBody}
-      >
-        <View style={styles.body}>
-          <Text variant="overline" tone="accent" numberOfLines={1}>
-            {slot}
-          </Text>
-          <Text variant="body" weight="500" numberOfLines={2}>
-            {meal.name}
-          </Text>
-          {/* What it brings to the day, in the two numbers the summary above tracks. */}
-          <View style={styles.nextNumbers}>
-            <Text variant="subhead" weight="600" numeric>
-              {Math.round(meal.totalCalories).toLocaleString()}
-              <Text variant="subhead" tone="textTertiary">
-                {" kcal,"}
-              </Text>
-            </Text>
-            <Text variant="subhead" weight="600" numeric>
-              {protein}
-              <Text variant="subhead" tone="textTertiary">
-                {` g protein`}
-              </Text>
-            </Text>
-          </View>
-        </View>
-      </PressableScale>
-    </View>
-  );
-}
-
 type Props = {
   meals: Meal[];
-  /**
-   * `next`: today on Home: only the plan's next meal, plus any photo still
-   * analysing or failed (those need you). `all`: every logged meal, under a header.
-   */
-  mode?: "next" | "all";
-  /** The plan's next meal (`next` mode). */
-  next?: NextPlanMeal | null;
-  /** Header for `all` mode; "Meals" by default. */
-  title?: string;
-  /** Pad to the screen gutter itself (off inside a screen that already does). */
-  inset?: boolean;
+  title: string;
 };
 
-const needsAttention = (m: Meal) =>
-  m.status === "pending" || m.status === "processing" || m.status === "error";
-
-/**
- * The day's food. Logging itself is the tab bar's + button, so no buttons here,
- * and nothing at all when there's nothing to show.
- */
-export default function HomeRecentlyLogged({
-  meals,
-  mode = "all",
-  next,
-  title,
-  inset = true,
-}: Props) {
+/** The day's food, newest first. Nothing at all when there's nothing to show. */
+export default function HomeRecentlyLogged({ meals, title }: Props) {
   const { color } = useColors();
-  const live = meals.filter((m) => m.status !== "deleted");
-  const visible = mode === "next" ? live.filter(needsAttention) : live;
-  const shownNext = mode === "next" ? next : null;
-
-  if (visible.length === 0 && !shownNext) return null;
+  const visible = meals.filter((m) => m.status !== "deleted").sort((a, b) => b.createdAt - a.createdAt);
+  // Meals here when the list first showed aren't news.
+  const [known] = useState(() => new Set(visible.map((m) => m.id)));
+  if (visible.length === 0) return null;
+  const total = Math.round(visible.reduce((sum, m) => sum + (m.totalMacros?.calories ?? 0), 0));
 
   return (
-    <View style={[styles.section, inset && styles.inset]}>
-      {mode === "all" ? (
-        <Text variant="overline" tone="textSecondary" style={styles.sectionLabel}>
-          {title ?? "Meals"}
+    <View style={styles.section}>
+      <View style={styles.header}>
+        <Text variant="title2" accessibilityRole="header">
+          {title}
         </Text>
-      ) : null}
+        <Text variant="caption" tone="textSecondary" numeric>
+          {`${total.toLocaleString()} kcal`}
+        </Text>
+      </View>
       <Surface padding="none">
         {visible.map((meal, i) => (
           <Animated.View key={meal.id} exiting={listExiting} layout={listLayout}>
-            {i > 0 ? (
-              <View style={[styles.separator, { backgroundColor: color("border") }]} />
-            ) : null}
+            {i > 0 ? <View style={[styles.separator, { backgroundColor: color("border") }]} /> : null}
             <MealRow meal={meal} />
+            {known.has(meal.id) ? null : <NewRowGlow />}
           </Animated.View>
         ))}
-        {shownNext ? (
-          <Animated.View key={shownNext.key} layout={listLayout}>
-            {visible.length > 0 ? (
-              <View style={[styles.separator, { backgroundColor: color("border") }]} />
-            ) : null}
-            <UpNextRow next={shownNext} />
-          </Animated.View>
-        ) : null}
       </Surface>
     </View>
   );
 }
 
+/** A meal just logged sits on a soft background that fades out. None with reduced motion. */
+function NewRowGlow() {
+  const { color } = useColors();
+  const reduceMotion = useReducedMotion();
+  const opacity = useSharedValue(reduceMotion ? 0 : 1);
+  useEffect(() => {
+    opacity.set(withTiming(0, { duration: GLOW_MS }));
+  }, [opacity]);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color("fill") }, style]} />;
+}
+
 const styles = StyleSheet.create({
   section: {
-    gap: space.xs,
+    gap: space.sm,
   },
-  inset: {
-    paddingHorizontal: gutter,
-    paddingTop: space.md,
-  },
-  sectionLabel: {
-    paddingBottom: space.xs,
+  header: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: space.md,
   },
   row: {
     flexDirection: "row",
@@ -331,23 +243,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     ...continuousCurve,
   },
-  trailing: {
-    alignItems: "flex-end",
-    gap: 2,
-    flexShrink: 0,
-  },
   body: {
     flex: 1,
     minWidth: 0,
     gap: 2,
-  },
-  inline: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-  },
-  shrink: {
-    flexShrink: 1,
   },
   failedActions: {
     flexDirection: "row",
@@ -356,24 +255,5 @@ const styles = StyleSheet.create({
   },
   deleteBtn: {
     paddingHorizontal: space.sm,
-  },
-  check: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.full,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nextNumbers: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-  },
-  nextBody: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
   },
 });

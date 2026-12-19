@@ -15,10 +15,13 @@ import {
   DEFAULT_SETTINGS,
   planNotifications,
   resolveNotificationVoice,
+  type MealSlot,
   type NotificationKind,
   type NotificationRoute,
   type NotificationSettings,
 } from "./planner";
+import { usualMealFor, type UsualMeal } from "@/lib/meal/usualMeal";
+import { LOG_USUAL_ACTION, OTHER_MEAL_ACTION, REST_NOTIFICATION_ID } from "./actions";
 import { getActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
 import { formatPrepTask, prepTasksForEvening } from "@/lib/mealPlan/prep";
 import { coachPersona } from "@/lib/coach/persona";
@@ -26,6 +29,7 @@ import foodDisplayName from "@/shared/plans/foodDisplayName";
 import { addLocalDays, dayOf } from "@/lib/progress/streaks";
 import { getWeeklyReport } from "@/lib/progress/weeklyReport";
 import { skippedDaySet } from "@/lib/plans/pauseActions";
+import { getDailyHydration, getHydrationTarget, hydrationLogKey } from "@/lib/nutrition/hydration";
 import { getDayTargets } from "@/lib/db/repositories/dayTargetRepository";
 import { isPaused } from "@/shared/nutrition/dayTargets";
 import { type Profile, dayRollover } from "@/shared/domain";
@@ -47,6 +51,7 @@ const CHANNEL_ID = "reminders";
 /** Only state that changes what the planner says triggers a re-plan. */
 const WATCHED_KEYS = new Set(["meals", "profile", SETTINGS_KEY, "first_day_of_week_preference"]);
 const DEBOUNCE_MS = 1500;
+const USUAL_MEAL_CATEGORY = "usual-meal";
 
 type StoredNotificationSettings = NotificationSettings & {
   /** Master switch. Off until the user turns reminders on. */
@@ -96,6 +101,14 @@ async function ensureChannel(): Promise<void> {
     name: "Reminders",
     importance: Notifications.AndroidImportance.DEFAULT,
   });
+}
+
+/** The buttons on notifications. Every one opens the app: with it closed, nothing would run otherwise. */
+async function ensureCategories(): Promise<void> {
+  await Notifications.setNotificationCategoryAsync(USUAL_MEAL_CATEGORY, [
+    { identifier: LOG_USUAL_ACTION, buttonTitle: "Log it", options: { opensAppToForeground: true } },
+    { identifier: OTHER_MEAL_ACTION, buttonTitle: "Something else", options: { opensAppToForeground: true } },
+  ]);
 }
 
 /**
@@ -219,10 +232,13 @@ export function reschedule(): Promise<void> {
 async function doReschedule(): Promise<void> {
   try {
     const now = Date.now();
-    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    // Samples and the rest timer have their own schedules.
+    const scheduled = (await Notifications.getAllScheduledNotificationsAsync()).filter(
+      ({ identifier }) => !identifier.startsWith("demo:") && identifier !== REST_NOTIFICATION_ID,
+    );
     const stored = getNotificationSettings();
     if (!stored.enabled || !(await canNotify())) {
-      if (scheduled.length) await Notifications.cancelAllScheduledNotificationsAsync();
+      await Promise.all(scheduled.map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
       writeJson(SCHEDULED_LOG_KEY, []);
       return;
     }
@@ -243,10 +259,12 @@ async function doReschedule(): Promise<void> {
       prep: planPrep(data?.dietaryPreference, rollover),
       weekly: weekToSunday(profile.targets, rollover),
       rolloverMinutes: rollover,
+      isWaterDone: !!data && getDailyHydration().totalMl >= getHydrationTarget(data.weight, data.sex),
       ramzanMode: data?.ramzanMode,
       voice: resolveNotificationVoice(data, settings.nudgeTone),
       trialEndsAt: trialEndsAt(),
       skippedDays: skippedDaySet(now),
+      usual: usualMeals(now),
       paused: isPaused(getDayTargets().pause, dayOf(now, rollover)),
     });
 
@@ -260,13 +278,13 @@ async function doReschedule(): Promise<void> {
     const unchangedIds = new Set<string>();
     const toCancel: string[] = [];
     for (const existing of scheduled) {
-      if (existing.identifier.startsWith("demo:")) continue;
       const target = wantedById.get(existing.identifier);
       if (!target) {
         toCancel.push(existing.identifier);
         continue;
       }
-      if (existing.content.title === target.title && existing.content.body === target.body) {
+      const { title, body, data: sent } = existing.content;
+      if (title === target.title && body === target.body && sent.mealId === target.usual?.mealId) {
         unchangedIds.add(existing.identifier);
       } else {
         toCancel.push(existing.identifier);
@@ -276,11 +294,17 @@ async function doReschedule(): Promise<void> {
       toCancel.map((id) => Notifications.cancelScheduledNotificationAsync(id)),
     );
     await ensureChannel();
+    await ensureCategories();
     for (const n of wanted) {
       if (unchangedIds.has(n.id)) continue;
       await Notifications.scheduleNotificationAsync({
         identifier: n.id,
-        content: { title: n.title, body: n.body, data: { url: n.url, kind: n.kind } },
+        content: {
+          title: n.title,
+          body: n.body,
+          data: { url: n.url, kind: n.kind, ...n.usual },
+          ...(n.usual ? { categoryIdentifier: USUAL_MEAL_CATEGORY } : {}),
+        },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, channelId: CHANNEL_ID },
       });
     }
@@ -288,6 +312,17 @@ async function doReschedule(): Promise<void> {
   } catch (error) {
     logError("rescheduleNotifications error", error);
   }
+}
+
+/** What's usually eaten at each meal, for its reminder. */
+function usualMeals(now: number): Partial<Record<MealSlot, UsualMeal>> {
+  const meals = getAllMeals();
+  const usual: Partial<Record<MealSlot, UsualMeal>> = {};
+  for (const slot of ["breakfast", "lunch", "dinner"] as const) {
+    const meal = usualMealFor(slot, meals, now);
+    if (meal) usual[slot] = meal;
+  }
+  return usual;
 }
 
 /** Reminders the coach signs: what to prep, drink and get back to, and the week. */
@@ -353,7 +388,7 @@ export function startNotifications(): () => void {
   };
 
   const keys = storage.addOnValueChangedListener((key) => {
-    if (WATCHED_KEYS.has(key)) soon();
+    if (WATCHED_KEYS.has(key) || key === hydrationLogKey()) soon();
   });
   // Going to the background is the last chance to plan before the app sleeps;
   // coming back, the clock may have moved past a day boundary.

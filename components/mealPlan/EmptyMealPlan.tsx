@@ -18,7 +18,7 @@ export default function EmptyMealPlan({ icon, replace = true }: Props) {
         icon={icon}
         title="No meal plan yet"
         message="Get daily meals built around your calorie target, diet, allergies and grocery budget."
-        actionLabel="Generate meal plan"
+        actionLabel="Make my plan"
         onAction={() => {
           if (replace) router.replace("/app/(mealPlan)/generate");
           else router.push("/app/(mealPlan)/generate");

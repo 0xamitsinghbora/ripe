@@ -1,0 +1,16 @@
+# Back after a break (DT-04): the streak is paused, the days can be filled.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded,away"
+      TO: "/app/(tabs)"
+      SCREEN: "screen-home-coming-back"
+- extendedWaitUntil:
+    visible: "Good to see you again"
+    timeout: 15000
+- tapOn: "Start today"
+- extendedWaitUntil:
+    visible: "5-day streak"
+    timeout: 15000

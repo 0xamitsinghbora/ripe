@@ -2,12 +2,20 @@ import { StyleSheet, View } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 import { continuousCurve, type FamilyKey } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
+import useColors from "@/lib/ui/useColors";
 
-type Props = { family: FamilyKey; icon: LucideIcon; size?: number };
+type Props = {
+  /** `neutral`: grey, for things no family stands for. */
+  family: FamilyKey | "neutral";
+  icon: LucideIcon;
+  size?: number;
+};
 
 /** A square icon tile in a colour family: pale background, ink icon. Decorative. */
 export default function IconTile({ family, icon: Glyph, size = 44 }: Props) {
-  const { tint, ink } = useColorFamily(family);
+  const { color } = useColors();
+  const familyColors = useColorFamily(family === "neutral" ? "carbs" : family);
+  const { tint, ink } = family === "neutral" ? { tint: color("fill"), ink: color("textSecondary") } : familyColors;
   return (
     <View
       style={[

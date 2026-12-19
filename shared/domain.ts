@@ -692,7 +692,7 @@ export type StaplePrices = Partial<Record<PricedStaple, number>>;
 export const DEFAULT_KITCHEN_APPLIANCES: KitchenAppliance[] = ["gas_stove", "pressure_cooker", "mixer_grinder", "fridge"];
 
 /** Session lengths offered when a workout plan is generated, in minutes. */
-export const WORKOUT_SESSION_MINUTES = [30, 45, 60, 75, 90] as const;
+export const WORKOUT_SESSION_MINUTES = [20, 30, 45, 60] as const;
 export const DEFAULT_WORKOUT_SESSION_MINUTES = 60;
 
 /** Equipment a workout plan can use. Bodyweight is always assumed. */
@@ -735,6 +735,9 @@ export type WeeklyCheckInSummary =
       weekly_rate_kg?: number;
     });
 
+/** One time with the tape, cm. */
+export type TapeEntry = { at: number; neck: number; waist: number; hip: number };
+
 export type Profile = {
   targets: Targets;
   hasCompletedOnboarding: boolean;
@@ -754,6 +757,14 @@ export type Profile = {
    * plan picks the split.
    */
   macroSplit?: { protein: number; fat: number };
+  /** kcal the user added to (or took off) the plan's daily calories by hand. Kept like `macroSplit`. */
+  kcalShift?: number;
+  /** What the plan alone would set, kept while `targets` holds the user's own numbers. */
+  suggestedTargets?: Targets;
+  /** The user turned automatic changes off: the plan still learns, `targets` stay. */
+  holdsTargets?: boolean;
+  /** Tape measurements over time, cm, oldest first. `data` holds the latest. */
+  measurements?: TapeEntry[];
   /** The latest automatic change, until the user has seen it. */
   planNotice?: {
     /** `stopped`: ended early because weight got too low. */

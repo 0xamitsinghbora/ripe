@@ -81,9 +81,9 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     routes: ["app/app/(tabs)/index.tsx"],
   },
   {
-    id: "11-add-tab-and-weight-modal",
+    id: "11-add-camera",
     group: "add",
-    routes: ["app/app/(tabs)/add.tsx", "app/app/(add)/camera.tsx"],
+    routes: ["app/app/(add)/camera.tsx"],
   },
   {
     id: "12-add-manual-meal",
@@ -179,7 +179,7 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
   {
     id: "32-workout-active-modal",
     group: "workout",
-    routes: ["app/app/(tabs)/workout.tsx", "app/app/(workout)/_layout.tsx"],
+    routes: ["app/app/(tabs)/workout.tsx", "app/app/(workout)/preview.tsx", "app/app/(workout)/_layout.tsx"],
   },
   {
     id: "33-workout-voice-log",
@@ -258,7 +258,7 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
   {
     id: "52-auth-sheet",
     group: "settings",
-    routes: ["app/app/(tabs)/profile.tsx"],
+    routes: ["app/app/(settings)/account.tsx"],
   },
   {
     id: "53-settings-family",
@@ -274,5 +274,90 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     id: "55-home-photos",
     group: "home",
     routes: ["app/app/(home)/photos.tsx"],
+  },
+  {
+    id: "56-capture-bar",
+    group: "home",
+    routes: ["app/app/(tabs)/index.tsx", "app/app/(workout)/voice-log.tsx"],
+  },
+  {
+    id: "57-home-progress",
+    group: "home",
+    routes: ["app/app/(home)/progress.tsx"],
+  },
+  {
+    id: "58-mealplan-import",
+    group: "mealPlan",
+    routes: ["app/app/(mealPlan)/import.tsx"],
+  },
+  {
+    id: "59-workout-preview",
+    group: "workout",
+    routes: ["app/app/(workout)/preview.tsx"],
+  },
+  {
+    id: "60-workout-history",
+    group: "workout",
+    routes: ["app/app/(workout)/history.tsx"],
+  },
+  {
+    id: "61-workout-session",
+    group: "workout",
+    routes: ["app/app/(workout)/session.tsx"],
+  },
+  {
+    id: "62-settings-targets",
+    group: "settings",
+    routes: ["app/app/(settings)/targets.tsx"],
+  },
+  {
+    id: "63-settings-goal",
+    group: "settings",
+    routes: ["app/app/(settings)/goal.tsx"],
+  },
+  {
+    id: "64-settings-delete-account",
+    group: "settings",
+    routes: ["app/app/(settings)/account.tsx", "app/app/(settings)/delete-account.tsx"],
+  },
+  {
+    id: "65-future-self",
+    group: "home",
+    routes: ["app/app/(home)/future-self.tsx"],
+  },
+  {
+    id: "66-milestone",
+    group: "home",
+    routes: ["app/app/(home)/milestone.tsx"],
+  },
+  {
+    id: "67-coming-back",
+    group: "home",
+    routes: ["app/app/(home)/coming-back.tsx"],
+  },
+  {
+    id: "68-pause-plan",
+    group: "settings",
+    routes: ["app/app/(settings)/pause.tsx"],
+  },
+  {
+    id: "69-goal-reached",
+    group: "home",
+    routes: ["app/app/(home)/goal-reached.tsx"],
+  },
+  {
+    id: "70-menu-scan",
+    group: "home",
+    routes: ["app/app/(add)/menu.tsx"],
+  },
+  {
+    id: "71-plateau",
+    group: "home",
+    routes: ["app/app/(home)/progress.tsx"],
+  },
+  {
+    id: "72-swipe-delete",
+    group: "home",
+    routes: ["app/app/(tabs)/index.tsx"],
   },
 ];

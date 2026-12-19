@@ -32,7 +32,8 @@ export function formatCookHouseholdUnit(name: string, grams: number): string {
   const base = formatAmountParts(amountParts(name, grams));
   if (!Number.isFinite(grams) || grams <= 0) return base;
 
-  if (SPOON_OIL_RE.test(name)) {
+  // More than 4 tbsp is a dish named after the fat ("Butter chicken"), not a spoonful of it.
+  if (SPOON_OIL_RE.test(name) && grams <= 60) {
     if (grams < 12) {
       const tsp = roundQuarter(grams / 5);
       return tsp > 0 ? `${formatFraction(tsp)} tsp` : base;

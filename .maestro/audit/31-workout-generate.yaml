@@ -1,4 +1,4 @@
-# Workout plan wizard: all five steps, then generate routines.
+# Plan setup on one screen, then the plan on Train (TR-02, 03).
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,20 +8,14 @@ appId: com.ripe.app
       TO: "/app/(workout)/generate"
       SCREEN: "screen-workout-generate"
 - extendedWaitUntil:
-    visible: "How much have you lifted?"
-    timeout: 10000
-- tapOn: "Next"
-- tapOn: "Next"
-- tapOn: "Next"
-- tapOn: "Next"
-- extendedWaitUntil:
-    visible: "Generate plan"
-    timeout: 10000
-- tapOn: "Generate plan"
+    visible: "Which days?"
+    timeout: 15000
+- tapOn: "Build my plan"
 - extendedWaitUntil:
     visible:
       id: "screen-tabs-workout"
     timeout: 10000
-- extendedWaitUntil:
-    visible: "New routine"
+- scrollUntilVisible:
+    element: "New routine"
+    direction: DOWN
     timeout: 60000

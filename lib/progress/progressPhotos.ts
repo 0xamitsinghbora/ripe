@@ -1,3 +1,6 @@
+import { weightInUnit } from "@/lib/units/conversions";
+import type { WeightUnit } from "@/shared/domain";
+
 export const PHOTO_POSES = ["front", "side", "back"] as const;
 export type PhotoPose = (typeof PHOTO_POSES)[number];
 
@@ -39,7 +42,7 @@ export function comparePair(
 }
 
 /** Caption under a comparison: "6 weeks apart · −3.2 kg". */
-export function compareCaption(before: ProgressPhoto, after: ProgressPhoto): string {
+export function compareCaption(before: ProgressPhoto, after: ProgressPhoto, unit: WeightUnit): string {
   const days = Math.round((after.takenAt - before.takenAt) / DAY_MS);
   const span =
     days >= 14
@@ -50,9 +53,9 @@ export function compareCaption(before: ProgressPhoto, after: ProgressPhoto): str
           ? "1 day apart"
           : `${days} days apart`;
   if (before.weightKg === undefined || after.weightKg === undefined) return span;
-  const change = Math.round((after.weightKg - before.weightKg) * 10) / 10;
-  const kg = change === 0 ? "same weight" : `${change > 0 ? "+" : "−"}${Math.abs(change).toFixed(1)} kg`;
-  return `${span} · ${kg}`;
+  const change = weightInUnit(after.weightKg - before.weightKg, unit);
+  const changed = change === 0 ? "same weight" : `${change > 0 ? "+" : "−"}${Math.abs(change).toFixed(1)} ${unit}`;
+  return `${span} · ${changed}`;
 }
 
 /** A weigh-in older than this says nothing about how a new photo looks. */

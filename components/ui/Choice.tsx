@@ -12,7 +12,7 @@ type Props = {
   selected: boolean;
   /** Several can be picked: a checkbox instead of a radio. */
   multi?: boolean;
-  family?: FamilyKey;
+  family?: FamilyKey | "neutral";
   icon?: LucideIcon;
   onPress: () => void;
   testID?: string;

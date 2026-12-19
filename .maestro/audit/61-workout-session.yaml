@@ -1,0 +1,42 @@
+# Finish a workout, rate it, then open its full log from Train (TR-12, 14).
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "workout-plan"
+      TO: "/app/(tabs)/workout"
+      SCREEN: "screen-tabs-workout"
+- extendedWaitUntil:
+    visible: "Start workout"
+    timeout: 15000
+- tapOn: "Start workout"
+- extendedWaitUntil:
+    visible: "Warm-up.*"
+    timeout: 15000
+- tapOn: "Start workout"
+- extendedWaitUntil:
+    visible: "Finish"
+    timeout: 15000
+- tapOn: "Done"
+- extendedWaitUntil:
+    visible: "Skip rest"
+    timeout: 15000
+- tapOn: "Skip rest"
+- tapOn: "Finish"
+- extendedWaitUntil:
+    visible: "How hard was it.*"
+    timeout: 15000
+- tapOn: "Just right"
+- tapOn: "Done"
+- scrollUntilVisible:
+    element: "Recent"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: ".*Today.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "screen-workout-session"
+    timeout: 10000

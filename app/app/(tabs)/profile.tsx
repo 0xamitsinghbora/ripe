@@ -1,38 +1,25 @@
-import { useTabScreenBottomInset } from "@/components/tabs/constants";
-import ProfileAccountSection from "@/components/profile/ProfileAccountSection";
-import ProfileBodySummary from "@/components/profile/ProfileBodySummary";
-import ProfileDataSection from "@/components/profile/ProfileDataSection";
-import ProfileHeader from "@/components/profile/ProfileHeader";
-import ProfilePlanSection from "@/components/profile/ProfilePlanSection";
-import ProfilePreferencesSection from "@/components/profile/ProfilePreferencesSection";
-import { ProfileProSection } from "@/components/pricing/ProUpgradeBanner";
-import EmptyState from "@/components/ui/EmptyState";
-import SafeArea from "@/components/ui/SafeArea";
-import { useWorkoutSession } from "@/context/WorkoutSessionContext";
-import { useCycleLog } from "@/lib/body/cycleStore";
-import { useProfile } from "@/lib/db/hooks";
-import useCheckIn from "@/lib/nutrition/useCheckIn";
-import { scheduleAppDataReset } from "@/lib/profile/resetAppData";
-import { gutter, space } from "@/lib/ui/tokens";
-import getAge from "@/lib/utils/getAge";
 import { useRouter } from "expo-router";
 import { UserRoundIcon } from "lucide-react-native";
 import { ScrollView, StyleSheet } from "react-native";
+import ProfileAccountRows from "@/components/profile/ProfileAccountRows";
+import ProfileHeader from "@/components/profile/ProfileHeader";
+import ProfilePlanRows from "@/components/profile/ProfilePlanRows";
+import ProfileSettingsRows from "@/components/profile/ProfileSettingsRows";
+import ProfileTargets from "@/components/profile/ProfileTargets";
+import { useTabScreenBottomInset } from "@/components/tabs/constants";
+import EmptyState from "@/components/ui/EmptyState";
+import SafeArea from "@/components/ui/SafeArea";
+import { useProfile } from "@/lib/db/hooks";
+import { useVisitTime } from "@/lib/progress/useProgress";
+import { gutter, space } from "@/lib/ui/tokens";
 
+/** YU-01: what people change most on top, every setting with its value, the rest one level down. */
 export default function ProfileScreen() {
   const bottomInset = useTabScreenBottomInset();
   const router = useRouter();
   const profile = useProfile();
-  const data = profile.data;
-  const cycle = useCycleLog();
-  const { trendWeight, burn } = useCheckIn();
-  const { resetWorkoutSessions } = useWorkoutSession();
-
-  const handleResetData = () => {
-    scheduleAppDataReset(resetWorkoutSessions);
-  };
-
-  const age = data ? getAge(new Date(data.birthDate)) : 25;
+  const now = useVisitTime();
+  const { data } = profile;
 
   return (
     <SafeArea testID="screen-tabs-profile" edges={["top"]}>
@@ -41,54 +28,30 @@ export default function ProfileScreen() {
         contentContainerStyle={[styles.scrollView, { paddingBottom: bottomInset }]}
         showsVerticalScrollIndicator={false}
       >
-        <ProfileHeader
-          data={data}
-          age={age}
-        />
-
-        {/* Where you are and where you're headed; the charts and the journey live on Home. */}
+        <ProfileHeader profile={profile} now={now} />
         {data ? (
-          <ProfileBodySummary
-            data={data}
-            trendWeight={trendWeight}
-            burn={burn}
-          />
+          <>
+            <ProfileTargets targets={profile.targets} />
+            <ProfilePlanRows data={data} now={now} />
+          </>
         ) : (
           <EmptyState
             icon={UserRoundIcon}
             title="Finish setting up your targets"
-            message="Add your details to unlock personalized calorie, macro, and body trend tracking."
-            actionLabel="Change my goal"
+            message="Add your details to get your own calories and macros."
+            actionLabel="Set up my plan"
             onAction={() => {
               router.push("/app/(settings)/generateMacroTargets");
             }}
           />
         )}
-
-        <ProfileProSection />
-
-        <ProfileAccountSection region={data?.country} />
-
-        <ProfilePlanSection
-          profile={profile}
-          cycleEnabled={cycle.enabled}
-        />
-
-        <ProfilePreferencesSection
-          measurementSystem={data?.measurementSystem}
-        />
-
-        <ProfileDataSection onResetData={handleResetData} />
+        <ProfileSettingsRows data={data} now={now} />
+        <ProfileAccountRows />
       </ScrollView>
     </SafeArea>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
-    flexGrow: 1,
-    paddingHorizontal: gutter,
-    gap: space["2xl"],
-    paddingBottom: space["4xl"],
-  },
+  scrollView: { flexGrow: 1, paddingHorizontal: gutter, paddingTop: space.sm, gap: space.md },
 });

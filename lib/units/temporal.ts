@@ -47,6 +47,8 @@ export function formatTime(
   options?: {
     locale?: string;
     format?: "12h" | "24h";
+    /** For a moment less than a minute or two away. */
+    seconds?: boolean;
   }
 ): string {
   const d = typeof date === "number" ? new Date(date) : date;
@@ -63,6 +65,7 @@ export function formatTime(
     return new Intl.DateTimeFormat(locale, {
       hour: "numeric",
       minute: "2-digit",
+      ...(options?.seconds ? { second: "2-digit" } : {}),
       hour12: is12Hour,
     }).format(d);
   } catch {

@@ -28,7 +28,7 @@ type Props = {
   segments?: readonly ProgressSegment[];
   /** With no `children`: the percent in the middle, over this word ("eaten"). */
   caption?: string;
-  /** Content drawn in the middle (icon, Stat). */
+  /** Content drawn in the middle (icon, number). */
   children?: React.ReactNode;
 };
 

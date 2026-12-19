@@ -268,3 +268,16 @@ After save: close and show toast "Weight saved · 77.0 kg" with Undo.
 - [ ] All 21 screens match `2-today.png` in light and dark.
 - [ ] Logging by photo, typing, voice, barcode and by hand each ends with the same toast and Undo.
 - [ ] No red or green anywhere in these screens.
+
+---
+
+## As built: where the app differs, and why
+
+- **Camera (TD-04):** Food, Barcode and Label modes are in. The Menu mode arrives with DT-07, its result screen.
+- **Check the photo (TD-05):** the meal is saved as soon as it is read, so leaving the screen never loses it. The button confirms, and "Remove" takes it back.
+- **Meal slot and time (TD-10, TD-11):** one menu entry, "Change meal or time", opens one sheet with a time stepper.
+- **Add by hand (TD-10):** the "Describe" tab is gone, because describing lives in the capture bar. Foods counted in pieces start at whole pieces: 2 rotis, not 2.5. On a small phone the tabs and the meal slot hide while the keyboard is up.
+- **One food (TD-14):** no "swap" row. Swaps belong to planned meals (FD-08).
+- **Calories and Protein (TD-15, TD-16):** "Week" is the last 7 days, not the calendar week, so Monday is never empty. Days with nothing logged are left out of the average.
+- **Coach (TD-18):** today's notes show on Today only. The starter questions come from the user's goal and time of day.
+- **Weekly report (TD-19):** the streak tiles are gone. The screen ends on one thing to do.

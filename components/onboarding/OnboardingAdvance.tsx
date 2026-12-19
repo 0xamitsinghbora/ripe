@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 /** How long the picked option stays highlighted before the next step slides in. */
 export const ADVANCE_DELAY_MS = 250;
@@ -10,8 +10,34 @@ function stayPut() {
 
 const AdvanceContext = createContext<() => void>(stayPut);
 
-/** Lets a step move the flow on, as pressing Next would. */
+/** Lets a step move the flow on, as pressing Continue would. */
 export const OnboardingAdvanceProvider = AdvanceContext.Provider;
+
+const StepBackContext = createContext<() => void>(stayPut);
+
+/** Lets a step send the flow back one, as the back arrow would. */
+export const OnboardingStepBackProvider = StepBackContext.Provider;
+
+/** Goes back one step ("Adjust the pace" on the plan). */
+export function useStepBack() {
+  return useContext(StepBackContext);
+}
+
+/**
+ * Moves on at once: for buttons, where there is no pick to show first. It goes
+ * after the next render, so an answer saved in the same press counts; before
+ * that the step still looks unanswered and would refuse to move.
+ */
+export function useAdvance() {
+  const advance = useContext(AdvanceContext);
+  const [asked, setAsked] = useState(0);
+  useEffect(() => {
+    if (asked > 0) advance();
+  }, [asked, advance]);
+  return useCallback(() => {
+    setAsked((n) => n + 1);
+  }, []);
+}
 
 /**
  * For single-choice steps: call the returned function after saving the pick.

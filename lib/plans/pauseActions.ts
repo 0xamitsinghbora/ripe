@@ -14,19 +14,24 @@ export const PAUSE_ENDED_KEY = "plan_pause_ended_on";
 
 const today = (now: number) => dayOf(now, dayRollover(getProfile().data));
 
+/** Calories a day while paused: what keeps the weight where it is. */
+export function pauseKcal(): number {
+  const { targets, data } = getProfile();
+  return maintenanceFor({
+    burnKcal: readLastCheckInRecalibration()?.burn?.kcal,
+    targetKcal: targets.calories,
+    goal: data?.goal,
+  });
+}
+
 /** Pauses the plan from today: target at maintenance, reminders off, streak frozen. */
 export function startPlanPause(reason: PauseReason, restart: RestartChoice, now = Date.now()): void {
-  const profile = getProfile();
   const day = today(now);
   setPlanPause({
     from: day,
     until: restartDay(restart, day),
     reason,
-    maintenanceKcal: maintenanceFor({
-      burnKcal: readLastCheckInRecalibration()?.burn?.kcal,
-      targetKcal: profile.targets.calories,
-      goal: profile.data?.goal,
-    }),
+    maintenanceKcal: pauseKcal(),
   });
 }
 

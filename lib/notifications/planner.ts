@@ -1,5 +1,6 @@
 import { DAY_MS } from "@/shared/math";
 import { type Meal, type Motivation, type ProfileData } from "@/shared/domain";
+import type { UsualMeal } from "@/lib/meal/usualMeal";
 import {
   addLocalDays,
   clampDayRolloverMinutes,
@@ -43,6 +44,8 @@ export type NotificationSettings = {
   mealReminders: boolean;
   mealSlots: EnabledSlots;
   slotTimes: SlotTimes;
+  /** 2 PM and 5 PM, on days the water goal isn't met yet. */
+  waterReminders: boolean;
   /** Streak-at-risk and come-back nudges. */
   nudges: boolean;
   /** Motivation voice style for streak and come-back nudges. */
@@ -84,6 +87,7 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
   mealReminders: true,
   mealSlots: { ...DEFAULT_MEAL_SLOTS },
   slotTimes: { breakfast: 8 * 60 + 30, lunch: 13 * 60, dinner: 19 * 60 + 30 },
+  waterReminders: true,
   nudges: true,
   nudgeTone: "balanced",
   planUpdates: true,
@@ -114,6 +118,8 @@ type PlannedNotification = {
   body: string;
   /** Route opened on tap. */
   url: NotificationRoute;
+  /** The usual meal it offers to log, from a button on the notification. */
+  usual?: { mealId: string; slot: MealSlot };
 };
 
 type NotificationVoice = {
@@ -154,12 +160,16 @@ export type PlannerInput = {
   weekly?: { daysLogged: number; avgCalories?: number; avgProtein?: number };
   /** Custom waking-day rollover minutes after midnight (`0` = midnight, `360` = 06:00 AM). */
   rolloverMinutes?: number;
+  /** Today's water goal is already met: no water reminder today. */
+  isWaterDone?: boolean;
   /** Ramzan mode: shifts meal & hydration pings strictly to non-fasting evening/pre-dawn hours. */
   ramzanMode?: boolean;
   /** When a free trial ends, if the user is on one: they were promised a reminder 2 days before. */
   trialEndsAt?: number;
   /** Days the streak passes over (breaks the user came back from, pauses). */
   skippedDays?: ReadonlySet<number>;
+  /** What's usually eaten at each slot, offered in its reminder. */
+  usual?: Partial<Record<MealSlot, UsualMeal>>;
   /** The plan is paused today: only the trial reminder still goes out. */
   paused?: boolean;
 };
@@ -296,6 +306,8 @@ const DAY = DAY_MS;
 const MINUTE = 60_000;
 /** Meal reminders are scheduled this many days ahead. */
 const MEAL_DAYS_AHEAD = 7;
+/** Twice in the afternoon, when drinking usually drops off. */
+const WATER_MINUTES = [14 * 60, 17 * 60] as const;
 /** After this many quiet days without a log, meal reminders pause so nudges can take over cleanly. */
 const QUIET_AFTER_DAYS = 1;
 /** Come-back nudges, in days after the last log. */
@@ -324,7 +336,8 @@ const KIND_PRIORITY: Record<NotificationKind, number> = {
   weekly: 4,
   prep: 3,
   meal: 2,
-  hydration: 2,
+  // Below meals, so water never takes a meal's place in the daily cap.
+  hydration: 1.5,
   tape: 1,
 };
 
@@ -523,14 +536,37 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
 
       for (const slot of slotsForDay) {
         if (!mealSlots[slot] || isSlotLogged(meals, day, slot, rollover)) continue;
+        const usual = input.usual?.[slot];
         add({
           kind: "meal",
           at: clockOnWakingDay(day, settings.slotTimes[slot], rollover),
-          title: mealCopy[slot].title,
-          body: mealCopy[slot].body,
+          title: usual ? `Same ${shiftMode ? "meal" : slot} as usual?` : mealCopy[slot].title,
+          body: usual ? `${usual.name} · ${usual.calories.toLocaleString("en-US")} kcal` : mealCopy[slot].body,
           url: "/app/(add)/manual-meal",
+          ...(usual ? { usual: { mealId: usual.mealId, slot } } : {}),
         });
       }
+    }
+  }
+
+  // --- Water ------------------------------------------------------------------
+  // Only for a day the app was opened on: planning ahead would nag someone who
+  // has gone quiet, when meal reminders already drop to one a day.
+  if (
+    settings.waterReminders &&
+    !ramzanMode &&
+    !input.isWaterDone &&
+    lastLog !== undefined &&
+    today < addLocalDays(dayOf(lastLog, rollover), QUIET_AFTER_DAYS + 1)
+  ) {
+    for (const minutes of WATER_MINUTES) {
+      add({
+        kind: "hydration",
+        at: clockOnWakingDay(today, minutes, rollover),
+        title: "Time for a glass of water",
+        body: "Add it in one tap on Today.",
+        url: "/app",
+      });
     }
   }
 

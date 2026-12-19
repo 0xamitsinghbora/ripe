@@ -3,5 +3,5 @@ appId: com.ripe.app
 ---
 - runFlow: ../subflows/onboarding/welcome.yaml
 - extendedWaitUntil:
-    visible: "Reach your goal."
+    visible: "Workouts built for you"
     timeout: 15000

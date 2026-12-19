@@ -162,7 +162,7 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     squadSeats: 4,
     studentMonthlyPrice: 9.99,
     trustNotes: [
-      "14-day free trial · cancel anytime in 1 tap",
+      "14-day free trial · cancel any time",
       "Clean, ad-free experience",
     ],
     webPaymentMethods: ["Apple Pay", "Google Pay", "Card"],
@@ -183,7 +183,7 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     squadSeats: 4,
     studentMonthlyPrice: 10.99,
     trustNotes: [
-      "14-day free trial · cancel anytime in 1 tap",
+      "14-day free trial · cancel any time",
       "Clean, ad-free experience",
     ],
     webPaymentMethods: ["Apple Pay", "Google Pay", "Card"],
@@ -204,7 +204,7 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     squadSeats: 4,
     studentMonthlyPrice: 8.99,
     trustNotes: [
-      "14-day free trial · cancel anytime in 1 tap",
+      "14-day free trial · cancel any time",
       "Downloadable receipts for Wellness Spending Accounts",
     ],
     webPaymentMethods: ["Apple Pay", "Google Pay", "Card"],
@@ -235,7 +235,7 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     },
     trustNotes: [
       "Zero data selling · GDPR-native · ad-free",
-      "14-day free trial · cancel anytime in 1 tap",
+      "14-day free trial · cancel any time",
     ],
     webPaymentMethods: ["Apple Pay", "Google Pay", "Card"],
   },
@@ -255,7 +255,7 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     squadSeats: 4,
     studentMonthlyPrice: 7.99,
     trustNotes: [
-      "14-day free trial · cancel anytime in 1 tap",
+      "14-day free trial · cancel any time",
       "Built for 3-second hawker & restaurant meal logging",
     ],
     webPaymentMethods: ["Apple Pay", "PayNow", "Card"],
@@ -277,7 +277,7 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     studentMonthlyPrice: 6.99,
     trustNotes: [
       "HSA / FSA pre-tax eligible on web checkout",
-      "14-day free trial · cancel anytime in 1 tap",
+      "14-day free trial · cancel any time",
     ],
     webPaymentMethods: ["Apple Pay", "HSA / FSA", "Card"],
   },
@@ -329,7 +329,7 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     studentMonthlyPrice: 6.99,
     trustNotes: [
       "Ad-free · Zero data selling · Swiss & GDPR privacy",
-      "14-day free trial · cancel anytime in 1 tap",
+      "14-day free trial · cancel any time",
     ],
     webPaymentMethods: ["Apple Pay", "TWINT", "Card"],
   },
@@ -380,7 +380,7 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     },
     trustNotes: [
       "Zero data selling · GDPR-native · ad-free",
-      "14-day free trial · cancel anytime in 1 tap",
+      "14-day free trial · cancel any time",
     ],
     webPaymentMethods: ["Apple Pay", "SEPA / iDEAL", "Card"],
   },
@@ -712,20 +712,20 @@ export function getPaywallOffering(countryCode?: string | null): PaywallOffering
     trustNotes: market.trustNotes,
     proFeatures: [
       {
-        title: "3-second AI meal & voice logging",
-        detail: `Up to ${TIER_QUOTAS.paidDailyAiLimit} AI scans & coach queries every day`,
+        title: "Log meals by photo",
+        detail: `Up to ${TIER_QUOTAS.paidDailyAiLimit} photos and coach questions a day`,
       },
       {
-        title: "Craving & Reels recipe builder",
-        detail: "Turn cravings or YouTube/Instagram links into macro-matched recipes",
+        title: "Import any recipe",
+        detail: "From a reel, a video or just a craving, made to fit your targets",
       },
       {
-        title: "Sunday batch prep timelines",
-        detail: "Parallel 60–90 minute cooking schedules built from your weekly meal plan",
+        title: "Sunday batch prep",
+        detail: "One cooking session, timed step by step, for the week's meals",
       },
       {
-        title: "AI check-in coaching & cloud sync",
-        detail: "Weekly adaptive narration and automatic backup across devices",
+        title: "Check-ins that explain themselves",
+        detail: "Why your weight moved this week, in plain words",
       },
     ],
   };

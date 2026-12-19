@@ -1,0 +1,17 @@
+# Settings: Delete account (YU-13) needs an account, so signed out it opens Account.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/account"
+      SCREEN: "screen-settings-account"
+- extendedWaitUntil:
+    visible: "Erase this phone's data.*"
+    timeout: 15000
+- tapOn: "Erase this phone's data.*"
+- extendedWaitUntil:
+    visible: "Erase this phone's data\\?"
+    timeout: 15000
+- tapOn: "Cancel"

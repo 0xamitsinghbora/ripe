@@ -7,8 +7,10 @@ import Text from "./Text";
 
 type Props = {
   value: number;
-  /** What to show ("1 bowl", "12 kg"). */
-  label: string;
+  /** What to show between the buttons ("1 bowl", "12 kg"). Left out: just the buttons, for a value shown beside them. */
+  label?: string;
+  /** What a screen reader says for the value, when `label` isn't it. */
+  valueText?: string;
   onDecrement: () => void;
   onIncrement: () => void;
   min?: number;
@@ -23,6 +25,7 @@ const BUTTON = 40;
 export default function Stepper({
   value,
   label,
+  valueText = label ?? String(value),
   onDecrement,
   onIncrement,
   min = -Infinity,
@@ -44,7 +47,7 @@ export default function Stepper({
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={accessibilityLabel}
-      accessibilityValue={{ text: label }}
+      accessibilityValue={{ text: valueText }}
       accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
       onAccessibilityAction={({ nativeEvent }) => {
         if (nativeEvent.actionName === "increment" && canUp) onIncrement();
@@ -53,9 +56,11 @@ export default function Stepper({
       style={[styles.pill, { backgroundColor: color("fill") }]}
     >
       {button(MinusIcon, canDown, onDecrement)}
-      <Text variant="subhead" weight="700" numeric style={styles.value}>
-        {label}
-      </Text>
+      {label === undefined ? null : (
+        <Text variant="subhead" weight="700" numeric style={styles.value}>
+          {label}
+        </Text>
+      )}
       {button(PlusIcon, canUp, onIncrement)}
     </View>
   );

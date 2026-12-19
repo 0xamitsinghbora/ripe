@@ -44,8 +44,6 @@ import type {
   ProductSwapsRequest,
   ProductSwapsResponse,
   ParsePlanConstraintsResponse,
-  ParseWorkoutConstraintsRequest,
-  ParseWorkoutConstraintsResponse,
   PresignPhotoRequest,
   PresignPhotoResponse,
   RevokeOtherSessionsResponse,
@@ -82,6 +80,7 @@ import { clearCachedEntitlement } from "../pricing/entitlementLogic";
 import { storage } from "../storage/mmkv";
 import { apiConfig } from "./config";
 import { ApiRequestError, parseError } from "./errors";
+import { reportReachable } from "./onlineStatus";
 import {
   API_CACHE_BUCKETS,
   batchPrepFlightKey,
@@ -91,7 +90,6 @@ import {
   canCacheProductCheck,
   canCacheProductSwaps,
   canCacheVoiceWorkout,
-  canCacheWorkoutConstraints,
   checkInNarrativeCacheKey,
   checkInRecalibrateCacheKey,
   coalesceInFlight,
@@ -106,7 +104,6 @@ import {
   textAnalysisCacheKey,
   voiceWorkoutCacheKey,
   withClientCache,
-  workoutConstraintsCacheKey,
   workoutProgressionCacheKey,
 } from "./responseCache";
 import { timeoutSignal } from "./timeout";
@@ -192,7 +189,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       ...(typeof document !== "undefined" ? { credentials: "include" as const } : {}),
       signal: timeout.signal,
     });
+    reportReachable(true);
   } catch (error) {
+    // A timeout can be a slow answer: only a request that never got through counts.
+    if (!timeout.timedOut()) reportReachable(false);
     throw new ApiRequestError(
       timeout.timedOut() ? "timeout" : "offline",
       error instanceof Error ? error.message : "Network error"
@@ -374,11 +374,11 @@ export async function getBatchPrepTimeline(options: BatchPrepRequest): Promise<B
   });
 }
 
-export function readCachedCheckInNarrative(summary: CheckInNarrateRequest["summary"]): string | null {
+export function readCachedCheckInNarrative(body: CheckInNarrateRequest): string | null {
   const cached = readCachedEntry(
     storage,
     API_CACHE_BUCKETS.checkin,
-    checkInNarrativeCacheKey(summary),
+    checkInNarrativeCacheKey(body),
   ) as CheckInNarrateResponse | null;
   return cached?.narrative.trim() || null;
 }
@@ -387,7 +387,7 @@ export function narrateCheckIn(body: CheckInNarrateRequest): Promise<CheckInNarr
   return withClientCache({
     store: storage,
     bucketKey: API_CACHE_BUCKETS.checkin,
-    entryKey: checkInNarrativeCacheKey(body.summary),
+    entryKey: checkInNarrativeCacheKey(body),
     maxEntries: 20,
     shouldCache: canCacheCheckInNarrative,
     fetcher: () => request<CheckInNarrateResponse>("/v1/nutrition/checkin/narrate", { body }),
@@ -475,17 +475,6 @@ export function parsePlanConstraints(body: ParsePlanConstraintsRequest): Promise
     maxEntries: 40,
     shouldCache: canCachePlanConstraints,
     fetcher: () => request<ParsePlanConstraintsResponse>("/v1/plans/constraints/parse", { body }),
-  });
-}
-
-export function parseWorkoutConstraints(body: ParseWorkoutConstraintsRequest): Promise<ParseWorkoutConstraintsResponse> {
-  return withClientCache({
-    store: storage,
-    bucketKey: API_CACHE_BUCKETS.workoutConstraints,
-    entryKey: workoutConstraintsCacheKey(body),
-    maxEntries: 40,
-    shouldCache: canCacheWorkoutConstraints,
-    fetcher: () => request<ParseWorkoutConstraintsResponse>("/v1/plans/workout/constraints/parse", { body }),
   });
 }
 

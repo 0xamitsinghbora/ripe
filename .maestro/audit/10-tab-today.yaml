@@ -1,4 +1,4 @@
-# Main tab: Today.
+# Main tab: Today, before the first meal, then with one.
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,10 +8,20 @@ appId: com.ripe.app
       TO: "/app/(tabs)"
       SCREEN: "screen-tabs-index"
 - extendedWaitUntil:
+    visible: "Log your first meal"
+    timeout: 15000
+- assertVisible: "kcal to eat today"
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "meal"
+      TO: "/app/(tabs)"
+      SCREEN: "screen-tabs-index"
+- extendedWaitUntil:
     visible: ".*Protein.*"
     timeout: 15000
-- extendedWaitUntil:
-    visible: ".*Fiber.*"
-    timeout: 15000
-- assertVisible: ".*Water.*"
-- scroll
+- assertVisible: "Water.*"
+- scrollUntilVisible:
+    element: "Eaten today"
+    direction: DOWN
+    timeout: 10000

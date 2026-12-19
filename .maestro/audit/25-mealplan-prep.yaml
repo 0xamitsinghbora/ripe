@@ -8,5 +8,5 @@ appId: com.ripe.app
       TO: "/app/(mealPlan)/prep"
       SCREEN: "screen-mealPlan-prep"
 - extendedWaitUntil:
-    visible: ".*(Nothing to prep|Prep|Soak|Sunday).*"
+    visible: "Plan my Sunday prep"
     timeout: 15000

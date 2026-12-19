@@ -527,7 +527,9 @@ function findMatchedExercisePhrase(
 function parseSetsFromClause(
   clause: string,
   unit: WeightUnit,
-  recentMatch?: VoiceWorkoutRecentExercise,
+  recentMatch: VoiceWorkoutRecentExercise | undefined,
+  /** No weight said is no weight used, for moves done with the body alone. */
+  isBodyweight: boolean,
 ): { sets: VoiceWorkoutSet[]; ambiguities: string[] } {
   const ambiguities: string[] = [];
   const setType = detectSetType(clause);
@@ -648,27 +650,27 @@ function parseSetsFromClause(
       // Single number with bodyweight or ambiguous unit
       repsList = Array<number>(numSets).fill(Math.round(bareNums[0]));
       resolvedWeight = 0;
-      ambiguities.push(`No weight mentioned; recorded ${Math.round(bareNums[0])} reps at 0${unit} (check if weighted).`);
+      if (!isBodyweight) ambiguities.push("You didn't say a weight, so it's saved without one.");
     }
   }
 
   if (resolvedWeight === null) {
-    resolvedWeight = recentMatch?.last_weight_kg
+    resolvedWeight = recentMatch?.last_weight_kg && !isBodyweight
       ? unit === "lbs"
         ? round1(kgToLbs(recentMatch.last_weight_kg))
         : recentMatch.last_weight_kg
       : 0;
     if (resolvedWeight > 0) {
-      ambiguities.push(`Weight not specified; pre-filled ${resolvedWeight}${unit} from last session.`);
-    } else {
-      ambiguities.push("Weight not specified; defaulted to 0.");
+      ambiguities.push(`You didn't say a weight, so it's ${resolvedWeight} ${unit} like last time.`);
+    } else if (!isBodyweight) {
+      ambiguities.push("You didn't say a weight, so it's saved without one.");
     }
   }
 
   if (repsList.length === 0) {
     const fallbackReps = recentMatch?.last_reps ?? 10;
     repsList = Array<number>(numSets).fill(fallbackReps);
-    ambiguities.push(`Rep count not specified; defaulted to ${fallbackReps} reps.`);
+    ambiguities.push(`You didn't say the reps, so it's ${fallbackReps}.`);
   }
 
   const sets: VoiceWorkoutSet[] = repsList.map((reps, idx) => ({
@@ -786,7 +788,12 @@ function parseSingleVoiceWorkoutTranscript(request: VoiceWorkoutParseRequest): V
         )
       : undefined;
 
-    const { sets, ambiguities: setAmbiguities } = parseSetsFromClause(clause, unit, recentMatch);
+    const { sets, ambiguities: setAmbiguities } = parseSetsFromClause(
+      clause,
+      unit,
+      recentMatch,
+      matched?.meta.equipment.toLowerCase() === "bodyweight",
+    );
     const note = extractQualitativeNote(clause);
     if (note && sets.length > 0) {
       if (/\blast\s+(?:one|set)\b/i.test(clause)) {

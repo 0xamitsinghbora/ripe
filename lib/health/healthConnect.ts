@@ -40,7 +40,12 @@ type HealthState = {
   weightsImportedUntil?: number;
   /** Health Connect record ids already imported, so none is added twice. */
   importedWeightIds?: string[];
+  /** Kinds the user switched off here, though Health Connect may still allow them. */
+  off?: HealthKind[];
 };
+
+/** What each switch on the Health screen covers. */
+export type HealthKind = "steps" | "workouts" | "weight" | "meals";
 
 type HealthToday = {
   /** Local midnight these numbers belong to. */
@@ -58,6 +63,16 @@ const PERMISSIONS: Permission[] = [
   { accessType: "read", recordType: "Weight" },
   { accessType: "write", recordType: "Nutrition" },
 ];
+
+const KIND_PERMISSIONS: Record<HealthKind, Permission[]> = {
+  steps: [
+    { accessType: "read", recordType: "Steps" },
+    { accessType: "read", recordType: "ActiveCaloriesBurned" },
+  ],
+  workouts: [{ accessType: "read", recordType: "ExerciseSession" }],
+  weight: [{ accessType: "read", recordType: "Weight" }],
+  meals: [{ accessType: "write", recordType: "Nutrition" }],
+};
 
 type HC = typeof import("react-native-health-connect");
 let module: HC | null = null;
@@ -81,6 +96,14 @@ const NOT_CONNECTED: HealthState = { connected: false };
 
 export function useHealthState(): HealthState {
   return useStoredJson(STATE_KEY, NOT_CONNECTED)[0];
+}
+
+const NO_TODAY: HealthToday | null = null;
+
+/** Today's activity as last read; null before the first read, or when it's from another day. */
+export function useHealthToday(): HealthToday | null {
+  const [today] = useStoredJson<HealthToday | null>(TODAY_KEY, NO_TODAY);
+  return today?.day === new Date().setHours(0, 0, 0, 0) ? today : null;
 }
 
 // --- Connecting -----------------------------------------------------------------
@@ -144,9 +167,52 @@ export function openHealthSettings(): void {
   if (isHealthSupported) hc().openHealthConnectSettings();
 }
 
+const permissionKey = (p: { accessType: string; recordType: string }) => `${p.accessType}:${p.recordType}`;
+
+/** Permissions both Health Connect and the user's switches allow. */
 async function granted(): Promise<Set<string>> {
   const list = await hc().getGrantedPermissions();
-  return new Set(list.map((p) => `${p.accessType}:${p.recordType}`));
+  const off = new Set((getHealthState().off ?? []).flatMap((kind) => KIND_PERMISSIONS[kind].map(permissionKey)));
+  return new Set(list.map(permissionKey).filter((key) => !off.has(key)));
+}
+
+/** The kinds that are really shared now, for the switches. */
+export async function sharedHealthKinds(): Promise<HealthKind[]> {
+  if (!isHealthSupported || !getHealthState().connected) return [];
+  try {
+    if (await init()) return [];
+    const can = await granted();
+    return (Object.keys(KIND_PERMISSIONS) as HealthKind[]).filter((kind) =>
+      KIND_PERMISSIONS[kind].some((p) => can.has(permissionKey(p))),
+    );
+  } catch (error) {
+    logError("sharedHealthKinds error", error);
+    return [];
+  }
+}
+
+/** Switches one kind on or off. On asks Health Connect if it has to; false when that was refused. */
+export async function setHealthKind(kind: HealthKind, on: boolean): Promise<boolean> {
+  const others = (getHealthState().off ?? []).filter((k) => k !== kind);
+  if (!on) {
+    setHealthState({ off: [...others, kind] });
+    return true;
+  }
+  try {
+    if (await init()) return false;
+    const list = new Set((await hc().getGrantedPermissions()).map(permissionKey));
+    const wanted = KIND_PERMISSIONS[kind];
+    if (!wanted.some((p) => list.has(permissionKey(p)))) {
+      const now = new Set((await hc().requestPermission(wanted)).map(permissionKey));
+      if (!wanted.some((p) => now.has(permissionKey(p)))) return false;
+    }
+    setHealthState({ off: others });
+    void syncHealth();
+    return true;
+  } catch (error) {
+    logError("setHealthKind error", error);
+    return false;
+  }
 }
 
 // --- Reading ---------------------------------------------------------------------
@@ -325,7 +391,7 @@ async function doSync(): Promise<void> {
   try {
     if (await init()) return;
     const can = await granted();
-    if (can.size === 0) {
+    if ((await hc().getGrantedPermissions()).length === 0) {
       // Revoked from Health Connect's own settings.
       setHealthState({ connected: false });
       return;

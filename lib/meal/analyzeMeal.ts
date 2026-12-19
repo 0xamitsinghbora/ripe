@@ -1,14 +1,17 @@
-import { barcodeProductToFood } from "@/shared/barcode";
+import { barcodeProductToFood, type BarcodeProduct } from "@/shared/barcode";
+import type { MealType } from "@/shared/domain";
 import buildMealItemInput from "@/shared/nutrition/buildMealItemInput";
 import * as api from "../api/client";
-import { ApiRequestError } from "../api/errors";
+import { ApiRequestError, isUnreachable } from "../api/errors";
 import {
   createMeal,
+  getMeal,
   getMealWithItems,
   logCompletedMeal,
   replaceMealItems,
   updateMeal,
 } from "../db/repositories/mealRepository";
+import { enqueueTextMeal } from "../db/repositories/textMealQueueRepository";
 import { compressMealPhoto } from "../image/compressMealPhoto";
 import persistMealImage, { deleteLocalMealImage } from "../image/persistMealImage";
 import { lookupBarcodeWithCache } from "../nutrition/barcodeCache";
@@ -83,7 +86,10 @@ async function runPhotoAnalysis(
   }
 }
 
-/** Creates a meal from a photo, trying free on-device barcode + label OCR detection first. */
+/**
+ * Creates a meal from a photo, trying free on-device barcode + label OCR
+ * detection first. Offline, the meal is queued: `isQueuedTextMeal(id)`.
+ */
 export async function analyzeMealPhoto(photoUri: string, locale?: string): Promise<string> {
   const meal = createMeal({ status: "processing" });
   try {
@@ -102,6 +108,12 @@ export async function analyzeMealPhoto(photoUri: string, locale?: string): Promi
     await runPhotoAnalysis(meal.id, persistedUri, "analyzeMealPhoto", locale, compressed.bytes);
     return meal.id;
   } catch (error) {
+    // Offline: the photo is kept and read by itself once the server answers.
+    if (isUnreachable(error) && getMeal(meal.id)?.photoUri) {
+      updateMeal(meal.id, { status: "pending" });
+      enqueueTextMeal({ mealId: meal.id, description: "", isPhoto: true, queuedAt: Date.now(), attempts: 0 });
+      return meal.id;
+    }
     if (!isUnrecoverablePhotoError(error)) {
       logError("analyzeMealPhoto error", error);
       updateMeal(meal.id, { status: "error" });
@@ -144,42 +156,23 @@ export async function analyzeMealBarcode(barcode: string, locale: string): Promi
   }
 }
 
-/** Logs a packaged food from its printed nutrition table, read on the device. */
-export function logNutritionLabel(label: NutritionLabel): string {
-  const item = labelToMealItem(label);
-  const mealId = logCompletedMeal({ name: item.name, items: [item] });
-  recordMealLoggedEvent(mealId, "label");
+type PackPortion = { grams: number; mealType?: MealType };
+
+/** Logs a packaged product already looked up by its barcode. */
+export function logBarcodeProduct(product: BarcodeProduct, { grams, mealType }: PackPortion): string {
+  const item = buildMealItemInput(barcodeProductToFood(product), grams);
+  const mealId = logCompletedMeal({ name: product.name, mealType, items: [item] });
+  recordMealLoggedEvent(mealId, "barcode");
   return mealId;
 }
 
-export async function correctMeal(mealId: string, correction: string): Promise<void> {
-  const existing = getMealWithItems(mealId);
-  if (!existing) return;
-
-  updateMeal(mealId, { status: "processing" });
-  try {
-    const previousItems = existing.mealItems.map((item) => ({ name: item.name, grams: item.grams }));
-    // The photo goes along, so a correction the rules can't read is checked against it.
-    const result = await api.analyzeCorrection(previousItems, correction, existing.meal.photoId);
-    if (result.items.length === 0) {
-      updateMeal(mealId, { status: "done" });
-      return;
-    }
-
-    replaceMealItems(mealId, result.items);
-    const name =
-      existing.meal.name && existing.meal.name !== UNIDENTIFIED_MEAL_NAME ? existing.meal.name : result.name;
-    // The user has checked it now: no "not sure" prompt any more.
-    updateMeal(mealId, { status: "done", name, unmatched: result.unmatched ?? [], confidence: undefined });
-    trackEvent("meal_corrected", {
-      method: "ai",
-      has_photo: Boolean(existing.meal.photoId),
-    });
-  } catch (error) {
-    logError("correctMeal error", error);
-    updateMeal(mealId, { status: "done" });
-    throw error;
-  }
+/** Logs a packaged food from its printed nutrition table, read on the device. */
+export function logNutritionLabel(label: NutritionLabel, { grams, mealType, name }: PackPortion & { name?: string }): string {
+  const read = labelToMealItem(label);
+  const item = { ...read, grams, name: name ?? read.name };
+  const mealId = logCompletedMeal({ name: item.name, mealType, items: [item] });
+  recordMealLoggedEvent(mealId, "label");
+  return mealId;
 }
 
 export type CorrectionPreview = {

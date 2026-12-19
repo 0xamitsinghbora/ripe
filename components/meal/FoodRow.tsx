@@ -14,10 +14,14 @@ type Props = {
   family: FamilyKey;
   icon: LucideIcon;
   onPress?: () => void;
+  /** Holding the row. Give `actions` too, so it can be reached without holding. */
+  onLongPress?: () => void;
+  /** What holding the row offers, as screen reader actions. */
+  actions?: readonly { key: string; label: string; onPress: () => void }[];
 };
 
 /** One food or meal in a list: icon tile, name with a detail line, and its calories. */
-export default function FoodRow({ name, meta, calories, family, icon, onPress }: Props) {
+export default function FoodRow({ name, meta, calories, family, icon, onPress, onLongPress, actions }: Props) {
   const kcal = Math.round(calories).toLocaleString();
   const content = (
     <View style={styles.row}>
@@ -46,7 +50,17 @@ export default function FoodRow({ name, meta, calories, family, icon, onPress }:
     );
   }
   return (
-    <PressableRow accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+    <PressableRow
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityActions={actions?.map(({ key, label: name }) => ({ name: key, label: name }))}
+      onAccessibilityAction={({ nativeEvent }) => {
+        actions?.find(({ key }) => key === nativeEvent.actionName)?.onPress();
+      }}
+      delayLongPress={350}
+      onPress={onPress}
+      onLongPress={onLongPress}
+    >
       {content}
     </PressableRow>
   );

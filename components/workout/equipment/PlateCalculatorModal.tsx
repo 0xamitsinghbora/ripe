@@ -272,6 +272,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
+    alignSelf: "center",
+    // Three to a row: less above, more below.
+    maxWidth: 220,
     gap: space.sm,
   },
   bars: {

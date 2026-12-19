@@ -1,0 +1,22 @@
+# Workout preview (TR-04): the starter, with its warm-up and how-to sheet.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(tabs)/workout"
+      SCREEN: "screen-tabs-workout"
+- extendedWaitUntil:
+    visible: "Try a 20-minute starter.*"
+    timeout: 15000
+- tapOn: "Try a 20-minute starter.*"
+- extendedWaitUntil:
+    visible:
+      id: "screen-workout-preview"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Warm-up.*"
+    timeout: 15000
+- assertVisible: "Start workout"
+- assertVisible: ".*Add exercise"

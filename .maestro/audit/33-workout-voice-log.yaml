@@ -1,4 +1,4 @@
-# Workout: voice logger.
+# Voice logger (TR-11). A phrase passed in opens the review, where the sets are added.
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,6 +8,6 @@ appId: com.ripe.app
       TO: "/app/(workout)/voice-log"
       SCREEN: "screen-workout-voice-log"
 - extendedWaitUntil:
-    visible: "Tap to record your workout"
+    visible: "Log by voice"
     timeout: 15000
-- assertVisible: "Workout transcript"
+- assertVisible: "Cancel"

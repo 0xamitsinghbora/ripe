@@ -360,7 +360,7 @@ const STRENGTH_RATIOS: Partial<Record<string, number>> = {
   "ex-skull-crusher->ex-tricep-pushdown": 1.05,
 };
 
-function findLibraryExercise(idOrName: string): LibraryExercise | undefined {
+export function findLibraryExercise(idOrName: string): LibraryExercise | undefined {
   const lower = idOrName.trim().toLowerCase();
   return EXERCISE_LIBRARY.find((e) => e.id.toLowerCase() === lower || e.name.toLowerCase() === lower);
 }

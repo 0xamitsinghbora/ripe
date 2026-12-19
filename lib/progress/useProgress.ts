@@ -1,3 +1,4 @@
+import { AppState } from "react-native";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import { useAllMeals, useProfile, useWeighIns } from "@/lib/db/hooks";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
@@ -9,12 +10,21 @@ import { getWeeklyReport, type WeeklyReport } from "./weeklyReport";
 import { addLocalDays, dayOf } from "./streaks";
 import { dayRollover } from "@/shared/domain";
 
-/** Re-reads the clock on each visit so a screen left open notices a new day. */
+/** Re-reads the clock on each visit, and when the app comes back, so a screen left open notices a new day. */
 export function useVisitTime(): number {
   const [now, setNow] = useState(() => Date.now());
   useFocusEffect(
     useCallback(() => {
-      setNow(Date.now());
+      const read = () => {
+        setNow(Date.now());
+      };
+      read();
+      const sub = AppState.addEventListener("change", (state) => {
+        if (state === "active") read();
+      });
+      return () => {
+        sub.remove();
+      };
     }, []),
   );
   return now;

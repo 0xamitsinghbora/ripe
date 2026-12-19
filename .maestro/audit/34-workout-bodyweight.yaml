@@ -1,4 +1,4 @@
-# Workout: bodyweight chart.
+# Strength and body progress (TR-15): the bodyweight chart.
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,5 +8,6 @@ appId: com.ripe.app
       TO: "/app/(workout)/statistics/bodyweight"
       SCREEN: "screen-workout-statistics-bodyweight"
 - extendedWaitUntil:
-    visible: "Bodyweight"
+    visible: "Progress"
     timeout: 15000
+- assertVisible: "Bodyweight"

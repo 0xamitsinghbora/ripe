@@ -16,9 +16,9 @@ appId: com.ripe.app
 - extendedWaitUntil:
     visible: "Roasted chana"
     timeout: 15000
-- tapOn: "Log it"
+- tapOn: "Log as .*"
 - extendedWaitUntil:
     visible:
-      id: "screen-meal-meal"
+      id: "screen-tabs-index"
     timeout: 30000
-- assertVisible: ".*Cream Biscuits.*"
+- assertVisible: ".*logged.*"

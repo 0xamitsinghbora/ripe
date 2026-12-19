@@ -1,4 +1,4 @@
-# Meal plan wizard up to Time and cooking (CookingPicker, AppliancePicker, FoodDislikePicker).
+# Meal plan wizard up to the kitchen step (CookingPicker, AppliancePicker, PantryPicker).
 appId: com.ripe.app
 ---
 - runFlow: ../subflows/mealplan-wizard-to-cooking.yaml

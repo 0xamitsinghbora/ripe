@@ -129,3 +129,14 @@ Same look as OB-16: ring 120, "Making your week", a card of 5 steps with done / 
 **Done when (phase):**
 - [ ] A new user can go from FD-01 to a plan in four screens, with every old wizard answer still saved.
 - [ ] Swap, cook mode, shopping and prep all work offline with the plan already loaded.
+
+## As built: where this differs
+
+- **FD-01, 06:** meal rows keep a visible tick circle; nobody finds a long press. "Type what you fancy" in the swap sheet opens Craving for that meal.
+- **FD-02 to 05:** budget is Low cost, Balanced or Flexible plus the user's own monthly amount. One region. "Cooking for" links to the household screen. "Save room for Saturday" is on the Meals step and on FD-15.
+- **FD-07, 09:** swapping one food is on the recipe only. The recipe has a band in the slot's colour, no photo. "Ate it" stays beside "Start cooking".
+- **FD-08:** swaps over 400 g are not offered.
+- **FD-11:** keeps a calorie and a spending limit. Opened without a meal, the main button is "Save recipe".
+- **FD-12:** the clipboard is not read (needs a new native package). The server doesn't say which amounts it guessed, so there is one line asking to check them instead of "2 tbsp?" pills.
+- **FD-13:** tonight's soaking comes first, then the Sunday session, then the other evenings. No "saves 3 hours": nothing works it out.
+- **FD-15:** cost is per month, as the plan stores it. "Vitamins and minerals" opens today's nutrients one by one (`?view=nutrients`).

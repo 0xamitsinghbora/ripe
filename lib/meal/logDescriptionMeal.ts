@@ -1,6 +1,7 @@
 import { AppState } from "react-native";
 import * as api from "../api/client";
-import { ApiRequestError } from "../api/errors";
+import { ApiRequestError, isUnreachable } from "../api/errors";
+import { isOnline, subscribeToOnline } from "../api/onlineStatus";
 import { createMeal, deleteMeal, getMeal, replaceMealItems, updateMeal } from "../db/repositories/mealRepository";
 import {
   enqueueTextMeal,
@@ -12,6 +13,7 @@ import type { MealType } from "@/shared/domain";
 import logError from "../utils/logError";
 import { personalContext } from "../food/personal";
 import { recordLocalAiScan, refreshEntitlementFromServer } from "../pricing/entitlementStore";
+import { retryMealPhoto } from "./analyzeMeal";
 import { recordMealLoggedEvent } from "./trackMeal";
 import { dueQueuedMeals, expiredQueuedMeals } from "./textMealQueue";
 
@@ -21,9 +23,6 @@ type DescriptionMealInput = {
   /** Optional calorie override. When set, items are scaled so totals match. */
   calorieOverride?: number;
 };
-
-const isUnreachable = (error: unknown) =>
-  error instanceof ApiRequestError && (error.code === "offline" || error.code === "timeout");
 
 /** Rejected before parsing for a reason that retrying later won't fix by itself. */
 const isRejected = (error: unknown) =>
@@ -68,7 +67,13 @@ async function analyzeInto(mealId: string, input: DescriptionMealInput): Promise
  * name and queued: `flushTextMealQueue` reads it once the app is back online.
  * Use `isQueuedTextMeal(id)` to tell the user it was saved for later.
  */
-export async function logDescriptionMeal(input: DescriptionMealInput): Promise<string> {
+export async function logDescriptionMeal({
+  discardOnFailure = false,
+  ...input
+}: DescriptionMealInput & {
+  /** Leave no failed meal behind: for callers that keep the words to try again. */
+  discardOnFailure?: boolean;
+}): Promise<string> {
   const meal = createMeal({ status: "processing", name: "Meal", mealType: input.mealType });
 
   try {
@@ -83,7 +88,7 @@ export async function logDescriptionMeal(input: DescriptionMealInput): Promise<s
       return meal.id;
     }
     // Rejected before parsing: nothing usable to retry, so remove the placeholder row.
-    if (isRejected(error)) deleteMeal(meal.id);
+    if (discardOnFailure || isRejected(error)) deleteMeal(meal.id);
     else updateMeal(meal.id, { status: "error" });
     throw error;
   }
@@ -96,26 +101,31 @@ let flushing = false;
  * returning to the app): runs one pass at a time and stops at the first
  * meal that still can't reach the server.
  */
-export async function flushTextMealQueue(now = Date.now()): Promise<void> {
+export async function flushTextMealQueue({ isBackOnline = false } = {}): Promise<void> {
   if (flushing) return;
   flushing = true;
+  const now = Date.now();
   try {
     const queue = getTextMealQueue();
     for (const entry of expiredQueuedMeals(queue, now)) {
       removeQueuedTextMeal(entry.mealId);
       if (getMeal(entry.mealId)) updateMeal(entry.mealId, { status: "error" });
     }
-    for (const entry of dueQueuedMeals(queue, now)) {
+    for (const entry of dueQueuedMeals(queue, now, isBackOnline)) {
       // Deleted by the user while it waited.
       if (!getMeal(entry.mealId)) {
         removeQueuedTextMeal(entry.mealId);
         continue;
       }
       try {
-        updateMeal(entry.mealId, { status: "processing" });
-        await analyzeInto(entry.mealId, entry);
+        if (entry.isPhoto) {
+          await retryMealPhoto(entry.mealId);
+        } else {
+          updateMeal(entry.mealId, { status: "processing" });
+          await analyzeInto(entry.mealId, entry);
+          recordMealLoggedEvent(entry.mealId, "description");
+        }
         removeQueuedTextMeal(entry.mealId);
-        recordMealLoggedEvent(entry.mealId, "description");
       } catch (error) {
         if (isUnreachable(error)) {
           updateMeal(entry.mealId, { status: "pending" });
@@ -124,7 +134,8 @@ export async function flushTextMealQueue(now = Date.now()): Promise<void> {
         }
         logError("flushTextMealQueue error", error);
         removeQueuedTextMeal(entry.mealId);
-        updateMeal(entry.mealId, { status: "error" });
+        // A photo has set its own status: failed, or gone when there's no food in it.
+        if (!entry.isPhoto) updateMeal(entry.mealId, { status: "error" });
       }
     }
   } finally {
@@ -136,8 +147,8 @@ const FLUSH_EVERY_MS = 60_000;
 
 /** Retries queued offline meals at launch, on return to the app and each minute while open. */
 export function startTextMealQueue(): () => void {
-  const flush = () => {
-    flushTextMealQueue().catch((error: unknown) => {
+  const flush = (options?: { isBackOnline: boolean }) => {
+    flushTextMealQueue(options).catch((error: unknown) => {
       logError("flushTextMealQueue", error);
     });
   };
@@ -148,8 +159,12 @@ export function startTextMealQueue(): () => void {
   const sub = AppState.addEventListener("change", (state) => {
     if (state === "active") flush();
   });
+  const stopListening = subscribeToOnline(() => {
+    if (isOnline()) flush({ isBackOnline: true });
+  });
   return () => {
     clearInterval(timer);
+    stopListening();
     sub.remove();
   };
 }

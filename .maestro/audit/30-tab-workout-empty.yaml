@@ -1,4 +1,4 @@
-# Main tab: Workout empty state (no plan yet).
+# Main tab: Train with no plan yet (TR-01).
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,6 +8,7 @@ appId: com.ripe.app
       TO: "/app/(tabs)/workout"
       SCREEN: "screen-tabs-workout"
 - extendedWaitUntil:
-    visible: "Get a workout plan"
+    visible: "A workout plan that fits your week and your joints"
     timeout: 15000
-- assertVisible: "Generate plan"
+- assertVisible: "Build my plan"
+- assertVisible: "Try a 20-minute starter.*"

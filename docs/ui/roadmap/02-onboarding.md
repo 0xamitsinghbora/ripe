@@ -264,3 +264,17 @@ Tie progress to the real work the step already waits for; if it is a single wait
 **Done when (phase):**
 - [ ] A full run-through from a fresh install reaches Today with every step matching the reference.
 - [ ] The existing onboarding Maestro flow passes, or the PR lists the selector changes needed.
+
+---
+
+## As built: where the app differs, and why
+
+- **Health check (OB-06):** "Pregnant or breastfeeding" is not an option. The app has no such condition, so nothing in the plan would change. The screen tells those users to ask a doctor. Adding it needs an owner decision and a "no weight loss" rule in the plan.
+- **Weight (OB-08):** the title is "Your weight today", so the number clears the keypad on a 640 dp tall phone.
+- **Waist (OB-09):** it still asks for the trouser size in inches. The body estimate is built on that, not on a tape measure.
+- **Push-ups (OB-12):** the ranges follow the plan's own bands, which differ for men and women, so the words match what the plan does.
+- **Injuries (OB-13):** the areas are the four the exercise engine knows. "We'll adjust" lists real swaps from the exercise library.
+- **Goal (OB-15):** no stepper on the goal weight. It comes from the body picked, and a free number could contradict it.
+- **Making your plan (OB-16):** "Building your first week of meals" is left out, because no meals are built at that point.
+- **Reminders (OB-18):** the preview shows the real messages. Water reminders are new: 2 PM and 5 PM, only on a day with water still to drink.
+- **Save (OB-19):** no Terms and Privacy links, because the app has no such pages yet. Email is the main button when Google and Apple are not set up.

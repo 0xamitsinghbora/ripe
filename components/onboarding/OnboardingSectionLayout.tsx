@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { gutter, space } from "@/lib/ui/tokens";
 import Button from "../ui/Button";
 import { ScreenFooter } from "../ui/screen/ScreenFooter";
 import SafeArea from "../ui/SafeArea";
@@ -10,8 +11,14 @@ type Props = {
   onNext: () => void;
   isNextDisabled?: boolean;
   nextButtonText?: string;
-  /** Single-choice steps move on when an option is tapped, so they have no Next. */
+  /** Single-choice steps move on when an option is tapped, so they have no button. */
   hideNext?: boolean;
+  /** A second choice above the main button ("Skip for now"). */
+  above?: React.ReactNode;
+  /** A second choice below the main button ("Adjust the pace"). */
+  below?: React.ReactNode;
+  /** Replaces the whole footer, for steps whose main button does its own thing. */
+  footer?: React.ReactNode;
 };
 
 /**
@@ -25,6 +32,9 @@ export default function OnboardingSectionLayout({
   isNextDisabled = false,
   nextButtonText,
   hideNext = false,
+  above,
+  below,
+  footer,
 }: Props) {
   const insets = useSafeAreaInsets();
   return (
@@ -34,17 +44,17 @@ export default function OnboardingSectionLayout({
           doesn't hide the button that moves on. The footer's bottom inset is
           under the keyboard then, so it's taken back. */}
       <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }}>
-        <ScreenFooter shadow={false}>
-          {hideNext ? null : (
-            <Button
-              variant="primary"
-              size="md"
-              style={styles.nextButton}
-              onPress={onNext}
-              disabled={isNextDisabled}
-            >
-              {nextButtonText ?? "Next"}
-            </Button>
+        <ScreenFooter shadow={false} style={styles.footer}>
+          {footer ?? (
+            <>
+              {above}
+              {hideNext ? null : (
+                <Button size="lg" onPress={onNext} disabled={isNextDisabled}>
+                  {nextButtonText ?? "Continue"}
+                </Button>
+              )}
+              {below}
+            </>
           )}
         </ScreenFooter>
       </KeyboardStickyView>
@@ -56,9 +66,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  nextButton: {
-    flex: 1,
-    // `md` is 56dp: keep it at least that tall.
-    minHeight: 56,
+  footer: {
+    flexDirection: "column",
+    alignItems: "stretch",
+    paddingHorizontal: gutter,
+    gap: space.sm,
   },
 });

@@ -3,6 +3,8 @@ import * as api from "@/lib/api/client";
 import { ApiRequestError, type ApiFailure } from "@/lib/api/errors";
 import { createTimedCache } from "@/lib/storage/mmkv";
 import type { MealRecipe, MealRecipeRequest } from "@/shared/api";
+import type { ProfileData } from "@/shared/domain";
+import type { DietaryPreference, DietPlanMeal } from "@/shared/plans";
 
 /**
  * Recipes for plan meals, kept on the device so a meal opened twice (or
@@ -25,6 +27,30 @@ function mealRecipeKey(request: MealRecipeRequest): string {
     [...(request.appliances ?? [])].sort().join(","),
     foods,
   ].join("~");
+}
+
+/** What to ask for to get the recipe of one planned meal. */
+export function mealRecipeRequest(
+  meal: DietPlanMeal,
+  diet: DietaryPreference,
+  allergies: readonly string[] | undefined,
+  appliances: ProfileData["kitchenAppliances"],
+): MealRecipeRequest {
+  return {
+    meal: {
+      name: meal.name,
+      mealType: meal.mealType,
+      foods: meal.foods.map((food) => ({ name: food.name, grams: food.grams })),
+    },
+    dietaryPreference: diet,
+    allergies: (allergies ?? []).filter((name) => name !== "none"),
+    ...(appliances?.length ? { appliances } : {}),
+  };
+}
+
+/** Keeps a recipe the user already has (a craving put in the plan), so it isn't written again. */
+export function rememberMealRecipe(request: MealRecipeRequest, recipe: MealRecipe): void {
+  cache.set(mealRecipeKey(request), recipe);
 }
 
 export function resetMealRecipes(): void {

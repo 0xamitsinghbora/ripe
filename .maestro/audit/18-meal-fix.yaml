@@ -2,11 +2,11 @@
 appId: com.ripe.app
 ---
 - runFlow: ../subflows/open-test-meal.yaml
-- tapOn: "Fix results"
+- tapOn: "Fix"
 - extendedWaitUntil:
     visible:
       id: "screen-meal-fix-meal"
     timeout: 10000
 - extendedWaitUntil:
-    visible: "What's wrong?"
+    visible: "Preview changes"
     timeout: 15000

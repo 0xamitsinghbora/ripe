@@ -5,6 +5,7 @@ import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "@/components/
 import { Toast } from "@/components/ui/Toast";
 import { recalibrateBody } from "@/lib/api/client";
 import { useProfile } from "@/lib/db/hooks";
+import { planProfile } from "@/lib/nutrition/customTargets";
 import { applyPlanUpdate } from "@/lib/db/repositories/profileRepository";
 
 /** Asked when a step of the plan ends: one tap checks the goal weight via the server. */
@@ -27,7 +28,7 @@ export default function LookScreen() {
               if (saving) return;
               setSaving(true);
               const answered = { ...data, look: { key, weight: data.weight } };
-              void recalibrateBody({ mode: "look", profile, data: answered, now: Date.now() })
+              void recalibrateBody({ mode: "look", profile: planProfile(profile), data: answered, now: Date.now() })
                 .then((res) => {
                   applyPlanUpdate(res);
                   router.back();

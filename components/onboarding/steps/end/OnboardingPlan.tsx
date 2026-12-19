@@ -1,28 +1,30 @@
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import Surface from "@/components/ui/Surface";
+import FilledImage from "@/components/body/FilledImage";
 import Text from "@/components/ui/Text";
 import { type ProfileData } from "@/shared/domain";
 import { findGoalBoost, planFields, projectGoal } from "@/lib/body/goalPlan";
 import Button from "@/components/ui/Button";
-import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
-import { computeNutritionTargetsDetail } from "@/lib/nutrition/computeNutritionTargets";
+import { plannedWorkouts } from "@/lib/nutrition/buildNutritionInputs";
+import { answeredPerson, planTargets } from "@/lib/onboarding/planTargets";
+import { bodyPictures } from "@/lib/body/goalPicture";
 import assessBody from "@/lib/body/assessBody";
 import { addPlanTime, formatPlanTime, getPlanTimeRange, weightOnDate } from "@/lib/nutrition/planTime";
 import { getCheckpoints, getDisplayCheckpoints } from "@/lib/nutrition/checkpoints";
-import { continuousCurve, space, radius } from "@/lib/ui/tokens";
+import { space } from "@/lib/ui/tokens";
 import { kgToLbs } from "@/lib/units/conversions";
 import { formatWeight } from "@/lib/units/localization";
 import { formatLocalDate } from "@/lib/units/temporal";
 import { WEEK_MS } from "@/shared/math";
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { StarIcon } from "lucide-react-native";
-import OnboardingStep from "../../OnboardingStep";
+import { DumbbellIcon, FlagIcon, StarIcon } from "lucide-react-native";
 import { useOnboardingContext } from "@/context/OnboardingContext";
+import { PlanFact, WorkingRow } from "./PlanRows";
 import PlanInfoSheet from "./PlanInfoSheet";
 import useColors from "@/lib/ui/useColors";
 import { PLAN_PHASE_LABELS } from "@/lib/nutrition/planPhaseLabels";
-import { ACTIVITY_COPY, PACE_LABELS } from "../../activityOptions";
+import { ACTIVITY_COPY } from "../../activityOptions";
 
 /**
  * "new" on first onboarding; "updated" when an existing plan is changed
@@ -33,25 +35,13 @@ export const PlanRevealKind = createContext<"new" | "updated">("new");
 
 export default function OnboardingPlan() {
   const { color } = useColors();
-  const styles = useMemo(() => makeStyles(color), [color]);
   const { data, setData } = useOnboardingContext();
   const [now] = useState(() => Date.now());
   const revealKind = useContext(PlanRevealKind);
 
   // Worked out here, so going back and changing an answer shows up.
-  const person = {
-    ...data,
-    sex: data.sex ?? "male",
-    activityLevel: data.activityLevel ?? "moderately_active",
-    goal: data.goal ?? "maintain",
-  };
-  const inputs = buildNutritionInputs(
-    {
-      ...person,
-      adaptationStartedAt: data.adaptationStartedAt ?? data.phaseStartedAt ?? now,
-    },
-    now,
-  );
+  const person = answeredPerson(data);
+  const { detail: targetDetail, maintenance } = planTargets(data, now);
 
   // Food can't safely go lower: offer to move more instead of quietly capping.
   const boost = findGoalBoost(person);
@@ -62,7 +52,6 @@ export default function OnboardingPlan() {
     if (!plan) return;
     setData((prev) => ({ ...prev, ...planFields(plan), activityLevel }));
   };
-  const targetDetail = computeNutritionTargetsDetail(inputs);
   const { calories, carbs, protein, fat } = targetDetail.targets;
   const body = assessBody(data);
   const spread = (body.high - body.low) / 2;
@@ -108,64 +97,84 @@ export default function OnboardingPlan() {
   })();
 
   const macros = [
-    { name: "Protein", grams: protein, color: color("protein"), kcal: protein * 4 },
-    { name: "Carbs", grams: carbs, color: color("carbs"), kcal: carbs * 4 },
-    { name: "Fat", grams: fat, color: color("fat"), kcal: fat * 9 },
-  ];
-  const macroKcalTotal = macros.reduce((sum, m) => sum + m.kcal, 0);
+    { name: "Protein", grams: protein, tint: "protein" },
+    { name: "Carbs", grams: carbs, tint: "carbs" },
+    { name: "Fat", grams: fat, tint: "fat" },
+  ] as const;
+  const target = Math.round(calories);
+  const gap = target - maintenance;
+  const weeklyRate = Math.abs(phases.at(0)?.weeklyRateKg ?? 0);
+  const gapLabel =
+    phases.at(0)?.plan === "recomp" || weeklyRate < 0.05
+      ? gap < 0
+        ? "To lose fat"
+        : "To build muscle"
+      : `To ${gap < 0 ? "lose" : "gain"} ${formatRate(toShown(weeklyRate))} ${unitLabel} a week`;
+  const goalPhase = phases.at(-1);
+  const goalWeight = goalPhase?.targetWeight;
+  const kgToGo = goalWeight === undefined ? 0 : Math.abs(goalWeight - data.weight);
+  const goalPicture = bodyPictures(person).goal;
+  const planTime = formatPlanTime(totalWeeks, spread, isWeighed);
 
   return (
-    <OnboardingStep
-      eyebrow="Your blueprint"
-      title={revealKind === "updated" ? "Your plan is updated" : "Your plan is ready"}
-    >
-      <View style={styles.container}>
-        <Surface style={styles.card}>
-          <View style={styles.header}>
-            <View style={[styles.targetPill, continuousCurve, { backgroundColor: color("diet", 0.16) }]}>
-              <Text variant="overline" tone="diet">
-                Your daily target
+    <View style={styles.container}>
+        <View style={styles.hero}>
+          <View style={styles.heroText}>
+            <View style={styles.overline}>
+              <Text variant="overline" tone="textSecondary" accessibilityRole="header">
+                {revealKind === "updated" ? "Your new daily target" : "Your daily target"}
+              </Text>
+              <PlanInfoSheet />
+            </View>
+            <View style={styles.calories}>
+              <AnimatedNumber variant="display" value={calories} />
+              <Text variant="headline" weight="700" tone="textSecondary">
+                kcal
               </Text>
             </View>
-            <PlanInfoSheet />
           </View>
-          <View style={styles.calories}>
-            <AnimatedNumber variant="display" value={calories} />
-            <Text variant="headline" tone="textSecondary">
-              kcal
-            </Text>
-          </View>
-          <View style={[styles.macroTrack, { backgroundColor: color("fill") }]}>
-            {macroKcalTotal > 0
-              ? macros
-                  .filter((m) => m.kcal > 0)
-                  .map((m) => (
-                    <View
-                      key={m.name}
-                      style={{
-                        width: `${(m.kcal / macroKcalTotal) * 100}%`,
-                        backgroundColor: m.color,
-                      }}
-                    />
-                  ))
-              : null}
-          </View>
+          <FilledImage source={goalPicture} style={styles.figure} />
+        </View>
+        <Surface style={styles.card}>
+          <WorkingRow label="Your body uses" value={maintenance.toLocaleString()} />
+          {Math.abs(gap) >= SMALL_GAP_KCAL ? (
+            <WorkingRow label={gapLabel} value={`${gap < 0 ? "−" : "+"} ${Math.abs(gap).toLocaleString()}`} />
+          ) : null}
           <View style={[styles.divider, { backgroundColor: color("border") }]} />
-          <View style={styles.macroRow}>
-            {macros.map((m) => (
-              <View key={m.name} style={styles.macro}>
-                <View style={styles.macroLabel}>
-                  <View style={[styles.macroDot, { backgroundColor: m.color }]} />
-                  <Text variant="caption" tone="textSecondary">
-                    {m.name}
-                  </Text>
-                </View>
-                <Text variant="title2" numeric>
-                  {`${Math.round(m.grams)} g`}
-                </Text>
-              </View>
-            ))}
-          </View>
+          <WorkingRow label="Your target" value={target.toLocaleString()} isTotal />
+        </Surface>
+        <View style={styles.macroRow}>
+          {macros.map((m) => (
+            <Surface key={m.name} tint={m.tint} padding="md" style={styles.macro}>
+              <Text variant="caption" weight="700">
+                {m.name}
+              </Text>
+              <Text variant="title2" numeric numberOfLines={1} adjustsFontSizeToFit>
+                {`${Math.round(m.grams)} g`}
+              </Text>
+            </Surface>
+          ))}
+        </View>
+        <Surface style={styles.card}>
+          {goalWeight !== undefined ? (
+            <PlanFact
+              family="fiber"
+              icon={FlagIcon}
+              title={`Reach ${formatKg(goalWeight)}`}
+              detail={[
+                kgToGo >= 0.5 ? `${formatKg(kgToGo)} to ${goalWeight < data.weight ? "lose" : "gain"}` : "Less fat, more muscle",
+                arrival ?? planTime,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            />
+          ) : null}
+          <PlanFact
+            family="train"
+            icon={DumbbellIcon}
+            title={WORKOUTS_LABEL[plannedWorkouts({ activityLevel: person.activityLevel, pace: data.pace })]}
+            detail="At home or in the gym"
+          />
         </Surface>
         {targetDetail.adaptation.isRamping &&
         (targetDetail.proteinRamping ||
@@ -186,7 +195,7 @@ export default function OnboardingPlan() {
           <Surface style={styles.card}>
             <Text variant="headline">Want to get there faster?</Text>
             <Text variant="subhead" tone="textSecondary">
-              {`You're already eating as little as is safe, so eating less won't speed this up. Moving more will: if you ${ACTIVITY_COPY[boost.level].habit}, you'll get there in ${formatPlanTime(boost.weeks, spread, isWeighed) ?? ""}${boostNow !== undefined ? ` instead of ${boostNow}` : ""}.`}
+              {`This is already the biggest calorie cut that's safe for you. Moving more is what speeds it up: if you ${ACTIVITY_COPY[boost.level].habit}, you'll get there in ${formatPlanTime(boost.weeks, spread, isWeighed) ?? ""}${boostNow !== undefined ? ` instead of ${boostNow}` : ""}.`}
             </Text>
             <Button
               variant="secondary"
@@ -223,24 +232,9 @@ export default function OnboardingPlan() {
             </Button>
           </Surface>
         )}
-        {steps.length > 0 && (
+        {checkpoints !== undefined && checkpoints.length > 1 && (
           <Surface style={styles.card}>
-            {/* The whole plan first, worked out as the goal card does, so the
-                two screens agree; then each phase by name. */}
-            <View>
-              <Text variant="headline" numeric>
-                {`${formatKg(data.weight)} → ${formatKg(steps[steps.length - 1].targetWeight)}`}
-              </Text>
-              <Text variant="subhead" tone="textSecondary" numeric>
-                {[
-                  formatPlanTime(totalWeeks, spread, isWeighed),
-                  data.pace && `Effort: ${PACE_LABELS[data.pace]}`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </Text>
-            </View>
-            {checkpoints !== undefined && checkpoints.length > 1 && (
+            <Text variant="headline">The way there</Text>
               <View>
                 {checkpoints.map((c, i) => {
                   const isLast = i === checkpoints.length - 1;
@@ -262,7 +256,7 @@ export default function OnboardingPlan() {
                           the line runs on past it unbroken. */}
                       {phaseTitle !== undefined && (
                         <View style={styles.checkpointRow}>
-                          <View style={styles.rail}>{i > 0 && <View style={styles.line} />}</View>
+                          <View style={styles.rail}>{i > 0 && <View style={[styles.line, { backgroundColor: color("border") }]} />}</View>
                           <Text variant="caption" weight="600" tone="textSecondary" style={styles.phaseTitle}>
                             {phaseTitle}
                           </Text>
@@ -292,7 +286,7 @@ export default function OnboardingPlan() {
                               </Text>
                             )}
                           </View>
-                          {!isLast && <View style={styles.line} />}
+                          {!isLast && <View style={[styles.line, { backgroundColor: color("border") }]} />}
                         </View>
                         <View style={styles.checkpointText}>
                           <Text variant="subhead" weight="600" numeric>
@@ -309,62 +303,51 @@ export default function OnboardingPlan() {
                   );
                 })}
               </View>
-            )}
-            {arrival !== undefined && (
-              <Text variant="subhead">{`You should get there: ${arrival}`}</Text>
-            )}
-            {bigDay !== undefined && (
-              <Text variant="subhead" weight="600">
-                {bigDay}
-              </Text>
-            )}
-            {arrival !== undefined && !isWeighed && (
-              <Text variant="subhead" tone="textSecondary">
-                This is an estimate. Weigh in 3 times this week and we’ll lock in your real date.
-              </Text>
-            )}
           </Surface>
         )}
-        {/* The estimate note already asks for weigh-ins; don't say it twice. */}
-        {arrival === undefined || isWeighed ? (
-          <Text variant="subhead" tone="textSecondary" style={styles.centered}>
-            Weigh in a few times a week and the app adjusts everything for you.
+        {bigDay !== undefined && (
+          <Text variant="subhead" weight="600" style={styles.centered}>
+            {bigDay}
           </Text>
-        ) : null}
+        )}
+        <Text variant="caption" tone="textSecondary" style={styles.centered}>
+          {arrival !== undefined && !isWeighed
+            ? "This is an estimate. Weigh in 3 times this week and we'll lock in your real date."
+            : "It adjusts every week from what you actually eat and weigh."}
+        </Text>
       </View>
-    </OnboardingStep>
   );
 }
 
+/** Too small to be worth a line of its own. */
+const SMALL_GAP_KCAL = 25;
+
+const WORKOUTS_LABEL = {
+  "0-2": "Up to 2 workouts a week",
+  "3-5": "3 to 5 workouts a week",
+  "6+": "6 or more workouts a week",
+} as const;
+
+/** "0.5", "0.25": never "0.50". */
+const formatRate = (rate: number) => String(Math.round(rate * 20) / 20);
+
 const CHECKPOINT_DOT = 28;
 
-const makeStyles = (color: ReturnType<typeof useColors>["color"]) =>
-  StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.md,
-  },
-  centered: {
-    textAlign: "center",
-  },
-  card: {
-    width: "100%",
-    gap: space.md,
-  },
-  phaseTitle: {
-    flex: 1,
-    paddingBottom: space.xs,
-  },
-  checkpointRow: {
-    flexDirection: "row",
-    gap: space.md,
-  },
-  rail: {
-    width: CHECKPOINT_DOT,
-    alignItems: "center",
-  },
+const styles = StyleSheet.create({
+  container: { gap: space.md },
+  centered: { textAlign: "center" },
+  card: { gap: space.md },
+  hero: { flexDirection: "row", alignItems: "flex-end", height: 150 },
+  heroText: { flex: 1, minWidth: 0, paddingBottom: space.sm },
+  figure: { width: 96, height: 150 },
+  overline: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  calories: { flexDirection: "row", alignItems: "baseline", gap: space.sm },
+  divider: { height: StyleSheet.hairlineWidth },
+  macroRow: { flexDirection: "row", gap: space.sm },
+  macro: { flex: 1, gap: 2 },
+  phaseTitle: { flex: 1, paddingBottom: space.xs },
+  checkpointRow: { flexDirection: "row", gap: space.md },
+  rail: { width: CHECKPOINT_DOT, alignItems: "center" },
   dot: {
     width: CHECKPOINT_DOT,
     height: CHECKPOINT_DOT,
@@ -373,56 +356,6 @@ const makeStyles = (color: ReturnType<typeof useColors>["color"]) =>
     alignItems: "center",
     justifyContent: "center",
   },
-  line: {
-    flex: 1,
-    width: 2,
-    minHeight: space.sm,
-    backgroundColor: color("border"),
-  },
-  checkpointText: {
-    flex: 1,
-    paddingBottom: space.md,
-  },
-  header: {
-    minHeight: 28,
-    justifyContent: "center",
-  },
-  targetPill: {
-    alignSelf: "flex-start",
-    paddingHorizontal: space.sm,
-    paddingVertical: 3,
-    borderRadius: radius.sm,
-  },
-  calories: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: space.sm,
-  },
-  macroTrack: {
-    height: 6,
-    borderRadius: radius.full,
-    overflow: "hidden",
-    flexDirection: "row",
-    gap: 2,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-  },
-  macroRow: {
-    flexDirection: "row",
-  },
-  macro: {
-    flex: 1,
-    gap: 2,
-  },
-  macroLabel: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-  },
-  macroDot: {
-    width: 8,
-    height: 8,
-    borderRadius: radius.full,
-  },
+  line: { flex: 1, width: 2, minHeight: space.sm },
+  checkpointText: { flex: 1, paddingBottom: space.md },
 });

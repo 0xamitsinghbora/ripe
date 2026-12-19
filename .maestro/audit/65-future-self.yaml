@@ -1,0 +1,16 @@
+# You at your goal (DT-01). Tapping a card moves the slider.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(home)/future-self"
+      SCREEN: "screen-home-future-self"
+- extendedWaitUntil:
+    visible: "Today · 68 kg"
+    timeout: 15000
+- tapOn: "Now"
+- extendedWaitUntil:
+    visible: "68 kg · today"
+    timeout: 15000

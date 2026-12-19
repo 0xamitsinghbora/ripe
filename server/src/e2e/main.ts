@@ -11,14 +11,15 @@ import { blockedRecipePage, installE2eFetch } from "./stubFetch";
 /**
  * The API for e2e runs (`npm run e2e`): the real routes and food data, with a
  * scripted model, stubbed Open Food Facts, a throwaway PostgreSQL database
- * (`ripe_e2e`) and no outbound network. Needs no AI secrets.
+ * (`ripe_e2e`) and no outbound network. Needs no AI secrets. Sign-in codes are
+ * printed here instead of emailed.
  */
 installE2eFetch();
 const adminBaseUrl = process.env.DATABASE_URL || "postgres://ripe:ripe@localhost:5432/ripe";
 const E2E_DB_NAME = "ripe_e2e";
 const e2eDatabaseUrl = await createFreshDatabase(adminBaseUrl, E2E_DB_NAME);
 
-const base = loadEnv({ ...process.env, NODE_ENV: "test", DATABASE_URL: e2eDatabaseUrl, GEMINI_API_KEY: "" });
+const base = loadEnv({ ...process.env, NODE_ENV: "test", DATABASE_URL: e2eDatabaseUrl, GEMINI_API_KEY: "", RESEND_API_KEY: "" });
 const env = {
   ...base,
   paths: { ...base.paths, photos: mkdtempSync(path.join(tmpdir(), "ripe-e2e-photos-")) },

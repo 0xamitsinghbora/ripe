@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { getLookForFat } from "@/lib/body/assessBody";
-import { bodyFatAt, futureSelfSteps } from "./futureSelf";
+import { bodyFatAt, futureSelfAt, futureSelfSteps, shareOf } from "./futureSelf";
 
 const WEEK = 7 * 86_400_000;
 const now = 1_800_000_000_000;
@@ -48,5 +48,40 @@ describe("futureSelfSteps", () => {
       now,
     });
     assert.equal(done.length, 1);
+  });
+});
+
+describe("futureSelfAt", () => {
+  const steps = [
+    { weightKg: 80, at: 0, look: "average" as const },
+    { weightKg: 76, at: 400, look: "fit" as const },
+    { weightKg: 70, at: 1000, look: "lean" as const },
+  ];
+
+  it("starts today and ends at the goal", () => {
+    assert.deepEqual(futureSelfAt(steps, 0), steps[0]);
+    assert.deepEqual(futureSelfAt(steps, 1), steps[2]);
+    assert.deepEqual(futureSelfAt(steps, 1.4), steps[2]);
+  });
+
+  it("keeps the last real picture between two steps", () => {
+    const point = futureSelfAt(steps, 0.5);
+    assert.equal(point.weightKg, 75);
+    assert.equal(point.look, "fit");
+    assert.equal(point.at, 500);
+  });
+
+  it("works for a gain, and for a path with nowhere to go", () => {
+    const gain = [
+      { weightKg: 60, at: 0, look: "lean" as const },
+      { weightKg: 66, at: 600, look: "fit" as const },
+    ];
+    assert.deepEqual(futureSelfAt(gain, 0.5), { weightKg: 63, at: 300, look: "lean" });
+    assert.deepEqual(futureSelfAt([steps[0]], 0.7), steps[0]);
+    assert.equal(shareOf([steps[0]], steps[0]), 0);
+  });
+
+  it("places a step on the path", () => {
+    assert.equal(shareOf(steps, steps[1]), 0.4);
   });
 });

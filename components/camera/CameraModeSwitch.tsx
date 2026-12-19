@@ -1,55 +1,42 @@
 import { StyleSheet, View } from "react-native";
-
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
 import getColor from "@/lib/ui/getColor";
 import { haptic } from "@/lib/ui/haptics";
-import { continuousCurve, radius, space } from "@/lib/ui/tokens";
+import { radius, space } from "@/lib/ui/tokens";
 
-export type CameraMode = "food" | "label";
+export const CAMERA_MODES = ["food", "barcode", "label", "menu"] as const;
+export type CameraMode = (typeof CAMERA_MODES)[number];
 
-const MODES: { mode: CameraMode; label: string }[] = [
-  { mode: "food", label: "Food" },
-  { mode: "label", label: "Label" },
-];
+const LABELS: Record<CameraMode, string> = { food: "Food", barcode: "Barcode", label: "Label", menu: "Menu" };
 
 type Props = {
   mode: CameraMode;
   onChange: (mode: CameraMode) => void;
 };
 
-/**
- * What the shutter does: log a meal from a photo of food, or check a pack from
- * its nutrition table. Uses a dark translucent pill so text stays crisp over live video.
- */
+/** One camera for every scan: what it looks for. Always light on dark, over the video. */
 export default function CameraModeSwitch({ mode, onChange }: Props) {
-  const trackBg = getColor("bg", 0.84, "dark");
-  const trackBorder = getColor("white", 0.16, "dark");
-  const activeBg = getColor("text", undefined, "dark");
-  const activeFg = getColor("bg", undefined, "dark");
-  const inactiveFg = getColor("text", 0.78, "dark");
-
+  const white = getColor("white", undefined, "dark");
   return (
-    <View
-      style={[styles.track, { backgroundColor: trackBg, borderColor: trackBorder }]}
-      accessibilityRole="tablist"
-    >
-      {MODES.map((option) => {
-        const selected = option.mode === mode;
+    <View style={styles.row} accessibilityRole="tablist">
+      {CAMERA_MODES.map((option) => {
+        const selected = option === mode;
         return (
           <PressableScale
-            key={option.mode}
+            key={option}
+            hitSlop={{ top: 4, bottom: 4 }}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            style={[styles.option, selected ? { backgroundColor: activeBg } : null]}
+            style={[styles.option, selected ? { backgroundColor: getColor("white", 0.2, "dark") } : null]}
             onPress={() => {
               if (selected) return;
               haptic.light();
-              onChange(option.mode);
+              onChange(option);
             }}
           >
-            <Text variant="subhead" weight="600" color={selected ? activeFg : inactiveFg}>
-              {option.label}
+            <Text variant="caption" weight="700" color={white}>
+              {LABELS[option]}
             </Text>
           </PressableScale>
         );
@@ -59,21 +46,12 @@ export default function CameraModeSwitch({ mode, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  track: {
-    flexDirection: "row",
-    alignSelf: "center",
-    borderRadius: radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: space.xs,
-    gap: space.xs,
-    ...continuousCurve,
-  },
+  row: { flexDirection: "row", alignSelf: "center", gap: space.xs },
   option: {
-    minHeight: space["2xl"] + space.md,
+    minHeight: 36,
     paddingHorizontal: space.lg,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
-    ...continuousCurve,
   },
 });

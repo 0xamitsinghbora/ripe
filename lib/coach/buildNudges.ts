@@ -50,7 +50,7 @@ export function buildCoachNudges(f: NudgeFacts): CoachNudge[] {
       kind: "log",
       title: "Nothing logged yet",
       body: "Log what you've eaten so I can shape the rest of your day.",
-      action: { label: "Log", href: "/app/(tabs)/add" as Href },
+      action: { label: "Log", href: "/app/(add)/manual-meal" as Href },
     });
   }
   if (f.next) {
@@ -84,7 +84,7 @@ export function buildCoachNudges(f: NudgeFacts): CoachNudge[] {
       kind: "water",
       title: "Drink some water",
       body: `${f.water.text} of ${f.water.targetText} so far.`,
-      action: { label: "Log water", href: "/app/(tabs)/add" as Href },
+      action: { label: "Log water", href: "/app/(tabs)" as Href },
     });
   }
   if (f.weighedAt === undefined || f.now - f.weighedAt > WEEK_MS) {
@@ -93,7 +93,7 @@ export function buildCoachNudges(f: NudgeFacts): CoachNudge[] {
       kind: "weigh",
       title: "Time to weigh in",
       body: "A weekly weigh-in keeps your targets honest.",
-      action: { label: "Log weight", href: "/app/(tabs)/add" as Href },
+      action: { label: "Log weight", href: "/app/(home)/progress" as Href },
     });
   }
   return nudges;

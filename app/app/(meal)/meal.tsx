@@ -1,6 +1,13 @@
-import Meal from "@/components/meal/Meal";
+import MealCheck from "@/components/meal/MealCheck";
+import MealDetail from "@/components/meal/MealDetail";
+import typeInstead from "@/lib/capture/typeInstead";
+import { updateMeal } from "@/lib/db/repositories/mealRepository";
+import { isQueuedTextMeal } from "@/lib/db/repositories/textMealQueueRepository";
+import { currentSlot, showMealLogged } from "@/lib/meal/mealLogged";
+import { MEAL_TYPE_OPTIONS } from "@/lib/meal/mealTypes";
+import safeGoBack from "@/lib/ui/safeGoBack";
 import macrosToKcal from "@/shared/nutrition/macrosToKcal";
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useWindowDimensions } from "react-native";
 import { Toast } from "@/components/ui/Toast";
@@ -24,12 +31,16 @@ export default function MealScreen() {
     mealId: initialMealId,
     source,
     barcode,
+    slot: slotParam,
   } = useLocalSearchParams<{
     photoUri?: string;
     mealId?: string;
     source?: "camera" | "library";
     barcode?: string;
+    /** The meal picked on the camera; the clock decides without one. */
+    slot?: string;
   }>();
+  const slot = MEAL_TYPE_OPTIONS.find((option) => option.value === slotParam)?.value;
 
   const [mealId, setMealId] = useState<string | undefined>(initialMealId);
   const startedRef = useRef(false);
@@ -66,9 +77,18 @@ export default function MealScreen() {
 
     try {
       if (photoUri) {
-        setMealId(await createMealFromPhoto(photoUri));
+        const id = await createMealFromPhoto(photoUri);
+        if (slot) updateMeal(id, { mealType: slot });
+        if (isQueuedTextMeal(id)) {
+          showMealLogged(id, slot ?? currentSlot());
+          router.replace("/app");
+          return;
+        }
+        setMealId(id);
       } else if (barcode) {
-        setMealId(await createMealFromBarcode(barcode));
+        const id = await createMealFromBarcode(barcode);
+        if (slot) updateMeal(id, { mealType: slot });
+        setMealId(id);
       }
     } catch (e) {
       if (e instanceof NoNutritionError) {
@@ -97,7 +117,17 @@ export default function MealScreen() {
         return;
       }
       logError("Start meal error", e);
-      Toast.show({ text: "Couldn't analyse this meal. Check your connection and try again.", variant: "error" });
+      // The photo waits on Today with "Try again"; typing it works right now.
+      Toast.show({
+        text: "Couldn't read this photo. Try again, or type what you ate.",
+        variant: "error",
+        action: {
+          label: "Type it",
+          onPress: () => {
+            typeInstead(router);
+          },
+        },
+      });
       router.replace("/app");
     }
   }, [
@@ -108,6 +138,7 @@ export default function MealScreen() {
     photoUri,
     barcode,
     router,
+    slot,
   ]);
 
   useEffect(() => {
@@ -116,20 +147,16 @@ export default function MealScreen() {
 
   const meal = data?.meal;
 
-  // Redirect if the meal couldn't be found or the analysis errored out.
+  // The meal is gone (deleted here or elsewhere), or couldn't be read: leave, once.
+  const isGone = mealId !== undefined && (data === null || meal?.status === "deleted");
+  const hasFailed = meal?.status === "error";
+  const hasLeft = useRef(false);
   useEffect(() => {
-    if (meal?.status === "deleted") {
-      // Deleted here (More options) or elsewhere: back to Today the way the
-      // screen came, the only navigation a delete makes.
-      router.dismissTo("/app");
-    } else if (meal?.status === "error") {
-      router.replace("/app");
-    }
-  }, [mealId, data, meal?.status, router]);
-
-  if (mealId && data === null) {
-    return <Redirect href="/app" />;
-  }
+    if (hasLeft.current || (!isGone && !hasFailed)) return;
+    hasLeft.current = true;
+    if (isGone) safeGoBack(router);
+    else router.replace("/app");
+  }, [isGone, hasFailed, router]);
 
   const mealItems = data?.mealItems ?? [];
 
@@ -154,25 +181,21 @@ export default function MealScreen() {
       }))
     : undefined;
 
-  const isLoading = !mealId || !data || !isDone;
-
-  return (
-    <Meal
-      loading={isLoading}
-      name={meal?.name}
-      mealType={meal?.mealType}
-      mealId={meal?.id}
-      photoUri={meal?.photoUri ?? photoUri}
-      photoId={meal?.photoId}
-      totalMacros={meal?.totalMacros}
-      totalMicros={meal?.totalMicros}
-      mealItems={items}
-      alternatives={meal?.alternatives}
-      unmatched={meal?.unmatched}
-      confidence={meal?.confidence}
-      servings={meal?.servings}
-    />
-  );
+  if (photoUri || barcode) {
+    return (
+      <MealCheck
+        photoUri={meal?.photoUri ?? photoUri}
+        ready={isDone && items ? { meal, foods: items } : undefined}
+        onDone={() => {
+          router.dismissTo("/app");
+          // Closing keeps the meal too, so both ways out say so and offer Undo.
+          if (isDone) showMealLogged(meal.id, meal.mealType ?? currentSlot());
+        }}
+      />
+    );
+  }
+  if (!isDone || !meal.totalMacros || !items) return <MealCheck onDone={() => { safeGoBack(router); }} />;
+  return <MealDetail meal={meal} macros={meal.totalMacros} foods={items} />;
 }
 
 // A crash on this screen shows a retry instead of taking the app down.

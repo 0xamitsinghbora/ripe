@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   segmentButton: {
     flex: 1,
     minHeight: SEGMENT_HEIGHT,
-    paddingHorizontal: 6,
+    paddingHorizontal: 2,
   },
   segmentButtonMd: {
     minHeight: 44,

@@ -1,4 +1,4 @@
-# Settings: Ripe Pro paywall and regional pricing switcher.
+# Settings: Ripe Pro (YU-11).
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,6 +8,8 @@ appId: com.ripe.app
       TO: "/app/(settings)/pro"
       SCREEN: "screen-settings-pro"
 - extendedWaitUntil:
-    visible: "Everything in Ripe Pro"
+    visible: "Spend less time planning.*"
     timeout: 15000
-- assertVisible: "Restore purchases"
+- scrollUntilVisible:
+    element: "Restore purchases"
+    direction: DOWN
