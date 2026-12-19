@@ -68,7 +68,13 @@ async function analyzeInto(mealId: string, input: DescriptionMealInput): Promise
  * name and queued: `flushTextMealQueue` reads it once the app is back online.
  * Use `isQueuedTextMeal(id)` to tell the user it was saved for later.
  */
-export async function logDescriptionMeal(input: DescriptionMealInput): Promise<string> {
+export async function logDescriptionMeal({
+  discardOnFailure = false,
+  ...input
+}: DescriptionMealInput & {
+  /** Leave no failed meal behind: for callers that keep the words to try again. */
+  discardOnFailure?: boolean;
+}): Promise<string> {
   const meal = createMeal({ status: "processing", name: "Meal", mealType: input.mealType });
 
   try {
@@ -83,7 +89,7 @@ export async function logDescriptionMeal(input: DescriptionMealInput): Promise<s
       return meal.id;
     }
     // Rejected before parsing: nothing usable to retry, so remove the placeholder row.
-    if (isRejected(error)) deleteMeal(meal.id);
+    if (discardOnFailure || isRejected(error)) deleteMeal(meal.id);
     else updateMeal(meal.id, { status: "error" });
     throw error;
   }

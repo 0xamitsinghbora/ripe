@@ -275,4 +275,9 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     group: "home",
     routes: ["app/app/(home)/photos.tsx"],
   },
+  {
+    id: "56-capture-bar",
+    group: "home",
+    routes: ["app/app/(tabs)/index.tsx", "app/app/(workout)/voice-log.tsx"],
+  },
 ];
