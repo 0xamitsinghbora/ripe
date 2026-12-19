@@ -82,7 +82,7 @@ export default function PlateauCards() {
           formatValue={(value) => value.toFixed(1)}
         />
         <Text variant="caption" tone="textSecondary">
-          {plateauNote(periodNear)}
+          {plateauNote(periodNear, unit)}
         </Text>
       </Surface>
       {waistFrom && waistTo ? (

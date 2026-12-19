@@ -5,6 +5,7 @@ import { cycleHeadline, cycleWaterNote, PERIOD_DAYS, type CyclePhase } from "@/l
 import { space } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
 import useColors from "@/lib/ui/useColors";
+import useWeightUnit from "@/lib/units/useWeightUnit";
 
 const BAR = 14;
 const TODAY = 22;
@@ -13,7 +14,7 @@ const TODAY = 22;
 export default function CycleNow({ phase }: { phase: CyclePhase }) {
   const { color } = useColors();
   const { data: period } = useColorFamily("protein");
-  const note = cycleWaterNote(phase);
+  const note = cycleWaterNote(phase, useWeightUnit());
   const days = Array.from({ length: Math.max(phase.length, phase.day) }, (_, i) => i + 1);
   return (
     <Surface style={styles.card}>

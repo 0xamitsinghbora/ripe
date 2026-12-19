@@ -1,3 +1,4 @@
+import type { WeightUnit } from "@/shared/domain";
 import { trendWeightAt } from "./trendWeight";
 
 const DAY_MS = 86_400_000;
@@ -41,10 +42,9 @@ export function detectPlateau(input: {
 }
 
 /** The plateau note; mentions water before a period when the cycle log says one is near. */
-export function plateauNote(periodNear: boolean): string {
-  return periodNear
-    ? "Water shifts of up to 1.5 kg can hide fat loss for 2 to 3 weeks, especially before your period."
-    : "Water shifts of up to 1.5 kg can hide fat loss for 2 to 3 weeks.";
+export function plateauNote(periodNear: boolean, unit: WeightUnit): string {
+  const note = `Water shifts of up to ${unit === "lbs" ? "3 lbs" : "1.5 kg"} can hide fat loss for 2 to 3 weeks`;
+  return periodNear ? `${note}, especially before your period.` : `${note}.`;
 }
 
 /** "Eat 100 kcal less": the new daily target, never under the floor. Null when already at it. */

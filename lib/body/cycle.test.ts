@@ -107,8 +107,9 @@ void test("the headline around the expected day", () => {
 });
 
 void test("the water note only on days the scale may read high", () => {
-  const note = (day: number, daysLeft: number) => cycleWaterNote({ day, length: 30, daysLeft });
+  const note = (day: number, daysLeft: number) => cycleWaterNote({ day, length: 30, daysLeft }, "kg");
   assert.match(note(26, 5) ?? "", /rises 1 to 2 kg/);
+  assert.match(cycleWaterNote({ day: 26, length: 30, daysLeft: 5 }, "lbs") ?? "", /rises 2 to 4 lbs/);
   assert.match(note(2, 29) ?? "", /goes in the next few days/);
   assert.equal(note(14, 17), undefined);
   assert.equal(note(40, -9), undefined);

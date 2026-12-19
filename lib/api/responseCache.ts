@@ -183,8 +183,8 @@ export function textAnalysisCacheKey(body: { description: string; personal?: Per
   return `t:${fnv1a32(normalizeName(body.description)).toString(36)}:${hashPersonal(body.personal)}`;
 }
 
-export function checkInNarrativeCacheKey(summary: CheckInNarrateRequest["summary"]): string {
-  return `c:${fnv1a32(JSON.stringify(summary))}`;
+export function checkInNarrativeCacheKey({ summary, unit }: CheckInNarrateRequest): string {
+  return `c:${unit === "lbs" ? "lbs:" : ""}${fnv1a32(JSON.stringify(summary))}`;
 }
 
 export function productSwapsCacheKey(body: ProductSwapsRequest): string {

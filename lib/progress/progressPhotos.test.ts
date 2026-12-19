@@ -27,10 +27,11 @@ describe("progress photos", () => {
   });
 
   it("captions the gap and the weight change", () => {
-    assert.equal(compareCaption(photo("a", 0, "front", 80), photo("b", 42, "front", 76.8)), "6 weeks apart · −3.2 kg");
-    assert.equal(compareCaption(photo("a", 0), photo("b", 3)), "3 days apart");
-    assert.equal(compareCaption(photo("a", 0), photo("b", 0)), "Same day");
-    assert.equal(compareCaption(photo("a", 0, "front", 70), photo("b", 1, "front", 70)), "1 day apart · same weight");
+    assert.equal(compareCaption(photo("a", 0, "front", 80), photo("b", 42, "front", 76.8), "kg"), "6 weeks apart · −3.2 kg");
+    assert.equal(compareCaption(photo("a", 0, "front", 80), photo("b", 42, "front", 76.8), "lbs"), "6 weeks apart · −7.1 lbs");
+    assert.equal(compareCaption(photo("a", 0), photo("b", 3), "kg"), "3 days apart");
+    assert.equal(compareCaption(photo("a", 0), photo("b", 0), "kg"), "Same day");
+    assert.equal(compareCaption(photo("a", 0, "front", 70), photo("b", 1, "front", 70), "kg"), "1 day apart · same weight");
   });
 
   it("suggests a photo when none exist or every 2 weeks", () => {

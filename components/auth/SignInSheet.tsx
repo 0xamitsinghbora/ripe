@@ -169,7 +169,8 @@ export default function SignInSheet({
           <Text variant="subhead" tone="textSecondary">
             {step === "email"
               ? subtitle ?? "Back up your meals and workouts, and use them on every phone."
-              : `Enter the 6-digit code sent to ${email.trim().toLowerCase()}.`}
+              : // No full stop: it can wrap onto a line of its own after a long address.
+                `Enter the 6-digit code sent to ${email.trim().toLowerCase()}`}
           </Text>
         </View>
 

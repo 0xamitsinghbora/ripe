@@ -1,5 +1,5 @@
 import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
-import type { MenopauseStage } from "@/shared/domain";
+import type { MenopauseStage, WeightUnit } from "@/shared/domain";
 import { median } from "@/shared/math";
 
 /**
@@ -130,9 +130,9 @@ export function cycleHeadline({ day, daysLeft }: CyclePhase): string {
 }
 
 /** Why the scale may read high now; undefined on days it shouldn't. */
-export function cycleWaterNote(phase: CyclePhase): string | undefined {
+export function cycleWaterNote(phase: CyclePhase, unit: WeightUnit): string | undefined {
   if (phase.daysLeft >= 0 && phase.daysLeft <= WATER_DAYS_BEFORE) {
-    return "Water weight often rises 1 to 2 kg this week. It is not fat; it goes in a few days.";
+    return `Water weight often rises ${unit === "lbs" ? "2 to 4 lbs" : "1 to 2 kg"} this week. It is not fat; it goes in a few days.`;
   }
   if (phase.day <= WATER_DAYS_AFTER + 1) return "Water weight usually goes in the next few days. It is not fat.";
   return undefined;

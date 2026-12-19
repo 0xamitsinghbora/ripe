@@ -6,6 +6,8 @@ import { PORTION_SIZE_LABELS, type PortionSize, type SizedFood, type SizeOption 
 import { radius, space } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
 import useColors from "@/lib/ui/useColors";
+import { formatMeasurement } from "@/lib/units/localization";
+import useMeasurementSystem from "@/lib/units/useMeasurementSystem";
 
 type Props = {
   food: SizedFood;
@@ -21,6 +23,7 @@ const RING = 5;
 /** Three breads drawn in proportion to each other, to pick the one on the plate. */
 export default function PortionSizePicker({ food, options, kcalPer100g, size, onChange }: Props) {
   const { color } = useColors();
+  const system = useMeasurementSystem();
   const { tint, data } = useColorFamily("carbs");
   const [width, setWidth] = useState(0);
   const across = options.reduce((sum, o) => sum + o.cm, 0);
@@ -63,7 +66,7 @@ export default function PortionSizePicker({ food, options, kcalPer100g, size, on
                 {PORTION_SIZE_LABELS[option.size]}
               </Text>
               <Text variant="caption" tone="textSecondary" numeric style={styles.center}>
-                {`${option.cm} cm\n${kcal} kcal`}
+                {`${formatMeasurement(option.cm, system)}\n${kcal} kcal`}
               </Text>
             </PressableScale>
           );

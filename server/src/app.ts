@@ -41,7 +41,7 @@ import { DAY_MS, HOUR_MS, dayOf, fnv1a32, normalizeName, round1 } from "../../sh
 import { dayRollover, CHECK_IN_HOLD_REASONS, KITCHEN_APPLIANCES, LIFESTYLE_CONDITIONS, LEARNED_UNITS, TRAINING_FOCUSES, WEIGHT_UNITS, WORKOUT_EQUIPMENT, WORKOUT_INJURIES, type Profile, type ProfileData, type WeightUnit } from "../../shared/domain";
 import buildNutritionInputs, { isSameActivity } from "../../shared/nutrition/buildNutritionInputs";
 import { computeEnergy } from "../../shared/nutrition/computeNutritionTargets";
-import { formatCheckInFallbackNarrative } from "../../shared/nutrition/checkInNarrative";
+import { checkInFacts, formatCheckInFallbackNarrative } from "../../shared/nutrition/checkInNarrative";
 import { tryCoachTemplate } from "./ai/coachTemplates";
 import { registerFamilyRoutes } from "./routes/family";
 import { readCoachAnswer } from "./ai/coachAnswer";
@@ -533,6 +533,7 @@ const CheckInNarrateSchema = z.object({
       weekly_rate_kg: WeeklyRateKg.optional(),
     }),
   ]),
+  unit: z.enum(WEIGHT_UNITS).optional(),
 });
 
 const ParsePlanConstraintsSchema = z.object({
@@ -1447,23 +1448,23 @@ export function createApp(deps: AppDeps) {
   /** Explains deterministic weekly check-in numbers; free users get deterministic narrative, paid users get AI narration. */
   app.post("/v1/nutrition/checkin/narrate", async (c) => {
     const user = await requireAuth(c);
-    const { summary } = await readJson(c, CheckInNarrateSchema);
+    const { summary, unit = "kg" } = await readJson(c, CheckInNarrateSchema);
     const entitlement = user ? await getUserEntitlement(db, valkey, user.id) : null;
     if (user && !entitlement?.isPaid) {
       return c.json<CheckInNarrateResponse>({
-        narrative: formatCheckInFallbackNarrative(summary),
+        narrative: formatCheckInFallbackNarrative(summary, unit),
         generatedByModel: false,
       });
     }
     try {
-      const cacheKey = `checkin-narrate:v1:${fnv1a32(JSON.stringify(summary))}`;
+      const cacheKey = `checkin-narrate:v1:${unit === "lbs" ? "lbs:" : ""}${fnv1a32(JSON.stringify(summary))}`;
       const text = await coalesceLookup<string | null>(
         cache,
         cacheKey,
         AI_RESPONSE_CACHE_MS,
         async () => {
           await beforeAiCall(c)();
-          const raw = await ai.json(checkInNarrativePrompt(summary), {
+          const raw = await ai.json(checkInNarrativePrompt(checkInFacts(summary, unit)), {
             schema: CHECK_IN_NARRATIVE_SCHEMA,
             maxOutputTokens: 1024,
           });
@@ -1482,7 +1483,7 @@ export function createApp(deps: AppDeps) {
       // Fall back cleanly if the model is unavailable or quota is tight.
     }
     return c.json<CheckInNarrateResponse>({
-      narrative: formatCheckInFallbackNarrative(summary),
+      narrative: formatCheckInFallbackNarrative(summary, unit),
       generatedByModel: false,
     });
   });
