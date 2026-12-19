@@ -8,9 +8,6 @@ import { minTouch, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { setTabRowHeight, useCaptureDockHeight } from "./tabBarHeight";
 
-/** Routes that still open by link but have no tab. */
-const HIDDEN: readonly string[] = ["add"];
-
 /**
  * The Android tab bar: four plain tabs on the screen background (iOS keeps the
  * system bar). It leaves room above itself for the capture bar, which is drawn
@@ -31,7 +28,6 @@ export default function TabBar({ state, descriptors, navigation }: BottomTabBarP
         }}
       >
         {state.routes.map((route, index) => {
-          if (HIDDEN.includes(route.name)) return null;
           const { options } = descriptors[route.key];
           const focused = state.index === index;
           const label = options.title ?? route.name;

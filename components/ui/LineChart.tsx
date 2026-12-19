@@ -60,6 +60,8 @@ type Props = {
   band?: { low: number; high: number };
   /** Appended to tooltip values: "kg", "%". */
   unit?: string;
+  /** For counts (reps): no axis steps between whole numbers. */
+  wholeNumbers?: boolean;
   emptyLabel?: string;
   /** What a screen reader says; default: a summary of the points (range, latest, low, high). */
   accessibilityLabel?: string;
@@ -78,7 +80,7 @@ const TOOLTIP_VALUE_SIZE = typeScale.subhead.fontSize;
 const TOOLTIP_LABEL_SIZE = typeScale.caption.fontSize;
 
 /** Round step for ~`count` grid lines over [min, max]. */
-function niceTicks(min: number, max: number, count = 3) {
+function niceTicks(min: number, max: number, minStep = 0, count = 3) {
   if (min === max) {
     const pad = Math.abs(min) * 0.05 || 1;
     min -= pad;
@@ -87,7 +89,7 @@ function niceTicks(min: number, max: number, count = 3) {
   const raw = (max - min) / count;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const norm = raw / mag;
-  const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+  const step = Math.max((norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag, minStep);
   const lo = Math.floor(min / step) * step;
   const hi = Math.ceil(max / step) * step;
   const ticks: number[] = [];
@@ -157,6 +159,7 @@ export default function LineChart({
   goalLabel,
   band,
   unit,
+  wholeNumbers = false,
   emptyLabel,
   accessibilityLabel,
 }: Props) {
@@ -184,6 +187,7 @@ export default function LineChart({
     const { lo, hi, step, ticks } = niceTicks(
       Math.min(...values, ...measured, goal ?? Infinity, bandLow ?? Infinity),
       Math.max(...values, ...measured, goal ?? -Infinity, bandHigh ?? -Infinity),
+      wholeNumbers ? 1 : 0,
     );
     const fmtAxis = (t: number) => (step < 1 ? t.toFixed(1) : String(Math.round(t)));
     const tickLabels = ticks.map(fmtAxis);
@@ -251,7 +255,7 @@ export default function LineChart({
       valueText,
       labelText,
     };
-  }, [data, width, height, font, valueFont, labelFont, formatValue, goal, goalLabel, bandLow, bandHigh, unit]);
+  }, [data, width, height, font, valueFont, labelFont, formatValue, goal, goalLabel, bandLow, bandHigh, unit, wholeNumbers]);
 
   // Draw-in on data change.
   const progress = useSharedValue(0);

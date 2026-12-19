@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { parseJson, readJson, storage, subscribeToKey, writeJson } from "@/lib/storage/mmkv";
+import { parseJson, readJson, storage, subscribeToOthers, writeOwn } from "@/lib/storage/mmkv";
 import { trackEvent } from "@/lib/analytics";
 import generateId from "@/lib/db/id";
 import { round1 } from "@/shared/math";
@@ -20,7 +20,11 @@ import type {
   RestTimerState,
   PersonalRecord,
 } from "@/lib/workout/sessionTypes";
-import { DEFAULT_REST_SECONDS, applySetUpdates, hasLoggedSets } from "@/lib/workout/sessionTypes";
+import { DEFAULT_REST_SECONDS, applySetUpdates, hasLoggedSets, isSetLogged } from "@/lib/workout/sessionTypes";
+import { haptic } from "@/lib/ui/haptics";
+import { currentExercise, exerciseAfter, restLeft, swapInSession, undoSwap, upNext } from "@/lib/workout/liveSession";
+import { lastPerformance } from "@/lib/workout/lastPerformance";
+import { firstTarget, isTimed } from "@/lib/workout/loads";
 import type { CatalogExercise } from "@/lib/workout/workoutCatalog";
 import type { VoiceWorkoutParseResponse } from "@/shared/api";
 import type { LiveShorthandResult } from "@/shared/planning";
@@ -29,12 +33,23 @@ import {
   getVoiceExerciseAliases,
   voiceWeightToKg,
 } from "@/lib/workout/voiceWorkoutStorage";
+import { mergeIntoRunning } from "@/lib/workout/voiceReview";
 import { EXERCISE_CATALOG } from "@/lib/workout/workoutCatalog";
 import type { WeightUnit } from "@/shared/domain";
 
 const ACTIVE_SESSION_KEY = "workout_active_session";
 const WORKOUT_HISTORY_KEY = "workout_history";
 const WORKOUT_ROUTINES_KEY = "workout_routines";
+
+const NO_REST: RestTimerState = { active: false, remainingSeconds: 0, totalSeconds: 0, endsAt: 0, startedAt: 0 };
+
+type SwapReplacement = {
+  exerciseId: string;
+  exerciseName: string;
+  muscleGroup: string;
+  equipment: string;
+  startingWeightKg?: number;
+};
 
 type WorkoutSessionContextValue = {
   activeSession: WorkoutSession | null;
@@ -49,22 +64,18 @@ type WorkoutSessionContextValue = {
   startWorkout: (routine?: WorkoutRoutine, customTitle?: string) => void;
   finishWorkout: () => void;
   cancelWorkout: () => void;
+  /** Adds how a finished workout felt, or a note, to the history. */
+  updateFinished: (id: string, updates: Pick<WorkoutSession, "rpe" | "notes">) => void;
   minimizeWorkout: () => void;
   resumeWorkout: () => void;
 
   // Live Workout Modifications
   updateTitle: (title: string) => void;
   addExercise: (exercise: CatalogExercise) => void;
-  swapExercise: (
-    instanceId: string,
-    replacement: {
-      exerciseId: string;
-      exerciseName: string;
-      muscleGroup: string;
-      equipment: string;
-      startingWeightKg?: number;
-    }
-  ) => void;
+  /** Swaps the sets still to do, with an Undo toast. */
+  swapExercise: (instanceId: string, replacement: SwapReplacement, onUndo?: () => void) => void;
+  /** Puts an exercise on screen; undefined goes to the first with a set to do. */
+  showExercise: (instanceId: string | undefined) => void;
   removeExercise: (instanceId: string) => void;
   addSet: (instanceId: string) => void;
   removeSet: (instanceId: string, setId: string) => void;
@@ -78,7 +89,8 @@ type WorkoutSessionContextValue = {
   skipRestTimer: () => void;
 
   // Routine Management
-  saveRoutine: (routine: WorkoutRoutine) => void;
+  /** `quiet`: no toast, when the caller shows its own. */
+  saveRoutine: (routine: WorkoutRoutine, options?: { quiet?: boolean }) => void;
   deleteRoutine: (id: string) => void;
   resetWorkoutSessions: () => void;
 
@@ -87,6 +99,9 @@ type WorkoutSessionContextValue = {
     parsed: VoiceWorkoutParseResponse,
     options?: { showCelebration?: boolean; estimatedDurationSeconds?: number },
   ) => WorkoutSession;
+  /** Puts sets said in one go into the running workout. */
+  addSpokenSets: (parsed: VoiceWorkoutParseResponse) => void;
+  /** A set without a name goes to the exercise on screen. */
   logVoiceShorthandSet: (shorthand: LiveShorthandResult) => {
     exerciseName: string;
     weightDisplay: number;
@@ -120,27 +135,19 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
   const [completedCelebration, setCompletedCelebration] = useState<WorkoutSession | null>(null);
 
   // 5. Rest Timer State
-  const [restTimer, setRestTimer] = useState<RestTimerState>({
-    active: false,
-    remainingSeconds: 0,
-    totalSeconds: 0,
-  });
+  const [restTimer, setRestTimer] = useState<RestTimerState>(NO_REST);
 
   // Sync state to MMKV
   useEffect(() => {
-    if (activeSession) {
-      writeJson(ACTIVE_SESSION_KEY, activeSession);
-    } else {
-      storage.delete(ACTIVE_SESSION_KEY);
-    }
+    writeOwn(ACTIVE_SESSION_KEY, activeSession);
   }, [activeSession]);
 
   useEffect(() => {
-    writeJson(WORKOUT_HISTORY_KEY, workoutHistory);
+    writeOwn(WORKOUT_HISTORY_KEY, workoutHistory);
   }, [workoutHistory]);
 
   useEffect(() => {
-    writeJson(WORKOUT_ROUTINES_KEY, routines);
+    writeOwn(WORKOUT_ROUTINES_KEY, routines);
   }, [routines]);
 
   // Follow external writes or clears in MMKV; a cleared key stays empty.
@@ -149,7 +156,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       key: string,
       set: React.Dispatch<React.SetStateAction<T[]>>,
     ) =>
-      subscribeToKey(key, () => {
+      subscribeToOthers(key, () => {
         const raw = storage.getString(key);
         set((current) => {
           if (raw === JSON.stringify(current)) return current;
@@ -157,7 +164,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
           return parseJson<T[]>(raw, current);
         });
       });
-    const unsubscribeActive = subscribeToKey(ACTIVE_SESSION_KEY, () => {
+    const unsubscribeActive = subscribeToOthers(ACTIVE_SESSION_KEY, () => {
       const raw = storage.getString(ACTIVE_SESSION_KEY);
       setActiveSession((current) => {
         if (!raw) return null;
@@ -192,39 +199,25 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
 
   // Rest Timer ticker
   useEffect(() => {
-    if (!restTimer.active || restTimer.remainingSeconds <= 0) return;
-
-    const interval = setInterval(() => {
-      setRestTimer((prev) => {
-        if (!prev.active) return prev;
-        const next = prev.remainingSeconds - 1;
-        if (next <= 0) {
-          Toast.show({ text: "Rest's over. Next set when you're ready." });
-          return { ...prev, active: false, remainingSeconds: 0 };
-        }
-        return { ...prev, remainingSeconds: next };
-      });
-    }, 1000);
-
-    return () => { clearInterval(interval); };
-  }, [restTimer.active, restTimer.remainingSeconds]);
-
-  // Helper to look up previous performance from history
-  const getLastPerformance = useCallback(
-    (exerciseName: string) => {
-      for (const session of workoutHistory) {
-        const found = session.exercises.find(
-          (e) => e.exerciseName.toLowerCase() === exerciseName.toLowerCase()
-        );
-        if (found) {
-          const completedSet = [...found.sets].reverse().find((s) => s.completed && s.weight > 0 && s.reps > 0);
-          if (completedSet) {
-            return { weight: completedSet.weight, reps: completedSet.reps };
-          }
-        }
+    if (!restTimer.active) return;
+    const tick = () => {
+      const remainingSeconds = restLeft(restTimer.endsAt, Date.now());
+      if (remainingSeconds > 0) {
+        setRestTimer((prev) => (prev.remainingSeconds === remainingSeconds ? prev : { ...prev, remainingSeconds }));
+        return;
       }
-      return undefined;
-    },
+      setRestTimer(NO_REST);
+      haptic.success();
+      // With the workout open, the screen itself goes back to the next set.
+      if (!isWorkoutModalVisible) Toast.show({ text: "Rest's over. Next set when you're ready." });
+    };
+    const interval = setInterval(tick, 500);
+    return () => { clearInterval(interval); };
+  }, [restTimer.active, restTimer.endsAt, isWorkoutModalVisible]);
+
+  // What was done last time, from history
+  const getLastPerformance = useCallback(
+    (exerciseName: string, setIndex?: number) => lastPerformance(workoutHistory, exerciseName, setIndex),
     [workoutHistory]
   );
 
@@ -239,16 +232,19 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
 
       const exercises: WorkoutSessionExercise[] = routine
         ? routine.exercises.map((template) => {
-            const prev = getLastPerformance(template.exerciseName);
-            const sets: WorkoutSet[] = Array.from({ length: template.targetSets || 3 }, (_, i) => ({
-              id: generateId(),
-              type: "normal",
-              setNumber: i + 1,
-              weight: prev?.weight ?? 0,
-              reps: prev?.reps ?? 10,
-              completed: false,
-              previous: prev,
-            }));
+            // The plan's next target first, then last time, then what the plan asks for.
+            const sets: WorkoutSet[] = Array.from({ length: template.targetSets || 3 }, (_, i) => {
+              const prev = getLastPerformance(template.exerciseName, i);
+              return {
+                id: generateId(),
+                type: "normal",
+                setNumber: i + 1,
+                weight: template.nextWeightKg ?? prev?.weight ?? 0,
+                reps: template.nextReps ?? prev?.reps ?? firstTarget(template.targetReps),
+                completed: false,
+                previous: prev,
+              };
+            });
 
             return {
               instanceId: generateId(),
@@ -258,6 +254,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
               equipment: template.equipment,
               restTimerSeconds: template.restTimerSeconds || DEFAULT_REST_SECONDS,
               notes: template.notes,
+              targetReps: template.targetReps,
               sets,
             };
           })
@@ -305,7 +302,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
     }
     setActiveSession(null);
     setIsWorkoutModalVisible(false);
-    setRestTimer({ active: false, remainingSeconds: 0, totalSeconds: 0 });
+    setRestTimer(NO_REST);
     Toast.show({ text: "Workout discarded" });
   }, [activeSession]);
 
@@ -318,11 +315,13 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
 
       for (const ex of baseSession.exercises) {
         let maxWeightInSession = 0;
+        const timed = isTimed(ex);
         for (const s of ex.sets) {
-          if (s.completed && s.weight > 0 && s.reps > 0) {
+          // Bodyweight sets count too; only seconds aren't reps.
+          if (isSetLogged(s)) {
             totalVolume += s.weight * s.reps;
             totalSets += 1;
-            totalReps += s.reps;
+            if (!timed) totalReps += s.reps;
             if (s.weight > maxWeightInSession) {
               maxWeightInSession = s.weight;
             }
@@ -400,7 +399,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
     });
     setActiveSession(null);
     setIsWorkoutModalVisible(false);
-    setRestTimer({ active: false, remainingSeconds: 0, totalSeconds: 0 });
+    setRestTimer(NO_REST);
   }, [activeSession, finalizeAndPersistSession, cancelWorkout]);
 
   // Save a Voice Brain Dump session directly into history + lift logs
@@ -446,6 +445,16 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
     [finalizeAndPersistSession],
   );
 
+  const addSpokenSets = useCallback((parsed: VoiceWorkoutParseResponse) => {
+    const spoken = buildSessionExercisesFromVoice(parsed, getVoiceExerciseAliases());
+    setActiveSession((prev) => (prev ? { ...prev, exercises: mergeIntoRunning(prev.exercises, spoken) } : null));
+    const count = spoken.reduce((sum, ex) => sum + ex.sets.length, 0);
+    Toast.show({
+      text: `${count === 1 ? "1 set" : `${count} sets`} added to ${activeSession?.title ?? "your workout"}`,
+      variant: "success",
+    });
+  }, [activeSession?.title]);
+
   // Modifications
   const updateTitle = useCallback((title: string) => {
     setActiveSession((prev) => (prev ? { ...prev, title } : null));
@@ -477,6 +486,8 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
         };
         return {
           ...prev,
+          // With everything done, the new one is next; else it waits its turn.
+          currentId: upNext(prev, undefined) ? prev.currentId : newEx.instanceId,
           exercises: [...prev.exercises, newEx],
         };
       });
@@ -485,58 +496,70 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
     [getLastPerformance]
   );
 
-  const removeExercise = useCallback((instanceId: string) => {
-    setActiveSession((prev) => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        exercises: prev.exercises.filter((e) => e.instanceId !== instanceId),
+  const removeExercise = useCallback(
+    (instanceId: string) => {
+      const index = activeSession?.exercises.findIndex((e) => e.instanceId === instanceId) ?? -1;
+      const removed = activeSession?.exercises.at(index);
+      if (index < 0 || !removed) return;
+      // Carry on with what comes next, not back at the first unfinished one.
+      const nextId = activeSession ? exerciseAfter(activeSession, instanceId)?.instanceId : undefined;
+      const change = (
+        next: (exercises: WorkoutSessionExercise[]) => WorkoutSessionExercise[],
+        currentId: string | undefined
+      ) => {
+        setActiveSession((prev) => (prev ? { ...prev, currentId, exercises: next(prev.exercises) } : null));
       };
-    });
-  }, []);
+      change((list) => list.filter((e) => e.instanceId !== instanceId), nextId);
+      Toast.show({
+        text: `${removed.exerciseName} removed`,
+        action: {
+          label: "Undo",
+          onPress: () => {
+            change((list) => [...list.slice(0, index), removed, ...list.slice(index)], instanceId);
+          },
+        },
+      });
+    },
+    [activeSession]
+  );
 
   const swapExercise = useCallback(
-    (
-      instanceId: string,
-      replacement: {
-        exerciseId: string;
-        exerciseName: string;
-        muscleGroup: string;
-        equipment: string;
-        startingWeightKg?: number;
-      },
-    ) => {
-      setActiveSession((prev) => {
-        if (!prev) return null;
-        return {
-          ...prev,
-          exercises: prev.exercises.map((ex) => {
-            if (ex.instanceId !== instanceId) return ex;
-            const prevPerf = getLastPerformance(replacement.exerciseName);
-            const fallbackWeight = replacement.startingWeightKg ?? prevPerf?.weight ?? 0;
-            return {
-              ...ex,
-              exerciseId: replacement.exerciseId,
-              exerciseName: replacement.exerciseName,
-              muscleGroup: replacement.muscleGroup,
-              equipment: replacement.equipment,
-              sets: ex.sets.map((s) =>
-                s.completed
-                  ? s
-                  : {
-                      ...s,
-                      weight: fallbackWeight,
-                      previous: prevPerf,
-                    },
-              ),
-            };
-          }),
-        };
+    (instanceId: string, replacement: SwapReplacement, onUndo?: () => void) => {
+      const before = activeSession?.exercises.find((e) => e.instanceId === instanceId);
+      if (!before) return;
+      const newId = generateId();
+      const last = getLastPerformance(replacement.exerciseName);
+      setActiveSession((prev) =>
+        prev
+          ? {
+              ...prev,
+              currentId: before.sets.some((s) => s.completed) ? newId : instanceId,
+              exercises: swapInSession(prev.exercises, instanceId, replacement, last, newId),
+            }
+          : null
+      );
+      Toast.show({
+        text: `Swapped for ${replacement.exerciseName}`,
+        variant: "success",
+        action: {
+          label: "Undo",
+          onPress: () => {
+            setActiveSession((prev) =>
+              prev
+                ? { ...prev, currentId: instanceId, exercises: undoSwap(prev.exercises, before, newId) }
+                : null
+            );
+            onUndo?.();
+          },
+        },
       });
-      Toast.show({ text: `Swapped in ${replacement.exerciseName}`, variant: "success" });
     },
-    [getLastPerformance],
+    [activeSession, getLastPerformance],
   );
+
+  const showExercise = useCallback((currentId: string | undefined) => {
+    setActiveSession((prev) => (prev ? { ...prev, currentId } : null));
+  }, []);
 
   const addSet = useCallback(
     (instanceId: string) => {
@@ -581,10 +604,13 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
 
   // Rest Timer Controls
   const startRestTimer = useCallback((seconds: number, exerciseName?: string) => {
+    const startedAt = Date.now();
     setRestTimer({
       active: true,
       remainingSeconds: seconds,
       totalSeconds: seconds,
+      endsAt: startedAt + seconds * 1000,
+      startedAt,
       exerciseName,
     });
   }, []);
@@ -592,13 +618,14 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
   const adjustRestTimer = useCallback((deltaSeconds: number) => {
     setRestTimer((prev) => {
       if (!prev.active) return prev;
-      const next = Math.max(0, prev.remainingSeconds + deltaSeconds);
-      return { ...prev, remainingSeconds: next };
+      const endsAt = prev.endsAt + deltaSeconds * 1000;
+      const remainingSeconds = restLeft(endsAt, Date.now());
+      return { ...prev, endsAt, remainingSeconds, totalSeconds: Math.max(prev.totalSeconds, remainingSeconds) };
     });
   }, []);
 
   const skipRestTimer = useCallback(() => {
-    setRestTimer({ active: false, remainingSeconds: 0, totalSeconds: 0 });
+    setRestTimer(NO_REST);
   }, []);
 
   // Toggle set completed with auto-rest timer trigger
@@ -606,7 +633,9 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
     (instanceId: string, setId: string) => {
       const targetEx = activeSession?.exercises.find((ex) => ex.instanceId === instanceId);
       const targetSet = targetEx?.sets.find((s) => s.id === setId);
-      if (targetEx && targetSet && !targetSet.completed) {
+      const openSets = activeSession?.exercises.flatMap((ex) => ex.sets).filter((s) => !s.completed).length ?? 0;
+      // After the very last set there is nothing to rest for.
+      if (targetEx && targetSet && !targetSet.completed && openSets > 1) {
         startRestTimer(targetEx.restTimerSeconds || DEFAULT_REST_SECONDS, targetEx.exerciseName);
       }
       setActiveSession((prev) => {
@@ -656,7 +685,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
   );
 
   // Routine Management
-  const saveRoutine = useCallback((routine: WorkoutRoutine) => {
+  const saveRoutine = useCallback((routine: WorkoutRoutine, options?: { quiet?: boolean }) => {
     setRoutines((prev) => {
       const idx = prev.findIndex((r) => r.id === routine.id);
       if (idx >= 0) {
@@ -666,12 +695,30 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       }
       return [routine, ...prev];
     });
-    Toast.show({ text: `Saved routine: ${routine.title}`, variant: "success" });
+    if (!options?.quiet) Toast.show({ text: `${routine.title} saved`, variant: "success" });
   }, []);
 
-  const deleteRoutine = useCallback((id: string) => {
-    setRoutines((prev) => prev.filter((r) => r.id !== id));
-    Toast.show({ text: "Routine deleted", variant: "error" });
+  const deleteRoutine = useCallback(
+    (id: string) => {
+      const index = routines.findIndex((r) => r.id === id);
+      if (index < 0) return;
+      const removed = routines[index];
+      setRoutines((prev) => prev.filter((r) => r.id !== id));
+      Toast.show({
+        text: `${removed.title} deleted`,
+        action: {
+          label: "Undo",
+          onPress: () => {
+            setRoutines((prev) => [...prev.slice(0, index), removed, ...prev.slice(index)]);
+          },
+        },
+      });
+    },
+    [routines]
+  );
+
+  const updateFinished = useCallback((id: string, updates: Pick<WorkoutSession, "rpe" | "notes">) => {
+    setWorkoutHistory((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)));
   }, []);
 
   const resetWorkoutSessions = useCallback(() => {
@@ -680,7 +727,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
     setRoutines([]);
     setIsWorkoutModalVisible(false);
     setCompletedCelebration(null);
-    setRestTimer({ active: false, remainingSeconds: 0, totalSeconds: 0 });
+    setRestTimer(NO_REST);
   }, []);
 
   // Phase 2 Live "AirPods-First" Shorthand logging
@@ -705,9 +752,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       const matchedInSession = targetName
         ? activeSession.exercises.find((e) => e.exerciseName.toLowerCase() === targetName.toLowerCase())
         : undefined;
-      const fallbackActive =
-        activeSession.exercises.find((e) => e.sets.some((s) => !s.completed)) ??
-        activeSession.exercises[activeSession.exercises.length - 1];
+      const fallbackActive = currentExercise(activeSession);
 
       const targetExercise = matchedInSession ?? (!shorthand.exerciseName ? fallbackActive : undefined);
 
@@ -722,19 +767,15 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
               if (ex.instanceId !== targetExercise.instanceId) return ex;
               const openIdx = ex.sets.findIndex((s) => !s.completed);
               if (openIdx >= 0) {
-                const updatedSets = ex.sets.map((s, idx) =>
-                  idx === openIdx
-                    ? {
-                        ...s,
-                        type: setType,
-                        weight: weightKg,
-                        reps: shorthand.reps,
-                        completed: true,
-                        ...(shorthand.rpe !== undefined ? { rpe: shorthand.rpe } : {}),
-                        ...(shorthand.notes ? { notes: shorthand.notes } : {}),
-                      }
-                    : s,
-                );
+                // Like typing in the boxes: the weight carries over to the sets below.
+                const updatedSets = applySetUpdates(ex.sets, ex.sets[openIdx].id, {
+                  type: setType,
+                  weight: weightKg,
+                  reps: shorthand.reps,
+                  completed: true,
+                  ...(shorthand.rpe !== undefined ? { rpe: shorthand.rpe } : {}),
+                  ...(shorthand.notes ? { notes: shorthand.notes } : {}),
+                });
                 return { ...ex, sets: updatedSets };
               }
               const newSet: WorkoutSet = {
@@ -823,11 +864,13 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       startWorkout,
       finishWorkout,
       cancelWorkout,
+      updateFinished,
       minimizeWorkout,
       resumeWorkout,
       updateTitle,
       addExercise,
       swapExercise,
+      showExercise,
       removeExercise,
       addSet,
       removeSet,
@@ -841,6 +884,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       deleteRoutine,
       resetWorkoutSessions,
       saveVoiceWorkoutSession,
+      addSpokenSets,
       logVoiceShorthandSet,
     }),
     [
@@ -853,11 +897,13 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       startWorkout,
       finishWorkout,
       cancelWorkout,
+      updateFinished,
       minimizeWorkout,
       resumeWorkout,
       updateTitle,
       addExercise,
       swapExercise,
+      showExercise,
       removeExercise,
       addSet,
       removeSet,
@@ -871,6 +917,7 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       deleteRoutine,
       resetWorkoutSessions,
       saveVoiceWorkoutSession,
+      addSpokenSets,
       logVoiceShorthandSet,
     ]
   );

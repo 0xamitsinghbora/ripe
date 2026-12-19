@@ -93,7 +93,7 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
             onChangeText={setText}
             placeholder={placeholder}
             placeholderTextColor={color("textTertiary")}
-            selectionColor={color("text")}
+            cursorColor={color("text")} selectionColor={color("text", 0.2)}
             numberOfLines={1}
             returnKeyType="send"
             submitBehavior="submit"

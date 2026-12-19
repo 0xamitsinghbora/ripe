@@ -1,455 +1,191 @@
-import React, { useMemo, useState } from "react";
-import { Modal, Platform, ScrollView, StyleSheet, TextInput as RNTextInput, View } from "react-native";
-import { CheckIcon, DumbbellIcon, MinusIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react-native";
-import Animated from "react-native-reanimated";
+import { PlusIcon } from "lucide-react-native";
+import { useState } from "react";
+import { StyleSheet, TextInput, View } from "react-native";
+import { GestureHandlerRootView, ScrollView } from "react-native-gesture-handler";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSharedValue } from "react-native-reanimated";
 import Button from "@/components/ui/Button";
-import EmptyState from "@/components/ui/EmptyState";
-import PressableScale from "@/components/ui/PressableScale";
+import DayChips from "@/components/ui/DayChips";
+import FullScreenModal from "@/components/ui/FullScreenModal";
+import ModalHeader from "@/components/ui/ModalHeader";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import type { ColorName } from "@/lib/ui/getColor";
+import ToastProvider, { Toast } from "@/components/ui/Toast";
+import { useWorkoutSession } from "@/context/WorkoutSessionContext";
+import generateId from "@/lib/db/id";
 import { fontFamilyFor } from "@/lib/ui/fonts";
 import { haptic } from "@/lib/ui/haptics";
-import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
-import { gutter, minTouch, radius, routineColors, space, typeScale } from "@/lib/ui/tokens";
+import { space, typeScale } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
-import generateId from "@/lib/db/id";
-import {
-  DEFAULT_REST_SECONDS,
-  type RoutineExerciseTemplate,
-  type WorkoutRoutine,
-} from "@/lib/workout/sessionTypes";
-import type { CatalogExercise } from "@/lib/workout/workoutCatalog";
+import { moveItem, newTemplate, nextRoutineName } from "@/lib/workout/routineDraft";
+import type { RoutineExerciseTemplate, WorkoutRoutine } from "@/lib/workout/sessionTypes";
+import RoutineExerciseRow from "../routine/RoutineExerciseRow";
+import RoutineExerciseSheet from "../routine/RoutineExerciseSheet";
 import ExercisePickerModal from "./ExercisePickerModal";
 
 type Props = {
   visible: boolean;
   onClose: () => void;
   onSave: (routine: WorkoutRoutine) => void;
+  /** Edits this routine; a new one when left out. */
+  routine?: WorkoutRoutine;
 };
 
-/** A routine exercise plus a stable key, so removing one doesn't shift the inputs below. */
+/** A routine exercise plus a stable key, so moving one keeps its row. */
 type Item = { key: string; template: RoutineExerciseTemplate };
 
-type ColorFn = (name: ColorName, opacity?: number) => string;
+/** TR-13: a routine's name, its exercises in order, and the days it repeats. */
+export default function CreateRoutineModal({ visible, onClose, onSave, routine }: Props) {
+  return (
+    <FullScreenModal
+      modalVisible={visible}
+      setModalVisible={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      {visible ? <RoutineForm routine={routine} onClose={onClose} onSave={onSave} /> : null}
+    </FullScreenModal>
+  );
+}
 
-const COLOR_SIZE = 32;
-
-/** Hevy-style routine editor: name, notes, tag color, then exercise blocks with sets/reps/rest. */
-export default function CreateRoutineModal({ visible, onClose, onSave }: Props) {
+function RoutineForm({ routine, onClose, onSave }: Omit<Props, "visible">) {
   const { color } = useColors();
-  const styles = useMemo(() => makeStyles(color), [color]);
-  const insets = useSafeAreaInsets();
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [selectedColor, setSelectedColor] = useState<string>(routineColors[0]);
-  const [items, setItems] = useState<Item[]>([]);
-  const [pickerVisible, setPickerVisible] = useState(false);
+  const { routines } = useWorkoutSession();
+  const [title, setTitle] = useState(routine?.title ?? "");
+  const [items, setItems] = useState<Item[]>(() =>
+    (routine?.exercises ?? []).map((template) => ({ key: generateId(), template })),
+  );
+  const [weekdays, setWeekdays] = useState(routine?.weekdays ?? []);
+  const [isPicking, setIsPicking] = useState(false);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const drag = { from: useSharedValue(-1), offset: useSharedValue(0) };
+  const editing = items.find((it) => it.key === editingKey) ?? null;
 
-  const missing = !title.trim()
-    ? "Name your routine to save it."
-    : items.length === 0
-      ? "Add at least one exercise."
-      : null;
-
-  const addExercise = (ex: CatalogExercise) => {
-    setItems((prev) => [
-      ...prev,
-      {
-        key: generateId(),
-        template: {
-          exerciseId: ex.id,
-          exerciseName: ex.name,
-          muscleGroup: ex.muscleGroup,
-          equipment: ex.equipment,
-          targetSets: 3,
-          targetReps: "8-12",
-          restTimerSeconds: ex.defaultRestSeconds || DEFAULT_REST_SECONDS,
-        },
-      },
-    ]);
-  };
-
-  const update = (key: string, updates: Partial<RoutineExerciseTemplate>) => {
-    setItems((prev) => prev.map((it) => (it.key === key ? { ...it, template: { ...it.template, ...updates } } : it)));
-  };
-
-  const remove = (key: string) => {
-    haptic.light();
-    setItems((prev) => prev.filter((it) => it.key !== key));
+  const update = (key: string | null, changes: Partial<RoutineExerciseTemplate>) => {
+    setItems((prev) => prev.map((it) => (it.key === key ? { ...it, template: { ...it.template, ...changes } } : it)));
   };
 
   const save = () => {
-    if (missing) return;
+    if (items.length === 0) {
+      Toast.show({ text: "Add at least one exercise", variant: "error" });
+      return;
+    }
     haptic.success();
     onSave({
-      id: generateId(),
-      title: title.trim(),
-      description: description.trim() || undefined,
-      color: selectedColor,
+      ...routine,
+      id: routine?.id ?? generateId(),
+      title: title.trim() || nextRoutineName(routines),
       exercises: items.map((it) => it.template),
+      weekdays,
     });
     onClose();
   };
 
-  const openPicker = () => {
-    setPickerVisible(true);
-  };
-
-  const topPad = Platform.OS === "android" ? insets.top + space.sm : space.lg;
-
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.container, { paddingTop: topPad }]}>
-        <View style={styles.header}>
-          <PressableScale hitSlop={4} onPress={onClose} accessibilityLabel="Close" style={styles.headerBtn}>
-            <XIcon size={22} color={color("text")} />
-          </PressableScale>
-          <Text variant="headline" numberOfLines={1} style={styles.headerTitle}>
-            New routine
-          </Text>
-          <Button size="sm" onPress={save} disabled={!!missing} haptics={false} style={styles.saveBtn}>
+    // The drag and the toast need their own hosts inside a native modal.
+    <GestureHandlerRootView style={styles.flex}>
+      <ModalHeader
+        title={routine ? "Edit routine" : "New routine"}
+        onClose={onClose}
+        right={
+          <Button size="sm" variant="secondary" haptics={false} onPress={save}>
             Save
           </Button>
-        </View>
-
-        <KeyboardAvoidingView behavior="padding" style={styles.keyboardAvoid}>
-        <ScrollView
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: Math.max(space["4xl"], insets.bottom + space["2xl"]) },
-          ]}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Surface style={styles.details}>
-            <RNTextInput
-              style={styles.titleInput}
-              placeholder="Routine name"
-              placeholderTextColor={color("textTertiary")}
+        }
+      />
+      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <Surface padding="none">
+            <TextInput
               value={title}
               onChangeText={setTitle}
-              accessibilityLabel="Routine name"
-            />
-            <RNTextInput
-              style={styles.notesInput}
-              placeholder="Notes (optional)"
+              placeholder="e.g. Pull day"
               placeholderTextColor={color("textTertiary")}
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              accessibilityLabel="Notes (optional)"
+              cursorColor={color("text")} selectionColor={color("text", 0.2)}
+              accessibilityLabel="Routine name"
+              maxLength={60}
+              returnKeyType="done"
+              style={[styles.name, { color: color("text") }]}
             />
-            <View style={styles.colorRow}>
-              {routineColors.map((c) => {
-                const selected = selectedColor === c;
-                return (
-                  <PressableScale
-                    key={c}
-                    hitSlop={(minTouch - COLOR_SIZE) / 2}
-                    onPress={() => {
-                      haptic.selection();
-                      setSelectedColor(c);
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected }}
-                    accessibilityLabel={`Color ${routineColors.indexOf(c) + 1}`}
-                    style={[styles.colorDot, { backgroundColor: c }]}
-                  >
-                    {selected ? <CheckIcon size={16} strokeWidth={3} color={color("onColor")} /> : null}
-                  </PressableScale>
-                );
-              })}
-            </View>
           </Surface>
-
-          <View style={styles.sectionHeader}>
-            <Text variant="title2">
-              Exercises{" "}
-              <Text variant="title2" tone="textTertiary" numeric>
-                {items.length}
-              </Text>
-            </Text>
-          </View>
-
-          {items.length === 0 ? (
-            <EmptyState
-              icon={DumbbellIcon}
-              title="No exercises yet"
-              message="Add the exercises this routine starts with."
-            />
+          {items.length > 0 ? (
+            <Surface padding="none">
+              {items.map((item, index) => (
+                <RoutineExerciseRow
+                  key={item.key}
+                  template={item.template}
+                  index={index}
+                  count={items.length}
+                  drag={drag}
+                  onMove={(from, to) => {
+                    haptic.light();
+                    setItems((prev) => moveItem(prev, from, to));
+                  }}
+                  onSets={(targetSets) => {
+                    update(item.key, { targetSets });
+                  }}
+                  onEdit={() => {
+                    setEditingKey(item.key);
+                  }}
+                />
+              ))}
+            </Surface>
           ) : null}
-
-          {items.map(({ key, template }, idx) => (
-            <Animated.View key={key} entering={listEntering} exiting={listExiting} layout={listLayout}>
-              <Surface padding="md" style={styles.exercise}>
-                <View style={styles.exerciseHeader}>
-                  <View style={[styles.indexBadge, { backgroundColor: color("fill") }]}>
-                    <Text variant="caption" numeric color={selectedColor}>
-                      {idx + 1}
-                    </Text>
-                  </View>
-                  <View style={styles.flex}>
-                    <Text variant="headline" numberOfLines={1}>
-                      {template.exerciseName}
-                    </Text>
-                    <Text variant="caption" tone="textSecondary" numberOfLines={1}>
-                      {template.muscleGroup} · {template.equipment}
-                    </Text>
-                  </View>
-                  <PressableScale
-                    hitSlop={8}
-                    onPress={() => {
-                      remove(key);
-                    }}
-                    accessibilityLabel={`Remove ${template.exerciseName}`}
-                    style={styles.iconBtn}
-                  >
-                    <Trash2Icon size={18} color={color("textSecondary")} />
-                  </PressableScale>
-                </View>
-
-                <View style={[styles.config, { borderTopColor: color("border") }]}>
-                  <View style={styles.configItem}>
-                    <Text variant="caption" tone="textSecondary">
-                      Sets
-                    </Text>
-                    <View style={styles.stepper}>
-                      <PressableScale
-                        hitSlop={6}
-                        onPress={() => {
-                          haptic.selection();
-                          update(key, { targetSets: Math.max(1, template.targetSets - 1) });
-                        }}
-                        accessibilityLabel="Fewer sets"
-                        style={styles.stepperBtn}
-                      >
-                        <MinusIcon size={16} color={color("text")} />
-                      </PressableScale>
-                      <Text variant="headline" numeric style={styles.stepperValue}>
-                        {template.targetSets}
-                      </Text>
-                      <PressableScale
-                        hitSlop={6}
-                        onPress={() => {
-                          haptic.selection();
-                          update(key, { targetSets: template.targetSets + 1 });
-                        }}
-                        accessibilityLabel="More sets"
-                        style={styles.stepperBtn}
-                      >
-                        <PlusIcon size={16} color={color("text")} />
-                      </PressableScale>
-                    </View>
-                  </View>
-
-                  <View style={styles.configItem}>
-                    <Text variant="caption" tone="textSecondary">
-                      Reps
-                    </Text>
-                    <RNTextInput
-                      style={styles.smallInput}
-                      defaultValue={template.targetReps}
-                      placeholder="8-12"
-                      placeholderTextColor={color("textTertiary")}
-                      accessibilityLabel="Reps"
-                      onChangeText={(val) => {
-                        update(key, { targetReps: val });
-                      }}
-                    />
-                  </View>
-
-                  <View style={styles.configItem}>
-                    <Text variant="caption" tone="textSecondary">
-                      Rest (s)
-                    </Text>
-                    <RNTextInput
-                      style={styles.smallInput}
-                      defaultValue={String(template.restTimerSeconds || DEFAULT_REST_SECONDS)}
-                      keyboardType="number-pad"
-                      placeholder={String(DEFAULT_REST_SECONDS)}
-                      placeholderTextColor={color("textTertiary")}
-                      accessibilityLabel="Rest (s)"
-                      onChangeText={(val) => {
-                        update(key, { restTimerSeconds: parseInt(val, 10) || DEFAULT_REST_SECONDS });
-                      }}
-                    />
-                  </View>
-                </View>
-              </Surface>
-            </Animated.View>
-          ))}
-
           <Button
-            icon={<PlusIcon size={20} color={color("onAccent")} />}
-            onPress={openPicker}
+            size="lg"
+            variant="secondary"
+            icon={<PlusIcon size={18} strokeWidth={2.4} color={color("text")} />}
+            onPress={() => {
+              setIsPicking(true);
+            }}
           >
             Add exercise
           </Button>
-
-          {missing ? (
-            <Text variant="subhead" tone="textSecondary" style={styles.hint}>
-              {missing}
+          <View style={styles.repeat}>
+            <Text variant="caption" weight="700" tone="textSecondary" accessibilityRole="header">
+              Repeat on
             </Text>
-          ) : null}
+            <DayChips value={weekdays} onChange={setWeekdays} />
+          </View>
         </ScrollView>
-        </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
 
-        <ExercisePickerModal
-          visible={pickerVisible}
-          onClose={() => {
-            setPickerVisible(false);
-          }}
-          onSelect={addExercise}
-        />
-      </View>
-    </Modal>
+      <RoutineExerciseSheet
+        template={editing?.template ?? null}
+        onClose={() => {
+          setEditingKey(null);
+        }}
+        onChange={(changes) => {
+          update(editingKey, changes);
+        }}
+        onRemove={() => {
+          setItems((prev) => prev.filter((it) => it.key !== editingKey));
+          setEditingKey(null);
+        }}
+      />
+      <ExercisePickerModal
+        visible={isPicking}
+        onClose={() => {
+          setIsPicking(false);
+        }}
+        onSelect={(ex) => {
+          setItems((prev) => [...prev, { key: generateId(), template: newTemplate(ex) }]);
+        }}
+      />
+      <ToastProvider />
+    </GestureHandlerRootView>
   );
 }
 
-const makeStyles = (color: ColorFn) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: color("bg"),
-    },
-    keyboardAvoid: {
-      flex: 1,
-    },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: space.md,
-      paddingHorizontal: gutter,
-      paddingVertical: space.sm,
-    },
-    headerBtn: {
-      width: 40,
-      height: 40,
-      borderRadius: radius.full,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: color("fill"),
-    },
-    headerTitle: {
-      flex: 1,
-      minWidth: 0,
-      textAlign: "center",
-    },
-    saveBtn: {
-      paddingHorizontal: space.lg,
-      flexShrink: 0,
-    },
-    content: {
-      padding: gutter,
-      gap: space.md,
-    },
-    details: {
-      gap: space.md,
-    },
-    titleInput: {
-      fontFamily: fontFamilyFor("text", 600),
-      fontSize: typeScale.title2.fontSize,
-      lineHeight: typeScale.title2.lineHeight,
-      color: color("text"),
-      paddingVertical: space.xs,
-      includeFontPadding: false,
-    },
-    notesInput: {
-      fontFamily: fontFamilyFor("text", 400),
-      fontSize: typeScale.body.fontSize,
-      lineHeight: typeScale.body.lineHeight,
-      color: color("text"),
-      minHeight: 44,
-      textAlignVertical: "top",
-      paddingVertical: space.xs,
-      includeFontPadding: false,
-    },
-    colorRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: space.md,
-      paddingTop: space.xs,
-    },
-    colorDot: {
-      width: COLOR_SIZE,
-      height: COLOR_SIZE,
-      borderRadius: radius.full,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    sectionHeader: {
-      paddingTop: space.md,
-    },
-    exercise: {
-      gap: space.md,
-    },
-    exerciseHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: space.md,
-    },
-    indexBadge: {
-      width: 28,
-      height: 28,
-      borderRadius: radius.full,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    flex: {
-      flex: 1,
-      minWidth: 0,
-    },
-    iconBtn: {
-      width: 32,
-      height: 32,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    config: {
-      flexDirection: "row",
-      gap: space.md,
-      paddingTop: space.md,
-      borderTopWidth: StyleSheet.hairlineWidth,
-    },
-    configItem: {
-      flex: 1,
-      gap: space.xs,
-    },
-    stepper: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      height: 36,
-      borderRadius: radius.sm,
-      backgroundColor: color("fill"),
-    },
-    stepperBtn: {
-      width: 36,
-      height: 36,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    stepperValue: {
-      textAlign: "center",
-      minWidth: 20,
-    },
-    smallInput: {
-      fontFamily: fontFamilyFor("text", 600),
-      fontSize: typeScale.headline.fontSize,
-      fontVariant: ["tabular-nums"],
-      height: 36,
-      borderRadius: radius.sm,
-      backgroundColor: color("fill"),
-      color: color("text"),
-      textAlign: "center",
-      textAlignVertical: "center",
-      paddingVertical: 0,
-      paddingHorizontal: space.xs,
-      includeFontPadding: false,
-    },
-    hint: {
-      textAlign: "center",
-    },
-  });
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  body: { gap: 14, paddingVertical: space.lg, paddingHorizontal: space.xs },
+  name: {
+    minHeight: 60,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    fontFamily: fontFamilyFor("text", 800),
+    fontSize: typeScale.title2.fontSize,
+  },
+  repeat: { gap: space.sm, paddingTop: space.sm },
+});

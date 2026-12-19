@@ -8,7 +8,7 @@ import TextInput from "@/components/ui/TextInput";
 import type { PlanSetup } from "@/lib/mealPlan/usePlanSetup";
 import { space } from "@/lib/ui/tokens";
 import BudgetAdvice from "./BudgetAdvice";
-import SetupGroup from "./SetupGroup";
+import SetupGroup from "@/components/plans/SetupGroup";
 import StaplePriceRows from "./StaplePriceRows";
 
 const METRO = "Metro";

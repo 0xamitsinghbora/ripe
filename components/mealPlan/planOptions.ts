@@ -19,16 +19,6 @@ import {
 } from "@/shared/domain";
 import type { DietaryPreference } from "@/shared/plans";
 
-export const WEEKDAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-] as const;
-
 export const APPLIANCE_LABELS: Record<KitchenAppliance, string> = {
   gas_stove: "Gas stove",
   induction: "Induction",

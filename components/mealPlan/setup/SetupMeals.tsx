@@ -7,7 +7,7 @@ import SegmentedControl from "@/components/ui/SegmentedControl";
 import Switch from "@/components/ui/Switch";
 import { BREAKFAST_HOURS, canSkipBreakfast, type MealPattern } from "@/lib/mealPlan/planSetup";
 import type { PlanSetup } from "@/lib/mealPlan/usePlanSetup";
-import SetupGroup from "./SetupGroup";
+import SetupGroup from "@/components/plans/SetupGroup";
 import { PATTERN_LABELS } from "./setupLabels";
 
 const PATTERNS: { key: MealPattern; detail: string }[] = [

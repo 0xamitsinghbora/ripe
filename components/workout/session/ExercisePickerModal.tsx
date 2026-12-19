@@ -1,279 +1,151 @@
-import React, { useState, useMemo } from "react";
-import {
-  StyleSheet,
-  View,
-  ScrollView,
-  FlatList,
-  Modal,
-  Platform,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  SearchIcon,
-  SearchXIcon,
-  PlusIcon,
-} from "lucide-react-native";
+import { DumbbellIcon, PlusIcon, SearchXIcon } from "lucide-react-native";
+import { useState } from "react";
+import { FlatList, ScrollView, StyleSheet, View } from "react-native";
+import Chip from "@/components/ui/Chip";
 import EmptyState from "@/components/ui/EmptyState";
+import FullScreenModal from "@/components/ui/FullScreenModal";
+import IconTile from "@/components/ui/IconTile";
 import ModalHeader from "@/components/ui/ModalHeader";
 import PressableRow from "@/components/ui/PressableRow";
-import PressableScale from "@/components/ui/PressableScale";
+import SearchField from "@/components/ui/SearchField";
 import Text from "@/components/ui/Text";
-import TextInput from "@/components/ui/TextInput";
+import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
-import type { ColorName } from "@/lib/ui/getColor";
-import { gutter, radius, space } from "@/lib/ui/tokens";
-
 import {
+  EQUIPMENT_TYPES,
   EXERCISE_CATALOG,
   MUSCLE_GROUPS,
-  EQUIPMENT_TYPES,
   type CatalogExercise,
-  type MuscleGroup,
   type EquipmentType,
+  type MuscleGroup,
 } from "@/lib/workout/workoutCatalog";
 
-
-type ColorFn = (name: ColorName, opacity?: number) => string;
 type Props = {
   visible: boolean;
   onClose: () => void;
   onSelect: (exercise: CatalogExercise) => void;
 };
 
+/** Pick an exercise: search, or narrow by muscle and equipment. */
 export default function ExercisePickerModal({ visible, onClose, onSelect }: Props) {
-  const { color } = useColors();
-  const styles = useMemo(() => makeStyles(color), [color]);
-  // Android shows this full screen, under the status bar; an iOS page sheet starts below it.
-  const insets = useSafeAreaInsets();
-  const topPad = Platform.OS === "android" ? insets.top + space.sm : space.lg;
-  const [search, setSearch] = useState("");
-  const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup>("All");
-  const [selectedEquipment, setSelectedEquipment] = useState<EquipmentType>("All");
-
-  const filteredExercises = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return EXERCISE_CATALOG.filter((ex) => {
-      const matchesQuery =
-        !q ||
-        ex.name.toLowerCase().includes(q) ||
-        ex.muscleGroup.toLowerCase().includes(q) ||
-        ex.equipment.toLowerCase().includes(q);
-
-      const matchesMuscle =
-        selectedMuscle === "All" || ex.muscleGroup === selectedMuscle;
-
-      const matchesEquipment =
-        selectedEquipment === "All" || ex.equipment === selectedEquipment;
-
-      return matchesQuery && matchesMuscle && matchesEquipment;
-    });
-  }, [search, selectedMuscle, selectedEquipment]);
-
-  const handleSelect = (exercise: CatalogExercise) => {
-    onSelect(exercise);
-    onClose();
-  };
-
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.container, { paddingTop: topPad }]}>
-        <ModalHeader title="Add exercise" onClose={onClose} style={styles.header} />
-
-        {/* Search Input */}
-        <View style={styles.searchWrapper}>
-          <View pointerEvents="none" style={styles.searchIconWrap}>
-            <SearchIcon size={18} color={color("textSecondary")} />
-          </View>
-          <TextInput
-            placeholder="Search exercises"
-            value={search}
-            onChangeText={setSearch}
-            style={styles.searchInput}
-          />
-        </View>
-
-        {/* Filter Chips: Muscle Groups */}
-        <View style={styles.filterSection}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
-            {MUSCLE_GROUPS.map((mg) => {
-              const active = selectedMuscle === mg;
-              return (
-                <PressableScale
-                  key={`mg-${mg}`}
-                  feedback="selection"
-                  style={[styles.filterChip, active && styles.filterChipActive]}
-                  onPress={() => { setSelectedMuscle(mg); }}
-                >
-                  <Text
-                    variant="subhead"
-                    weight={active ? "600" : "400"}
-                    numberOfLines={1}
-                    color={active ? color("bg") : color("text")}
-                  >
-                    {mg}
-                  </Text>
-                </PressableScale>
-              );
-            })}
-          </ScrollView>
-        </View>
-
-        {/* Filter Chips: Equipment */}
-        <View style={styles.filterSection}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
-            {EQUIPMENT_TYPES.map((eq) => {
-              const active = selectedEquipment === eq;
-              return (
-                <PressableScale
-                  key={`eq-${eq}`}
-                  feedback="selection"
-                  style={[styles.filterChip, active && styles.filterChipActiveSecondary]}
-                  onPress={() => { setSelectedEquipment(eq); }}
-                >
-                  <Text
-                    variant="subhead"
-                    weight={active ? "600" : "400"}
-                    numberOfLines={1}
-                    color={active ? color("bg") : color("textSecondary")}
-                  >
-                    {eq}
-                  </Text>
-                </PressableScale>
-              );
-            })}
-          </ScrollView>
-        </View>
-
-        {/* Exercises List */}
-        <FlatList
-          data={filteredExercises}
-          keyExtractor={(item) => item.id}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[
-            styles.listContainer,
-            { paddingBottom: Math.max(40, insets.bottom + space.lg) },
-          ]}
-          // One grouped list, rows tint on press: a card per exercise was a wall of boxes.
-          ItemSeparatorComponent={() => (
-            <View style={styles.separatorWrap}>
-              <View style={[styles.separator, { backgroundColor: color("border") }]} />
-            </View>
-          )}
-          renderItem={({ item, index }) => (
-            <PressableRow
-              feedback="selection"
-              accessibilityRole="button"
-              accessibilityLabel={`Add exercise: ${item.name}`}
-              style={[
-                styles.exerciseItem,
-                index === 0 && styles.firstItem,
-                index === filteredExercises.length - 1 && styles.lastItem,
-              ]}
-              onPress={() => { handleSelect(item); }}
-            >
-              <View style={styles.exerciseInfo}>
-                <Text variant="body" numberOfLines={1}>
-                  {item.name}
-                </Text>
-                <Text variant="subhead" tone="textSecondary" numberOfLines={1}>
-                  {item.muscleGroup} · {item.equipment}
-                </Text>
-              </View>
-
-              <PlusIcon size={22} strokeWidth={2} color={color("accent")} />
-            </PressableRow>
-          )}
-          ListEmptyComponent={
-            <EmptyState
-              icon={SearchXIcon}
-              title="No matches"
-              message="No exercises match your search."
-            />
-          }
-        />
-      </View>
-    </Modal>
+    <FullScreenModal
+      modalVisible={visible}
+      setModalVisible={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      {visible ? <Picker onClose={onClose} onSelect={onSelect} /> : null}
+    </FullScreenModal>
   );
 }
 
-const makeStyles = (color: ColorFn) =>
-  StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: color("bg"),
-  },
-  header: {
-    paddingHorizontal: gutter,
-    paddingBottom: space.md,
-  },
-  searchWrapper: {
-    paddingHorizontal: gutter,
-    marginBottom: space.md,
-    position: "relative",
-  },
-  searchIconWrap: {
-    position: "absolute",
-    left: gutter + space.lg,
-    top: 0,
-    bottom: 0,
-    justifyContent: "center",
-    zIndex: 1,
-  },
-  searchInput: {
-    paddingLeft: 32,
-  },
-  filterSection: {
-    marginBottom: space.sm,
-  },
-  filterScroll: {
-    paddingHorizontal: gutter,
-    gap: space.sm,
-  },
-  filterChip: {
-    minHeight: 36,
-    justifyContent: "center",
-    paddingVertical: space.xs,
-    paddingHorizontal: space.md,
-    borderRadius: radius.full,
-    backgroundColor: color("fill"),
-  },
-  filterChipActive: {
-    backgroundColor: color("text"),
-  },
-  filterChipActiveSecondary: {
-    backgroundColor: color("text"),
-  },
-  listContainer: {
-    paddingHorizontal: gutter,
-    paddingTop: space.sm,
-  },
-  exerciseItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    minHeight: 64,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg,
-    backgroundColor: color("surface"),
-  },
-  firstItem: {
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-  },
-  lastItem: {
-    borderBottomLeftRadius: radius.lg,
-    borderBottomRightRadius: radius.lg,
-  },
-  separatorWrap: {
-    backgroundColor: color("surface"),
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: space.lg,
-  },
-  exerciseInfo: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  });
+function Picker({ onClose, onSelect }: Omit<Props, "visible">) {
+  const { color } = useColors();
+  const [query, setQuery] = useState("");
+  const [muscle, setMuscle] = useState<MuscleGroup>("All");
+  const [equipment, setEquipment] = useState<EquipmentType>("All");
+  const words = query.trim().toLowerCase();
+  const found = EXERCISE_CATALOG.filter(
+    (ex) =>
+      (!words || [ex.name, ex.muscleGroup, ex.equipment].some((text) => text.toLowerCase().includes(words))) &&
+      (muscle === "All" || ex.muscleGroup === muscle) &&
+      (equipment === "All" || ex.equipment === equipment),
+  );
+
+  return (
+    <View style={styles.flex}>
+      <ModalHeader title="Add exercise" onClose={onClose} />
+      <View style={styles.filters}>
+        <SearchField value={query} onChange={setQuery} placeholder="Search exercises" />
+        <Filter options={MUSCLE_GROUPS} all="All muscles" value={muscle} onChange={setMuscle} />
+        <Filter options={EQUIPMENT_TYPES} all="Any equipment" value={equipment} onChange={setEquipment} />
+      </View>
+      <FlatList
+        data={found}
+        keyExtractor={(item) => item.id}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.list}
+        renderItem={({ item, index }) => (
+          <PressableRow
+            feedback="selection"
+            accessibilityRole="button"
+            accessibilityLabel={`Add ${item.name}`}
+            onPress={() => {
+              onClose();
+              onSelect(item);
+            }}
+            style={[
+              styles.row,
+              { backgroundColor: color("surface"), borderTopColor: color("border") },
+              index === 0 ? styles.first : styles.line,
+              index === found.length - 1 && styles.last,
+            ]}
+          >
+            <IconTile family="train" icon={DumbbellIcon} size={40} />
+            <View style={styles.flex}>
+              <Text weight="600" numberOfLines={2}>
+                {item.name}
+              </Text>
+              <Text variant="caption" tone="textSecondary">
+                {`${item.muscleGroup} · ${item.equipment}`}
+              </Text>
+            </View>
+            <PlusIcon size={20} color={color("textSecondary")} />
+          </PressableRow>
+        )}
+        ListEmptyComponent={
+          <EmptyState icon={SearchXIcon} title="No matches" message="Try another word, or fewer filters." />
+        }
+      />
+    </View>
+  );
+}
+
+function Filter<T extends string>({
+  options,
+  all,
+  value,
+  onChange,
+}: {
+  options: readonly T[];
+  /** What to call "All" in this row, so two rows of chips don't both start with the same word. */
+  all: string;
+  value: T;
+  onChange: (next: T) => void;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      style={styles.chips}
+      contentContainerStyle={styles.chipsRow}
+    >
+      {options.map((option) => (
+        <Chip
+          key={option}
+          label={option === "All" ? all : option}
+          accessibilityRole="radio"
+          selected={option === value}
+          onPress={() => {
+            onChange(option);
+          }}
+        />
+      ))}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  filters: { gap: space.md, paddingTop: space.sm, paddingBottom: space.md },
+  chips: { marginHorizontal: -space.lg },
+  chipsRow: { gap: space.sm, paddingHorizontal: space.lg, paddingVertical: 2 },
+  list: { paddingBottom: space["3xl"] },
+  row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md },
+  line: { borderTopWidth: 1 },
+  first: { borderTopStartRadius: radius.lg, borderTopEndRadius: radius.lg },
+  last: { borderBottomStartRadius: radius.lg, borderBottomEndRadius: radius.lg },
+});
