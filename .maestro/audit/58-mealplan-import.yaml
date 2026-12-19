@@ -1,0 +1,23 @@
+# Import a recipe (FD-12): from a pasted caption to the saved recipe.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(mealPlan)/import"
+      SCREEN: "screen-mealPlan-import"
+- extendedWaitUntil:
+    visible: "Paste the caption instead"
+    timeout: 15000
+- tapOn: "Paste the caption instead"
+- tapOn: "Caption or ingredients"
+- inputText: "2 cups rajma, 1 onion"
+- tapOn: "Read the caption"
+- extendedWaitUntil:
+    visible: "Per serving"
+    timeout: 20000
+- tapOn: "Save recipe"
+- extendedWaitUntil:
+    visible: "Saved to your recipes"
+    timeout: 5000

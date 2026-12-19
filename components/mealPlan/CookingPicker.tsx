@@ -52,8 +52,8 @@ export default function CookingPicker({ value, onChange, hasFridge }: Props) {
     <View style={styles.wrap}>
       {(["weekday", "weekend"] as const).map((key) => (
         <View key={key} style={styles.group}>
-          <Text variant="subhead" weight="600" tone="textSecondary">
-            {key === "weekday" ? "Weekdays: time to make one meal" : "Weekends: time to make one meal"}
+          <Text variant="caption" weight="700" tone="textSecondary">
+            {key === "weekday" ? "Cooking time on weekdays" : "And on weekends"}
           </Text>
           <Chips
             options={[...COOKING_MINUTES.map((m) => ({ key: String(m), label: `${m} min` })), { key: "any", label: "No limit" }]}
@@ -66,7 +66,7 @@ export default function CookingPicker({ value, onChange, hasFridge }: Props) {
       ))}
 
       <View style={styles.group}>
-        <Text variant="subhead" weight="600" tone="textSecondary">
+        <Text variant="caption" weight="700" tone="textSecondary">
           Who makes each meal?
         </Text>
         {COOKED_MEALS.map((meal) => (
@@ -129,8 +129,7 @@ function Chips({ options, selected, onSelect }: { options: { key: string; label:
 
 const styles = StyleSheet.create({
   wrap: {
-    gap: space["2xl"],
-    paddingBottom: space["2xl"],
+    gap: space.xl,
   },
   group: {
     gap: space.sm,

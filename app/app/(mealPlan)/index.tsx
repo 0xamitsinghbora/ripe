@@ -1,7 +1,7 @@
 import { UtensilsIcon } from "lucide-react-native";
 import { ScrollView, StyleSheet } from "react-native";
 import DietPlanView from "@/components/diet/DietPlanView";
-import DietPlanSkeleton from "@/components/diet/DietPlanSkeleton";
+import DietPlanMaking from "@/components/diet/DietPlanMaking";
 import EmptyMealPlan from "@/components/mealPlan/EmptyMealPlan";
 import { usePlanGeneration } from "@/lib/plans/planGeneration";
 import SafeArea from "@/components/ui/SafeArea";
@@ -15,7 +15,6 @@ export default function MealPlanScreen() {
 
   return (
     <SafeArea edges={["left", "right", "bottom"]} style={styles.screen}>
-
       {plan || generating ? (
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
@@ -23,7 +22,7 @@ export default function MealPlanScreen() {
           showsVerticalScrollIndicator={false}
         >
           {generating || !plan ? (
-            <DietPlanSkeleton meals={plan?.days[0]?.meals.length} />
+            <DietPlanMaking />
           ) : (
             <DietPlanView plan={plan} />
           )}

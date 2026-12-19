@@ -8,5 +8,9 @@ appId: com.ripe.app
       TO: "/app/(mealPlan)/craving"
       SCREEN: "screen-mealPlan-craving"
 - extendedWaitUntil:
-    visible: "Turn any craving into a balanced recipe"
+    visible: "Butter chicken"
     timeout: 15000
+- tapOn: "Pizza"
+- extendedWaitUntil:
+    visible: "Or have the real thing"
+    timeout: 20000

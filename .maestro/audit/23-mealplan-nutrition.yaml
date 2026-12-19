@@ -8,5 +8,5 @@ appId: com.ripe.app
       TO: "/app/(mealPlan)/nutrition"
       SCREEN: "screen-mealPlan-nutrition"
 - extendedWaitUntil:
-    visible: "Nutrition breakdown"
+    visible: "Planned per day"
     timeout: 15000

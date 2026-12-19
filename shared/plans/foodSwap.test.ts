@@ -36,6 +36,13 @@ describe("suggestFoodSwaps", () => {
     assert.deepEqual(suggestFoodSwaps({ ...base, food: rice }), suggestFoodSwaps({ ...base, food: rice }));
   });
 
+  it("never offers a serving too big to eat", () => {
+    const food = { name: "Low-Fat Paneer Bhurji", grams: 185, macros: { protein: 33, carbs: 8, fat: 20 }, calories: 350 };
+    const options = suggestFoodSwaps({ ...base, food, count: 50 });
+    assert.ok(options.length > 0);
+    assert.ok(options.every((option) => option.food.grams <= 400));
+  });
+
   it("returns nothing for a food not in the tables or with no calories", () => {
     assert.deepEqual(suggestFoodSwaps({ ...base, food: { ...rice, name: "Mystery stew" } }), []);
     assert.deepEqual(suggestFoodSwaps({ ...base, food: { ...rice, calories: 0 } }), []);

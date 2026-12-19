@@ -1,4 +1,4 @@
-# Meal plan wizard from the start to "Time and cooking".
+# Meal plan wizard from the start to "Your kitchen".
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,16 +8,14 @@ appId: com.ripe.app
       TO: "/app/(mealPlan)/generate"
       SCREEN: "screen-mealPlan-generate"
 - extendedWaitUntil:
-    visible: "What's your dietary preference?"
+    visible: "How do you like to eat?"
     timeout: 10000
-- tapOn: ".*Vegetarian.*"
+- tapOn: "Continue"
 - extendedWaitUntil:
-    visible: "Which part of India is your food from?"
+    visible: "What do you eat?"
     timeout: 5000
-- tapOn: "Next"
-- tapOn: "Next"
-- tapOn: "Next"
-- tapOn: "Next"
+- tapOn: "Veg"
+- tapOn: "Continue"
 - extendedWaitUntil:
-    visible: "Time and cooking"
+    visible: "Your kitchen"
     timeout: 10000

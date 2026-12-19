@@ -47,20 +47,17 @@ export function getDietaryPreferenceLabel(pref: DietaryPreference | undefined): 
   return DIET_COPY[pref ?? "none"].label;
 }
 
-const TIER_LABELS: Record<string, string> = {
-  budget: "Budget-friendly",
-  moderate: "Moderate",
-  premium: "Premium",
-};
+/** A budget tier's name, short enough for a title line with its amount. */
+export const TIER_LABELS = { budget: "Low cost", moderate: "Balanced", premium: "Flexible" } as const;
 
 /**
- * The budget with its amount, not just its name: "Moderate · ~₹250 / day",
+ * The budget with its amount, not just its name: "Balanced · ~₹250 / day",
  * or "₹5,000 / mo" for an amount the user typed.
  */
 export function getBudgetLabel(monthlyBudget: string | undefined): string {
   const value = monthlyBudget ?? "moderate";
   const tier = getLocalizedBudgetOptions().find((b) => b.id === value);
-  if (tier) return `${TIER_LABELS[tier.id] ?? tier.label} · ${tier.dailyRateFormatted}`;
+  if (tier) return `${TIER_LABELS[tier.id]} · ${tier.dailyRateFormatted}`;
   const amount = parseInt(value.replace(/[^0-9]/g, ""), 10);
   if (!Number.isFinite(amount) || amount <= 0) return value;
   const { currencySymbol } = getUserLocaleInfo();

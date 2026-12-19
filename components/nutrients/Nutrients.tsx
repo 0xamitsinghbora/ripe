@@ -16,7 +16,7 @@ type Props = {
   nutrients: NutrientsData;
   targets: NutrientTargets;
   period: NutrientPeriod;
-  header: React.ReactElement;
+  header?: React.ReactElement;
   /** Shown instead of the cards when there is nothing to add up. */
   empty?: string;
 };

@@ -1,94 +1,138 @@
-import { Stack } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { ActivityIcon } from "lucide-react-native";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import EmptyMealPlan from "@/components/mealPlan/EmptyMealPlan";
 import Nutrients from "@/components/nutrients/Nutrients";
-import SafeArea from "@/components/ui/SafeArea";
+import BarWeek from "@/components/ui/BarWeek";
+import ListRow from "@/components/ui/ListRow";
+import ListSection from "@/components/ui/ListSection";
+import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
 import Surface from "@/components/ui/Surface";
+import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";
-import { ScreenMain } from "@/components/ui/screen/ScreenMain";
-import { useAllMeals, useMealPlan, useProfile } from "@/lib/db/hooks";
-import { currentAdaptationWeek, getProfileAdaptation } from "@/lib/nutrition/adaptation";
-import { microGapsForDay } from "@/lib/mealPlan/proteinGap";
-import usePlanDayNutrition from "@/lib/mealPlan/usePlanDayNutrition";
+import { useMealPlan, useProfile } from "@/lib/db/hooks";
+import { updateProfileData } from "@/lib/db/repositories/profileRepository";
+import planDayTotals from "@/lib/mealPlan/planDayTotals";
+import { fiberNote, planCostNote, planWeek } from "@/lib/mealPlan/planWeek";
+import usePlanNotes from "@/lib/mealPlan/usePlanNotes";
 import { space } from "@/lib/ui/tokens";
 import type { DietPlan } from "@/shared/plans";
 
-/** Today's plan, nutrient by nutrient: the same screen Home's quality card opens. */
-export default function PlanNutrientsScreen() {
+/** FD-15: what the plan adds up to. `?view=nutrients` lists today's nutrients one by one. */
+export default function PlanNutritionScreen() {
   const plan = useMealPlan();
-
-  if (!plan) {
-    return (
-      <SafeArea edges={["left", "right", "bottom"]} style={styles.screen}>
-        <Stack.Screen options={{ title: "Today's meals" }} />
-        <EmptyMealPlan icon={ActivityIcon} />
-      </SafeArea>
-    );
-  }
-  return <PlanNutrients plan={plan} />;
-}
-
-function PlanNutrients({ plan }: { plan: DietPlan }) {
-  const profile = useProfile();
-  const meals = useAllMeals();
-  const adaptation = getProfileAdaptation(profile, meals);
-  const { day, targetMacros, nutrients } = usePlanDayNutrition(plan, new Date());
-  const fiber = day.nutrition?.fiberTarget ?? adaptation?.fiberBand.min;
-  const { protein, carbs, fat } = targetMacros;
-  const targets = useMemo(() => ({ protein, carbs, fat, fiber }), [protein, carbs, fat, fiber]);
-  // Moved here from the Diet tab, which keeps only what changes the next meal.
-  const microGaps = microGapsForDay(plan.dietaryPreference, day.nutrition);
-  const currentWeek = currentAdaptationWeek(profile);
-  const notes = [
-    microGaps.veganB12Target !== undefined
-      ? { warning: false, text: `Plant-based plans don't provide natural vitamin B12, include B12-fortified foods or a supplement (~${microGaps.veganB12Target.toFixed(1)} µg / day).` }
-      : microGaps.vegB12Gap
-        ? {
-            text: `Vitamin B12 is ~${microGaps.vegB12Gap.have} µg vs your ${microGaps.vegB12Gap.target} µg target on this budget. Add curd/milk or B12-fortified foods.`,
-            warning: true,
-          }
-        : undefined,
-    microGaps.ironGap
-      ? {
-          text: `Iron is ~${microGaps.ironGap.have} mg vs your ${microGaps.ironGap.target} mg target. Pair roasted chana, greens, or soaked sprouts with lemon/amla or double-fortified salt.`,
-          warning: true,
-        }
-      : undefined,
-    plan.adaptationWeek !== undefined && plan.adaptationWeek < currentWeek
-      ? { warning: false, text: `Your plan was built for Week ${plan.adaptationWeek}, regenerate when ready to step up to Week ${currentWeek} protein and fibre.` }
-      : currentWeek < 4
-        ? { warning: false, text: `Week ${currentWeek} gentle ramp: protein, fibre and prebiotics are stepping up gradually alongside water.` }
-        : undefined,
-    plan.stepFloor ? { warning: false, text: `Walk at least ${plan.stepFloor.toLocaleString()} steps a day` } : undefined,
-    plan.weekendBankingApplied ? { warning: false, text: "You eat 150 kcal less Monday to Friday, and 750 kcal more on Saturday" } : undefined,
-  ].filter((n) => n !== undefined);
+  const { view } = useLocalSearchParams<{ view?: string }>();
   return (
     <ScreenMain edges={[]}>
-      <Stack.Screen options={{ title: "Today's plan" }} />
-      <Nutrients
-        nutrients={nutrients}
-        targets={targets}
-        period="day"
-        header={
-          <View style={styles.notes}>
-            {notes.map((note) => (
-              <Surface key={note.text} tint={note.warning ? "carbs" : undefined} padding="md">
-                <Text variant="subhead">{note.text}</Text>
-              </Surface>
-            ))}
-          </View>
-        }
-      />
+      {!plan ? <EmptyMealPlan icon={ActivityIcon} /> : view === "nutrients" ? <TodayNutrients plan={plan} /> : <PlanWeek plan={plan} />}
     </ScreenMain>
   );
 }
 
+function PlanWeek({ plan }: { plan: DietPlan }) {
+  const router = useRouter();
+  const { data } = useProfile();
+  const week = useMemo(() => planWeek(plan, (meals) => planDayTotals(meals).totalMicros.fiber), [plan]);
+  const { notes, fiberGoal } = usePlanNotes(plan);
+  const cost = planCostNote(plan.budgetAnalysis?.estimatedMonthlyTotal);
+  const isBanked = plan.weekendBankingApplied === true;
+  const wantsBanking = data?.weekendBanking === true;
+  const banking =
+    wantsBanking === isBanked ? (isBanked ? "On Saturday" : "Off") : `${wantsBanking ? "Starts" : "Stops"} with your next plan`;
+  const tiles = [
+    { label: "Protein", family: "protein", grams: week.macros.protein },
+    { label: "Carbs", family: "carbs", grams: week.macros.carbs },
+    { label: "Fat", family: "fat", grams: week.macros.fat },
+  ] as const;
+
+  return (
+    <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right", "bottom"], style: styles.content }}>
+      <Surface style={styles.chart}>
+        <Text weight="700" accessibilityRole="header">
+          Planned per day
+        </Text>
+        <BarWeek title="Planned calories" days={week.days} highlightIndex={new Date().getDay()} />
+        {isBanked ? (
+          <Text variant="subhead" weight="500" tone="textSecondary">
+            150 kcal less on weekdays, so Saturday can have 750 more. The week adds up the same.
+          </Text>
+        ) : null}
+      </Surface>
+
+      <View style={styles.group}>
+        <Text variant="overline" tone="textSecondary" style={styles.heading}>
+          On average, a day has
+        </Text>
+        <View style={styles.tiles}>
+          {tiles.map((tile) => (
+            <Surface key={tile.label} padding="md" tint={tile.family} style={styles.tile}>
+              <Text variant="headline" weight="800" numeric>
+                {`${tile.grams} g`}
+              </Text>
+              <Text variant="caption">{tile.label}</Text>
+            </Surface>
+          ))}
+        </View>
+      </View>
+
+      <ListSection>
+        <ListRow
+          title="Save room for Saturday"
+          subtitle={banking}
+          trailing={
+            <Switch
+              value={wantsBanking}
+              disabled={!data}
+              accessibilityLabel="Save room for Saturday"
+              onValueChange={(weekendBanking) => {
+                if (data) updateProfileData({ ...data, weekendBanking });
+              }}
+            />
+          }
+        />
+        <ListRow title="Fibre" subtitle={fiberNote(week.fiber, fiberGoal)} />
+        {cost ? <ListRow title="Cost" subtitle={cost} /> : null}
+        <ListRow
+          title="Vitamins and minerals"
+          subtitle="What today’s meals have"
+          onPress={() => {
+            router.push({ pathname: "/app/(mealPlan)/nutrition", params: { view: "nutrients" } });
+          }}
+        />
+      </ListSection>
+
+      {notes.length > 0 ? (
+        <View style={styles.notes}>
+          {notes.map((note) => (
+            <Surface key={note.text} tint={note.isWarning ? "carbs" : undefined} padding="md">
+              <Text variant="subhead" weight="500">
+                {note.text}
+              </Text>
+            </Surface>
+          ))}
+        </View>
+      ) : null}
+    </ScreenMainScrollView>
+  );
+}
+
+function TodayNutrients({ plan }: { plan: DietPlan }) {
+  const { nutrients, targets } = usePlanNotes(plan);
+  return (
+    <>
+      <Stack.Screen options={{ title: "Today’s meals" }} />
+      <Nutrients nutrients={nutrients} targets={targets} period="day" />
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
+  content: { paddingTop: space.sm, gap: space["2xl"] },
+  chart: { gap: space.lg },
+  group: { gap: space.sm },
+  heading: { paddingHorizontal: space.xs },
+  tiles: { flexDirection: "row", gap: space.sm },
+  tile: { flex: 1, minWidth: 0 },
   notes: { gap: space.sm },
-  screen: {
-    flex: 1,
-    paddingHorizontal: 0,
-  },
 });

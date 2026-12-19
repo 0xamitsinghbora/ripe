@@ -76,6 +76,7 @@ export default function OnboardingStepLayout({
       )}
       {scrollView ? (
         <ScreenMainScrollView
+          hasStickyFooter
           scrollViewProps={{ onScroll, ...(keyboardShouldPersistTaps ? { keyboardShouldPersistTaps } : {}) }}
           safeAreaProps={{ edges: contentEdges, style: styles.content }}
         >
