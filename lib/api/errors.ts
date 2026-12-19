@@ -48,3 +48,8 @@ export function isOfflineError(error: unknown): boolean {
     (error.code === "offline" || error.code === "timeout")
   );
 }
+
+/** The server was never reached, or never answered: trying later can work. */
+export function isUnreachable(error: unknown): boolean {
+  return error instanceof ApiRequestError && (error.code === "offline" || error.code === "timeout");
+}

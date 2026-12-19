@@ -26,6 +26,12 @@ describe("dueQueuedMeals", () => {
     assert.equal(dueQueuedMeals([entry("a", 0, 9, now - 59 * MIN)], now).length, 0);
   });
 
+  it("skips the waits once the server is back", () => {
+    const now = 100 * MIN;
+    assert.equal(dueQueuedMeals([entry("a", 0, 9, now - MIN)], now, true).length, 1);
+    assert.equal(dueQueuedMeals([entry("a", now - QUEUE_GIVE_UP_MS)], now, true).length, 0);
+  });
+
   it("stops trying after a week", () => {
     const now = QUEUE_GIVE_UP_MS + 1;
     assert.equal(dueQueuedMeals([entry("a", 0)], now).length, 0);
