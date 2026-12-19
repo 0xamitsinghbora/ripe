@@ -11,7 +11,6 @@ import { weightNote } from "@/lib/progress/weightNote";
 import { fontFamilyFor } from "@/lib/ui/fonts";
 import { radius, space, typeScale } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
-import useKeyboardHeight from "@/lib/ui/useKeyboardHeight";
 import { weightInUnit, weightToKg } from "@/lib/units/conversions";
 import { formatLocalDate, formatTime } from "@/lib/units/temporal";
 import useWeightUnit from "@/lib/units/useWeightUnit";
@@ -54,7 +53,6 @@ function WeightForm({ onClose }: { onClose: () => void }) {
   const { color } = useColors();
   const unit = useWeightUnit();
   const inputRef = useRef<TextInput>(null);
-  const keyboardHeight = useKeyboardHeight();
   const last = useWeighIns().at(-1);
   const profileKg = useProfile().data?.weight;
   const start = round1(weightInUnit(last?.kg ?? profileKg ?? FALLBACK_KG, unit)).toFixed(1);
@@ -142,8 +140,6 @@ function WeightForm({ onClose }: { onClose: () => void }) {
       <Button size="lg" disabled={!isValid} onPress={save}>
         Save
       </Button>
-      {/* The sheet lives in a Modal, which doesn't move for the keyboard. */}
-      {keyboardHeight > 0 ? <View style={{ height: keyboardHeight - space["2xl"] }} /> : null}
     </>
   );
 }

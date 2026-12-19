@@ -32,7 +32,6 @@ export default function ActiveWorkoutMiniBar() {
         : activeSession.exercises.length > 0
           ? "Every set done"
           : "No exercises yet";
-  const title = stale ? activeSession.title : `${activeSession.title} · ${formatElapsed(activeSession.durationSeconds)}`;
 
   return (
     <Animated.View
@@ -57,9 +56,17 @@ export default function ActiveWorkoutMiniBar() {
       >
         <IconTile family="train" icon={DumbbellIcon} size={36} />
         <View style={styles.text}>
-          <Text variant="callout" weight="800" numeric numberOfLines={1} color={inkPanel.text}>
-            {title}
-          </Text>
+          {/* Apart, so a long name is cut short and the clock never is. */}
+          <View style={styles.title}>
+            <Text variant="callout" weight="800" numberOfLines={1} color={inkPanel.text} style={styles.name}>
+              {activeSession.title}
+            </Text>
+            {stale ? null : (
+              <Text variant="callout" weight="800" numeric color={inkPanel.text}>
+                {` · ${formatElapsed(activeSession.durationSeconds)}`}
+              </Text>
+            )}
+          </View>
           <Text variant="caption" weight="500" numeric numberOfLines={1} color={inkPanel.soft}>
             {status}
           </Text>
@@ -84,5 +91,7 @@ const styles = StyleSheet.create({
     paddingEnd: 10,
   },
   text: { flex: 1, minWidth: 0, gap: 2 },
+  title: { flexDirection: "row", alignItems: "center" },
+  name: { flexShrink: 1 },
   chevron: { width: 40, height: 40, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
 });
