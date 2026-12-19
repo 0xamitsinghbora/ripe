@@ -17,6 +17,13 @@ test("dayTargetNote: says why the target moved", () => {
   );
 });
 
+test("dayTargetNote: weekend banking says where the calories go", () => {
+  assert.equal(dayTargetNote({ change: -150, reasons: [], banked: -150, paused: false }), "Saving 150 for Saturday");
+  assert.equal(dayTargetNote({ change: 750, reasons: [], banked: 750, paused: false }), "750 extra you saved on weekdays");
+  // A second reason on the same day: the plain sentence covers both.
+  assert.equal(dayTargetNote({ change: -250, reasons: ["craving_trim"], banked: -150, paused: false }), "Trimmed 250 for a treat");
+});
+
 test("dayTargetNote: a pause comes first", () => {
   assert.equal(dayTargetNote({ change: 400, reasons: ["festival_day"], paused: true }), "Paused: maintenance");
 });

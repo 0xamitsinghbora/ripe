@@ -9,6 +9,7 @@ import HomeMiniCards from "@/components/home/HomeMiniCards";
 import HomeRecentlyLogged from "@/components/home/HomeRecentlyLogged";
 import HomeWorkoutCard from "@/components/home/HomeWorkoutCard";
 import { useTabScreenBottomInset } from "@/components/tabs/constants";
+import OfflineNote from "@/components/ui/OfflineNote";
 import SafeArea from "@/components/ui/SafeArea";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
@@ -106,6 +107,10 @@ export default function HomeScreen() {
             isToday={isToday}
             week={isFirstDay ? undefined : { open: showWeek, onToggle: toggleWeek }}
           />
+
+          {isToday ? (
+            <OfflineNote hasWaitingPhoto={dayMeals.some((m) => m.status === "pending" && m.photoUri !== undefined)} />
+          ) : null}
 
           {showWeek ? (
             <GestureDetector gesture={stripSwipe}>

@@ -22,6 +22,8 @@ export type PeriodEntry = {
 
 export type CycleLog = {
   enabled: boolean;
+  /** Off: weigh-ins around a period count like any other. On unless turned off. */
+  hidesWaterDays?: boolean;
   /** Oldest first. */
   periods: PeriodEntry[];
 };
@@ -91,6 +93,57 @@ export function isWaterDay(at: number, periods: readonly PeriodEntry[], stage?: 
     const offset = differenceInCalendarDays(day, start);
     return offset >= -WATER_DAYS_BEFORE && offset <= WATER_DAYS_AFTER;
   });
+}
+
+/** Days of a cycle drawn as the period itself. */
+export const PERIOD_DAYS = 5;
+
+export type CyclePhase = {
+  /** 1 on the first day of the period. */
+  day: number;
+  /** The usual cycle, in days. */
+  length: number;
+  /** Days until the next period is expected; negative when it is late. */
+  daysLeft: number;
+};
+
+/** Where today is in the cycle. Undefined with nothing logged, after menopause, or when a log is clearly missing. */
+export function cyclePhase(periods: readonly PeriodEntry[], now: number, stage?: MenopauseStage): CyclePhase | undefined {
+  if (stage === "menopause") return undefined;
+  const today = new Date(now);
+  const last = starts(periods).filter((d) => differenceInCalendarDays(today, d) >= 0).at(-1);
+  if (!last) return undefined;
+  const length = cycleLength(periods, stage);
+  const day = differenceInCalendarDays(today, last) + 1;
+  // More than a whole cycle late says nothing about today.
+  if (day > length * 2) return undefined;
+  return { day, length, daysLeft: length + 1 - day };
+}
+
+/** "Period likely in 5 days". */
+export function cycleHeadline({ day, daysLeft }: CyclePhase): string {
+  if (day <= PERIOD_DAYS) return "Your period";
+  if (daysLeft > 1) return `Period likely in ${daysLeft} days`;
+  if (daysLeft === 1) return "Period likely tomorrow";
+  if (daysLeft === 0) return "Period likely today";
+  return daysLeft === -1 ? "1 day later than usual" : `${-daysLeft} days later than usual`;
+}
+
+/** Why the scale may read high now; undefined on days it shouldn't. */
+export function cycleWaterNote(phase: CyclePhase): string | undefined {
+  if (phase.daysLeft >= 0 && phase.daysLeft <= WATER_DAYS_BEFORE) {
+    return "Water weight often rises 1 to 2 kg this week. It is not fat; it goes in a few days.";
+  }
+  if (phase.day <= WATER_DAYS_AFTER + 1) return "Water weight usually goes in the next few days. It is not fat.";
+  return undefined;
+}
+
+/** The short value for a settings row: "Day 24", "On", "Off". */
+export function cycleValue(log: CycleLog, now: number, stage?: MenopauseStage): string {
+  if (stage === "menopause") return "Menopause";
+  if (!log.enabled) return stage === "perimenopause" ? "Perimenopause" : "Off";
+  const phase = cyclePhase(log.periods, now, stage);
+  return phase ? `Day ${phase.day}` : "On";
 }
 
 /** The log with a period added, or the same day's entry replaced. */

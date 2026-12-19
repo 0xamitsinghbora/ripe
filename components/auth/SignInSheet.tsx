@@ -100,7 +100,7 @@ export default function SignInSheet({
       await sendEmailOtp(email);
       setStep("otp");
       setResendCooldown(30);
-      Toast.show({ text: "Verification code sent to your email.", variant: "success" });
+      Toast.show({ text: "Code sent to your email", variant: "success" });
     } catch (err) {
       trackEvent("auth_failed", {
         provider: "email_otp",
@@ -119,7 +119,7 @@ export default function SignInSheet({
     try {
       await sendEmailOtp(email);
       setResendCooldown(30);
-      Toast.show({ text: "New verification code sent.", variant: "success" });
+      Toast.show({ text: "New code sent", variant: "success" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not resend code.");
     } finally {
@@ -129,7 +129,7 @@ export default function SignInSheet({
 
   const handleVerifyOtp = async () => {
     if (otp.trim().length < 6) {
-      setError("Enter the 6-digit verification code.");
+      setError("Enter the 6-digit code.");
       return;
     }
     setBusy(true);
@@ -163,20 +163,12 @@ export default function SignInSheet({
         contentContainerStyle={styles.sheetContent}
       >
         <View style={styles.header}>
-          <Text variant="overline" tone="diet">
-            Account & sync
-          </Text>
-          <Title
-            variant="title1"
-            serif
-            highlight={step === "email" ? "Ripe" : "code"}
-            highlightTone="diet"
-          >
-            {step === "email" ? "Sign in to Ripe" : "Enter verification code"}
+          <Title accessibilityRole="header">
+            {step === "email" ? "Sign in to Ripe" : "Enter your code"}
           </Title>
           <Text variant="subhead" tone="textSecondary">
             {step === "email"
-              ? subtitle ?? "Back up your meals, workouts, and Ripe Pro across devices."
+              ? subtitle ?? "Back up your meals and workouts, and use them on every phone."
               : `Enter the 6-digit code sent to ${email.trim().toLowerCase()}.`}
           </Text>
         </View>
@@ -203,14 +195,14 @@ export default function SignInSheet({
                       />
                     </View>
                   ) : social.apple === "web" ? (
-                    <Button variant="outline" disabled={busy} onPress={() => void social.signIn("apple")}>
+                    <Button variant="secondary" disabled={busy} onPress={() => void social.signIn("apple")}>
                       Continue with Apple
                     </Button>
                   ) : null}
 
                   {social.google ? (
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       disabled={busy}
                       icon={<GoogleMark fill={color("text")} />}
                       onPress={() => {
@@ -240,6 +232,8 @@ export default function SignInSheet({
               autoCapitalize="none"
               keyboardType="email-address"
               autoComplete="email"
+              returnKeyType="send"
+              onSubmitEditing={() => void handleSendOtp()}
               editable={!busy}
             />
           </>
@@ -249,12 +243,14 @@ export default function SignInSheet({
             value={otp}
             onChangeText={(text) => {
               setOtp(normalizeOtpInput(text));
+              setError(null);
             }}
             placeholder="123456"
             keyboardType="number-pad"
             autoComplete="one-time-code"
             textContentType="oneTimeCode"
             maxLength={6}
+            onSubmitEditing={() => void handleVerifyOtp()}
             editable={!busy}
           />
         )}
@@ -271,23 +267,23 @@ export default function SignInSheet({
 
         <View style={styles.actions}>
           {step === "email" ? (
-            <Button disabled={busy} onPress={() => void handleSendOtp()}>
+            <Button size="lg" disabled={busy} onPress={() => void handleSendOtp()}>
               {busy ? "Sending…" : "Send sign-in code"}
             </Button>
           ) : (
             <>
-              <Button disabled={busy} onPress={() => void handleVerifyOtp()}>
-                {busy ? "Verifying…" : "Verify & sign in"}
+              <Button size="lg" disabled={busy} onPress={() => void handleVerifyOtp()}>
+                {busy ? "Verifying…" : "Sign in"}
               </Button>
               <Button
-                variant="outline"
+                variant="secondary"
                 disabled={busy || resendCooldown > 0}
                 onPress={() => void handleResendOtp()}
               >
                 {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : "Resend code"}
               </Button>
               <Button
-                variant="ghost"
+                variant="text"
                 disabled={busy}
                 onPress={() => {
                   setStep("email");

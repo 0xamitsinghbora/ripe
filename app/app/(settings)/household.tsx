@@ -1,251 +1,187 @@
-import { useRef, useState } from "react";
+import { ChevronRightIcon, PlusIcon, Share2Icon } from "lucide-react-native";
+import { useState } from "react";
 import { Share, StyleSheet, View } from "react-native";
-import { Share2Icon } from "lucide-react-native";
-
+import PartnerSheet from "@/components/settings/PartnerSheet";
 import Button from "@/components/ui/Button";
-import Chip from "@/components/ui/Chip";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
-import Surface from "@/components/ui/Surface";
+import PressableRow from "@/components/ui/PressableRow";
+import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
 import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";
-import TextInput from "@/components/ui/TextInput";
-import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
-import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
 import { useProfile } from "@/lib/db/hooks";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
 import { getDietaryPreferenceLabel } from "@/lib/mealPlan/labels";
-import { haptic } from "@/lib/ui/haptics";
-import { space } from "@/lib/ui/tokens";
+import { radius, space, type FamilyKey } from "@/lib/ui/tokens";
+import useColorFamily from "@/lib/ui/useColorFamily";
 import useColors from "@/lib/ui/useColors";
-import type { ProfileData } from "@/shared/domain";
-import {
-  decodeHouseholdInvite,
-  encodeHouseholdInvite,
-  sharedBaseDiet,
-} from "@/shared/plans/household";
+import type { HouseholdSettings, ProfileData } from "@/shared/domain";
+import { encodeHouseholdInvite } from "@/shared/plans/household";
 
-const PARTNER_DIETS: NonNullable<ProfileData["dietaryPreference"]>[] = [
-  "vegetarian",
-  "jain",
-  "vegan",
-  "eggetarian",
-  "none",
-];
+type PersonProps = {
+  family: FamilyKey;
+  name: string;
+  kcal: number | undefined;
+  diet: ProfileData["dietaryPreference"];
+  onPress?: () => void;
+};
 
-/**
- * Couple / Household shared-kitchen settings.
- * Completely separate from Travel mode and excludes weight logs and cycle
- * data from partner sharing.
- */
+/** One person at the table: their label's first letter, calories and diet. */
+function Person({ family, name, kcal, diet, onPress }: PersonProps) {
+  const { color } = useColors();
+  const { tint, ink } = useColorFamily(family);
+  const about = [
+    kcal === undefined ? undefined : `${Math.round(kcal).toLocaleString("en-IN")} kcal`,
+    getDietaryPreferenceLabel(diet ?? "none"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const content = (
+    <>
+      <View style={[styles.circle, { backgroundColor: tint }]}>
+        <Text weight="800" color={ink}>
+          {name.charAt(0).toUpperCase()}
+        </Text>
+      </View>
+      <View style={styles.text}>
+        <Text weight="600" numberOfLines={1}>
+          {name}
+        </Text>
+        <Text variant="caption" tone="textSecondary" numeric>
+          {about}
+        </Text>
+      </View>
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View accessible style={styles.row}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <PressableRow accessibilityRole="button" accessibilityLabel={`${name}, ${about}`} onPress={onPress} style={styles.row}>
+      {content}
+      <ChevronRightIcon size={18} color={color("textTertiary")} />
+    </PressableRow>
+  );
+}
+
+/** YU-07: who you cook for, so portions and shopping fit everyone. */
 export default function HouseholdScreen() {
   const { color } = useColors();
-  const profile = useProfile();
-  const data = profile.data;
-  const saved = data?.household;
+  const { data, targets } = useProfile();
+  const [isEditing, setIsEditing] = useState(false);
+  if (!data) return null;
 
-  const [enabled, setEnabled] = useState(saved?.enabled ?? false);
-  const [diet, setDiet] = useState<NonNullable<ProfileData["dietaryPreference"]>>(
-    saved?.partner?.dietaryPreference ?? "vegetarian"
-  );
-  const [formSeed, setFormSeed] = useState(0);
-  const nameRef = useRef(saved?.partner?.name ?? "");
-  const caloriesRef = useRef(
-    saved?.partner?.targetCalories ? String(saved.partner.targetCalories) : "1600"
-  );
-  const inviteInputRef = useRef("");
-
-  const persist = (nextEnabled: boolean, partnerName: string, partnerDiet: NonNullable<ProfileData["dietaryPreference"]>, partnerKcal: string) => {
-    if (!data) return;
-    const kcal = parseInt(partnerKcal.replace(/[^0-9]/g, ""), 10);
-    updateProfileData({
-      ...data,
-      household: {
-        enabled: nextEnabled,
-        partner: {
-          name: partnerName.trim() || "Partner",
-          dietaryPreference: partnerDiet,
-          ...(Number.isFinite(kcal) && kcal >= 800 && kcal <= 6000 ? { targetCalories: kcal } : {}),
-          ...(saved?.partner?.allergies?.length ? { allergies: saved.partner.allergies } : {}),
+  const { household } = data;
+  const partner = household?.partner;
+  const save = (next: HouseholdSettings | undefined) => {
+    updateProfileData({ ...data, household: next });
+  };
+  const remove = () => {
+    save(undefined);
+    Toast.show({
+      text: `${partner?.name ?? "Partner"} removed`,
+      action: {
+        label: "Undo",
+        onPress: () => {
+          save(household);
         },
       },
     });
   };
 
-  const saveForm = () => {
-    persist(enabled, nameRef.current, diet, caloriesRef.current);
-    haptic.success();
-    Toast.show({ text: "Household kitchen saved", variant: "success" });
-  };
-
-  const importCode = () => {
-    const partner = decodeHouseholdInvite(inviteInputRef.current);
-    if (!partner) {
-      Toast.show({ text: "That isn't a valid household kitchen code.", variant: "error" });
-      return;
-    }
-    nameRef.current = partner.name;
-    setDiet(partner.dietaryPreference);
-    caloriesRef.current = String(partner.targetCalories ?? 1600);
-    setEnabled(true);
-    if (data) {
-      updateProfileData({
-        ...data,
-        household: { enabled: true, partner },
-      });
-    }
-    inviteInputRef.current = "";
-    setFormSeed((s) => s + 1);
-    haptic.success();
-    Toast.show({ text: `Linked kitchen with ${partner.name}`, variant: "success" });
-  };
-
-  const shareMyCode = async () => {
-    if (!data) return;
-    const code = encodeHouseholdInvite(data, "Me", profile.targets.calories);
-    await Share.share({ message: code });
-  };
-
-  const base = sharedBaseDiet(data?.dietaryPreference, diet);
-
   return (
     <ScreenMain edges={[]}>
-      <ScreenMainScrollView
-        scrollViewProps={{ keyboardShouldPersistTaps: "handled" }}
-        safeAreaProps={{ edges: ["left", "right", "bottom"] }}
-      >
-        <ScreenMainTitle description="Cook one vegetarian base pot together with modular non-veg add-ons and combine cook/grocery quantities." />
-
-        <ListSection>
-          <ListRow
-            title="Shared kitchen mode"
-            subtitle="Scales shared dishes for 2."
-            chevron={false}
-            trailing={
-              <Switch
-                value={enabled}
-                onValueChange={(on) => {
-                  setEnabled(on);
-                  persist(on, nameRef.current, diet, caloriesRef.current);
+      <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right", "bottom"] }}>
+        <View style={styles.stack}>
+          <ListSection>
+            <Person family="train" name="You" kcal={targets.calories} diet={data.dietaryPreference} />
+            {partner ? (
+              <Person
+                family="water"
+                name={partner.name}
+                kcal={partner.targetCalories}
+                diet={partner.dietaryPreference}
+                onPress={() => {
+                  setIsEditing(true);
                 }}
-                accessibilityLabel="Shared kitchen mode"
               />
-            }
-          />
-        </ListSection>
+            ) : null}
+          </ListSection>
 
-        {enabled ? (
-          <View style={styles.form}>
-            <Surface padding="lg" style={styles.card}>
-              <Title variant="title2" serif>
-                Partner kitchen
-              </Title>
-
-              <Text variant="overline" tone="textSecondary">
-                Partner’s name
-              </Text>
-              <TextInput
-                key={`hh-name-${formSeed}`}
-                defaultValue={nameRef.current}
-                onChangeText={(txt) => {
-                  nameRef.current = txt;
-                }}
-                placeholder="e.g. Priya"
-              />
-
-              <Text variant="overline" tone="textSecondary">
-                Partner’s diet
-              </Text>
-              <View style={styles.chips}>
-                {PARTNER_DIETS.map((option) => (
-                  <Chip
-                    key={option}
-                    label={getDietaryPreferenceLabel(option)}
-                    selected={diet === option}
-                    selectedTone="diet"
-                    accessibilityRole="radio"
-                    onPress={() => {
-                      haptic.selection();
-                      setDiet(option);
+          {partner ? (
+            <ListSection>
+              <ListRow
+                title="Cook for both of us"
+                subtitle="Portions and shopping for two. The dish is the same."
+                trailing={
+                  <Switch
+                    value={household.enabled}
+                    accessibilityLabel="Cook for both of us"
+                    onValueChange={(enabled) => {
+                      save({ ...household, enabled });
                     }}
                   />
-                ))}
-              </View>
-
-              <Text variant="overline" tone="textSecondary">
-                Partner’s daily calories (optional)
-              </Text>
-              <TextInput
-                key={`hh-cal-${formSeed}`}
-                defaultValue={caloriesRef.current}
-                onChangeText={(txt) => {
-                  caloriesRef.current = txt;
-                }}
-                keyboardType="numeric"
-                placeholder="1600"
+                }
               />
+              <ListRow title={`Remove ${partner.name}`} chevron={false} onPress={remove} />
+            </ListSection>
+          ) : (
+            <Button
+              size="lg"
+              variant="secondary"
+              icon={<PlusIcon size={20} color={color("text")} />}
+              onPress={() => {
+                setIsEditing(true);
+              }}
+            >
+              Add someone
+            </Button>
+          )}
 
-              <Text variant="caption" tone="textSecondary">
-                {`Shared family pot uses a ${getDietaryPreferenceLabel(base)} base; separate add-ons stay 1× for you.`}
-              </Text>
+          <Text variant="caption" tone="textSecondary" style={styles.note}>
+            Only your own meals count toward your targets.
+          </Text>
 
-              <Button onPress={saveForm}>Save</Button>
-            </Surface>
-
-            <Surface tone="raised" padding="lg" style={styles.card}>
-              <Text variant="overline" tone="textSecondary">
-                Link via partner kitchen code
-              </Text>
-              <TextInput
-                key={`hh-code-${formSeed}`}
-                defaultValue={inviteInputRef.current}
-                onChangeText={(txt) => {
-                  inviteInputRef.current = txt;
-                }}
-                placeholder="Paste RIPE-HH-… code"
-              />
-              <View style={styles.codeActions}>
-                <Button variant="secondary" size="md" style={styles.flex} onPress={importCode}>
-                  Use code
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  style={styles.flex}
-                  icon={<Share2Icon size={16} color={color("text")} />}
-                  onPress={() => void shareMyCode()}
-                >
-                  Share my code
-                </Button>
-              </View>
-            </Surface>
-          </View>
-        ) : null}
+          <ListSection footer="Your calories, diet and allergies, so they can add you in their Ripe. Never your weight or cycle.">
+            <ListRow
+              icon={Share2Icon}
+              title="Share my kitchen code"
+              chevron={false}
+              onPress={() => {
+                void Share.share({ message: encodeHouseholdInvite(data, "Partner", targets.calories) });
+              }}
+            />
+          </ListSection>
+        </View>
       </ScreenMainScrollView>
+      <PartnerSheet
+        visible={isEditing}
+        partner={partner}
+        myDiet={data.dietaryPreference}
+        onClose={() => {
+          setIsEditing(false);
+        }}
+        onSave={(next) => {
+          save({ enabled: household?.enabled ?? true, partner: next });
+          setIsEditing(false);
+          Toast.show({ text: `Cooking for you and ${next.name}`, variant: "success" });
+        }}
+      />
     </ScreenMain>
   );
 }
 
+const CIRCLE = 40;
+
 const styles = StyleSheet.create({
-  form: {
-    paddingTop: space["2xl"],
-    paddingBottom: space["3xl"],
-    gap: space.lg,
-  },
-  card: {
-    gap: space.md,
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: space.sm,
-  },
-  codeActions: {
-    flexDirection: "row",
-    gap: space.sm,
-  },
-  flex: {
-    flex: 1,
-  },
+  stack: { gap: space.md },
+  row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, paddingEnd: space.lg },
+  circle: { width: CIRCLE, height: CIRCLE, borderRadius: radius.full, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  text: { flex: 1, minWidth: 0 },
+  note: { paddingHorizontal: space.xs },
 });

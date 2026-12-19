@@ -1,0 +1,16 @@
+# Settings: Change goal (YU-03). Nothing saves before the footer button.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/goal"
+      SCREEN: "screen-settings-goal"
+- extendedWaitUntil:
+    visible: "Lose weight"
+    timeout: 15000
+- tapOn: "Keep weight"
+- extendedWaitUntil:
+    visible: "Use .* a day"
+    timeout: 15000

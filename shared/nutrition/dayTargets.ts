@@ -43,6 +43,21 @@ export function isPaused(pause: PlanPause | undefined, day: number): pause is Pl
   return pause !== undefined && day >= pause.from && day < pause.until;
 }
 
+/** Weekend banking: kcal held back each day Monday to Friday. */
+export const BANK_PER_WEEKDAY = 150;
+
+/**
+ * What weekend banking moves on one day: up to 150 off Monday to Friday, and
+ * the five days' sum on Saturday. A target near the floor banks less, so no
+ * weekday drops under it and the week still adds up.
+ */
+export function weekendBankKcal(day: number, base: number, floor: number): number {
+  const weekday = new Date(day).getDay();
+  const held = Math.min(BANK_PER_WEEKDAY, Math.max(0, Math.round(base - floor)));
+  if (weekday >= 1 && weekday <= 5) return held === 0 ? 0 : -held;
+  return weekday === 6 ? held * 5 : 0;
+}
+
 /**
  * The calorie target for one day: maintenance while paused, otherwise the
  * profile target plus that day's adjustments, never below the safety floor.
@@ -53,9 +68,12 @@ export function dayCalorieTarget(input: {
   adjustments: readonly DayAdjustment[];
   floor: number;
   pause?: PlanPause;
+  /** The user saves calories on weekdays for Saturday. */
+  weekendBanking?: boolean;
 }): number {
   if (isPaused(input.pause, input.day)) return Math.round(input.pause.maintenanceKcal);
-  const delta = input.adjustments.filter((a) => a.day === input.day).reduce((sum, a) => sum + a.kcal, 0);
+  const banked = input.weekendBanking ? weekendBankKcal(input.day, input.base, input.floor) : 0;
+  const delta = banked + input.adjustments.filter((a) => a.day === input.day).reduce((sum, a) => sum + a.kcal, 0);
   return Math.round(Math.max(input.floor, input.base + delta));
 }
 

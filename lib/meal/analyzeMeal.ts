@@ -2,14 +2,16 @@ import { barcodeProductToFood, type BarcodeProduct } from "@/shared/barcode";
 import type { MealType } from "@/shared/domain";
 import buildMealItemInput from "@/shared/nutrition/buildMealItemInput";
 import * as api from "../api/client";
-import { ApiRequestError } from "../api/errors";
+import { ApiRequestError, isUnreachable } from "../api/errors";
 import {
   createMeal,
+  getMeal,
   getMealWithItems,
   logCompletedMeal,
   replaceMealItems,
   updateMeal,
 } from "../db/repositories/mealRepository";
+import { enqueueTextMeal } from "../db/repositories/textMealQueueRepository";
 import { compressMealPhoto } from "../image/compressMealPhoto";
 import persistMealImage, { deleteLocalMealImage } from "../image/persistMealImage";
 import { lookupBarcodeWithCache } from "../nutrition/barcodeCache";
@@ -84,7 +86,10 @@ async function runPhotoAnalysis(
   }
 }
 
-/** Creates a meal from a photo, trying free on-device barcode + label OCR detection first. */
+/**
+ * Creates a meal from a photo, trying free on-device barcode + label OCR
+ * detection first. Offline, the meal is queued: `isQueuedTextMeal(id)`.
+ */
 export async function analyzeMealPhoto(photoUri: string, locale?: string): Promise<string> {
   const meal = createMeal({ status: "processing" });
   try {
@@ -103,6 +108,12 @@ export async function analyzeMealPhoto(photoUri: string, locale?: string): Promi
     await runPhotoAnalysis(meal.id, persistedUri, "analyzeMealPhoto", locale, compressed.bytes);
     return meal.id;
   } catch (error) {
+    // Offline: the photo is kept and read by itself once the server answers.
+    if (isUnreachable(error) && getMeal(meal.id)?.photoUri) {
+      updateMeal(meal.id, { status: "pending" });
+      enqueueTextMeal({ mealId: meal.id, description: "", isPhoto: true, queuedAt: Date.now(), attempts: 0 });
+      return meal.id;
+    }
     if (!isUnrecoverablePhotoError(error)) {
       logError("analyzeMealPhoto error", error);
       updateMeal(meal.id, { status: "error" });

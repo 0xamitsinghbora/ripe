@@ -1,417 +1,213 @@
+import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking, StyleSheet, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import { MinusIcon, PlusIcon } from "lucide-react-native";
-import SingleSelectSection from "@/components/settings/SingleSelectSection";
+import ReminderSheets, { toneName, type ReminderSheet } from "@/components/settings/ReminderSheets";
+import Button from "@/components/ui/Button";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
-import PressableScale from "@/components/ui/PressableScale";
+import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
+import Stepper from "@/components/ui/Stepper";
 import Surface from "@/components/ui/Surface";
 import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";
-import Button from "@/components/ui/Button";
 import { Toast } from "@/components/ui/Toast";
-import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
 import { useProfile } from "@/lib/db/hooks";
-import { mealTypeLabel } from "@/lib/meal/mealTypes";
 import {
   canNotify,
   disableNotifications,
   enableNotifications,
   sendDemoNotifications,
+  unmuteNotificationKind,
   updateNotificationSettings,
   useNotificationSettings,
 } from "@/lib/notifications/notifications";
-import type { MealSlot, NudgeTone } from "@/lib/notifications/planner";
-import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
-import { formatTime } from "@/lib/units/temporal";
+import { MAX_PER_DAY_RANGE } from "@/lib/notifications/planner";
+import { pausedKinds } from "@/lib/notifications/reminderSummary";
+import { space } from "@/lib/ui/tokens";
+import { clockTime } from "@/lib/units/clockTime";
 import { dayRollover } from "@/shared/domain";
 
-const STEP_MINUTES = 30;
-const SLOTS: MealSlot[] = ["breakfast", "lunch", "dinner"];
-const TONES: NudgeTone[] = ["balanced", "gentle", "direct"];
+type Toggle = "mealReminders" | "nudges" | "planUpdates" | "weeklyReport" | "prepReminders" | "waterReminders";
 
-const TONE_COPY: Record<NudgeTone, { title: string; hint: string }> = {
-  balanced: {
-    title: "Focus coach",
-    hint: "Motivating reminders tied to your reasons, without guilt",
-  },
-  gentle: {
-    title: "Gentle",
-    hint: "Calm, low-pressure check-ins",
-  },
-  direct: {
-    title: "Direct",
-    hint: "Tough-love accountability when you miss a day",
-  },
-};
-
-function TimeStepper({ minutes, onChange, label }: { minutes: number; onChange: (m: number) => void; label: string }) {
-  const { color } = useColors();
-  const time = new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60).getTime();
-  const step = (dir: 1 | -1) => {
-    onChange((minutes + dir * STEP_MINUTES + 24 * 60) % (24 * 60));
-  };
-  const stepSize = space["3xl"];
-  const hitMargin = (minTouch - stepSize) / 2;
-
-  return (
-    <View style={styles.stepper}>
-      <PressableScale
-        feedback="selection"
-        accessibilityRole="button"
-        hitSlop={hitMargin}
-        onPress={() => { step(-1); }}
-        accessibilityLabel={`${label} reminder earlier`}
-        style={[
-          styles.stepButton,
-          { backgroundColor: color("fill"), borderColor: color("border") },
-        ]}
-      >
-        <MinusIcon size={16} color={color("text")} />
-      </PressableScale>
-      <Text variant="subhead" numeric style={styles.time}>
-        {formatTime(time)}
-      </Text>
-      <PressableScale
-        feedback="selection"
-        accessibilityRole="button"
-        hitSlop={hitMargin}
-        onPress={() => { step(1); }}
-        accessibilityLabel={`${label} reminder later`}
-        style={[
-          styles.stepButton,
-          { backgroundColor: color("fill"), borderColor: color("border") },
-        ]}
-      >
-        <PlusIcon size={16} color={color("text")} />
-      </PressableScale>
-    </View>
-  );
-}
-
-export default function NotificationSettingsScreen() {
-  const { color } = useColors();
+/** YU-08: each reminder says when it fires, and the rules that keep them few. */
+export default function RemindersScreen() {
   const { demo } = useLocalSearchParams<{ demo?: string }>();
-  const profileData = useProfile().data;
-  const rollover = dayRollover(profileData);
+  const rollover = dayRollover(useProfile().data);
   const settings = useNotificationSettings();
-  const [allowed, setAllowed] = useState(true);
-  const demoTriggered = useRef(false);
+  const [isAllowed, setIsAllowed] = useState(true);
+  const [sheet, setSheet] = useState<ReminderSheet | null>(null);
+  const demoShown = useRef(false);
 
-  const triggerPreview = useCallback(async () => {
+  const sendSamples = useCallback(async () => {
     const count = await sendDemoNotifications();
-    if (count > 0) {
-      setAllowed(true);
-      Toast.show({ text: `Sending ${count} sample notifications in a few seconds`, variant: "success" });
-    } else {
-      setAllowed(false);
-    }
+    setIsAllowed(count > 0);
+    if (count > 0) Toast.show({ text: `${count} samples on their way`, variant: "success" });
   }, []);
 
   useEffect(() => {
-    if (demo === "1" && !demoTriggered.current) {
-      demoTriggered.current = true;
-      void triggerPreview();
-    }
-  }, [demo, triggerPreview]);
+    if (demo !== "1" || demoShown.current) return;
+    demoShown.current = true;
+    void sendSamples();
+  }, [demo, sendSamples]);
 
   // The user may flip the permission in system settings and come back.
   useEffect(() => {
-    const check = () => void canNotify().then(setAllowed);
+    const check = () => void canNotify().then(setIsAllowed);
     check();
-    const sub = AppState.addEventListener("change", (s) => {
-      if (s === "active") check();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") check();
     });
-    return () => { sub.remove(); };
+    return () => {
+      sub.remove();
+    };
   }, []);
 
-  const isOn = settings.enabled && allowed;
-
-  const toggleAll = async (next: boolean) => {
+  const isOn = settings.enabled && isAllowed;
+  const toggleAll = (next: boolean) => {
     if (!next) {
       disableNotifications();
       return;
     }
-    const granted = await enableNotifications();
-    setAllowed(granted);
+    void enableNotifications().then((granted) => {
+      setIsAllowed(granted);
+      // Refused before: only the phone's settings can undo that.
+      if (!granted) updateNotificationSettings({ enabled: true });
+    });
   };
 
-  const toggle = (key: "mealReminders" | "nudges" | "planUpdates" | "weeklyReport" | "prepReminders" | "waterReminders") => (value: boolean) => {
-    updateNotificationSettings({ [key]: value });
+  const toggleRow = (key: Toggle, title: string, subtitle: string) => (
+    <ListRow
+      title={title}
+      subtitle={subtitle}
+      trailing={
+        <Switch
+          value={settings[key]}
+          accessibilityLabel={title}
+          onValueChange={(on) => {
+            updateNotificationSettings({ [key]: on });
+          }}
+        />
+      }
+    />
+  );
+  const opens = (which: ReminderSheet) => () => {
+    setSheet(which);
   };
 
-  const toneOptions = TONES.map((tone) => ({
-    id: tone,
-    title: TONE_COPY[tone].title,
-    subtitle: TONE_COPY[tone].hint,
-  }));
+  const { quietHours } = settings;
+  const paused = pausedKinds(settings.mutedKinds);
+  const mealTimes = (["breakfast", "lunch", "dinner"] as const)
+    .filter((slot) => settings.mealSlots[slot])
+    .map((slot) => clockTime(settings.slotTimes[slot]));
+  const [least, most] = MAX_PER_DAY_RANGE;
 
   return (
     <ScreenMain edges={[]}>
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right", "bottom"] }}>
-        <ScreenMainTitle description="Reminders skip any meal you've already logged." />
-
-        <View style={styles.groups}>
-          <ListSection>
-            <ListRow
-              title="Allow notifications"
-              trailing={
-                <Switch
-                  value={isOn}
-                  accessibilityLabel="Allow notifications"
-                  onValueChange={(v) => void toggleAll(v)}
-                />
-              }
-            />
-          </ListSection>
-
-          {settings.enabled && !allowed ? (
-            <Surface
-              padding="md"
-              style={[
-                styles.blocked,
-                {
-                  borderColor: color("warning", 0.4),
-                  backgroundColor: color("warning", 0.1),
-                },
-              ]}
-            >
-              <Text variant="subhead" tone="text">
-                Notifications are turned off for Ripe in your phone’s settings.
-              </Text>
-              <Button size="sm" variant="secondary" onPress={() => void Linking.openSettings()}>
+        <View style={styles.stack}>
+          {settings.enabled && !isAllowed ? (
+            <Surface style={styles.blocked}>
+              <Text weight="700">Notifications are off for Ripe</Text>
+              <Button variant="secondary" onPress={() => void Linking.openSettings()}>
                 Open settings
               </Button>
             </Surface>
-          ) : null}
+          ) : (
+            <ListSection>
+              <ListRow
+                title="Reminders"
+                subtitle={isOn ? "Never for something you've already logged" : "Off. Nothing is sent."}
+                trailing={<Switch value={isOn} accessibilityLabel="Reminders" onValueChange={toggleAll} />}
+              />
+            </ListSection>
+          )}
 
           {isOn ? (
             <>
-              <ListSection title="Meals and water" footer="Only enabled slots remind you, and meal pings pause automatically after a quiet day so you're never spammed.">
-                <ListRow
-                  title="Meal reminders"
-                  trailing={
-                    <Switch
-                      value={settings.mealReminders}
-                      accessibilityLabel="Meal reminders"
-                      onValueChange={toggle("mealReminders")}
-                    />
-                  }
-                />
-                {settings.mealReminders
-                  ? SLOTS.map((slot) => {
-                      const slotLabel = mealTypeLabel(slot, rollover);
-                      const slotOn = settings.mealSlots[slot];
-                      return (
-                        <ListRow
-                          key={slot}
-                          title={slotLabel}
-                          trailing={
-                            <View style={styles.slotTrailing}>
-                              {slotOn ? (
-                                <TimeStepper
-                                  label={slotLabel}
-                                  minutes={settings.slotTimes[slot]}
-                                  onChange={(m) => {
-                                    updateNotificationSettings({ slotTimes: { ...settings.slotTimes, [slot]: m } });
-                                  }}
-                                />
-                              ) : null}
-                              <Switch
-                                value={slotOn}
-                                accessibilityLabel={slotLabel}
-                                onValueChange={(v) => {
-                                  updateNotificationSettings({ mealSlots: { ...settings.mealSlots, [slot]: v } });
-                                }}
-                              />
-                            </View>
-                          }
-                        />
-                      );
-                    })
-                  : null}
-                <ListRow
-                  title="Water reminders"
-                  subtitle="Twice in the afternoon, until you reach your goal"
-                  trailing={
-                    <Switch
-                      value={settings.waterReminders}
-                      accessibilityLabel="Water reminders"
-                      onValueChange={toggle("waterReminders")}
-                    />
-                  }
-                />
-                <ListRow
-                  title="Prep reminders"
-                  subtitle="What to soak, ferment or set for tomorrow's meals."
-                  trailing={
-                    <Switch
-                      value={settings.prepReminders}
-                      accessibilityLabel="Prep reminders"
-                      onValueChange={toggle("prepReminders")}
-                    />
-                  }
-                />
-                {settings.prepReminders ? (
-                  <ListRow
-                    title="Reminder time"
-                    trailing={
-                      <TimeStepper
-                        label="Prep reminders"
-                        minutes={settings.prepTime}
-                        onChange={(m) => {
-                          updateNotificationSettings({ prepTime: m });
-                        }}
-                      />
-                    }
-                  />
-                ) : null}
-              </ListSection>
-
-              <ListSection title="Progress">
-                <ListRow
-                  title="Streak and come-back nudges"
-                  subtitle="When your streak is about to end, or you've been away"
-                  trailing={
-                    <Switch
-                      value={settings.nudges}
-                      accessibilityLabel="Streak and come-back nudges"
-                      onValueChange={toggle("nudges")}
-                    />
-                  }
-                />
-                <ListRow
-                  title="Plan check-ins"
-                  subtitle="Weekly plan update, measuring-tape reminder"
-                  trailing={
-                    <Switch
-                      value={settings.planUpdates}
-                      accessibilityLabel="Plan check-ins"
-                      onValueChange={toggle("planUpdates")}
-                    />
-                  }
-                />
-                <ListRow
-                  title="Weekly report"
-                  subtitle="From your coach, Sunday evening"
-                  trailing={
-                    <Switch
-                      value={settings.weeklyReport}
-                      accessibilityLabel="Weekly report"
-                      onValueChange={toggle("weeklyReport")}
-                    />
-                  }
-                />
-              </ListSection>
-
-              {settings.nudges ? (
-                <SingleSelectSection
-                  title="Reminder tone"
-                  options={toneOptions}
-                  selected={settings.nudgeTone}
-                  onSelect={(nudgeTone) => {
-                    updateNotificationSettings({ nudgeTone });
-                  }}
-                />
-              ) : null}
-
               <ListSection>
-                <ListRow
-                  title="Send sample notifications"
-                  subtitle="Preview streak and come-back nudges in a few seconds"
-                  onPress={() => {
-                    void triggerPreview();
-                  }}
-                />
+                {toggleRow("mealReminders", "Meals", "At your usual times, if not logged")}
+                {settings.mealReminders ? (
+                  <ListRow title="Meal times" subtitle={mealTimes.join(" · ") || "None"} onPress={opens("meals")} />
+                ) : null}
+                {toggleRow("waterReminders", "Water", `${clockTime(14 * 60)} and ${clockTime(17 * 60)}, until you reach your goal`)}
+                {toggleRow("prepReminders", "Prep for tomorrow", "When something needs soaking or setting")}
+                {settings.prepReminders ? (
+                  <ListRow title="Prep time" value={clockTime(settings.prepTime)} onPress={opens("prep")} />
+                ) : null}
+                {toggleRow("nudges", "Streak saver", "In the evening if nothing is logged, or when you've been away")}
+                {toggleRow("planUpdates", "Plan check-ins", "Once a week, when your plan is due")}
+                {toggleRow("weeklyReport", "Weekly report", `Sunday, ${clockTime(19 * 60)}`)}
               </ListSection>
 
-              <ListSection
-                title="Quiet hours"
-                footer="Pauses non-fasting alerts while you sleep and limits alerts to at most 3 well-spaced reminders per day."
-              >
+              <ListSection footer="Reminders stop on their own if you ignore one kind for a week.">
                 <ListRow
                   title="Quiet hours"
-                  subtitle="No reminders during sleep hours"
+                  value={quietHours.enabled ? `${clockTime(quietHours.start)} to ${clockTime(quietHours.end)}` : "Off"}
+                  onPress={opens("quiet")}
+                />
+                <ListRow
+                  title="Most per day"
                   trailing={
-                    <Switch
-                      value={settings.quietHours.enabled}
-                      accessibilityLabel="Quiet hours"
-                      onValueChange={(enabled) => {
-                        updateNotificationSettings({ quietHours: { ...settings.quietHours, enabled } });
+                    <Stepper
+                      value={settings.maxPerDay}
+                      label={String(settings.maxPerDay)}
+                      min={least}
+                      max={most}
+                      accessibilityLabel="Most reminders per day"
+                      onDecrement={() => {
+                        updateNotificationSettings({ maxPerDay: settings.maxPerDay - 1 });
+                      }}
+                      onIncrement={() => {
+                        updateNotificationSettings({ maxPerDay: settings.maxPerDay + 1 });
                       }}
                     />
                   }
                 />
-                {settings.quietHours.enabled ? (
-                  <>
-                    <ListRow
-                      title="Starts"
-                      trailing={
-                        <TimeStepper
-                          label="Starts"
-                          minutes={settings.quietHours.start}
-                          onChange={(start) => {
-                            updateNotificationSettings({ quietHours: { ...settings.quietHours, start } });
-                          }}
-                        />
-                      }
-                    />
-                    <ListRow
-                      title="Ends"
-                      trailing={
-                        <TimeStepper
-                          label="Ends"
-                          minutes={settings.quietHours.end}
-                          onChange={(end) => {
-                            updateNotificationSettings({ quietHours: { ...settings.quietHours, end } });
-                          }}
-                        />
-                      }
-                    />
-                  </>
-                ) : null}
+                <ListRow title="How they sound" value={toneName(settings.nudgeTone)} onPress={opens("tone")} />
+                <ListRow
+                  title="Send me a few samples"
+                  chevron={false}
+                  onPress={() => {
+                    void sendSamples();
+                  }}
+                />
               </ListSection>
+
+              {paused.map(({ kind, name }) => (
+                <View key={kind} style={styles.paused}>
+                  <Text variant="caption" tone="textSecondary" style={styles.flex}>
+                    {`Paused because you didn't open them: ${name}`}
+                  </Text>
+                  <Button
+                    size="sm"
+                    variant="text"
+                    accessibilityLabel={`Turn back on: ${name}`}
+                    onPress={() => {
+                      unmuteNotificationKind(kind);
+                    }}
+                  >
+                    Turn back on
+                  </Button>
+                </View>
+              ))}
             </>
           ) : null}
         </View>
       </ScreenMainScrollView>
+      <ReminderSheets
+        sheet={sheet}
+        rollover={rollover}
+        onClose={() => {
+          setSheet(null);
+        }}
+      />
     </ScreenMain>
   );
 }
 
 const styles = StyleSheet.create({
-  groups: {
-    gap: space["2xl"],
-    marginTop: space.md,
-    paddingBottom: space["2xl"],
-  },
-  blocked: {
-    gap: space.sm,
-    alignItems: "flex-start",
-  },
-  slotTrailing: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-  },
-  stepper: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-  },
-  stepButton: {
-    width: space["3xl"],
-    height: space["3xl"],
-    borderRadius: radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: "center",
-    justifyContent: "center",
-    ...continuousCurve,
-  },
-  time: {
-    minWidth: space["4xl"] + space.lg,
-    textAlign: "center",
-  },
+  stack: { gap: space.md },
+  blocked: { gap: space.md },
+  paused: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.xs },
+  flex: { flex: 1, minWidth: 0 },
 });

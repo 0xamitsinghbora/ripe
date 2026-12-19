@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   useWindowDimensions,
@@ -20,6 +21,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { radius, shadows, space, spring } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import useKeyboardHeight from "@/lib/ui/useKeyboardHeight";
 
 type Props = {
   visible: boolean;
@@ -39,10 +41,16 @@ const SHEET_RADIUS = radius.xl;
  * unmounts — the system `fade`/`slide` animations move the dimmed backdrop
  * with the sheet, which reads as a whole screen sliding in.
  */
-export default function ModalSheet({ visible, onClose, children, style }: Props) {
+export default function ModalSheet({
+  visible,
+  onClose,
+  children,
+  style,
+}: Props) {
   const { color } = useColors();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
+  const keyboardHeight = useKeyboardHeight();
   const reduceMotion = useReducedMotion();
   const [mounted, setMounted] = useState(visible);
   const progress = useSharedValue(0);
@@ -62,7 +70,7 @@ export default function ModalSheet({ visible, onClose, children, style }: Props)
         { duration: reduceMotion ? 0 : 200, easing: Easing.in(Easing.cubic) },
         (finished) => {
           if (finished) scheduleOnRN(setMounted, false);
-        }
+        },
       );
     }
   }, [mounted, progress, reduceMotion, visible]);
@@ -85,7 +93,11 @@ export default function ModalSheet({ visible, onClose, children, style }: Props)
     >
       <View style={styles.root}>
         <Animated.View
-          style={[StyleSheet.absoluteFill, { backgroundColor: color("scrim", 0.35) }, backdropStyle]}
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: color("scrim", 0.35) },
+            backdropStyle,
+          ]}
         >
           <Pressable
             style={StyleSheet.absoluteFill}
@@ -102,14 +114,25 @@ export default function ModalSheet({ visible, onClose, children, style }: Props)
             styles.sheet,
             {
               backgroundColor: color("bg"),
-              paddingBottom: Math.max(insets.bottom + space.lg, 34),
+              // A Modal isn't resized for the keyboard, so the sheet makes room itself.
+              paddingBottom: Math.max(
+                insets.bottom + space.lg,
+                34,
+                keyboardHeight > 0
+                  ? keyboardHeight +
+                      (Platform.OS === "android" ? insets.bottom : 0) +
+                      space.sm
+                  : 0,
+              ),
               maxHeight: windowHeight - insets.top - space["2xl"],
             },
             style,
             sheetStyle,
           ]}
         >
-          <View style={[styles.handle, { backgroundColor: color("grabber") }]} />
+          <View
+            style={[styles.handle, { backgroundColor: color("grabber") }]}
+          />
           {children}
         </Animated.View>
       </View>

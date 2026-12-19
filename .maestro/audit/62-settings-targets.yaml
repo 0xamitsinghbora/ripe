@@ -1,0 +1,15 @@
+# Settings: Daily targets (YU-02) -> change calories, then reset.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/targets"
+      SCREEN: "screen-settings-targets"
+- extendedWaitUntil:
+    visible: "Weekend banking"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Your body uses about.*"
+    direction: DOWN

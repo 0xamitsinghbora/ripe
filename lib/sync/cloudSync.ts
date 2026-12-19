@@ -1,3 +1,4 @@
+import { useMMKVNumber } from "react-native-mmkv";
 import * as api from "../api/client";
 import { trackEvent } from "../analytics";
 import { readAuthSession } from "../auth/sessionStore";
@@ -11,8 +12,19 @@ import {
   readSyncOwnerUserId,
   recordSyncedSectionHashes,
   resolveSignInSyncAction,
+  SYNCED_AT_KEY,
   writeSyncOwnerUserId,
 } from "./syncPayload";
+
+function markSynced(userId: string): void {
+  writeSyncOwnerUserId(storage, userId);
+  storage.set(SYNCED_AT_KEY, Date.now());
+}
+
+/** When this phone and the cloud last held the same data, or undefined. */
+export function useSyncedAt(): number | undefined {
+  return useMMKVNumber(SYNCED_AT_KEY, storage)[0];
+}
 
 /** Uploads only changed MMKV sections to Postgres when signed in. */
 export async function pushCloudSync(): Promise<boolean> {
@@ -20,12 +32,12 @@ export async function pushCloudSync(): Promise<boolean> {
   if (!session) return false;
   const { payload, hasChanges } = buildDeltaSyncPayload(storage);
   if (!hasChanges) {
-    writeSyncOwnerUserId(storage, session.user.id);
+    markSynced(session.user.id);
     return true;
   }
   await api.putSyncState(payload);
   recordSyncedSectionHashes(storage, payload);
-  writeSyncOwnerUserId(storage, session.user.id);
+  markSynced(session.user.id);
   trackEvent("cloud_sync_completed", { direction: "push", result: "backed_up" });
   return true;
 }
@@ -42,7 +54,7 @@ export async function pullCloudSync(): Promise<boolean> {
   }
   applySyncPayload(storage, remote);
   recordSyncedSectionHashes(storage, remote);
-  writeSyncOwnerUserId(storage, session.user.id);
+  markSynced(session.user.id);
   trackEvent("cloud_sync_completed", { direction: "pull", result: "restored" });
   return true;
 }
@@ -73,7 +85,7 @@ export async function syncOnSignIn(): Promise<"restored" | "backed_up" | "skippe
     clearSyncedUserData(storage);
     applySyncPayload(storage, remote);
     recordSyncedSectionHashes(storage, remote);
-    writeSyncOwnerUserId(storage, session.user.id);
+    markSynced(session.user.id);
     trackEvent("cloud_sync_completed", { direction: "sign_in", result: "restored" });
     return "restored";
   }
@@ -81,7 +93,7 @@ export async function syncOnSignIn(): Promise<"restored" | "backed_up" | "skippe
   if (action === "restore") {
     applySyncPayload(storage, remote);
     recordSyncedSectionHashes(storage, remote);
-    writeSyncOwnerUserId(storage, session.user.id);
+    markSynced(session.user.id);
     trackEvent("cloud_sync_completed", { direction: "sign_in", result: "restored" });
     return "restored";
   }
@@ -89,7 +101,7 @@ export async function syncOnSignIn(): Promise<"restored" | "backed_up" | "skippe
   const full = buildSyncPayload(storage);
   await api.putSyncState(full);
   recordSyncedSectionHashes(storage, full);
-  writeSyncOwnerUserId(storage, session.user.id);
+  markSynced(session.user.id);
   trackEvent("cloud_sync_completed", { direction: "sign_in", result: "backed_up" });
   return "backed_up";
 }

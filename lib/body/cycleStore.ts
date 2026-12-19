@@ -12,6 +12,10 @@ export function setCycleTracking(enabled: boolean): void {
   store.save({ ...store.get(), enabled });
 }
 
+export function setHidesWaterDays(hidesWaterDays: boolean): void {
+  store.save({ ...store.get(), hidesWaterDays });
+}
+
 export function logPeriod(entry: PeriodEntry): void {
   store.save(withPeriod(store.get(), entry));
 }

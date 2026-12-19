@@ -21,7 +21,7 @@ import { clearCachedEntitlement, writeCachedEntitlement } from "../pricing/entit
 import { identifyPurchasesUser, resetPurchasesUser } from "../pricing/purchases";
 import { storage, subscribeToKey } from "../storage/mmkv";
 import { syncOnSignIn } from "../sync/cloudSync";
-import { clearSyncMetadata, SYNC_SECTION_HASHES_KEY } from "../sync/syncPayload";
+import { clearSyncMetadata, SYNC_SECTION_HASHES_KEY, SYNCED_AT_KEY } from "../sync/syncPayload";
 import {
   buildOAuthStartUrl,
   createOAuthExchangeCoalescer,
@@ -511,6 +511,7 @@ export async function signOut(reason: "user" | "reset" = "user"): Promise<void> 
   }
   clearCachedEntitlement(storage);
   storage.delete(SYNC_SECTION_HASHES_KEY);
+  storage.delete(SYNCED_AT_KEY);
   void resetPurchasesUser();
   void signOutNativeGoogle();
   clearAuthSession(storage);

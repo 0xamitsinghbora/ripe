@@ -1,4 +1,4 @@
-# Settings: Units & schedule -> switch to Imperial and save.
+# Settings: Units (YU-09). Saves on tap, and the example follows.
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,10 +8,9 @@ appId: com.ripe.app
       TO: "/app/(settings)/units"
       SCREEN: "screen-settings-units"
 - extendedWaitUntil:
-    visible: "Measurement system"
+    visible: "Measurements"
     timeout: 15000
-- tapOn: "Imperial.*"  # iOS reads the row as one label: "Imperial, Pounds, ..."
-- tapOn: "Save"
+- tapOn: "Imperial"
 - extendedWaitUntil:
-    visible: "Saved · Imperial.*"
-    timeout: 5000
+    visible: ".*lb.*fl oz.*"
+    timeout: 15000

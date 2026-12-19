@@ -1,186 +1,146 @@
-import { useRouter } from "expo-router";
-import safeGoBack from "@/lib/ui/safeGoBack";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-
-import SingleSelectSection, {
-  type SingleSelectOption,
-} from "@/components/settings/SingleSelectSection";
-import { Toast } from "@/components/ui/Toast";
-import {
-  ScreenFooter,
-  ScreenFooterButton,
-} from "@/components/ui/screen/ScreenFooter";
-import {
-  ScreenMain,
-  ScreenMainScrollView,
-  ScreenMainTitle,
-} from "@/components/ui/screen/ScreenMain";
+import SingleSelectSection, { type SingleSelectOption } from "@/components/settings/SingleSelectSection";
+import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
+import SegmentedControl from "@/components/ui/SegmentedControl";
+import Text from "@/components/ui/Text";
 import { useProfile } from "@/lib/db/hooks";
-import { space } from "@/lib/ui/tokens";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
 import {
-  getFirstDayOfWeekPreference,
+  getFirstDayOfWeek,
   getTimeFormatPreference,
   setFirstDayOfWeekPreference,
   setTimeFormatPreference,
 } from "@/lib/db/repositories/settingsRepository";
-import {
-  type FirstDayOfWeekPreference,
-  type TimeFormatPreference,
-  formatTime,
-  getDefaultFirstDayOfWeek,
-  getDefaultTimeFormat,
-  resolveFirstDayOfWeek,
-  resolveTimeFormat,
-} from "@/lib/units/temporal";
 import { reschedule } from "@/lib/notifications/notifications";
-import type { MeasurementSystem } from "@/shared/domain";
+import { formatFluid } from "@/lib/nutrition/hydration";
+import { space } from "@/lib/ui/tokens";
+import { formatHeight, formatWeight } from "@/lib/units/localization";
+import { formatLocalDate, formatTime, resolveTimeFormat } from "@/lib/units/temporal";
+import type { MeasurementSystem, ProfileData } from "@/shared/domain";
 
-
-const DAY_LABELS = { 0: "Sunday", 1: "Monday", 6: "Saturday" } as const;
-const dayLabel = (day: 0 | 1 | 6) => DAY_LABELS[day];
-const clockLabel = (f: "12h" | "24h") => (f === "12h" ? "12-hour" : "24-hour");
-
-const SYSTEM_OPTIONS: SingleSelectOption<MeasurementSystem>[] = [
-  { id: "metric", title: "Metric", subtitle: "Kilograms, centimeters, grams" },
-  { id: "imperial", title: "Imperial", subtitle: "Pounds, feet & inches, ounces" },
+const SYSTEMS: { id: MeasurementSystem; label: string }[] = [
+  { id: "metric", label: "Metric" },
+  { id: "imperial", label: "Imperial" },
 ];
-
-const firstDayOptions = (): SingleSelectOption<FirstDayOfWeekPreference>[] => [
-  {
-    id: "auto",
-    title: `Automatic (${dayLabel(getDefaultFirstDayOfWeek())})`,
-    subtitle: "Default for India",
-  },
-  { id: "sunday", title: "Sunday", subtitle: "Traditional week start in India" },
-  { id: "monday", title: "Monday", subtitle: "ISO standard work week" },
-  { id: "saturday", title: "Saturday", subtitle: "Start week on Saturday" },
-];
-
-const ROLLOVER_PRESETS = [
-  { id: "0", minutes: 0, subtitle: "Default calendar day" },
-  { id: "240", minutes: 240, subtitle: "Late sleepers & early shifts" },
-  { id: "360", minutes: 360, subtitle: "Night shift (e.g. 4 PM – 8 AM schedule)" },
-  { id: "480", minutes: 480, subtitle: "Late night shift" },
-  { id: "600", minutes: 600, subtitle: "Mid-morning rollover" },
-  { id: "720", minutes: 720, subtitle: "Noon rollover" },
+const WEEK_STARTS = [
+  { id: "monday", day: 1, label: "Monday" },
+  { id: "sunday", day: 0, label: "Sunday" },
+  { id: "saturday", day: 6, label: "Saturday" },
+] as const;
+const CLOCKS = [
+  { id: "12h", label: "12-hour" },
+  { id: "24h", label: "24-hour" },
 ] as const;
 
-type RolloverId = (typeof ROLLOVER_PRESETS)[number]["id"];
+/** When the next day starts, minutes after midnight. */
+const DAY_STARTS = [0, 240, 360, 480, 600, 720] as const;
 
-function initialRolloverId(minutes?: number): RolloverId {
-  const key = String(minutes ?? 0);
-  return ROLLOVER_PRESETS.some((p) => p.id === key) ? (key as RolloverId) : "0";
+type GroupProps = { label: string; example: string; options: string[]; selected: string; onChange: (label: string) => void };
+
+/** A setting's name, how it looks in the app, and its choices. */
+function Group({ label, example, options, selected, onChange }: GroupProps) {
+  return (
+    <View style={styles.group}>
+      <View style={styles.head}>
+        <Text weight="700">{label}</Text>
+        <Text variant="caption" weight="500" tone="textSecondary" numeric style={styles.example}>
+          {example}
+        </Text>
+      </View>
+      <SegmentedControl size="md" options={options} selectedOption={selected} onChange={onChange} />
+    </View>
+  );
 }
 
-const rolloverOptions = (clock: "12h" | "24h"): SingleSelectOption<RolloverId>[] =>
-  ROLLOVER_PRESETS.map((preset) => ({
-    id: preset.id,
-    title:
-      preset.minutes === 0
-        ? "Midnight (12:00 AM)"
-        : formatTime(new Date(2000, 0, 1, Math.floor(preset.minutes / 60), preset.minutes % 60), { format: clock }),
-    subtitle: preset.subtitle,
+const labelOf = <T extends { label: string }>(options: readonly T[], isIt: (option: T) => boolean) =>
+  (options.find(isIt) ?? options[0]).label;
+
+/** YU-09: each choice shows how the app will write it. Every tap saves. */
+export default function UnitsScreen() {
+  const { data } = useProfile();
+  const system = data?.measurementSystem ?? "metric";
+  const [firstDay, setFirstDay] = useState(getFirstDayOfWeek);
+  const [clock, setClock] = useState(() => resolveTimeFormat(getTimeFormatPreference()));
+  const [now] = useState(() => Date.now());
+  const dayStart = data?.dayRolloverMinutes ?? 0;
+
+  const change = (patch: Partial<ProfileData>) => {
+    if (!data) return;
+    updateProfileData({ ...data, ...patch });
+    // Reminder times and their words follow both.
+    void reschedule();
+  };
+
+  const startTime = (minutes: number) =>
+    formatTime(new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60), { format: clock });
+  const dayStarts: SingleSelectOption<string>[] = DAY_STARTS.map((minutes) => ({
+    id: String(minutes),
+    title: minutes === 0 ? "Midnight" : startTime(minutes),
+    ...(minutes === 0 ? { subtitle: "For most people" } : {}),
   }));
 
-const timeFormatOptions = (): SingleSelectOption<TimeFormatPreference>[] => [
-  {
-    id: "auto",
-    title: `Automatic (${clockLabel(getDefaultTimeFormat())})`,
-    subtitle: "Default for India",
-  },
-  { id: "12h", title: clockLabel("12h"), subtitle: "2:30 PM" },
-  { id: "24h", title: clockLabel("24h"), subtitle: "14:30" },
-];
-
-export default function UnitsScreen() {
-  const router = useRouter();
-  const profile = useProfile();
-
-  const [system, setSystem] = useState<MeasurementSystem>(
-    profile.data?.measurementSystem ?? "metric",
-  );
-  const [firstDay, setFirstDay] = useState<FirstDayOfWeekPreference>(
-    getFirstDayOfWeekPreference(),
-  );
-  const [timeFormat, setTimeFormat] = useState<TimeFormatPreference>(
-    getTimeFormatPreference(),
-  );
-  const [dayRollover, setDayRollover] = useState<RolloverId>(() =>
-    initialRolloverId(profile.data?.dayRolloverMinutes),
-  );
-  const resolvedClock = resolveTimeFormat(timeFormat);
-
-  const save = () => {
-    if (profile.data) {
-      updateProfileData({
-        ...profile.data,
-        measurementSystem: system,
-        dayRolloverMinutes: Number(dayRollover),
-      });
-      void reschedule();
-    }
-    setFirstDayOfWeekPreference(firstDay);
-    setTimeFormatPreference(timeFormat);
-
-    const day = dayLabel(resolveFirstDayOfWeek(firstDay));
-    const clock = clockLabel(resolveTimeFormat(timeFormat));
-    Toast.show({
-      text: `Saved · ${system === "imperial" ? "Imperial" : "Metric"}, ${day}, ${clock}`,
-      variant: "success",
-    });
-    safeGoBack(router);
-  };
+  const isMetric = system === "metric";
+  const weekday = new Date(2026, 10, 1 + firstDay);
 
   return (
     <ScreenMain edges={[]}>
-      <ScreenMainScrollView
-        safeAreaProps={{ edges: ["left", "right"] }}
-      >
-        <ScreenMainTitle
-          description="Defaults for units, week start and clock are tuned for India. Change any of them below."
-        />
-
-        <View style={styles.sections}>
-          <SingleSelectSection
-            title="Measurement system"
-            options={SYSTEM_OPTIONS}
-            selected={system}
-            onSelect={setSystem}
+      <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right", "bottom"] }}>
+        <View style={styles.stack}>
+          <Group
+            label="Measurements"
+            example={[
+              formatWeight(data?.weight ?? 70, system, true),
+              formatHeight(data?.height ?? 1.7, system),
+              formatFluid(250, system),
+            ].join(" · ")}
+            options={SYSTEMS.map((s) => s.label)}
+            selected={isMetric ? "Metric" : "Imperial"}
+            onChange={(label) => {
+              change({ measurementSystem: SYSTEMS.find((s) => s.label === label)?.id ?? "metric" });
+            }}
+          />
+          <Group
+            label="Week starts on"
+            example={`${formatLocalDate(weekday, { weekday: "short" })} to ${formatLocalDate(new Date(2026, 10, 7 + firstDay), { weekday: "short" })}`}
+            options={WEEK_STARTS.map((d) => d.label)}
+            selected={labelOf(WEEK_STARTS, (d) => d.day === firstDay)}
+            onChange={(label) => {
+              const picked = WEEK_STARTS.find((d) => d.label === label) ?? WEEK_STARTS[0];
+              setFirstDayOfWeekPreference(picked.id);
+              setFirstDay(picked.day);
+            }}
+          />
+          <Group
+            label="Clock"
+            example={formatTime(now, { format: clock })}
+            options={CLOCKS.map((c) => c.label)}
+            selected={labelOf(CLOCKS, (c) => c.id === clock)}
+            onChange={(label) => {
+              const picked = CLOCKS.find((c) => c.label === label) ?? CLOCKS[0];
+              setTimeFormatPreference(picked.id);
+              setClock(picked.id);
+              void reschedule();
+            }}
           />
           <SingleSelectSection
-            title="First day of the week"
-            options={firstDayOptions()}
-            selected={firstDay}
-            onSelect={setFirstDay}
-          />
-          <SingleSelectSection
-            title="Time format"
-            options={timeFormatOptions()}
-            selected={timeFormat}
-            onSelect={setTimeFormat}
-          />
-          <SingleSelectSection
-            title="Day rollover time"
-            footer="Night-shift mode: meals logged after midnight still count toward today's waking day until this time."
-            options={rolloverOptions(resolvedClock)}
-            selected={dayRollover}
-            onSelect={setDayRollover}
+            title="A new day starts at"
+            footer="Work nights? Meals before this time still count for the day before."
+            options={dayStarts}
+            selected={String(DAY_STARTS.find((m) => m === dayStart) ?? 0)}
+            onSelect={(id) => {
+              change({ dayRolloverMinutes: Number(id) });
+            }}
           />
         </View>
       </ScreenMainScrollView>
-
-      <ScreenFooter>
-        <ScreenFooterButton onPress={save}>Save</ScreenFooterButton>
-      </ScreenFooter>
     </ScreenMain>
   );
 }
 
 const styles = StyleSheet.create({
-  sections: {
-    gap: space["2xl"],
-    paddingBottom: space["2xl"],
-  },
+  stack: { gap: space["2xl"] },
+  group: { gap: space.sm },
+  head: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.md },
+  example: { flexGrow: 1, textAlign: "right" },
 });

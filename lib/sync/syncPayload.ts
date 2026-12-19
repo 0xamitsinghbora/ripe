@@ -5,6 +5,8 @@ import { CURRENT_MMKV_SCHEMA_VERSION, type StorageLike } from "../storage/migrat
 
 export const SYNC_SECTION_HASHES_KEY = "sync_section_hashes";
 export const SYNC_OWNER_USER_ID_KEY = "sync_owner_user_id";
+/** When this phone and the cloud last held the same data, epoch ms. */
+export const SYNCED_AT_KEY = "cloud_synced_at";
 
 export const SYNCED_STORAGE_KEYS = [
   "profile",
@@ -57,6 +59,7 @@ export function writeSyncOwnerUserId(store: StorageLike, userId: string): void {
 export function clearSyncMetadata(store: StorageLike): void {
   store.delete(SYNC_SECTION_HASHES_KEY);
   store.delete(SYNC_OWNER_USER_ID_KEY);
+  store.delete(SYNCED_AT_KEY);
 }
 
 export function clearSyncedUserData(

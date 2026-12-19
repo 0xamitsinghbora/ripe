@@ -150,3 +150,20 @@ While deleting: the button shows "Deleting account…" and a spinner. On error: 
 - [ ] Every setting row shows its current value.
 - [ ] Delete account works end to end on a test account and signs out.
 - [ ] No ₹ price or plan limit is hard-coded.
+
+---
+
+## As built: where this differs
+
+- **YU-02:** the switch reads "Adjust automatically", because changes come when the weight trend calls for one, not every Monday. "Reset to suggested" shows only after a change by hand.
+- **YU-03:** body shapes inside a goal ("Slim", "Very lean") are chips under the three pictures. "Something else changed" opens the old full form.
+- **YU-04:** the starting values and the "since" pill come from the first tape reading. Estimates say "est.".
+- **YU-05:** the cycle log is never synced, so the note says "Never backed up or sent".
+- **YU-06:** only the data Ripe really reads or writes is listed.
+- **YU-07:** people are edited in a sheet, and "Share my kitchen code" lives here too.
+- **YU-08:** meal times, prep time, quiet hours and tone open as sheets.
+- **YU-11:** limits and prices come from the catalogue and the store. Sync is free, so it is no longer sold as a Pro feature.
+- **YU-12:** there is no privacy or help page to link to yet, so those rows are left out. "Back up now", "Restore my backup" and "Sign out other devices" moved here.
+- **YU-13:** the phone is wiped only after the server confirms the account is gone.
+- **YU-14:** photos wait in the same queue as typed meals and are read on their own when the connection returns.
+- Sheets now make room for the keyboard themselves (`ModalSheet`), so no sheet adds its own spacer.

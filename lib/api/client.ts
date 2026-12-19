@@ -80,6 +80,7 @@ import { clearCachedEntitlement } from "../pricing/entitlementLogic";
 import { storage } from "../storage/mmkv";
 import { apiConfig } from "./config";
 import { ApiRequestError, parseError } from "./errors";
+import { reportReachable } from "./onlineStatus";
 import {
   API_CACHE_BUCKETS,
   batchPrepFlightKey,
@@ -188,7 +189,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       ...(typeof document !== "undefined" ? { credentials: "include" as const } : {}),
       signal: timeout.signal,
     });
+    reportReachable(true);
   } catch (error) {
+    // A timeout can be a slow answer: only a request that never got through counts.
+    if (!timeout.timedOut()) reportReachable(false);
     throw new ApiRequestError(
       timeout.timedOut() ? "timeout" : "offline",
       error instanceof Error ? error.message : "Network error"

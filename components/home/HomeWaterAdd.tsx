@@ -22,7 +22,6 @@ import {
 } from "@/lib/nutrition/hydration";
 import type { MeasurementSystem } from "@/shared/domain";
 import { parseLocaleFloat } from "@/shared/math";
-import useKeyboardHeight from "@/lib/ui/useKeyboardHeight";
 import { storage } from "@/lib/storage/mmkv";
 import { haptic } from "@/lib/ui/haptics";
 import { minTouch, radius, space } from "@/lib/ui/tokens";
@@ -111,7 +110,6 @@ export function WaterSheet({
   const [other, setOther] = useState("");
   const [customOpen, setCustomOpen] = useState(false);
   const selectedMl = useQuickWaterMl(system);
-  const keyboardHeight = useKeyboardHeight();
   const sizes = waterSizes(system);
   const unit = system === "imperial" ? "fl oz" : "ml";
   // A default that isn't one of the three is a custom one: show it on the Custom tile.
@@ -219,8 +217,6 @@ export function WaterSheet({
           </Button>
         </View>
       ) : null}
-      {/* Lifts the field and Add above the keyboard (the sheet's own bottom inset sits under it). */}
-      {customOpen && keyboardHeight > 0 ? <View style={{ height: keyboardHeight - space["2xl"] }} /> : null}
     </ModalSheet>
   );
 }

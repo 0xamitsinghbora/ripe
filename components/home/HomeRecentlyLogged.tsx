@@ -1,3 +1,4 @@
+import IconTile from "@/components/ui/IconTile";
 import { memo, useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { XIcon } from "lucide-react-native";
@@ -57,10 +58,12 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
   const failed = meal.status === "error";
   const macros = meal.totalMacros;
   const title = meal.name ?? "Untitled meal";
+  const name = meal.name ?? (meal.photoUri ? "Photo" : title);
   const timeText = formatTime(meal.createdAt);
-  // Typed while offline: it is waiting, not being read.
+  // Logged while offline: it is waiting, not being read.
   const queued = analysing && isQueuedTextMeal(meal.id);
   const rollover = dayRollover(useProfile().data);
+  const slot = mealSlot(meal.mealType);
 
   const open = () => {
     router.push({ pathname: "/app/(meal)/meal", params: { mealId: meal.id } });
@@ -95,14 +98,14 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
 
   const body = (
     <>
-      <MealThumb meal={meal} />
+      {queued && !meal.photoUri ? <IconTile family={slot.family} icon={slot.icon} size={44} /> : <MealThumb meal={meal} />}
       <View style={styles.body}>
         <Text variant={failed ? "subhead" : "body"} weight="600" numberOfLines={failed ? 2 : 1}>
-          {failed ? (meal.photoUri ? "Couldn't read this photo" : "Couldn't log this one") : analysing && !queued ? "Reading your meal…" : title}
+          {failed ? (meal.photoUri ? "Couldn't read this photo" : "Couldn't log this one") : analysing && !queued ? "Reading your meal…" : name}
         </Text>
         {queued ? (
           <Text variant="caption" tone="textSecondary">
-            {"Counts when you're back online"}
+            {meal.mealType ? `${mealTypeLabel(meal.mealType, rollover)} · waiting for connection` : "Waiting for connection"}
           </Text>
         ) : analysing ? (
           <Skeleton style={{ height: 10, width: "60%", borderRadius: radius.full }} />
@@ -112,9 +115,9 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
           </Text>
         )}
       </View>
-      {failed ? (
+      {failed || queued ? (
         <View style={styles.failedActions}>
-          {meal.photoUri ? (
+          {failed && meal.photoUri ? (
             <Button
               size="sm"
               variant="secondary"
@@ -142,23 +145,23 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
     </>
   );
 
-  if (failed) return <View style={styles.row}>{body}</View>;
+  // Nothing to open until it has been read.
+  if (failed || queued) return <View style={styles.row}>{body}</View>;
 
   if (macros && !analysing) {
-    const look = mealSlot(meal.mealType);
     return (
       <FoodRow
         name={title}
         meta={[meal.mealType ? mealTypeLabel(meal.mealType, rollover) : undefined, timeText].filter(Boolean).join(" · ")}
         calories={macros.calories}
-        family={look.family}
-        icon={look.icon}
+        family={slot.family}
+        icon={slot.icon}
         onPress={open}
       />
     );
   }
 
-  const a11yLabel = queued ? `${title}, counts when you're back online` : analysing ? "Reading your meal" : `${title}, ${timeText}`;
+  const a11yLabel = analysing ? "Reading your meal" : `${title}, ${timeText}`;
 
   return (
     <PressableRow

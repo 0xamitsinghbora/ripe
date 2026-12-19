@@ -2,6 +2,7 @@ import MealCheck from "@/components/meal/MealCheck";
 import MealDetail from "@/components/meal/MealDetail";
 import typeInstead from "@/lib/capture/typeInstead";
 import { updateMeal } from "@/lib/db/repositories/mealRepository";
+import { isQueuedTextMeal } from "@/lib/db/repositories/textMealQueueRepository";
 import { currentSlot, showMealLogged } from "@/lib/meal/mealLogged";
 import { MEAL_TYPE_OPTIONS } from "@/lib/meal/mealTypes";
 import safeGoBack from "@/lib/ui/safeGoBack";
@@ -78,6 +79,11 @@ export default function MealScreen() {
       if (photoUri) {
         const id = await createMealFromPhoto(photoUri);
         if (slot) updateMeal(id, { mealType: slot });
+        if (isQueuedTextMeal(id)) {
+          showMealLogged(id, slot ?? currentSlot());
+          router.replace("/app");
+          return;
+        }
         setMealId(id);
       } else if (barcode) {
         const id = await createMealFromBarcode(barcode);
