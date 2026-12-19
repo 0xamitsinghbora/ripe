@@ -1,10 +1,13 @@
-import { CameraOffIcon } from "lucide-react-native";
+import { CameraIcon, ImageIcon, MicIcon, PencilIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import Button from "@/components/ui/Button";
-import EmptyState from "@/components/ui/EmptyState";
+import ListSection from "@/components/ui/ListSection";
 import ModalHeader from "@/components/ui/ModalHeader";
-import SafeArea from "@/components/ui/SafeArea";
-import { space } from "@/lib/ui/tokens";
+import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
+import Text from "@/components/ui/Text";
+import TileRow from "@/components/ui/TileRow";
+import Title from "@/components/ui/Title";
+import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 type Props = {
@@ -12,40 +15,61 @@ type Props = {
   canAsk: boolean;
   onAllow: () => void;
   onType: () => void;
+  onSay: () => void;
   onUpload: () => void;
   onClose: () => void;
 };
 
-/** No camera: how to allow it, and two ways on without it. */
-export default function CameraDenied({ canAsk, onAllow, onType, onUpload, onClose }: Props) {
+/** DT-15: no camera. What it's for, how to allow it, and three ways on without it. */
+export default function CameraDenied({ canAsk, onAllow, onType, onSay, onUpload, onClose }: Props) {
   const { color } = useColors();
   return (
-    <SafeArea edges={["top", "left", "right", "bottom"]} style={[styles.screen, { backgroundColor: color("bg") }]}>
-      <ModalHeader title="Scan" onClose={onClose} />
-      <View style={styles.body}>
-        <EmptyState
-          icon={CameraOffIcon}
-          title="Camera is off for Ripe"
-          message="Ripe needs the camera to scan food, barcodes, and labels. You can also pick a photo or type what you ate."
-        />
-        <View style={styles.actions}>
-          <Button size="lg" onPress={onAllow}>
-            {canAsk ? "Allow camera" : "Open settings"}
+    <ScreenMain edges={["top", "left", "right"]}>
+      <ModalHeader title="Snap a meal" onClose={onClose} />
+      <ScreenMainScrollView safeAreaProps={{ edges: ["bottom"] }}>
+        <View style={styles.stack}>
+          <View style={[styles.icon, { backgroundColor: color("fill") }]}>
+            <CameraIcon size={32} color={color("textSecondary")} />
+          </View>
+          <Title size="question" accessibilityRole="header">
+            Camera is off for Ripe
+          </Title>
+          <Text tone="textSecondary">
+            Ripe uses it only when you snap a plate or a barcode. Photos stay private.
+          </Text>
+          <Button size="lg" variant={canAsk ? "primary" : "secondary"} onPress={onAllow}>
+            {canAsk ? "Allow camera" : "Open Ripe's camera setting"}
           </Button>
-          <Button size="lg" variant="secondary" onPress={onType}>
-            Type it instead
-          </Button>
-          <Button variant="ghost" onPress={onUpload}>
-            Choose from gallery
-          </Button>
+          <View style={styles.other}>
+            <Text variant="title2" accessibilityRole="header">
+              Log it another way
+            </Text>
+            <ListSection>
+              <TileRow
+                family="neutral"
+                icon={PencilIcon}
+                title="Type it"
+                subtitle={'"2 rotis and dal" is enough'}
+                onPress={onType}
+              />
+              <TileRow family="neutral" icon={MicIcon} title="Say it" subtitle="Handy while you cook" onPress={onSay} />
+              <TileRow
+                family="neutral"
+                icon={ImageIcon}
+                title="Pick from gallery"
+                subtitle="Use a photo you took"
+                onPress={onUpload}
+              />
+            </ListSection>
+          </View>
         </View>
-      </View>
-    </SafeArea>
+      </ScreenMainScrollView>
+    </ScreenMain>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  body: { flex: 1, justifyContent: "center", gap: space["2xl"] },
-  actions: { gap: 10 },
+  stack: { gap: space.lg, paddingTop: space["3xl"] },
+  icon: { width: 72, height: 72, borderRadius: radius.lg, alignItems: "center", justifyContent: "center" },
+  other: { gap: space.sm, paddingTop: space.sm },
 });

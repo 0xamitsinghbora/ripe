@@ -14,6 +14,7 @@ import Popover from "@/components/ui/Popover";
 import PressableScale from "@/components/ui/PressableScale";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Stepper from "@/components/ui/Stepper";
+import StackRow from "@/components/ui/StackRow";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
@@ -25,7 +26,9 @@ import { isFavouriteItem, toggleFavouriteFood } from "@/lib/db/repositories/food
 import { removeMealItem, updateMealItemGrams } from "@/lib/db/repositories/mealRepository";
 import { formatAmount } from "@/lib/food/formatAmount";
 import { hasOilChoice, oilLevelOf } from "@/lib/food/oilLevel";
+import { getPortionSize, setPortionSize } from "@/lib/db/repositories/portionRepository";
 import { mealTypeLabel } from "@/lib/meal/mealTypes";
+import { handyMeasures, PORTION_SIZE_LABELS, sizedFood, sizeOf, sizeOptions, type PortionSize } from "@/lib/meal/portions";
 import { haptic } from "@/lib/ui/haptics";
 import safeGoBack from "@/lib/ui/safeGoBack";
 import { minTouch, space } from "@/lib/ui/tokens";
@@ -34,6 +37,8 @@ import scaleMacrosPer100g from "@/lib/utils/nutrition/scaleMacrosPer100g";
 import { dayRollover, type MealItem as MealItemType } from "@/shared/domain";
 import { foodUnit, stepGrams } from "@/shared/food/foodUnits";
 import { parseLocaleFloat } from "@/shared/math";
+import HandyMeasures from "./HandyMeasures";
+import PortionSizePicker from "./PortionSizePicker";
 import ReportFoodModal from "./ReportFoodModal";
 
 const GRAMS = "Grams";
@@ -59,11 +64,28 @@ export default function MealItem({ item }: { item: MealItemType }) {
   const ownUnit = UNIT_LABELS[unit.unit];
   const [unitLabel, setUnitLabel] = useState<string>(ownUnit);
   const byWeight = unitLabel === GRAMS;
+  // Rotis and parathas are picked by size, then counted.
+  const sized = sizedFood(item.name);
+  const sizes = sized ? sizeOptions(item.name) : [];
+  const [size, setSize] = useState<PortionSize>(() =>
+    sized ? sizeOf(item.name, item.grams, getPortionSize(sized.key)).size : "medium",
+  );
+  const onePiece = sizes.find((s) => s.size === size)?.grams;
+  const count = onePiece ? Math.max(1, Math.round(grams / onePiece)) : undefined;
+  const bySize = sized !== null && onePiece !== undefined && count !== undefined && !byWeight;
+  const measures = handyMeasures(item.name);
   const less = byWeight ? (grams > GRAM_STEP ? grams - GRAM_STEP : null) : stepGrams(unit, grams, -1);
   const more = byWeight ? (grams < MAX_GRAMS ? grams + GRAM_STEP : null) : stepGrams(unit, grams, 1);
   const change = (next: number) => {
     setTyped(undefined);
     setGrams(next);
+  };
+
+  const pickSize = (next: PortionSize) => {
+    const grown = sizes.find((s) => s.size === next);
+    if (!sized || !grown) return;
+    setSize(next);
+    change((count ?? 1) * grown.grams);
   };
 
   const macros = scaleMacrosPer100g({ grams, macrosPer100g: item.macrosPer100g });
@@ -73,6 +95,7 @@ export default function MealItem({ item }: { item: MealItemType }) {
 
   const save = () => {
     if (grams !== Math.round(item.grams)) updateMealItemGrams(item.id, grams);
+    if (sized && bySize) setPortionSize(sized.key, size);
     safeGoBack(router);
   };
 
@@ -135,20 +158,32 @@ export default function MealItem({ item }: { item: MealItemType }) {
               </View>
             </View>
 
+            {sized && bySize ? (
+              <PortionSizePicker
+                food={sized}
+                options={sizes}
+                kcalPer100g={item.macrosPer100g.calories}
+                size={size}
+                onChange={pickSize}
+              />
+            ) : null}
+
             <Surface padding="lg" style={styles.card}>
               <View style={styles.amount}>
-                <Text weight="700">Amount</Text>
+                <Text weight="700">{bySize ? "How many?" : "Amount"}</Text>
                 <Stepper
                   value={grams}
-                  label={byWeight ? `${grams} g` : formatAmount(item.name, grams)}
-                  min={less === null ? grams : undefined}
+                  label={byWeight ? `${grams} g` : bySize ? String(count) : formatAmount(item.name, grams)}
+                  min={(bySize ? count <= 1 : less === null) ? grams : undefined}
                   max={more === null ? grams : undefined}
                   accessibilityLabel={`${item.name} amount`}
                   onDecrement={() => {
-                    if (less !== null) change(less);
+                    if (bySize) change((count - 1) * onePiece);
+                    else if (less !== null) change(less);
                   }}
                   onIncrement={() => {
-                    if (more !== null) change(more);
+                    if (bySize) change((count + 1) * onePiece);
+                    else if (more !== null) change(more);
                   }}
                 />
               </View>
@@ -173,10 +208,14 @@ export default function MealItem({ item }: { item: MealItemType }) {
                 />
               ) : (
                 <Text variant="caption" tone="textSecondary" numeric>
-                  {`That's about ${grams} g`}
+                  {sized && bySize
+                    ? `${count} ${PORTION_SIZE_LABELS[size].toLowerCase()} ${count === 1 ? sized.key : sized.plural} · about ${grams} g`
+                    : `That's about ${grams} g`}
                 </Text>
               )}
             </Surface>
+
+            {measures.length > 0 ? <HandyMeasures measures={measures} onPick={change} /> : null}
 
             {hasOilChoice(item.name) ? (
               <Surface padding="lg" style={styles.card}>
@@ -191,11 +230,11 @@ export default function MealItem({ item }: { item: MealItemType }) {
               </Surface>
             ) : null}
 
-            <View style={styles.macros}>
+            <StackRow>
               <MacroCard family="protein" label="Protein" value={macros.protein} />
               <MacroCard family="carbs" label="Carbs" value={macros.carbs} />
               <MacroCard family="fat" label="Fat" value={macros.fat} />
-            </View>
+            </StackRow>
 
             <ListSection footer={source ?? undefined}>
               <ListRow
@@ -255,6 +294,5 @@ const styles = StyleSheet.create({
   card: { gap: space.md },
   amount: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
   oilTitle: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  macros: { flexDirection: "row", gap: space.sm },
   actions: { gap: space.xs },
 });

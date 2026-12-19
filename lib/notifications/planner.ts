@@ -1,5 +1,6 @@
 import { DAY_MS } from "@/shared/math";
 import { type Meal, type Motivation, type ProfileData } from "@/shared/domain";
+import type { UsualMeal } from "@/lib/meal/usualMeal";
 import {
   addLocalDays,
   clampDayRolloverMinutes,
@@ -117,6 +118,8 @@ type PlannedNotification = {
   body: string;
   /** Route opened on tap. */
   url: NotificationRoute;
+  /** The usual meal it offers to log, from a button on the notification. */
+  usual?: { mealId: string; slot: MealSlot };
 };
 
 type NotificationVoice = {
@@ -165,6 +168,8 @@ export type PlannerInput = {
   trialEndsAt?: number;
   /** Days the streak passes over (breaks the user came back from, pauses). */
   skippedDays?: ReadonlySet<number>;
+  /** What's usually eaten at each slot, offered in its reminder. */
+  usual?: Partial<Record<MealSlot, UsualMeal>>;
   /** The plan is paused today: only the trial reminder still goes out. */
   paused?: boolean;
 };
@@ -531,12 +536,14 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
 
       for (const slot of slotsForDay) {
         if (!mealSlots[slot] || isSlotLogged(meals, day, slot, rollover)) continue;
+        const usual = input.usual?.[slot];
         add({
           kind: "meal",
           at: clockOnWakingDay(day, settings.slotTimes[slot], rollover),
-          title: mealCopy[slot].title,
-          body: mealCopy[slot].body,
+          title: usual ? `Same ${shiftMode ? "meal" : slot} as usual?` : mealCopy[slot].title,
+          body: usual ? `${usual.name} · ${usual.calories.toLocaleString("en-US")} kcal` : mealCopy[slot].body,
           url: "/app/(add)/manual-meal",
+          ...(usual ? { usual: { mealId: usual.mealId, slot } } : {}),
         });
       }
     }

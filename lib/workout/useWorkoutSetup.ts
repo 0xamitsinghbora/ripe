@@ -47,12 +47,15 @@ function startAnswers(data: ProfileData | undefined): Answers {
   };
 }
 
-/** The one-screen plan setup (TR-02): answers from the profile, saved when the plan is asked for. */
-export default function useWorkoutSetup() {
+/**
+ * The one-screen plan setup (TR-02): answers from the profile, saved when the
+ * plan is asked for. `goal` is picked already when another screen asked for it.
+ */
+export default function useWorkoutSetup(goal?: PlanGoal) {
   const router = useRouter();
   const data = useProfile().data;
   const currentPlan = useWorkoutPlan();
-  const [answers, setAnswers] = useState(() => startAnswers(data));
+  const [answers, setAnswers] = useState(() => ({ ...startAnswers(data), ...(goal ? { goal } : {}) }));
   const hasPlan = Boolean(currentPlan?.days.length);
 
   const set = (changes: Partial<Answers>) => {

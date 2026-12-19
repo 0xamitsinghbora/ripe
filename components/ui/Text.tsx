@@ -6,6 +6,7 @@ import type { FontRole } from "@/lib/ui/fonts";
 import { TintInkContext } from "./TintInkContext";
 import React, { useContext } from "react";
 import {
+  PixelRatio,
   Text as RNText,
   TextProps as RNTextProps,
   StyleSheet,
@@ -40,6 +41,8 @@ function TextWrapper({ fontRole, ...props }: RNTextProps & { fontRole: FontRole 
     />
   );
 }
+
+const HERO_MAX_SCALE = 1.5;
 
 type FontWeight =
   | "100"
@@ -78,11 +81,15 @@ export default function Text({
   const v = typeScale[variant ?? "body"];
   const fontSize = v.fontSize;
   const fontWeight = weight ?? v.fontWeight;
-  const lineHeight = v.lineHeight;
+  // Android scales large sizes less than small ones, so a scaled line can be lower than its letters: let the font decide.
+  const lineHeight = PixelRatio.getFontScale() >= 1.3 ? undefined : v.lineHeight;
   // One family for every role now; the role is kept for resolveFontFamily's signature.
+  // The big numbers are large already: they grow less than the text around them.
+  const isBig = v === typeScale.hero || v === typeScale.display;
   const role: FontRole = v === typeScale.display || v === typeScale.title1 ? "display" : "text";
   return (
     <TextWrapper
+      maxFontSizeMultiplier={isBig ? HERO_MAX_SCALE : undefined}
       {...rest}
       fontRole={role}
       style={[

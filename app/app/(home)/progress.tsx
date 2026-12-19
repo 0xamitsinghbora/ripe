@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import HomeJourneyCard, { useJourney } from "@/components/home/HomeJourneyCard";
 import HomeTrends from "@/components/home/HomeTrends";
 import GoalJourneyCard from "@/components/progress/GoalJourneyCard";
+import PlateauCards from "@/components/progress/PlateauCards";
 import WeightTrendCard from "@/components/progress/WeightTrendCard";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
@@ -29,6 +30,7 @@ export default function ProgressScreen() {
     <ScreenMain edges={[]}>
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
         <View style={styles.stack}>
+          <PlateauCards />
           <WeightTrendCard now={now} />
           <GoalJourneyCard now={now} />
           {/* With one stop left, the card above already shows the whole way. */}

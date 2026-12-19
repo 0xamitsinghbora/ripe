@@ -3,6 +3,7 @@ import { MinusIcon, PlusIcon } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import PressableScale from "@/components/ui/PressableScale";
+import StackRow from "@/components/ui/StackRow";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import LogWeightModal from "@/components/weight/LogWeightModal";
@@ -10,10 +11,12 @@ import { useProfile, useWeighIns } from "@/lib/db/hooks";
 import { formatFluid, formatFluidParts, getDailyHydration, removeHydrationLog } from "@/lib/nutrition/hydration";
 import useDayWater from "@/lib/nutrition/useDayWater";
 import { weekWeightChange } from "@/lib/progress/trendWeight";
+import usePlateau from "@/lib/progress/usePlateau";
 import { useVisitTime } from "@/lib/progress/useProgress";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
+import useLargeText from "@/lib/ui/useLargeText";
 import useColors from "@/lib/ui/useColors";
 import { weightInUnit } from "@/lib/units/conversions";
 import useWeightUnit from "@/lib/units/useWeightUnit";
@@ -24,6 +27,7 @@ import { addWater, useQuickWaterMl, WaterSheet } from "./HomeWaterAdd";
 function WaterCard({ date }: { date: Date }) {
   const { color } = useColors();
   const { tint, ink } = useColorFamily("water");
+  const isLarge = useLargeText();
   const { totalMl, targetMl, system } = useDayWater(date);
   const quickMl = useQuickWaterMl(system);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -40,7 +44,7 @@ function WaterCard({ date }: { date: Date }) {
   };
 
   return (
-    <Surface padding="none" style={styles.card}>
+    <Surface padding="none" style={[styles.card, isLarge && styles.stacked]}>
       <View
         style={styles.text}
         accessible
@@ -104,11 +108,14 @@ function WaterCard({ date }: { date: Date }) {
 /** Weight and how the week went. Tap to log it; hold for Progress. */
 function WeightCard() {
   const router = useRouter();
+  const isLarge = useLargeText();
   const unit = useWeightUnit();
   const now = useVisitTime();
   const weighIns = useWeighIns();
   const profileKg = useProfile().data?.weight;
   const [isLogging, setIsLogging] = useState(false);
+  const { plateau } = usePlateau();
+  const steady = plateau ? `Steady for ${plateau.days} days. Normal.` : undefined;
   const kg = weighIns.at(-1)?.kg ?? profileKg;
   const change = weekWeightChange(weighIns, Math.max(now, weighIns.at(-1)?.at ?? 0));
   const shown = kg === undefined ? "–" : weightInUnit(kg, unit).toFixed(1);
@@ -123,7 +130,7 @@ function WeightCard() {
       <PressableScale
         feedback="light"
         accessibilityRole="button"
-        accessibilityLabel={`Weight, ${shown} ${unit}${changeText ? `, ${changeText.replace("−", "minus ").replace("wk", "week")}` : ""}`}
+        accessibilityLabel={`Weight, ${shown} ${unit}${changeText ? `, ${changeText.replace("−", "minus ").replace("wk", "week")}` : ""}${steady ? `. ${steady}` : ""}`}
         accessibilityHint="Log today's weight. Hold for your progress"
         onPress={() => {
           setIsLogging(true);
@@ -132,9 +139,9 @@ function WeightCard() {
           haptic.medium();
           router.push("/app/(home)/progress");
         }}
-        style={styles.grow}
+        style={isLarge ? null : styles.grow}
       >
-        <Surface padding="none" style={[styles.card, styles.weight]}>
+        <Surface padding="none" style={[styles.card, styles.weight, isLarge && styles.stacked]}>
           <View style={styles.weightTop}>
             <Text variant="caption" tone="textSecondary">
               Weight
@@ -149,6 +156,11 @@ function WeightCard() {
             {shown}
             <Text variant="caption" tone="textSecondary">{` ${unit}`}</Text>
           </Text>
+          {steady ? (
+            <Text variant="caption" tone="textSecondary" numeric>
+              {steady}
+            </Text>
+          ) : null}
         </Surface>
       </PressableScale>
       <LogWeightModal visible={isLogging} setVisible={setIsLogging} />
@@ -159,15 +171,14 @@ function WeightCard() {
 /** Water and weight, one tap each. Weight only for today: it is always "now". */
 export default function HomeMiniCards({ date, isToday }: { date: Date; isToday: boolean }) {
   return (
-    <View style={styles.row}>
+    <StackRow gap={10}>
       <WaterCard date={date} />
       {isToday ? <WeightCard /> : null}
-    </View>
+    </StackRow>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: 10 },
   grow: { flex: 1, minWidth: 0 },
   card: {
     flex: 1,
@@ -181,6 +192,8 @@ const styles = StyleSheet.create({
     paddingStart: space.md,
     paddingEnd: space.sm,
   },
+  // One under the other: as tall as its text.
+  stacked: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   text: { flex: 1, minWidth: 0 },
   button: { width: 34, height: 34, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
   weight: { flexDirection: "column", alignItems: "stretch", justifyContent: "center", gap: 0, paddingEnd: space.md },

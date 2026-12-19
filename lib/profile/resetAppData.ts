@@ -13,6 +13,8 @@ import { resetTextMealQueue } from "@/lib/db/repositories/textMealQueueRepositor
 import { resetDayTargets } from "@/lib/db/repositories/dayTargetRepository";
 import { saveFamily } from "@/lib/family/familySync";
 import { resetMilestones } from "@/lib/db/repositories/milestoneRepository";
+import { resetMoments } from "@/lib/db/repositories/momentsRepository";
+import { resetPortionSizes } from "@/lib/db/repositories/portionRepository";
 import { resetSkippedDays } from "@/lib/db/repositories/skippedDaysRepository";
 import { resetFestivals } from "@/lib/db/repositories/festivalRepository";
 import { resetPlanLog } from "@/lib/db/repositories/planLogRepository";
@@ -44,6 +46,8 @@ export function scheduleAppDataReset(resetWorkoutSessions: () => void): void {
     resetProgressPhotos();
     saveFamily(null);
     resetMilestones();
+    resetMoments();
+    resetPortionSizes();
     resetSkippedDays();
     resetFestivals();
     resetPlanLog();

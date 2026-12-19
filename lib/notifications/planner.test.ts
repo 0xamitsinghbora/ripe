@@ -452,3 +452,14 @@ void test("water never takes a meal's place in the daily cap", () => {
   assert.deepEqual(mealsToday(true), mealsToday(false));
   assert.equal(mealsToday(true).length, 2);
 });
+
+test("planNotifications: a meal reminder offers the usual meal for its slot", () => {
+  const planned = plan({
+    meals: [meal(0, 8, "breakfast")],
+    usual: { dinner: { mealId: "m1", name: "Dal and rotis", calories: 1445 } },
+  }).filter((n) => n.kind === "meal" && n.at < now + DAY / 2);
+  const dinner = planned.find((n) => n.usual);
+  assert.deepEqual([dinner?.title, dinner?.body], ["Same dinner as usual?", "Dal and rotis · 1,445 kcal"]);
+  assert.deepEqual(dinner?.usual, { mealId: "m1", slot: "dinner" });
+  assert.ok(planned.some((n) => !n.usual && n.title === "Time to log lunch"));
+});

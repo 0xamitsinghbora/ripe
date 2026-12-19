@@ -1,0 +1,21 @@
+# A meal swiped left is deleted, and Undo brings it back (DT-08).
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded,meal"
+      TO: "/app/(tabs)"
+      SCREEN: "screen-tabs-index"
+- scrollUntilVisible:
+    element: "Test Meal.*"
+- swipe:
+    from: "Test Meal.*"
+    direction: LEFT
+- extendedWaitUntil:
+    visible: ".* deleted"
+    timeout: 15000
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible: "Test Meal.*"
+    timeout: 15000

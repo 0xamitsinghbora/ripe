@@ -31,6 +31,7 @@ const HINTS: Record<CameraMode, string> = {
   food: "Fit the whole plate in the frame",
   barcode: "Hold steady, it scans by itself",
   label: "Fill the frame with the nutrition table",
+  menu: "Fit one page of the menu, flat and in good light",
 };
 
 const FRAME = 300;
@@ -74,10 +75,12 @@ export default function CameraScreen() {
     return () => { sub.remove(); };
   }, [getPermission]);
 
-  /** A food photo goes to meal analysis; a label photo to the product check. */
+  /** A food photo goes to meal analysis, a label photo to the product check, a menu to its best picks. */
   const openPhoto = (uri: string, source: "camera" | "library") => {
     if (mode === "label") {
       router.replace({ pathname: "/app/(add)/product", params: { photoUri: uri, barcode: params.barcode, slot } });
+    } else if (mode === "menu") {
+      router.replace({ pathname: "/app/(add)/menu", params: { photoUri: uri, slot } });
     } else {
       router.replace({ pathname: "/app/(meal)/meal", params: { photoUri: uri, source, slot } });
     }
@@ -162,6 +165,9 @@ export default function CameraScreen() {
         }}
         onType={() => {
           typeInstead(router);
+        }}
+        onSay={() => {
+          typeInstead(router, "say");
         }}
         onUpload={() => void handleUpload()}
         onClose={close}

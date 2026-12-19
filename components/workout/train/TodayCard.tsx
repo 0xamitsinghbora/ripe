@@ -8,6 +8,7 @@ import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import useWeightUnit from "@/lib/units/useWeightUnit";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import useLargeText from "@/lib/ui/useLargeText";
 import { WEEKDAY_NAMES } from "@/lib/utils/weekdays";
 import { setsLine } from "@/lib/workout/loads";
 import type { WorkoutRoutine } from "@/lib/workout/sessionTypes";
@@ -29,6 +30,7 @@ type Props = {
 /** TR-04: today's workout, with the one button that matters. */
 export default function TodayCard({ routine, state, minutes, next, note, onOpen }: Props) {
   const { color } = useColors();
+  const isLarge = useLargeText();
   const unit = useWeightUnit();
   const { activeSession, resumeWorkout, workoutHistory } = useWorkoutSession();
   const count = routine.exercises.length;
@@ -94,7 +96,7 @@ export default function TodayCard({ routine, state, minutes, next, note, onOpen 
         <View>
           {routine.exercises.slice(0, SHOWN).map((ex, i) => (
             <View key={`${ex.exerciseId}-${i}`} style={[styles.row, { borderTopColor: color("fill") }]}>
-              <Text variant="callout" weight="600" numberOfLines={1} style={styles.name}>
+              <Text variant="callout" weight="600" numberOfLines={isLarge ? undefined : 1} style={styles.name}>
                 {ex.exerciseName}
               </Text>
               <Text variant="caption" tone="textSecondary" numeric>

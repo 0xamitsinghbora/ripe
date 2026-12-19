@@ -52,6 +52,15 @@ export const E2E_PRODUCT_SWAPS = {
 };
 
 /** The recipe the scripted model writes for every planned meal. One step has a timer. */
+/** Three dishes read off a menu; the boxes are lines of a one-page menu. */
+export const E2E_MENU_SCAN = {
+  picks: [
+    { name: "Grilled Fish with Salad", portion: "1 plate", kcalMin: 380, kcalMax: 460, proteinG: 42, reason: "Most protein here", box: [588, 110, 628, 620] },
+    { name: "Paneer Tikka", portion: "6 pieces", kcalMin: 300, kcalMax: 380, proteinG: 22, reason: "Grilled, not fried", box: [204, 110, 244, 470] },
+    { name: "Dal Makhani", portion: "1 bowl", kcalMin: 280, kcalMax: 360, proteinG: 14, reason: "Good with one roti", box: [468, 110, 508, 470] },
+  ],
+  note: "Ask for the butter on the side: it saves about 100 kcal.",
+};
 export const E2E_RECIPE = {
   prepMinutes: 5,
   cookMinutes: 15,

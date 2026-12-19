@@ -27,10 +27,10 @@ export default function DietWeekStrip({ days, today, selected, onSelect }: Props
             }}
             style={[styles.day, isSelected ? { backgroundColor: color("accent") } : null]}
           >
-            <Text variant="caption" weight="700" tone={isSelected ? "onAccent" : "textSecondary"}>
+            <Text variant="caption" weight="700" tone={isSelected ? "onAccent" : "textSecondary"} maxFontSizeMultiplier={1.1}>
               {format(day, "EEE")}
             </Text>
-            <Text weight="800" numeric tone={isSelected ? "onAccent" : "text"}>
+            <Text weight="800" numeric tone={isSelected ? "onAccent" : "text"} maxFontSizeMultiplier={1.4}>
               {format(day, "d")}
             </Text>
             <View style={[styles.dot, isToday && !isSelected ? { backgroundColor: color("text") } : null]} />

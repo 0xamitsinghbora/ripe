@@ -5,10 +5,10 @@ import getColor from "@/lib/ui/getColor";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
 
-export const CAMERA_MODES = ["food", "barcode", "label"] as const;
+export const CAMERA_MODES = ["food", "barcode", "label", "menu"] as const;
 export type CameraMode = (typeof CAMERA_MODES)[number];
 
-const LABELS: Record<CameraMode, string> = { food: "Food", barcode: "Barcode", label: "Label" };
+const LABELS: Record<CameraMode, string> = { food: "Food", barcode: "Barcode", label: "Label", menu: "Menu" };
 
 type Props = {
   mode: CameraMode;

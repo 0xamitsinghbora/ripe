@@ -320,4 +320,44 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     group: "settings",
     routes: ["app/app/(settings)/account.tsx", "app/app/(settings)/delete-account.tsx"],
   },
+  {
+    id: "65-future-self",
+    group: "home",
+    routes: ["app/app/(home)/future-self.tsx"],
+  },
+  {
+    id: "66-milestone",
+    group: "home",
+    routes: ["app/app/(home)/milestone.tsx"],
+  },
+  {
+    id: "67-coming-back",
+    group: "home",
+    routes: ["app/app/(home)/coming-back.tsx"],
+  },
+  {
+    id: "68-pause-plan",
+    group: "settings",
+    routes: ["app/app/(settings)/pause.tsx"],
+  },
+  {
+    id: "69-goal-reached",
+    group: "home",
+    routes: ["app/app/(home)/goal-reached.tsx"],
+  },
+  {
+    id: "70-menu-scan",
+    group: "home",
+    routes: ["app/app/(add)/menu.tsx"],
+  },
+  {
+    id: "71-plateau",
+    group: "home",
+    routes: ["app/app/(home)/progress.tsx"],
+  },
+  {
+    id: "72-swipe-delete",
+    group: "home",
+    routes: ["app/app/(tabs)/index.tsx"],
+  },
 ];

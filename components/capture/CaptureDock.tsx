@@ -4,11 +4,17 @@ import { Keyboard, Pressable, StyleSheet, View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { setCaptureDockHeight, useTabRowHeight } from "@/components/tabs/tabBarHeight";
 import ActiveWorkoutMiniBar from "@/components/workout/session/ActiveWorkoutMiniBar";
+import { useAllMeals, useProfile } from "@/lib/db/hooks";
+import { isLateNight } from "@/lib/home/greeting";
+import { slotAt } from "@/lib/meal/slotAt";
+import { useVisitTime } from "@/lib/progress/useProgress";
 import { gutter } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { dayRollover } from "@/shared/domain";
 import CaptureBar from "./CaptureBar";
 
 const FOOD_HINT = "e.g. 2 rotis and dal";
+const LATE_HINT = "Late snack?";
 const TRAINING_HINT = "e.g. bench 3 × 8";
 
 /**
@@ -20,6 +26,10 @@ export default function CaptureDock() {
   const rowHeight = useTabRowHeight();
   const training = usePathname().endsWith("/workout");
   const [typing, setTyping] = useState(false);
+  const now = new Date(useVisitTime());
+  const meals = useAllMeals();
+  const rollover = dayRollover(useProfile().data);
+  const isLateSnack = isLateNight(now) && slotAt(now, meals, rollover) === "snack";
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
@@ -51,7 +61,7 @@ export default function CaptureDock() {
             </View>
           )}
           <CaptureBar
-            placeholder={training ? TRAINING_HINT : FOOD_HINT}
+            placeholder={training ? TRAINING_HINT : isLateSnack ? LATE_HINT : FOOD_HINT}
             training={training}
             focused={typing}
             onFocusChange={setTyping}

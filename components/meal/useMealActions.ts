@@ -2,13 +2,14 @@ import { useRouter } from "expo-router";
 import { Toast } from "@/components/ui/Toast";
 import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
 import { copyMeal } from "@/lib/db/repositories/foodShortcutsRepository";
-import { deleteMeal, restoreMeal } from "@/lib/db/repositories/mealRepository";
+import { deleteMeal, getMeal, moveMeal, restoreMeal } from "@/lib/db/repositories/mealRepository";
 import { getRecipeSavedFrom, saveMealAsRecipe } from "@/lib/db/repositories/recipeRepository";
 import { reidentifyMeal } from "@/lib/meal/analyzeMeal";
 import { currentSlot, showMealLogged } from "@/lib/meal/mealLogged";
 import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import { haptic } from "@/lib/ui/haptics";
 import logError from "@/lib/utils/logError";
+import { DAY_MS } from "@/shared/math";
 
 /** What can be done to a logged meal, with the toasts that say it happened. */
 export default function useMealActions(mealId: string, slotLabel: string) {
@@ -39,6 +40,32 @@ export default function useMealActions(mealId: string, slotLabel: string) {
     }
   };
 
+  /** The same meal on another day, in its own slot: tomorrow at the same time, or today now. */
+  const copyToDay = (day: "today" | "tomorrow") => {
+    const meal = getMeal(mealId);
+    if (!meal) return;
+    try {
+      const id = copyMeal(mealId);
+      if (day === "tomorrow") {
+        moveMeal(id, { mealType: meal.mealType ?? currentSlot(), createdAt: meal.createdAt + DAY_MS });
+      }
+      haptic.success();
+      Toast.show({
+        text: `Copied to ${day}`,
+        variant: "success",
+        action: {
+          label: "Undo",
+          onPress: () => {
+            deleteMeal(id);
+          },
+        },
+      });
+    } catch (error) {
+      logError("Copy meal failed", error);
+      Toast.show({ text: "Couldn't copy this meal.", variant: "error" });
+    }
+  };
+
   const saveAsUsual = (name?: string) => {
     const alreadySaved = getRecipeSavedFrom(mealId) !== null;
     const recipe = saveMealAsRecipe(mealId, name);
@@ -66,5 +93,5 @@ export default function useMealActions(mealId: string, slotLabel: string) {
     });
   };
 
-  return { selectAlternative, logAgain, saveAsUsual, remove };
+  return { selectAlternative, logAgain, copyToDay, saveAsUsual, remove };
 }
