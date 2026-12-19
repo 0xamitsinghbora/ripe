@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from "react";
 import { useRouter } from "expo-router";
-import { AlertCircleIcon, Trash2Icon } from "lucide-react-native";
+import { XIcon } from "lucide-react-native";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -97,8 +97,8 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
     <>
       <MealThumb meal={meal} />
       <View style={styles.body}>
-        <Text variant="body" weight="500" numberOfLines={1}>
-          {analysing && !queued ? "Reading your meal…" : title}
+        <Text variant={failed ? "subhead" : "body"} weight="600" numberOfLines={failed ? 2 : 1}>
+          {failed ? (meal.photoUri ? "Couldn't read this photo" : "Couldn't log this one") : analysing && !queued ? "Reading your meal…" : title}
         </Text>
         {queued ? (
           <Text variant="caption" tone="textSecondary">
@@ -106,14 +106,7 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
           </Text>
         ) : analysing ? (
           <Skeleton style={{ height: 10, width: "60%", borderRadius: radius.full }} />
-        ) : failed ? (
-          <View style={styles.inline}>
-            <AlertCircleIcon size={14} color={color("textSecondary")} />
-            <Text variant="subhead" tone="textSecondary" numberOfLines={1} style={styles.shrink}>
-              Couldn’t read this one
-            </Text>
-          </View>
-        ) : (
+        ) : failed ? null : (
           <Text variant="caption" tone="textSecondary" numeric>
             {timeText}
           </Text>
@@ -139,10 +132,10 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
             onPress={() => {
               deleteMeal(meal.id);
             }}
-            accessibilityLabel="Delete"
+            accessibilityLabel="Remove"
             style={styles.deleteBtn}
           >
-            <Trash2Icon size={16} color={color("textSecondary")} />
+            <XIcon size={16} color={color("textSecondary")} />
           </Button>
         </View>
       ) : null}
@@ -260,14 +253,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     gap: 2,
-  },
-  inline: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-  },
-  shrink: {
-    flexShrink: 1,
   },
   failedActions: {
     flexDirection: "row",

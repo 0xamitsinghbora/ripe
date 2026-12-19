@@ -9,9 +9,10 @@ import {
   zeroMicros,
 } from "@/shared/nutrition/nutrientShape";
 import generateId from "../id";
-import { withRestoredMeal, type DeletedMeal } from "./mealRestore";
+import { withInterruptedSettled, withRestoredMeal, type DeletedMeal } from "./mealRestore";
 import { mealTypeForTime } from "../../meal/mealTime";
 import { getProfile } from "./profileRepository";
+import { isQueuedTextMeal } from "./textMealQueueRepository";
 import { type Macros, type Meal, type MealItem, type MealStatus, type MealType, type MealItemInput, type MealWithItems, type Micros, type Nutrients, dayRollover } from "@/shared/domain";
 import { withOilLevel, type OilLevel } from "@/lib/food/oilLevel";
 import { rememberPortion, rememberUnitCorrection } from "@/lib/food/personal";
@@ -183,6 +184,19 @@ export function updateMeal(
   writeMeals(meals);
 }
 
+/** Run once as the app starts, before anything is analysed. */
+export function settleInterruptedMeals(): void {
+  const withItems = new Set(readMealItems().map((item) => item.mealId));
+  const meals = withInterruptedSettled(readMeals(), (id) => withItems.has(id), isQueuedTextMeal);
+  if (meals) writeMeals(meals);
+}
+
+/** Moves a meal to another slot or time. Meals stay in the order they were eaten. */
+export function moveMeal(mealId: string, to: { mealType: MealType; createdAt: number }): void {
+  const meals = readMeals().map((meal) => (meal.id === mealId ? { ...meal, ...to, updatedAt: Date.now() } : meal));
+  writeMeals(meals.sort((a, b) => a.createdAt - b.createdAt));
+}
+
 /**
  * Deletes a meal and its items. Returns what was deleted, so an Undo toast
  * can hand it to `restoreMeal`; null when there was no such meal.
@@ -264,6 +278,30 @@ export function updateMealItemGrams(itemId: string, grams: number): void {
   recomputeMealTotals(item.mealId);
   rememberPortion(item.name, grams);
   if (item.portion) rememberUnitCorrection(item.id, item.portion, grams);
+}
+
+/**
+ * Takes a food out of its meal; a meal's only food takes the meal with it.
+ * Returns what puts it back, or null when the food is already gone.
+ */
+export function removeMealItem(itemId: string): (() => void) | null {
+  const items = readMealItems();
+  const index = items.findIndex((i) => i.id === itemId);
+  if (index === -1) return null;
+  const item = items[index];
+  if (items.filter((i) => i.mealId === item.mealId).length === 1) {
+    const deleted = deleteMeal(item.mealId);
+    return deleted && (() => { restoreMeal(deleted); });
+  }
+  writeMealItems(items.filter((i) => i.id !== itemId));
+  recomputeMealTotals(item.mealId);
+  return () => {
+    const now = readMealItems();
+    // The meal may have been deleted, or the food put back, since.
+    if (!getMeal(item.mealId) || now.some((i) => i.id === itemId)) return;
+    writeMealItems([...now.slice(0, index), item, ...now.slice(index)]);
+    recomputeMealTotals(item.mealId);
+  };
 }
 
 /** Light, medium or heavy oil for a dish: changes its fat, then the meal's totals. */

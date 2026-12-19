@@ -1,7 +1,7 @@
 import type { Ai } from "../ai/model";
-import { COACH_ANSWER_SCHEMA, PRODUCT_SWAPS_SCHEMA } from "../ai/schemas";
+import { COACH_ANSWER_SCHEMA, PHOTO_SCHEMA, PRODUCT_SWAPS_SCHEMA } from "../ai/schemas";
 import { ApiError } from "../http";
-import { E2E_COACH_ANSWER, E2E_PRODUCT_SWAPS } from "./fixtures";
+import { E2E_COACH_ANSWER, E2E_PHOTO, E2E_PRODUCT_SWAPS } from "./fixtures";
 
 /**
  * A model stand-in for e2e runs: fixed replies for the prompts app flows
@@ -11,6 +11,7 @@ import { E2E_COACH_ANSWER, E2E_PRODUCT_SWAPS } from "./fixtures";
 export function createScriptedAi(): Ai {
   const replies = new Map<unknown, unknown>([
     [COACH_ANSWER_SCHEMA, { answer: E2E_COACH_ANSWER }],
+    [PHOTO_SCHEMA, E2E_PHOTO],
     [PRODUCT_SWAPS_SCHEMA, E2E_PRODUCT_SWAPS],
   ]);
   return {

@@ -24,6 +24,7 @@ import { startWidgets } from "@/lib/widgets/widgets";
 import { startMinVersionCheck } from "@/lib/updates/minVersion";
 import { storage } from "@/lib/storage/mmkv";
 import { migrateStorage } from "@/lib/storage/migrations";
+import { settleInterruptedMeals } from "@/lib/db/repositories/mealRepository";
 import { pruneExpiredMealPhotos } from "@/lib/meal/pruneExpiredMealPhotos";
 import { startTextMealQueue } from "@/lib/meal/logDescriptionMeal";
 import { startFamilySync } from "@/lib/family/familySync";
@@ -53,6 +54,7 @@ export default function RootLayoutProvider({ children }: Props) {
   useEffect(() => {
     registerAttestationProvider();
     migrateStorage(storage);
+    settleInterruptedMeals();
     pruneExpiredMealPhotos();
     void configurePurchases();
     void refreshEntitlementFromServer().catch(() => undefined);

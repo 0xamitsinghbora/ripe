@@ -1,86 +1,137 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { correctMeal } from "@/lib/meal/analyzeMeal";
-import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
-import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
-import { mealConfig } from "@/lib/meal/config";
-import { useVoiceInput } from "@/lib/meal/useVoiceInput";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import CorrectionCard from "@/components/meal/CorrectionCard";
 import VoiceInputButton from "@/components/meal/VoiceInputButton";
-import { ScreenMain, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
-import {
-  ScreenFooter,
-  ScreenFooterButton,
-} from "@/components/ui/screen/ScreenFooter";
+import Button from "@/components/ui/Button";
+import Chip from "@/components/ui/Chip";
+import { useSafeArea } from "@/components/ui/SafeArea";
+import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
 import { Toast } from "@/components/ui/Toast";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
-import SafeArea, { useSafeArea } from "@/components/ui/SafeArea";
+import { ScreenFooter } from "@/components/ui/screen/ScreenFooter";
+import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
+import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
+import { useMeal, useProfile } from "@/lib/db/hooks";
+import { applyCorrection, previewCorrection, type CorrectionPreview } from "@/lib/meal/analyzeMeal";
+import { mealConfig } from "@/lib/meal/config";
+import { mealTypeLabel } from "@/lib/meal/mealTypes";
+import { useVoiceInput } from "@/lib/meal/useVoiceInput";
+import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
+import { haptic } from "@/lib/ui/haptics";
+import safeGoBack from "@/lib/ui/safeGoBack";
 import { space } from "@/lib/ui/tokens";
+import logError from "@/lib/utils/logError";
+import { dayRollover } from "@/shared/domain";
 
+const STARTERS = ["Bigger portion", "Smaller portion", "Made with ghee", "Wrong food", "Add something"];
+
+/** TD-12: say what's different, see what would change, then keep it or not. */
 export default function FixMealScreen() {
   const { mealId } = useLocalSearchParams<{ mealId: string }>();
   const router = useRouter();
   const insets = useSafeArea();
-  const [correction, setCorrection] = useState("");
-  const voice = useVoiceInput(setCorrection);
+  const meal = useMeal(mealId);
+  const rollover = dayRollover(useProfile().data);
+  const slot = mealTypeLabel(meal?.mealType ?? "snack", rollover).toLowerCase();
+  const [text, setText] = useState("");
+  const [preview, setPreview] = useState<CorrectionPreview>();
+  const [isWorking, setIsWorking] = useState(false);
 
-  const handleCorrect = () => {
-    if (!mealId || !correction.trim()) return;
+  /** New words make an old preview wrong, so it goes. */
+  const change = (next: string) => {
+    setText(next);
+    setPreview(undefined);
+  };
+  const voice = useVoiceInput(change);
+
+  const showPreview = async () => {
+    const correction = text.trim();
+    if (!mealId || !correction || isWorking) return;
     voice.stop();
-
-    void correctMeal(mealId, correction).catch((error: unknown) => {
-      if (handleAuthRequiredError(error, "Sign in to refine meal results with AI.")) return;
+    setIsWorking(true);
+    try {
+      const result = await previewCorrection(mealId, correction);
+      if (!result || result.diff.rows.length === 0) {
+        Toast.show({ text: "That wouldn't change anything. Say which food, and how much." });
+        return;
+      }
+      setPreview(result);
+    } catch (error) {
+      if (handleAuthRequiredError(error, "Sign in to fix meals by describing them.")) return;
       if (getPaywallGateReason(error)) {
-        Toast.show({
-          text: error instanceof Error ? error.message : "Free AI limit reached.",
-          variant: "error",
-        });
         router.push({ pathname: "/app/(settings)/pro", params: { reason: "quota" } });
         return;
       }
-      Toast.show({
-        text: "Something went wrong. Please try again.",
-        variant: "error",
-      });
-    });
-    router.dismiss();
+      logError("Preview correction error", error);
+      Toast.show({ text: "Couldn't work that out. Check your connection and try again.", variant: "error" });
+    } finally {
+      setIsWorking(false);
+    }
   };
 
   return (
     <ScreenMain edges={[]}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior="padding"
-        keyboardVerticalOffset={-insets.bottom + 16}
-      >
-        <SafeArea edges={["left", "right"]} style={{ paddingTop: space.md }}>
-          <ScreenMainTitle
-            title="What's wrong?"
-            description="Describe the fix in plain words — Ripe re-analyses the meal."
-          />
-          <TextInput
-            placeholder={'e.g. "It\'s tofu, not chicken" or "rice is 200 g"'}
-            value={correction}
-            onChangeText={setCorrection}
-            multiline
-            maxLength={mealConfig.maxUserInputLength}
-          />
-          <View style={styles.voiceRow}>
-            <VoiceInputButton
-              isListening={voice.isListening}
-              onPress={() => void voice.toggle(correction)}
+      <Stack.Screen options={{ title: `Fix ${slot}` }} />
+      <KeyboardAvoidingView style={styles.grow} behavior="padding" keyboardVerticalOffset={-insets.bottom + 16}>
+        <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
+          <View style={styles.stack}>
+            <Text variant="subhead" tone="textSecondary">
+              {"Tell us what's different. We'll update the foods."}
+            </Text>
+            <View style={styles.chips}>
+              {STARTERS.map((starter) => (
+                <Chip
+                  key={starter}
+                  label={starter}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    change(text.trim() ? `${text.trim()}, ${starter.toLowerCase()} ` : `${starter} `);
+                  }}
+                />
+              ))}
+            </View>
+            <TextInput
+              placeholder={'e.g. "It\'s tofu, not paneer" or "rice was 200 g"'}
+              accessibilityLabel="What's different"
+              value={text}
+              onChangeText={change}
+              multiline
+              maxLength={mealConfig.maxUserInputLength}
             />
+            <VoiceInputButton label="Say it instead" isListening={voice.isListening} onPress={() => void voice.toggle(text)} />
+            {preview ? <CorrectionCard diff={preview.diff} /> : null}
           </View>
-        </SafeArea>
+        </ScreenMainScrollView>
 
         <ScreenFooter shadow={false}>
-          <ScreenFooterButton
-            onPress={handleCorrect}
-            disabled={!correction.trim()}
-          >
-            Update
-          </ScreenFooterButton>
+          <View style={[styles.grow, styles.actions]}>
+            {preview ? (
+              <Button
+                size="lg"
+                onPress={() => {
+                  applyCorrection(mealId, preview);
+                  haptic.success();
+                  safeGoBack(router);
+                }}
+              >
+                {`Update ${slot}`}
+              </Button>
+            ) : (
+              <Button size="lg" disabled={!text.trim() || isWorking} onPress={() => void showPreview()}>
+                {isWorking ? "Working it out…" : "Preview changes"}
+              </Button>
+            )}
+            <Button
+              variant="text"
+              onPress={() => {
+                safeGoBack(router);
+              }}
+            >
+              Keep it as it was
+            </Button>
+          </View>
         </ScreenFooter>
       </KeyboardAvoidingView>
     </ScreenMain>
@@ -88,9 +139,10 @@ export default function FixMealScreen() {
 }
 
 const styles = StyleSheet.create({
-  voiceRow: {
-    marginTop: 10,
-  },
+  grow: { flex: 1 },
+  stack: { gap: 14 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  actions: { gap: space.xs },
 });
 
 // A crash on this screen shows a retry instead of taking the app down.
