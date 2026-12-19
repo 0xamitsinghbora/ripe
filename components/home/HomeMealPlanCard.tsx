@@ -1,19 +1,19 @@
-import React from "react";
-import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { ChevronRightIcon, CalendarDaysIcon } from "lucide-react-native";
-import type { DietPlanMeal } from "@/shared/plans";
-
-import Text from "../ui/Text";
-import PressableScale from "../ui/PressableScale";
-import SafeArea from "../ui/SafeArea";
+import { StyleSheet, View } from "react-native";
+import { mealSlot } from "@/components/meal/mealSlot";
+import { eatPlanMealWithFeedback } from "@/components/mealPlan/eatPlanMeal";
+import Button from "@/components/ui/Button";
+import IconTile from "@/components/ui/IconTile";
+import PressableScale from "@/components/ui/PressableScale";
+import Surface from "@/components/ui/Surface";
+import Text from "@/components/ui/Text";
 import { useMealPlan, useMealsOfDay, usePlanDay, useProfile } from "@/lib/db/hooks";
 import { dayKey, nextPlanMealIndex, planDayFor, planMealKey } from "@/lib/mealPlan/planDay";
-import { dayOf } from "@/lib/progress/streaks";
-import { continuousCurve, radius, space } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
 import planMealLabel from "@/lib/mealPlan/planMealLabel";
+import { dayOf } from "@/lib/progress/streaks";
+import { space } from "@/lib/ui/tokens";
 import { dayRollover } from "@/shared/domain";
+import type { DietPlanMeal } from "@/shared/plans";
 
 export type NextPlanMeal = {
   meal: DietPlanMeal;
@@ -39,102 +39,53 @@ export function useNextPlanMeal(date: Date): NextPlanMeal | null {
   return { meal, key: planMealKey(meal, index), slot: planMealLabel(meal, index, rollover) };
 }
 
-type Props = {
-  /** Apply screen horizontal padding directly (true by default for standalone callers). */
-  inset?: boolean;
-};
-
-/** No plan yet: vibrant Diet-pillar bento card prompting the user to build a meal plan. */
-export default function HomeMealPlanCard({ inset = true }: Props) {
-  const { color, scheme } = useColors();
+/** The plan's next meal, logged in one tap. The rest of the card opens the day in Food. */
+export default function HomeMealPlanCard({ next }: { next: NextPlanMeal }) {
   const router = useRouter();
-  const plan = useMealPlan();
-  if (plan) return null;
-
-  const fg = scheme === "dark" ? color("onAccent") : color("onColor");
-  const fgMuted = scheme === "dark" ? color("onAccent", 0.78) : color("white", 0.86);
-  const badgeBg = scheme === "dark" ? color("onAccent", 0.14) : color("white", 0.2);
-
-  const openGenerate = () => {
-    router.push("/app/(mealPlan)/generate");
-  };
-
-  const card = (
-    <PressableScale
-      feedback="light"
-      accessibilityRole="button"
-      accessibilityLabel="Create my plan"
-      onPress={openGenerate}
-      style={[
-        styles.bentoCard,
-        continuousCurve,
-        { backgroundColor: color("diet") },
-      ]}
-    >
-      <View style={styles.topRow}>
-        <View style={[styles.iconTile, continuousCurve, { backgroundColor: badgeBg }]}>
-          <CalendarDaysIcon size={18} strokeWidth={2.2} color={fg} />
-        </View>
-        <Text variant="overline" color={fgMuted} style={styles.overline}>
-          Diet plan
-        </Text>
-        <View style={[styles.chevronBadge, { backgroundColor: badgeBg }]}>
-          <ChevronRightIcon size={16} strokeWidth={2.4} color={fg} />
-        </View>
-      </View>
-      <View style={styles.copy}>
-        <Text variant="headline" weight="700" color={fg} numberOfLines={1}>
-          Create your meal plan
-        </Text>
-        <Text variant="subhead" color={fgMuted} numberOfLines={2}>
-          Home-style meals tuned to your calories and protein. Takes a minute.
-        </Text>
-      </View>
-    </PressableScale>
-  );
-
-  if (!inset) return card;
+  const { meal, key, slot } = next;
+  const look = mealSlot(meal.mealType);
+  const kcal = `${Math.round(meal.totalCalories).toLocaleString()} kcal`;
 
   return (
-    <SafeArea edges={["left", "right"]} style={styles.safeArea}>
-      {card}
-    </SafeArea>
+    <Surface padding="none" style={styles.card}>
+      <PressableScale
+        scaleTo={0.99}
+        accessibilityRole="button"
+        accessibilityLabel={`Up next, ${slot}: ${meal.name}, ${kcal}, from your plan`}
+        accessibilityHint="Opens today's meals"
+        onPress={() => {
+          router.navigate("/app/(tabs)/diet");
+        }}
+        style={styles.body}
+      >
+        <IconTile family={look.family} icon={look.icon} size={52} />
+        <View style={styles.text}>
+          <Text variant="overline" tone="textSecondary" numberOfLines={1}>
+            {`Up next · ${slot}`}
+          </Text>
+          <Text weight="700" numberOfLines={2}>
+            {meal.name}
+          </Text>
+          <Text variant="caption" tone="textSecondary" numeric>
+            {`${kcal} · planned`}
+          </Text>
+        </View>
+      </PressableScale>
+      <Button
+        size="sm"
+        accessibilityLabel={`Log ${meal.name}`}
+        onPress={() => {
+          eatPlanMealWithFeedback(key, meal);
+        }}
+      >
+        Log it
+      </Button>
+    </Surface>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 0,
-    backgroundColor: "transparent",
-  },
-  bentoCard: {
-    padding: space.lg,
-    borderRadius: radius.lg,
-    gap: space.md,
-  },
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-  },
-  iconTile: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  overline: {
-    flex: 1,
-  },
-  chevronBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  copy: {
-    gap: 3,
-  },
+  card: { flexDirection: "row", alignItems: "center", gap: space.md, padding: 14 },
+  body: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md },
+  text: { flex: 1, minWidth: 0, gap: 2 },
 });

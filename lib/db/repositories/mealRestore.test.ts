@@ -1,10 +1,28 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Meal, MealItem } from "@/shared/domain";
-import { withRestoredMeal } from "./mealRestore";
+import { withInterruptedSettled, withRestoredMeal } from "./mealRestore";
 
 const meal = (id: string, createdAt: number) => ({ id, status: "done", createdAt, updatedAt: createdAt }) as Meal;
 const item = (id: string, mealId: string) => ({ id, mealId, name: id }) as MealItem;
+
+describe("withInterruptedSettled", () => {
+  const reading = (id: string) => ({ ...meal(id, 1), status: "processing" }) as Meal;
+
+  it("fails a photo cut off, keeps a meal that has foods, leaves queued ones", () => {
+    const result = withInterruptedSettled(
+      [meal("done", 1), reading("photo"), reading("fixing"), reading("queued")],
+      (id) => id === "fixing",
+      (id) => id === "queued",
+    );
+    assert.deepEqual(result?.map((m) => m.status), ["done", "error", "done", "processing"]);
+  });
+
+  it("is null when nothing was cut off", () => {
+    assert.equal(withInterruptedSettled([meal("a", 1)], () => false, () => false), null);
+    assert.equal(withInterruptedSettled([], () => false, () => false), null);
+  });
+});
 
 describe("withRestoredMeal", () => {
   it("puts the meal back in time order with its items", () => {

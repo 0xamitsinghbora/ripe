@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { ArrowRightLeftIcon } from "lucide-react-native";
 
 import Button from "@/components/ui/Button";
-import Icon from "@/components/ui/Icon";
+import IconTile from "@/components/ui/IconTile";
 import Skeleton from "@/components/ui/Skeleton";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
@@ -39,7 +39,7 @@ export default function ProductSwaps({ swaps, requiresAuth, onSignedIn }: Props)
           Sign in to unlock full Nutri-Score checks and healthier swaps.
         </Text>
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           onPress={() => {
             openAuthSheet({
@@ -70,9 +70,7 @@ export default function ProductSwaps({ swaps, requiresAuth, onSignedIn }: Props)
               index > 0 ? [styles.divider, { borderTopColor: color("border") }] : null,
             ]}
           >
-            <View style={[styles.badge, { backgroundColor: color("success", 0.14) }]}>
-              <Icon icon={ArrowRightLeftIcon} size="sm" tone="success" />
-            </View>
+            <IconTile family="neutral" icon={ArrowRightLeftIcon} size={40} />
             <View style={styles.rowText}>
               <Text variant="headline">{swap.name}</Text>
               <Text variant="subhead" tone="textSecondary">
@@ -104,14 +102,6 @@ const styles = StyleSheet.create({
   },
   divider: {
     borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  badge: {
-    width: space["2xl"] + space.sm,
-    height: space["2xl"] + space.sm,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: space.xs / 2,
   },
   rowText: {
     flex: 1,

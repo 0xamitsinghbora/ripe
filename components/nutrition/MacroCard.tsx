@@ -9,7 +9,8 @@ type Props = {
   family: FamilyKey;
   label: string;
   value: number;
-  target: number;
+  /** Left out: only the amount, no bar (one meal has no target of its own). */
+  target?: number;
   /** "g" is read out as "grams"; anything else is read as written. */
   unit?: string;
 };
@@ -19,15 +20,16 @@ export default function MacroCard({ family, label, value, target, unit = "g" }: 
   const { data } = useColorFamily(family);
   const { color, scheme } = useColors();
   const shown = Math.round(value);
-  const goal = Math.round(target);
-  const ratio = target > 0 ? Math.min(1, Math.max(0, value / target)) : 0;
+  const ratio = target ? Math.min(1, Math.max(0, value / target)) : 0;
+  const unitName = unit === "g" ? "grams" : unit;
+  const goal = target === undefined ? undefined : Math.round(target);
 
   return (
     <Surface
       tint={family}
       padding="none"
       accessible
-      accessibilityLabel={`${label}, ${shown} of ${goal} ${unit === "g" ? "grams" : unit}`}
+      accessibilityLabel={`${label}, ${shown}${goal === undefined ? "" : ` of ${goal}`} ${unitName}`}
       style={styles.card}
     >
       <Text variant="caption" weight="700" numberOfLines={1}>
@@ -35,11 +37,13 @@ export default function MacroCard({ family, label, value, target, unit = "g" }: 
       </Text>
       <Text variant="headline" weight="800" numeric numberOfLines={1} adjustsFontSizeToFit>
         {shown.toLocaleString()}
-        <Text variant="caption" weight="600" numeric>{` / ${goal.toLocaleString()} ${unit}`}</Text>
+        <Text variant="caption" weight="600" numeric>{`${goal === undefined ? "" : ` / ${goal.toLocaleString()}`} ${unit}`}</Text>
       </Text>
-      <View style={[styles.track, { backgroundColor: color("white", scheme === "dark" ? 0.08 : 0.75) }]}>
-        <View style={[styles.fill, { width: `${ratio * 100}%`, backgroundColor: data }]} />
-      </View>
+      {goal === undefined ? null : (
+        <View style={[styles.track, { backgroundColor: color("white", scheme === "dark" ? 0.08 : 0.75) }]}>
+          <View style={[styles.fill, { width: `${ratio * 100}%`, backgroundColor: data }]} />
+        </View>
+      )}
     </Surface>
   );
 }

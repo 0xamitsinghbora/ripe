@@ -9,12 +9,14 @@ type Props = {
   isListening: boolean;
   onPress: () => void;
   disabled?: boolean;
+  /** What tapping does, when it isn't a meal being said. */
+  label?: string;
 };
 
 /** Compact voice dictation pill placed below meal description inputs. */
-export default function VoiceInputButton({ isListening, onPress, disabled = false }: Props) {
+export default function VoiceInputButton({ isListening, onPress, disabled = false, label: idleLabel = "Speak meal" }: Props) {
   const { color } = useColors();
-  const label = isListening ? "Listening… tap to stop" : "Speak meal";
+  const label = isListening ? "Listening… tap to stop" : idleLabel;
 
   return (
     <PressableScale
@@ -28,8 +30,8 @@ export default function VoiceInputButton({ isListening, onPress, disabled = fals
         continuousCurve,
         isListening
           ? {
-              backgroundColor: color("danger", 0.14),
-              borderColor: color("danger"),
+              backgroundColor: color("fill"),
+              borderColor: color("text"),
               borderWidth: 1,
             }
           : {
@@ -40,14 +42,14 @@ export default function VoiceInputButton({ isListening, onPress, disabled = fals
       ]}
     >
       {isListening ? (
-        <SquareIcon size={14} color={color("danger")} fill={color("danger")} />
+        <SquareIcon size={14} color={color("text")} fill={color("text")} />
       ) : (
         <MicIcon size={16} color={color("text")} />
       )}
       <Text
         variant="subhead"
         weight="600"
-        color={isListening ? color("danger") : color("text")}
+        color={color("text")}
       >
         {label}
       </Text>

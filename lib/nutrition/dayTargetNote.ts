@@ -1,0 +1,15 @@
+import type { DayAdjustmentReason } from "@/shared/nutrition/dayTargets";
+
+type DayTarget = { change: number; reasons: readonly DayAdjustmentReason[]; paused: boolean };
+
+/** Why this day's target differs from the plan's, in a few words. Undefined when it doesn't. */
+export function dayTargetNote({ change, reasons, paused }: DayTarget): string | undefined {
+  if (paused) return "Paused: maintenance";
+  const amount = Math.abs(Math.round(change)).toLocaleString("en-US");
+  if (Math.round(change) === 0) return undefined;
+  if (change > 0) return reasons.includes("festival_day") ? `Festival: ${amount} extra` : `${amount} extra today`;
+  if (reasons.includes("festival_bank") && reasons.includes("craving_trim")) return `Trimmed ${amount} for a treat and a festival`;
+  if (reasons.includes("festival_bank")) return `Saving ${amount} for the festival`;
+  if (reasons.includes("craving_trim")) return `Trimmed ${amount} for a treat`;
+  return `Trimmed ${amount} today`;
+}

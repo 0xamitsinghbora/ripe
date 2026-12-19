@@ -44,7 +44,7 @@ function itemKey(item: Pick<MealItem, "foodIdentity" | "name">): string {
 }
 
 /** An item to log again; a "check this" flag from its first photo doesn't carry over. */
-function toInput({ id: _id, mealId: _mealId, review: _review, ...input }: MealItem): MealItemInput {
+export function toLoggableItem({ id: _id, mealId: _mealId, review: _review, ...input }: MealItem): MealItemInput {
   return input;
 }
 
@@ -72,12 +72,19 @@ export function toggleFavouriteFood(item: MealItem): boolean {
     return false;
   }
   const now = Date.now();
-  writeFavouriteFoods([...favourites, { id: key, item: toInput(item), createdAt: now, updatedAt: now }]);
+  writeFavouriteFoods([...favourites, { id: key, item: toLoggableItem(item), createdAt: now, updatedAt: now }]);
   return true;
 }
 
-export function removeFavouriteFood(id: string): void {
+/** Un-stars a food. Returns what stars it again, or null when it wasn't a favourite. */
+export function removeFavouriteFood(id: string): (() => void) | null {
+  const removed = readFavouriteFoods().find((f) => f.id === id);
+  if (!removed) return null;
   writeFavouriteFoods(readFavouriteFoods().filter((f) => f.id !== id));
+  return () => {
+    const now = readFavouriteFoods();
+    if (!now.some((f) => f.id === id)) writeFavouriteFoods([...now, removed]);
+  };
 }
 
 /** Newest first. */
@@ -114,13 +121,13 @@ export function getFrequentFoods(
     const key = itemKey(item);
     const found = foods.get(key);
     if (!found) {
-      foods.set(key, { id: key, item: toInput(item), timesLogged: 1, lastLoggedAt: at });
+      foods.set(key, { id: key, item: toLoggableItem(item), timesLogged: 1, lastLoggedAt: at });
       continue;
     }
     found.timesLogged += 1;
     if (at > found.lastLoggedAt) {
       found.lastLoggedAt = at;
-      found.item = toInput(item);
+      found.item = toLoggableItem(item);
     }
   }
 
@@ -142,6 +149,13 @@ export function logFood(
   return mealId;
 }
 
+/** Logs several foods picked together as one meal and returns its id. */
+export function logFoods(name: string, items: MealItemInput[], mealType: MealType): string {
+  const mealId = logCompletedMeal({ name, mealType, items });
+  recordMealLoggedEvent(mealId, "quick_food");
+  return mealId;
+}
+
 /**
  * Logs a copy of an earlier meal now ("same as yesterday") and returns the new
  * meal's id. The photo is left behind: it belongs to the original meal.
@@ -153,7 +167,7 @@ export function copyMeal(mealId: string, mealType?: MealType): string {
   const newMealId = logCompletedMeal({
     name: meal.name ?? mealItems.map((i) => i.name).join(", "),
     mealType: mealType ?? meal.mealType,
-    items: mealItems.map(toInput),
+    items: mealItems.map(toLoggableItem),
     servings: meal.servings,
   });
   recordMealLoggedEvent(newMealId, "copied");

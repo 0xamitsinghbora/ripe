@@ -280,4 +280,9 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     group: "home",
     routes: ["app/app/(tabs)/index.tsx", "app/app/(workout)/voice-log.tsx"],
   },
+  {
+    id: "57-home-progress",
+    group: "home",
+    routes: ["app/app/(home)/progress.tsx"],
+  },
 ];

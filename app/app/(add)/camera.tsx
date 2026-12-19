@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AppState, Linking, StyleSheet, View } from "react-native";
+import { AppState, Linking, StyleSheet, useWindowDimensions, View } from "react-native";
 import {
   BarcodeScanningResult,
   CameraView,
@@ -7,33 +7,48 @@ import {
 } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { CameraOffIcon, PencilLineIcon, XIcon } from "lucide-react-native";
+import { XIcon } from "lucide-react-native";
 
-import Button from "@/components/ui/Button";
-import EmptyState from "@/components/ui/EmptyState";
+import LightStatusBar from "@/components/ui/LightStatusBar";
 import PressableScale from "@/components/ui/PressableScale";
 import SafeArea from "@/components/ui/SafeArea";
-import Surface from "@/components/ui/Surface";
+import ScannerRect from "@/components/ui/ScannerRect";
 import Text from "@/components/ui/Text";
 import CameraControls from "@/components/camera/CameraControls";
-import CameraModeSwitch, { type CameraMode } from "@/components/camera/CameraModeSwitch";
-import DescribeMealSheet from "@/components/camera/DescribeMealSheet";
+import CameraDenied from "@/components/camera/CameraDenied";
+import CameraModeSwitch, { CAMERA_MODES, type CameraMode } from "@/components/camera/CameraModeSwitch";
+import typeInstead from "@/lib/capture/typeInstead";
+import { currentSlot } from "@/lib/meal/mealLogged";
+import { MEAL_TYPE_OPTIONS, mealTypeLabel } from "@/lib/meal/mealTypes";
 import getColor from "@/lib/ui/getColor";
+import { haptic } from "@/lib/ui/haptics";
 import safeGoBack from "@/lib/ui/safeGoBack";
-import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
+import { minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import logError from "@/lib/utils/logError";
+
+const HINTS: Record<CameraMode, string> = {
+  food: "Fit the whole plate in the frame",
+  barcode: "Hold steady, it scans by itself",
+  label: "Fill the frame with the nutrition table",
+};
+
+const FRAME = 300;
+/** Room for the top row, the hint and the bar under the frame. */
+const AROUND_FRAME = 380;
 
 export default function CameraScreen() {
   const router = useRouter();
   const { color } = useColors();
-  const params = useLocalSearchParams<{ mode?: string }>();
+  const window = useWindowDimensions();
+  // `barcode`: a pack nobody knows yet, whose label is being read.
+  const params = useLocalSearchParams<{ mode?: string; barcode?: string }>();
   // Food logs a meal from the photo; Label checks a pack from its nutrition table.
-  const [mode, setMode] = useState<CameraMode>(params.mode === "label" ? "label" : "food");
+  const [mode, setMode] = useState<CameraMode>(CAMERA_MODES.find((m) => m === params.mode) ?? "food");
+  const [slot, setSlot] = useState(currentSlot);
   const [permission, requestPermission, getPermission] = useCameraPermissions();
 
   const [enableTorch, setEnableTorch] = useState(false);
-  const [describeOpen, setDescribeOpen] = useState(false);
 
   const cameraRef = useRef<CameraView>(null);
   const isBusyRef = useRef(false);
@@ -62,14 +77,14 @@ export default function CameraScreen() {
   /** A food photo goes to meal analysis; a label photo to the product check. */
   const openPhoto = (uri: string, source: "camera" | "library") => {
     if (mode === "label") {
-      router.replace({ pathname: "/app/(add)/product", params: { photoUri: uri } });
+      router.replace({ pathname: "/app/(add)/product", params: { photoUri: uri, barcode: params.barcode, slot } });
     } else {
-      router.replace({ pathname: "/app/(meal)/meal", params: { photoUri: uri, source } });
+      router.replace({ pathname: "/app/(meal)/meal", params: { photoUri: uri, source, slot } });
     }
   };
 
   const takePhoto = async () => {
-    if (!cameraRef.current || isBusyRef.current || describeOpen) return;
+    if (!cameraRef.current || isBusyRef.current) return;
 
     isBusyRef.current = true;
 
@@ -84,7 +99,7 @@ export default function CameraScreen() {
   };
 
   const handleUpload = async () => {
-    if (isBusyRef.current || describeOpen) return;
+    if (isBusyRef.current) return;
 
     isBusyRef.current = true;
 
@@ -109,11 +124,11 @@ export default function CameraScreen() {
 
   /** Live barcode detection: check the packaged product before logging it. */
   const openBarcode = (data: string) => {
-    if (isBusyRef.current || describeOpen) return;
+    if (isBusyRef.current) return;
     isBusyRef.current = true;
 
     try {
-      router.replace({ pathname: "/app/(add)/product", params: { barcode: data } });
+      router.replace({ pathname: "/app/(add)/product", params: { barcode: data, slot } });
     } catch (error) {
       logError("Error scanning barcode", error);
     } finally {
@@ -121,10 +136,6 @@ export default function CameraScreen() {
         isBusyRef.current = false;
       }, 1000);
     }
-  };
-
-  const handleDescribedMeal = (mealId: string) => {
-    router.replace({ pathname: "/app/(meal)/meal", params: { mealId } });
   };
 
   const close = () => {
@@ -136,235 +147,118 @@ export default function CameraScreen() {
     return <View style={[styles.container, { backgroundColor: color("black") }]} />;
   }
 
-  // Denied: say why, and offer gallery upload or describe sheet.
   if (!permission.granted) {
     return (
-      <SafeArea edges={["top", "left", "right", "bottom"]} style={[styles.container, { backgroundColor: color("bg") }]}>
-        <View style={styles.topBar}>
-          <PressableScale
-            accessibilityLabel="Close camera"
-            accessibilityRole="button"
-            style={[
-              styles.roundButton,
-              { backgroundColor: color("surface"), borderColor: color("border") },
-            ]}
-            onPress={close}
-          >
-            <XIcon color={color("text")} size={22} />
-          </PressableScale>
-          <PressableScale
-            accessibilityLabel="Describe food"
-            accessibilityRole="button"
-            style={[
-              styles.roundButton,
-              { backgroundColor: color("surface"), borderColor: color("border") },
-            ]}
-            onPress={() => {
-              setDescribeOpen(true);
-            }}
-          >
-            <PencilLineIcon color={color("text")} size={20} />
-          </PressableScale>
-        </View>
-        <View style={styles.denied}>
-          <Surface tone="raised" padding="lg">
-            <EmptyState
-              icon={CameraOffIcon}
-              title="Camera is off for Ripe"
-              message="Ripe needs the camera to scan food, barcodes, and labels. You can also upload a photo or describe your meal."
-              actionLabel={permission.canAskAgain ? "Allow camera" : "Open settings"}
-              onAction={() => {
-                if (permission.canAskAgain) {
-                  requestPermission().catch((error: unknown) => {
-                    logError("Error requesting camera permission", error);
-                  });
-                } else {
-                  void Linking.openSettings();
-                }
-              }}
-            />
-          </Surface>
-          <View style={styles.deniedActions}>
-            <Button variant="secondary" onPress={() => void handleUpload()}>
-              Choose from gallery
-            </Button>
-            <Button
-              variant="secondary"
-              onPress={() => {
-                setDescribeOpen(true);
-              }}
-            >
-              Describe food
-            </Button>
-          </View>
-        </View>
-        <DescribeMealSheet
-          visible={describeOpen}
-          onClose={() => {
-            setDescribeOpen(false);
-          }}
-          onLogged={handleDescribedMeal}
-        />
-      </SafeArea>
+      <CameraDenied
+        canAsk={permission.canAskAgain}
+        onAllow={() => {
+          if (permission.canAskAgain) {
+            requestPermission().catch((error: unknown) => {
+              logError("Error requesting camera permission", error);
+            });
+          } else {
+            void Linking.openSettings();
+          }
+        }}
+        onType={() => {
+          typeInstead(router);
+        }}
+        onUpload={() => void handleUpload()}
+        onClose={close}
+      />
     );
   }
 
-  const overlaySurface = getColor("surface", 0.82, "dark");
-  const overlayBorder = getColor("white", 0.18, "dark");
-  const overlayForeground = getColor("text", undefined, "dark");
+  const white = getColor("white", undefined, "dark");
+  const ink = getColor("black", undefined, "dark");
+  const frameWidth = Math.min(FRAME, window.width - 60, window.height - AROUND_FRAME);
+  const frameHeight = mode === "barcode" ? frameWidth * 0.6 : frameWidth;
+
+  const nextSlot = () => {
+    const index = MEAL_TYPE_OPTIONS.findIndex((option) => option.value === slot);
+    haptic.selection();
+    setSlot(MEAL_TYPE_OPTIONS[(index + 1) % MEAL_TYPE_OPTIONS.length].value);
+  };
 
   return (
-    <View style={[styles.container, { backgroundColor: color("black") }]}>
-      <CameraView
-        style={styles.camera}
-        ref={cameraRef}
-        facing="back"
-        enableTorch={enableTorch}
-        onBarcodeScanned={
-          describeOpen
-            ? undefined
-            : ({ data }: BarcodeScanningResult) => {
-                openBarcode(data);
-              }
-        }
-        barcodeScannerSettings={{
-          barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e"],
-        }}
-      />
-
-      <SafeArea edges={["top", "left", "right", "bottom"]} style={styles.safeArea}>
-        <View style={styles.topBar}>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="Close camera"
-            style={[
-              styles.roundButton,
-              { backgroundColor: overlaySurface, borderColor: overlayBorder },
-            ]}
-            onPress={close}
-          >
-            <XIcon color={overlayForeground} size={22} />
-          </PressableScale>
-
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="Describe food"
-            style={[
-              styles.roundButton,
-              { backgroundColor: overlaySurface, borderColor: overlayBorder },
-            ]}
-            onPress={() => {
-              setDescribeOpen(true);
-            }}
-          >
-            <PencilLineIcon color={overlayForeground} size={20} />
-          </PressableScale>
-        </View>
-
-        <View style={styles.spacer} />
-
-        {mode === "label" ? (
-          <View
-            style={[
-              styles.hintPill,
-              {
-                backgroundColor: getColor("bg", 0.84, "dark"),
-                borderColor: overlayBorder,
-              },
-            ]}
-          >
-            <Text
-              variant="subhead"
-              weight="600"
-              color={overlayForeground}
-              style={styles.hint}
+    <View style={[styles.container, { backgroundColor: ink }]}>
+      <LightStatusBar />
+      <View style={styles.preview}>
+        <CameraView
+          style={StyleSheet.absoluteFill}
+          ref={cameraRef}
+          facing="back"
+          enableTorch={enableTorch}
+          // Live in every mode: a pack in view is recognised without switching.
+          onBarcodeScanned={({ data }: BarcodeScanningResult) => {
+            openBarcode(data);
+          }}
+          barcodeScannerSettings={{
+            barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e"],
+          }}
+        />
+        <SafeArea edges={["top", "left", "right"]} style={styles.overlay}>
+          <View style={styles.topBar}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="Close camera"
+              style={[styles.round, { backgroundColor: getColor("white", 0.9, "dark") }]}
+              onPress={close}
             >
-              Fill the frame with the nutrition table, or scan the barcode
+              <XIcon color={ink} size={18} strokeWidth={2.4} />
+            </PressableScale>
+            <PressableScale
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`Log to ${mealTypeLabel(slot)}. Change`}
+              style={[styles.pill, { backgroundColor: getColor("white", 0.9, "dark") }]}
+              onPress={nextSlot}
+            >
+              <Text variant="caption" weight="700" color={ink}>
+                {mealTypeLabel(slot)}
+              </Text>
+            </PressableScale>
+            <View style={styles.round} />
+          </View>
+          <View pointerEvents="none" style={styles.center}>
+            <View style={{ width: frameWidth, height: frameHeight }}>
+              <ScannerRect borderWidth={4} size={40} />
+            </View>
+          </View>
+          <View pointerEvents="none" style={[styles.pill, styles.hint, { backgroundColor: getColor("black", 0.45, "dark") }]}>
+            <Text variant="caption" weight="600" color={white} style={styles.hintText}>
+              {HINTS[mode]}
             </Text>
           </View>
-        ) : null}
+        </SafeArea>
+      </View>
 
-        <View style={styles.bottomContainer}>
-          <CameraModeSwitch mode={mode} onChange={setMode} />
-          <CameraControls
-            enableTorch={enableTorch}
-            onToggleTorch={() => {
-              setEnableTorch((prev) => !prev);
-            }}
-            onTakePhoto={() => void takePhoto()}
-            onUpload={() => void handleUpload()}
-          />
-        </View>
+      <SafeArea edges={["bottom"]} style={[styles.bar, { backgroundColor: getColor("surface", undefined, "dark") }]}>
+        <CameraModeSwitch mode={mode} onChange={setMode} />
+        <CameraControls
+          enableTorch={enableTorch}
+          onToggleTorch={() => {
+            setEnableTorch((prev) => !prev);
+          }}
+          onTakePhoto={mode === "barcode" ? undefined : () => void takePhoto()}
+          onUpload={() => void handleUpload()}
+        />
       </SafeArea>
-
-      <DescribeMealSheet
-        visible={describeOpen}
-        onClose={() => {
-          setDescribeOpen(false);
-        }}
-        onLogged={handleDescribedMeal}
-      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  camera: {
-    flex: 1,
-  },
-  safeArea: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "transparent",
-  },
-  topBar: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: space.lg,
-    paddingTop: space.sm,
-    zIndex: 10,
-  },
-  roundButton: {
-    width: minTouch,
-    height: minTouch,
-    borderRadius: radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: "center",
-    justifyContent: "center",
-    ...continuousCurve,
-  },
-  spacer: {
-    flex: 1,
-  },
-  bottomContainer: {
-    paddingBottom: space["3xl"],
-    gap: space["2xl"],
-  },
-  hintPill: {
-    alignSelf: "center",
-    marginHorizontal: space["2xl"],
-    marginBottom: space.lg,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    ...continuousCurve,
-  },
-  hint: {
-    textAlign: "center",
-  },
-  denied: {
-    flex: 1,
-    justifyContent: "center",
-    paddingHorizontal: space.lg,
-    gap: space["2xl"],
-  },
-  deniedActions: {
-    gap: space.md,
-  },
+  container: { flex: 1 },
+  preview: { flex: 1 },
+  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "transparent" },
+  topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  round: { width: minTouch, height: minTouch, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
+  pill: { minHeight: 36, paddingHorizontal: space.lg, borderRadius: radius.full, justifyContent: "center" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  hint: { alignSelf: "center", marginBottom: space.lg },
+  hintText: { textAlign: "center" },
+  bar: { flex: 0, paddingTop: space.md, gap: space.md },
 });
 
 // A crash on this screen shows a retry instead of taking the app down.

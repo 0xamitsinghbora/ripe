@@ -1,0 +1,21 @@
+# Progress (TD-20): the trend, then a weigh-in from the bottom button.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(home)/progress"
+      SCREEN: "screen-home-progress"
+- extendedWaitUntil:
+    visible: "Weight trend"
+    timeout: 15000
+- tapOn: "Log today's weight"
+- extendedWaitUntil:
+    visible: "Today's weight"
+    timeout: 5000
+- tapOn: "Lower by 0.1"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Weight saved.*"
+    timeout: 5000

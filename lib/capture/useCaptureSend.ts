@@ -4,57 +4,20 @@ import { Keyboard } from "react-native";
 import { Toast } from "@/components/ui/Toast";
 import { trackEvent } from "@/lib/analytics";
 import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
-import { addWeighIn, removeWeighIn } from "@/lib/db/repositories/bodyweightRepository";
 import { copyMeal, logFood } from "@/lib/db/repositories/foodShortcutsRepository";
-import { deleteMeal, getMealsBetween } from "@/lib/db/repositories/mealRepository";
 import { getProfile } from "@/lib/db/repositories/profileRepository";
 import { logRecipe } from "@/lib/db/repositories/recipeRepository";
-import { isQueuedTextMeal } from "@/lib/db/repositories/textMealQueueRepository";
 import { logDescriptionMeal } from "@/lib/meal/logDescriptionMeal";
-import { mealTypeForTime, mealTypeLabel } from "@/lib/meal/mealTypes";
-import { calculateDayTotals } from "@/lib/nutrition/calculateDayTotals";
+import { currentSlot, showMealLogged } from "@/lib/meal/mealLogged";
 import { formatFluidParts, getHydrationTarget, logHydration, removeHydrationLog } from "@/lib/nutrition/hydration";
 import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
-import { dayOf, isLogged, wakingDayEnd, wakingDayStart } from "@/lib/progress/streaks";
 import { haptic } from "@/lib/ui/haptics";
-import { weightInUnit } from "@/lib/units/conversions";
+import { saveWeight } from "@/lib/body/saveWeight";
 import useMeasurementSystem from "@/lib/units/useMeasurementSystem";
 import useWeightUnit from "@/lib/units/useWeightUnit";
 import logError from "@/lib/utils/logError";
-import { dayRollover, type MealType } from "@/shared/domain";
 import { classifyCapture } from "./classifyCapture";
-import { loggedMessage } from "./loggedMessage";
 import type { SuggestionSource } from "./suggestions";
-
-/** The meal slot it is now, on the user's own day. */
-export function currentSlot(): MealType {
-  return mealTypeForTime(new Date(), dayRollover(getProfile().data));
-}
-
-function eatenToday(): number {
-  const rollover = dayRollover(getProfile().data);
-  const day = dayOf(Date.now(), rollover);
-  const meals = getMealsBetween(wakingDayStart(day, rollover), wakingDayEnd(day, rollover));
-  return calculateDayTotals(meals.filter(isLogged)).macros.calories;
-}
-
-/** "Dinner logged · 370 kcal left", with Undo. For any meal that was just saved. */
-export function showMealLogged(mealId: string, slot: MealType): void {
-  const action = {
-    label: "Undo",
-    onPress: () => {
-      deleteMeal(mealId);
-    },
-  };
-  haptic.success();
-  if (isQueuedTextMeal(mealId)) {
-    Toast.show({ text: "Saved. We'll count it when you're back online.", action });
-    return;
-  }
-  const { data, targets } = getProfile();
-  const what = mealTypeLabel(slot, dayRollover(data));
-  Toast.show({ text: loggedMessage(what, eatenToday(), targets.calories), variant: "success", action });
-}
 
 /**
  * What the capture bar does with a line of text or a tapped suggestion.
@@ -67,8 +30,8 @@ export default function useCaptureSend() {
   const system = useMeasurementSystem();
   const [sending, setSending] = useState(false);
 
-  const logMeal = async (text: string): Promise<boolean> => {
-    const slot = currentSlot();
+  /** Reads and logs a typed meal. False when it wasn't logged; the reason has been shown. */
+  const logMeal = async (text: string, slot = currentSlot()): Promise<boolean> => {
     setSending(true);
     try {
       showMealLogged(await logDescriptionMeal({ description: text, mealType: slot, discardOnFailure: true }), slot);
@@ -84,22 +47,6 @@ export default function useCaptureSend() {
     } finally {
       setSending(false);
     }
-  };
-
-  const logWeight = (kg: number) => {
-    const id = addWeighIn({ at: Date.now(), kg });
-    trackEvent("bodyweight_logged", { unit, source: "manual", count: 1 });
-    haptic.success();
-    Toast.show({
-      text: `Weight saved · ${weightInUnit(kg, unit)} ${unit}`,
-      variant: "success",
-      action: {
-        label: "Undo",
-        onPress: () => {
-          removeWeighIn(id);
-        },
-      },
-    });
   };
 
   const logWater = (ml: number) => {
@@ -140,7 +87,7 @@ export default function useCaptureSend() {
       case "meal":
         return logMeal(capture.text);
       case "weight":
-        logWeight(capture.kg);
+        saveWeight(capture.kg, unit);
         return true;
       case "water":
         logWater(capture.ml);
@@ -173,5 +120,5 @@ export default function useCaptureSend() {
     }
   };
 
-  return { send, sending, logSuggestion };
+  return { send, sending, logSuggestion, logMeal };
 }

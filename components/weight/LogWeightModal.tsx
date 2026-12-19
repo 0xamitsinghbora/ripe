@@ -1,109 +1,168 @@
+import { MinusIcon, PlusIcon, type LucideIcon } from "lucide-react-native";
 import { useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import Button from "@/components/ui/Button";
-import FullScreenModal from "@/components/ui/FullScreenModal";
-import ModalHeader from "@/components/ui/ModalHeader";
-import Surface from "@/components/ui/Surface";
+import ModalSheet from "@/components/ui/ModalSheet";
+import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
-import TextInput, { type TextInputHandle } from "@/components/ui/TextInput";
-import Title from "@/components/ui/Title";
-import { Toast } from "@/components/ui/Toast";
-import { trackEvent } from "@/lib/analytics";
-import { useWeighIns } from "@/lib/db/hooks";
-import { addWeighIns } from "@/lib/db/repositories/bodyweightRepository";
-import { space } from "@/lib/ui/tokens";
+import { saveWeight } from "@/lib/body/saveWeight";
+import { useProfile, useWeighIns } from "@/lib/db/hooks";
+import { weightNote } from "@/lib/progress/weightNote";
+import { fontFamilyFor } from "@/lib/ui/fonts";
+import { radius, space, typeScale } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import useKeyboardHeight from "@/lib/ui/useKeyboardHeight";
 import { weightInUnit, weightToKg } from "@/lib/units/conversions";
+import { formatLocalDate, formatTime } from "@/lib/units/temporal";
 import useWeightUnit from "@/lib/units/useWeightUnit";
-import { parseLocaleFloat } from "@/shared/math";
+import { parseLocaleFloat, round1 } from "@/shared/math";
 
 type Props = {
   visible: boolean;
   setVisible: (visible: boolean) => void;
 };
 
-/** Logs today's weight into the same log the workout screens use. */
-export default function LogWeightModal({ visible, setVisible }: Props) {
-  const { color } = useColors();
-  const [bodyweight, setBodyweight] = useState("");
-  const inputRef = useRef<TextInputHandle>(null);
-  const unit = useWeightUnit();
-  const lastWeighIn = useWeighIns().at(-1);
-  const lastWeight = lastWeighIn && weightInUnit(lastWeighIn.kg, unit);
+const STEP = 0.1;
+/** Nobody weighs more or less than this; a slip of the finger does. */
+const LIMITS = { kg: { min: 20, max: 400 }, lbs: { min: 45, max: 880 } };
+/** Someone with no weight on file at all. */
+const FALLBACK_KG = 70;
 
+/**
+ * Today's weight in one tap: it opens on the last weigh-in, so most days it's
+ * a nudge and Save. Tap the number to type it.
+ */
+export default function LogWeightModal({ visible, setVisible }: Props) {
+  // A fresh form each time it opens, kept while it slides away.
+  const [opened, setOpened] = useState(0);
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setOpened(opened + 1);
+  }
   const close = () => {
     setVisible(false);
   };
+  return (
+    <ModalSheet visible={visible} onClose={close} style={styles.sheet}>
+      <WeightForm key={opened} onClose={close} />
+    </ModalSheet>
+  );
+}
 
-  const handleSubmit = () => {
-    const parsed = parseLocaleFloat(bodyweight);
-    if (!Number.isFinite(parsed) || parsed <= 0) {
-      inputRef.current?.flashError();
-      return;
-    }
-    addWeighIns([{ at: Date.now(), kg: weightToKg(parsed, unit) }]);
-    trackEvent("bodyweight_logged", { unit, source: "manual", count: 1 });
-    Toast.show({ text: `${parsed} ${unit}`, variant: "success" });
-    setBodyweight("");
-    close();
+function WeightForm({ onClose }: { onClose: () => void }) {
+  const { color } = useColors();
+  const unit = useWeightUnit();
+  const inputRef = useRef<TextInput>(null);
+  const keyboardHeight = useKeyboardHeight();
+  const last = useWeighIns().at(-1);
+  const profileKg = useProfile().data?.weight;
+  const start = round1(weightInUnit(last?.kg ?? profileKg ?? FALLBACK_KG, unit)).toFixed(1);
+  const [text, setText] = useState(start);
+  const [now] = useState(() => Date.now());
+
+  const { min, max } = LIMITS[unit];
+  const value = parseLocaleFloat(text);
+  const isValid = Number.isFinite(value) && value >= min && value <= max;
+
+  const step = (by: number) => {
+    const from = isValid ? value : Number(start);
+    setText(round1(Math.min(max, Math.max(min, from + by))).toFixed(1));
   };
 
+  const save = () => {
+    if (!isValid) return;
+    onClose();
+    saveWeight(weightToKg(value, unit), unit);
+  };
+
+  const stepButton = (Glyph: LucideIcon, label: string, by: number) => (
+    <PressableScale
+      feedback="selection"
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => {
+        step(by);
+      }}
+      style={[styles.step, { backgroundColor: color("fill") }]}
+    >
+      <Glyph size={22} strokeWidth={2.2} color={color("text")} />
+    </PressableScale>
+  );
+
   return (
-    <FullScreenModal modalVisible={visible} setModalVisible={setVisible}>
-      <View style={[styles.container, { backgroundColor: color("bg") }]}>
-        <ModalHeader title="" onClose={close} />
-        <View style={styles.header}>
-          <Text variant="overline" tone="diet">
-            Check-in
-          </Text>
-          <Title variant="title1" serif>
-            Log bodyweight
-          </Title>
-          <Text variant="subhead" tone="textSecondary">
-            {lastWeight !== undefined
-              ? `Last logged at ${lastWeight} ${unit}. Tap enter or log today's reading.`
-              : `Enter today's reading in ${unit} to update your trend.`}
-          </Text>
-        </View>
-        <Surface padding="lg" style={styles.card}>
+    <>
+      <View style={styles.top}>
+        <Text variant="title2" accessibilityRole="header">
+          {"Today's weight"}
+        </Text>
+        <Text variant="caption" tone="textSecondary" numeric>
+          {`${formatLocalDate(now, { weekday: "short" })}, ${formatTime(now)}`}
+        </Text>
+      </View>
+      <View style={styles.value}>
+        {stepButton(MinusIcon, "Lower by 0.1", -STEP)}
+        <PressableScale
+          accessible={false}
+          scaleTo={1}
+          onPress={() => {
+            inputRef.current?.focus();
+          }}
+          style={styles.number}
+        >
           <TextInput
             ref={inputRef}
-            placeholder={
-              lastWeight !== undefined
-                ? `Bodyweight (${lastWeight} ${unit})`
-                : `Bodyweight (${unit})`
-            }
-            suffix={unit}
-            keyboardType="numeric"
-            submitBehavior={lastWeight !== undefined && !bodyweight ? "submit" : "blurAndSubmit"}
-            returnKeyType={lastWeight !== undefined && !bodyweight ? "next" : "done"}
-            value={bodyweight}
-            onChangeText={setBodyweight}
-            onSubmitEditing={() => {
-              if (lastWeight !== undefined && !bodyweight) {
-                setBodyweight(String(lastWeight));
-              } else {
-                handleSubmit();
-              }
-            }}
+            value={text}
+            onChangeText={setText}
+            onSubmitEditing={save}
+            keyboardType="decimal-pad"
+            returnKeyType="done"
+            selectTextOnFocus
+            maxLength={5}
+            cursorColor={color("text")}
+            selectionColor={color("text", 0.2)}
+            accessibilityLabel={`Weight in ${unit === "kg" ? "kilograms" : "pounds"}`}
+            style={[styles.input, { color: color("text") }]}
           />
-          <Button onPress={handleSubmit}>Log</Button>
-        </Surface>
+          <Text variant="headline" tone="textSecondary">
+            {unit}
+          </Text>
+        </PressableScale>
+        {stepButton(PlusIcon, "Raise by 0.1", STEP)}
       </View>
-    </FullScreenModal>
+      <Text variant="subhead" tone="textSecondary" style={styles.note} accessibilityLiveRegion="polite" numeric>
+        {isValid
+          ? weightNote({
+              value: round1(value),
+              last: last && { value: round1(weightInUnit(last.kg, unit)), at: last.at },
+              now,
+            })
+          : `Enter a weight from ${min} to ${max} ${unit}.`}
+      </Text>
+      <Button size="lg" disabled={!isValid} onPress={save}>
+        Save
+      </Button>
+      {/* The sheet lives in a Modal, which doesn't move for the keyboard. */}
+      {keyboardHeight > 0 ? <View style={{ height: keyboardHeight - space["2xl"] }} /> : null}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: space.lg,
-    gap: space["2xl"],
+  sheet: { gap: space.lg },
+  top: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
+  value: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  step: { width: 52, height: 52, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
+  number: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: space.xs },
+  input: {
+    fontFamily: fontFamilyFor("display", 800),
+    fontSize: typeScale.display.fontSize,
+    letterSpacing: typeScale.display.letterSpacing,
+    fontVariant: ["tabular-nums"],
+    textAlign: "center",
+    includeFontPadding: false,
+    paddingVertical: 0,
+    paddingHorizontal: 0,
   },
-  header: {
-    gap: space.xs,
-  },
-  card: {
-    gap: space.lg,
-  },
+  note: { textAlign: "center" },
 });

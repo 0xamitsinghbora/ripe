@@ -1,457 +1,253 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
-
-import Button from "@/components/ui/Button";
-import Chip from "@/components/ui/Chip";
-import SegmentedControl from "@/components/ui/SegmentedControl";
-import { useSafeArea } from "@/components/ui/SafeArea";
-import Surface from "@/components/ui/Surface";
-import Text from "@/components/ui/Text";
-import TextInput from "@/components/ui/TextInput";
-import { Toast } from "@/components/ui/Toast";
-import {
-  ScreenFooter,
-  ScreenFooterButton,
-} from "@/components/ui/screen/ScreenFooter";
-import {
-  ScreenMain,
-  ScreenMainScrollView,
-} from "@/components/ui/screen/ScreenMain";
-import RecipeList from "@/components/meal/RecipeList";
-import QuickLogList from "@/components/meal/QuickLogList";
-import VoiceInputButton from "@/components/meal/VoiceInputButton";
-import VoicePermissionBanner from "@/components/ui/VoicePermissionBanner";
-import { copyMeal, logFood } from "@/lib/db/repositories/foodShortcutsRepository";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { useKeyboardState } from "react-native-keyboard-controller";
+import MealWhenSheet from "@/components/meal/MealWhenSheet";
+import NumbersForm from "@/components/meal/NumbersForm";
+import QuickPickList from "@/components/meal/QuickPickList";
 import RequestFoodModal from "@/components/meal/RequestFoodModal";
-import { logRecipe, type Recipe } from "@/lib/db/repositories/recipeRepository";
-import { useFavouriteFoods, useFrequentFoods, useProfile, useRecipes, useYesterdayMeals } from "@/lib/db/hooks";
+import Button from "@/components/ui/Button";
+import KeyboardFill from "@/components/ui/KeyboardFill";
+import SearchField from "@/components/ui/SearchField";
+import SegmentedControl from "@/components/ui/SegmentedControl";
+import Text from "@/components/ui/Text";
+import { Toast } from "@/components/ui/Toast";
+import { ScreenFooter } from "@/components/ui/screen/ScreenFooter";
+import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
+import useCaptureSend from "@/lib/capture/useCaptureSend";
+import { useProfile } from "@/lib/db/hooks";
+import { logFoods, removeFavouriteFood } from "@/lib/db/repositories/foodShortcutsRepository";
+import { moveMeal } from "@/lib/db/repositories/mealRepository";
+import { countRecipeLogged, deleteRecipe, logRecipe } from "@/lib/db/repositories/recipeRepository";
 import { logManualMeal } from "@/lib/meal/logManualMeal";
-import { logDescriptionMeal } from "@/lib/meal/logDescriptionMeal";
-import { useVoiceInput } from "@/lib/meal/useVoiceInput";
-import { MEAL_TYPE_OPTIONS, mealTypeForTime, mealTypeLabel } from "@/lib/meal/mealTypes";
-import { type MealItemInput, type MealType, dayRollover } from "@/shared/domain";
-import { parseLocaleFloat } from "@/shared/math";
+import { currentSlot, showMealLogged } from "@/lib/meal/mealLogged";
+import { EMPTY_NUMBERS, hasMealNumbers, typedNumber } from "@/lib/meal/mealNumbers";
+import { MEAL_TYPE_OPTIONS, mealTypeLabel } from "@/lib/meal/mealTypes";
+import { basketLabel, basketName, type QuickPick } from "@/lib/meal/quickPicks";
+import useQuickPicks from "@/lib/meal/useQuickPicks";
+import { space } from "@/lib/ui/tokens";
+import { formatTime } from "@/lib/units/temporal";
 import logError from "@/lib/utils/logError";
-import { isOfflineError } from "@/lib/api/errors";
-import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
-import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
-import { gutter, space } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
+import { dayRollover } from "@/shared/domain";
 
-/**
- * Three ways in: a past meal or saved food, a description, or the numbers.
- * ("Quick add", calories alone, is the numbers mode with only calories filled.)
- */
-type EntryMode = "saved" | "describe" | "nutrition";
+const TABS = ["All", "Mine", "Favourites", "Numbers"] as const;
+type Tab = (typeof TABS)[number];
+/** Links from widgets and reminders open a tab by its old mode name. */
+const TAB_OF_MODE: Record<string, Tab> = { saved: "Mine", nutrition: "Numbers" };
 
-const ENTRY_MODES: { mode: EntryMode; label: string }[] = [
-  { mode: "saved", label: "Saved" },
-  { mode: "describe", label: "Describe" },
-  { mode: "nutrition", label: "Macros" },
-];
-
-function entryModeOf(value: unknown): EntryMode | undefined {
-  return ENTRY_MODES.find((m) => m.mode === value)?.mode;
-}
-
-/** Parses a numeric text field, treating blanks and non-positive values as 0. */
-function parsePositiveNumber(value: string): number {
-  const n = parseLocaleFloat(value);
-  return Number.isFinite(n) && n > 0 ? n : 0;
-}
-
+/** TD-10: tick foods into a basket, or type the numbers, and log it once. */
 export default function ManualMealScreen() {
-  const { color } = useColors();
   const router = useRouter();
-  const insets = useSafeArea();
-
-  const params = useLocalSearchParams<{ mode?: string }>();
-  const hasRecipes = useRecipes().length > 0;
-  const hasFavourites = useFavouriteFoods().length > 0;
-  const frequentFoods = useFrequentFoods(30);
-  const hasFrequent = frequentFoods.length > 0;
-  const frequentFoodNames = useMemo(
-    () => frequentFoods.map((food) => food.item.name),
-    [frequentFoods],
-  );
-  const hasYesterday = useYesterdayMeals().length > 0;
-  const hasShortcuts = hasRecipes || hasFavourites || hasFrequent || hasYesterday;
-  // One-tap shortcuts first once there are some; a deep link may pick the tab.
-  const [entryMode, setEntryMode] = useState<EntryMode>(
-    entryModeOf(params.mode) ?? (hasShortcuts ? "saved" : "describe"),
-  );
-  const [isRequestingFood, setIsRequestingFood] = useState(false);
+  const params = useLocalSearchParams<{ mode?: string; slot?: string }>();
   const rollover = dayRollover(useProfile().data);
-  // Always set, guessed from the clock (adjusted for shift rollover),
-  // so the meal counts against the plan's meal for that slot; one tap changes it.
-  const [mealType, setMealType] = useState<MealType>(() => mealTypeForTime(new Date(), rollover));
-  const [isSaving, setIsSaving] = useState(false);
+  const [tab, setTab] = useState<Tab>(() => TAB_OF_MODE[params.mode ?? ""] ?? "All");
+  const [query, setQuery] = useState("");
+  const [basket, setBasket] = useState<QuickPick[]>([]);
+  const [numbers, setNumbers] = useState(EMPTY_NUMBERS);
+  const [when, setWhen] = useState(() => ({
+    mealType: MEAL_TYPE_OPTIONS.find((option) => option.value === params.slot)?.value ?? currentSlot(),
+    createdAt: Date.now(),
+  }));
+  /** Only a time the user set is kept; otherwise it's eaten when it's logged. */
+  const [hasSetTime, setHasSetTime] = useState(false);
+  const [isMoving, setIsMoving] = useState(false);
+  const [isRequesting, setIsRequesting] = useState(false);
+  /** The foods need the room while typing. */
+  const isTyping = useKeyboardState((state) => state.isVisible);
+  const picks = useQuickPicks(query);
+  const { logMeal, sending } = useCaptureSend();
+  const slotLabel = mealTypeLabel(when.mealType, rollover);
+  const slot = slotLabel.toLowerCase();
+  const typed = query.trim();
+  const isNumbers = tab === "Numbers";
+  const isReady = isNumbers ? hasMealNumbers(numbers) : basket.length > 0;
 
-  // Describe mode fields
-  const [description, setDescription] = useState("");
-  const [calorieOverride, setCalorieOverride] = useState("");
-  const voice = useVoiceInput(setDescription, { frequentFoodNames });
-
-  // Nutrition mode fields
-  const [name, setName] = useState("");
-  const [calories, setCalories] = useState("");
-  const [protein, setProtein] = useState("");
-  const [carbs, setCarbs] = useState("");
-  const [fat, setFat] = useState("");
-  const [fiber, setFiber] = useState("");
-  const [sugar, setSugar] = useState("");
-  const [sodium, setSodium] = useState("");
-
-  const canSave = useMemo(() => {
-    if (entryMode === "saved") return false;
-    if (entryMode === "describe") {
-      return description.trim().length > 0;
+  /** Back to Today with the toast every way of logging ends in. */
+  const add = () => {
+    if (!isReady) {
+      Toast.show({ text: isNumbers ? "Type the calories first" : "Pick at least one food" });
+      return;
     }
-    // The numbers: any of them will do; the name is optional.
-    return (
-      parsePositiveNumber(calories) > 0 ||
-      parsePositiveNumber(protein) > 0 ||
-      parsePositiveNumber(carbs) > 0 ||
-      parsePositiveNumber(fat) > 0
-    );
-  }, [entryMode, description, calories, protein, carbs, fat]);
-
-  const handleLogRecipe = (recipe: Recipe) => {
-    if (isSaving) return;
     try {
-      const mealId = logRecipe(recipe.id, mealType);
-      router.replace({ pathname: "/app/(meal)/meal", params: { mealId } });
+      const mealId = isNumbers ? logNumbers() : logBasket();
+      if (hasSetTime) moveMeal(mealId, when);
+      router.dismissTo("/app");
+      showMealLogged(mealId, when.mealType);
     } catch (error) {
-      logError("Recipe log error", error);
-      Toast.show({ text: "Something went wrong. Please try again.", variant: "error" });
+      logError("Add by hand failed", error);
+      Toast.show({ text: "Couldn't add that. Please try again.", variant: "error" });
     }
   };
 
-  const openMeal = (mealId: string) => {
-    router.replace({ pathname: "/app/(meal)/meal", params: { mealId } });
+  const logBasket = () => {
+    const [first] = basket;
+    if (basket.length === 1 && first.recipeId) return logRecipe(first.recipeId, when.mealType);
+    for (const pick of basket) if (pick.recipeId) countRecipeLogged(pick.recipeId);
+    return logFoods(basketName(basket), basket.flatMap((pick) => pick.items), when.mealType);
   };
 
-  const handleCopyMeal = (sourceId: string) => {
-    if (isSaving) return;
-    try {
-      openMeal(copyMeal(sourceId, mealType));
-    } catch (error) {
-      logError("Copy meal error", error);
-      Toast.show({ text: "Something went wrong. Please try again.", variant: "error" });
-    }
+  const logNumbers = () =>
+    logManualMeal({
+      mealType: when.mealType,
+      name: numbers.name.trim() || "Quick add",
+      calories: typedNumber(numbers.calories),
+      protein: typedNumber(numbers.protein),
+      carbs: typedNumber(numbers.carbs),
+      fat: typedNumber(numbers.fat),
+      fiber: typedNumber(numbers.fiber),
+      sugar: typedNumber(numbers.sugar),
+      sodium: typedNumber(numbers.sodium),
+    });
+
+  const describe = async () => {
+    if (await logMeal(typed, when.mealType)) router.dismissTo("/app");
   };
 
-  const handleLogFood = (item: MealItemInput) => {
-    if (isSaving) return;
-    try {
-      openMeal(logFood(item, mealType));
-    } catch (error) {
-      logError("Log food error", error);
-      Toast.show({ text: "Something went wrong. Please try again.", variant: "error" });
-    }
+  const undoable = (text: string, undo: (() => void) | null) => {
+    if (undo) Toast.show({ text, action: { label: "Undo", onPress: undo } });
   };
 
-  const handleSave = async () => {
-    if (!canSave || isSaving) return;
-    voice.stop();
-    setIsSaving(true);
-
-    try {
-      let mealId: string;
-
-      if (entryMode === "describe") {
-        mealId = await logDescriptionMeal({
-          mealType,
-          description: description.trim(),
-          calorieOverride: parsePositiveNumber(calorieOverride) || undefined,
-        });
-      } else {
-        const named = name.trim().length > 0;
-        mealId = logManualMeal({
-          mealType,
-          name: named ? name.trim() : "Quick add",
-          calories: parsePositiveNumber(calories),
-          protein: parsePositiveNumber(protein),
-          carbs: parsePositiveNumber(carbs),
-          fat: parsePositiveNumber(fat),
-          fiber: parsePositiveNumber(fiber),
-          sugar: parsePositiveNumber(sugar),
-          sodium: parsePositiveNumber(sodium),
-        });
-      }
-
-      router.replace({ pathname: "/app/(meal)/meal", params: { mealId } });
-    } catch (error) {
-      logError("Manual meal save error", error);
-      if (entryMode === "describe" && handleAuthRequiredError(error, "Sign in to log meals with AI descriptions.")) {
-        return;
-      }
-      if (entryMode === "describe" && getPaywallGateReason(error)) {
-        Toast.show({
-          text: error instanceof Error ? error.message : "Free AI limit reached.",
-          variant: "error",
-        });
-        router.push({ pathname: "/app/(settings)/pro", params: { reason: "quota" } });
-        return;
-      }
-      // Offline, "be more specific" sent people rewording a description the
-      // server never saw: say it needs a connection, and what works without one.
-      const unreachable = isOfflineError(error);
-      Toast.show({
-        text: unreachable
-          ? "You're offline. Describing food needs a connection: enter the calories instead, or log from Quick log."
-          : entryMode === "describe"
-            ? "Could not identify foods. Try being more specific."
-            : "Something went wrong. Please try again.",
-        variant: "error",
-      });
-    } finally {
-      setIsSaving(false);
-    }
+  const list = {
+    picked: new Set(basket.map((pick) => pick.id)),
+    onToggle: (pick: QuickPick) => {
+      setBasket((now) => (now.some((p) => p.id === pick.id) ? now.filter((p) => p.id !== pick.id) : [...now, pick]));
+    },
   };
+  const shown = {
+    All: picks.yours.length + picks.foods.length,
+    Mine: picks.saved.length + picks.yesterday.length + picks.frequent.length,
+    Favourites: picks.favourites.length,
+    Numbers: 1,
+  }[tab];
 
   return (
     <ScreenMain edges={[]}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior="padding"
-        keyboardVerticalOffset={-insets.bottom + 16}
-      >
+      <Stack.Screen options={{ title: `Add to ${slot}` }} />
+      <KeyboardFill>
         <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
-          {/* How to log: one line, the task right under it. */}
-          <SegmentedControl
-            options={ENTRY_MODES.map(({ label }) => label)}
-            selectedOption={ENTRY_MODES.find((m) => m.mode === entryMode)?.label ?? "Describe"}
-            onChange={(label) => {
-              const mode = ENTRY_MODES.find((m) => m.label === label)?.mode;
-              if (!mode) return;
-              if (mode !== "describe") voice.stop();
-              setEntryMode(mode);
-            }}
-          />
-
-          {/* Meal type: preset from the time of day, so usually untouched. */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipRow}
-            style={styles.chipScroll}
-          >
-            {MEAL_TYPE_OPTIONS.map((option) => (
-              <Chip
-                key={option.value}
-                label={mealTypeLabel(option.value, rollover)}
-                selected={mealType === option.value}
-                selectedTone="diet"
-                accessibilityRole="button"
-                style={styles.chip}
-                onPress={() => {
-                  setMealType(option.value);
+          <View style={styles.stack}>
+            {isNumbers ? null : <SearchField value={query} onChange={setQuery} placeholder="Search foods" />}
+            {isTyping && !isNumbers ? null : (
+              <SegmentedControl
+                options={[...TABS]}
+                selectedOption={tab}
+                onChange={(next) => {
+                  setTab(next as Tab);
                 }}
               />
-            ))}
-          </ScrollView>
-
-          {entryMode === "saved" ? (
-            <View style={styles.sectionStack}>
-              <QuickLogList onCopyMeal={handleCopyMeal} onLogFood={handleLogFood} disabled={isSaving} />
-              <Text variant="overline" tone="textSecondary" style={styles.overlineLabel}>
-                My recipes
-              </Text>
-              <RecipeList onLog={handleLogRecipe} disabled={isSaving} />
-              <Text variant="caption" color={color("textSecondary")} style={styles.hint}>
-                To save a meal, open it and choose Save as recipe from the ⋮ menu.
-              </Text>
-            </View>
-          ) : entryMode === "describe" ? (
-            <View style={styles.sectionStack}>
-              <Surface style={styles.card}>
-                <TextInput
-                  label="What did you eat?"
-                  placeholder="e.g. 2 roti, 1 katori dal, a bowl of rice, 1 glass chaas"
-                  value={description}
-                  onChangeText={setDescription}
-                  multiline
-                  autoFocus
-                  style={styles.multilineInput}
+            )}
+            {tab === "All" ? (
+              <>
+                <QuickPickList title="Yours" picks={picks.yours} {...list} />
+                <QuickPickList title={typed ? "Foods" : "Common foods"} picks={picks.foods} {...list} />
+              </>
+            ) : null}
+            {tab === "Mine" ? (
+              <>
+                <QuickPickList
+                  title="Saved meals"
+                  picks={picks.saved}
+                  {...list}
+                  remove={{
+                    label: "Delete saved meal",
+                    onPress: (pick) => {
+                      if (pick.recipeId) undoable(`${pick.name} deleted`, deleteRecipe(pick.recipeId));
+                    },
+                  }}
                 />
-                <VoiceInputButton
-                  isListening={voice.isListening}
-                  onPress={() => void voice.toggle(description)}
-                  disabled={isSaving}
-                />
-                <VoicePermissionBanner
-                  visible={voice.permissionDenied}
-                  message="Microphone access is needed to log workouts and meals by voice."
-                  actionLabel="Open settings"
-                  onOpenSettings={voice.openAppSettings}
-                />
-                <Text variant="caption" color={color("textSecondary")}>
-                  Describe ingredients with amounts. Nutrition is looked up automatically from our food database.
+                <QuickPickList title="Yesterday" picks={picks.yesterday} {...list} />
+                <QuickPickList title="You log these often" picks={picks.frequent} {...list} />
+              </>
+            ) : null}
+            {tab === "Favourites" ? (
+              <QuickPickList
+                title="Favourites"
+                picks={picks.favourites}
+                {...list}
+                remove={{
+                  label: "Remove from favourites",
+                  onPress: (pick) => {
+                    undoable(`${pick.name} removed`, removeFavouriteFood(pick.favouriteId));
+                  },
+                }}
+              />
+            ) : null}
+            {isNumbers ? <NumbersForm value={numbers} onChange={setNumbers} /> : null}
+            {shown === 0 ? (
+              <View style={styles.empty}>
+                <Text tone="textSecondary" style={styles.center}>
+                  {typed
+                    ? `No match for "${typed}".`
+                    : tab === "Mine"
+                      ? "Meals you save and foods you log often show up here. To save one, open a meal and choose Save as usual meal."
+                      : "Open a food you logged and tap the star to keep it here."}
                 </Text>
+                {typed ? (
+                  <>
+                    <Button variant="text" disabled={sending} onPress={() => void describe()}>
+                      {sending ? "Looking it up…" : "Describe it instead"}
+                    </Button>
+                    <Button
+                      variant="text"
+                      onPress={() => {
+                        setIsRequesting(true);
+                      }}
+                    >
+                      Ask us to add it
+                    </Button>
+                  </>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        </ScreenMainScrollView>
+
+        {isTyping && !isReady ? null : (
+          <ScreenFooter shadow={false}>
+            <View style={styles.grow}>
+              {isTyping ? null : (
                 <Button
                   variant="text"
                   size="sm"
-                  style={styles.requestLink}
-                  onPress={() => { setIsRequestingFood(true); }}
+                  onPress={() => {
+                    setIsMoving(true);
+                  }}
                 >
-                  <Text variant="caption" color={color("accent")}>
-                    Can’t find a food? Request it
-                  </Text>
+                  {`${slotLabel}, ${hasSetTime ? formatTime(when.createdAt) : "now"} · Change`}
                 </Button>
-              </Surface>
-
-              <Surface style={styles.card}>
-                <Text variant="overline" tone="textSecondary">
-                  Calorie override (optional)
-                </Text>
-                <TextInput
-                  label="Calories"
-                  placeholder="Auto"
-                  suffix="kcal"
-                  keyboardType="numeric"
-                  value={calorieOverride}
-                  onChangeText={setCalorieOverride}
-                />
-                <Text variant="caption" color={color("textSecondary")}>
-                  Leave blank to use database values. Set a value to scale portions to match.
-                </Text>
-              </Surface>
+              )}
+              <Button size="lg" variant={isReady ? "primary" : "secondary"} onPress={add}>
+                {isNumbers ? `Add to ${slot}` : basketLabel(basket)}
+              </Button>
             </View>
-          ) : (
-            <View style={styles.sectionStack}>
-              <Surface style={styles.card}>
-                <NumberField label="Calories" suffix="kcal" value={calories} onChangeText={setCalories} fill={false} />
-                <View style={styles.row}>
-                  <NumberField label="Protein" suffix="g" value={protein} onChangeText={setProtein} />
-                  <NumberField label="Carbs" suffix="g" value={carbs} onChangeText={setCarbs} />
-                  <NumberField label="Fat" suffix="g" value={fat} onChangeText={setFat} />
-                </View>
-
-                <TextInput
-                  label="Name (optional)"
-                  placeholder="e.g. Office canteen thali"
-                  value={name}
-                  onChangeText={setName}
-                />
-                <Text variant="caption" color={color("textSecondary")}>
-                  Know just the calories? That’s enough; macros are optional.
-                </Text>
-              </Surface>
-
-              <Surface style={styles.card}>
-                <Text variant="overline" tone="textSecondary">
-                  More (optional)
-                </Text>
-                <View style={styles.row}>
-                  <NumberField label="Fiber" suffix="g" value={fiber} onChangeText={setFiber} />
-                  <NumberField label="Sugar" suffix="g" value={sugar} onChangeText={setSugar} />
-                </View>
-                <View style={styles.row}>
-                  <NumberField label="Sodium" suffix="mg" value={sodium} onChangeText={setSodium} />
-                  <View style={styles.rowItem} />
-                </View>
-
-                {parsePositiveNumber(calories) === 0 && (
-                  <Text variant="caption" color={color("textSecondary")}>
-                    Leave calories blank to calculate them from the macros.
-                  </Text>
-                )}
-              </Surface>
-            </View>
-          )}
-        </ScreenMainScrollView>
-
-        {entryMode === "saved" ? null : (
-          <ScreenFooter shadow={false}>
-            <ScreenFooterButton
-              onPress={() => void handleSave()}
-              disabled={!canSave || isSaving}
-            >
-              {isSaving ? "Saving..." : "Save meal"}
-            </ScreenFooterButton>
           </ScreenFooter>
         )}
-      </KeyboardAvoidingView>
+      </KeyboardFill>
+      <MealWhenSheet
+        visible={isMoving}
+        when={when}
+        onClose={() => {
+          setIsMoving(false);
+        }}
+        onSave={(next) => {
+          if (next.createdAt !== when.createdAt) setHasSetTime(true);
+          setWhen(next);
+          setIsMoving(false);
+        }}
+      />
       <RequestFoodModal
-        visible={isRequestingFood}
-        onClose={() => { setIsRequestingFood(false); }}
+        visible={isRequesting}
+        onClose={() => {
+          setIsRequesting(false);
+        }}
       />
     </ScreenMain>
   );
 }
 
-/** A numeric field with a unit, empty meaning zero; in a row unless `fill` is false. */
-function NumberField({
-  label,
-  suffix,
-  value,
-  onChangeText,
-  fill = true,
-}: {
-  label: string;
-  suffix: string;
-  value: string;
-  onChangeText: (text: string) => void;
-  fill?: boolean;
-}) {
-  return (
-    <TextInput
-      {...(fill ? { containerStyle: styles.rowItem } : {})}
-      label={label}
-      placeholder="0"
-      suffix={suffix}
-      keyboardType="numeric"
-      value={value}
-      onChangeText={onChangeText}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
-  sectionStack: {
-    marginTop: space.md,
-    gap: space.md,
-  },
-  card: {
-    gap: space.md,
-  },
-  overlineLabel: {
-    marginTop: space.xs,
-    paddingHorizontal: space.xs,
-  },
-  chipScroll: {
-    marginTop: space.md,
-    marginBottom: space.xs,
-    marginHorizontal: -gutter,
-    flexGrow: 0,
-  },
-  chipRow: {
-    gap: space.sm,
-    paddingHorizontal: gutter,
-  },
-  chip: {
-    minHeight: space["2xl"] + space.md,
-    paddingHorizontal: space.md,
-  },
-  row: {
-    flexDirection: "row",
-    gap: space.sm,
-  },
-  rowItem: {
-    flex: 1,
-  },
-  hint: {
-    marginTop: space.xs,
-  },
-  requestLink: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 0,
-  },
-  multilineInput: {
-    minHeight: space["4xl"] + space["3xl"],
-    textAlignVertical: "top",
-  },
+  grow: { flex: 1 },
+  stack: { gap: 14 },
+  empty: { alignItems: "center", gap: space.xs, paddingVertical: space["2xl"] },
+  center: { textAlign: "center" },
 });

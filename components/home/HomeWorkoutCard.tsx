@@ -1,132 +1,80 @@
 import { useRouter } from "expo-router";
-import { ArrowUpRightIcon, CheckIcon, DumbbellIcon } from "lucide-react-native";
+import { CheckIcon, ChevronRightIcon, DumbbellIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
+import Button from "@/components/ui/Button";
+import IconTile from "@/components/ui/IconTile";
 import PressableScale from "@/components/ui/PressableScale";
+import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
-import { useWorkoutPlan } from "@/lib/db/hooks";
-import { continuousCurve, gutter, radius, space } from "@/lib/ui/tokens";
+import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
-import { planToday } from "@/lib/workout/planToday";
-
-type Props = {
-  /** Apply screen horizontal padding directly (true by default for standalone callers). */
-  inset?: boolean;
-};
+import usePlanRoutines from "@/lib/workout/usePlanRoutines";
 
 /**
- * Today's session from the workout plan as a vibrant Workout-pillar bento card.
- * Opens the Workout tab, or resumes an active session. Nothing without a plan.
+ * Today's session from the workout plan: start it, or go back to the one
+ * running. Nothing on a rest day or without a plan. `first` introduces the
+ * plan's first session to someone who hasn't logged anything yet.
  */
-export default function HomeWorkoutCard({ inset = true }: Props) {
+export default function HomeWorkoutCard({ first = false }: { first?: boolean }) {
   const router = useRouter();
-  const { color, scheme } = useColors();
-  const plan = useWorkoutPlan();
-  const { workoutHistory, activeSession, resumeWorkout } = useWorkoutSession();
+  const { color } = useColors();
+  const { plan, routines, today } = usePlanRoutines();
+  const { activeSession, startWorkout, resumeWorkout } = useWorkoutSession();
+  const up = routines.at(0);
+  const day = plan?.days[today.index];
+  if (!up || !day || (today.rest && !activeSession && !first)) return null;
 
-  if (!plan || plan.days.length === 0) return null;
-  const today = planToday(plan, workoutHistory);
-  // `planToday` keeps the index inside the plan.
-  const day = plan.days[today.index];
-
-  const running = activeSession !== null;
-  const label = today.done
-    ? "Trained today"
-    : running
-      ? "In progress"
-      : "Workout";
+  const title = first ? `First workout: ${day.name}` : today.done ? `Done today: ${day.name}` : `Today: ${day.name}`;
   // The count first: a long focus ("Chest, Back, Shoulders & Arms") is what gets cut.
-  const detail = [`${day.exercises.length} exercises`, day.focus]
-    .filter(Boolean)
-    .join(" · ");
+  const detail = [`${day.exercises.length} exercises`, day.focus].filter(Boolean).join(" · ");
 
-  const fg = scheme === "dark" ? color("onAccent") : color("onColor");
-  const fgMuted = scheme === "dark" ? color("onAccent", 0.78) : color("white", 0.86);
-  const badgeBg = scheme === "dark" ? color("onAccent", 0.14) : color("white", 0.2);
-
-  const card = (
-    <PressableScale
-      feedback="light"
-      scaleTo={0.98}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${day.name}, ${detail}`}
-      onPress={() => {
-        if (running) resumeWorkout();
-        else router.navigate("/app/(tabs)/workout");
-      }}
-      style={[
-        styles.bentoCard,
-        continuousCurve,
-        { backgroundColor: color("workout") },
-      ]}
-    >
-      <View style={styles.topRow}>
-        <View style={[styles.iconTile, continuousCurve, { backgroundColor: badgeBg }]}>
-          {today.done ? (
-            <CheckIcon size={17} strokeWidth={2.5} color={fg} />
-          ) : (
-            <DumbbellIcon size={17} strokeWidth={2.2} color={fg} />
-          )}
+  return (
+    <Surface padding="none" style={styles.card}>
+      <PressableScale
+        scaleTo={0.99}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}, ${detail}`}
+        accessibilityHint="Opens Train"
+        onPress={() => {
+          router.navigate("/app/(tabs)/workout");
+        }}
+        style={styles.body}
+      >
+        <IconTile family="train" icon={today.done ? CheckIcon : DumbbellIcon} size={48} />
+        <View style={styles.text}>
+          <Text weight="700" numberOfLines={2}>
+            {title}
+          </Text>
+          <Text variant="caption" tone="textSecondary" numeric numberOfLines={1}>
+            {detail}
+          </Text>
         </View>
-        <View style={[styles.actionBadge, { backgroundColor: badgeBg }]}>
-          <ArrowUpRightIcon size={14} strokeWidth={2.3} color={fg} />
-        </View>
-      </View>
-
-      <View style={styles.body}>
-        <Text variant="overline" color={fgMuted} numberOfLines={1}>
-          {label}
-        </Text>
-        <Text variant="headline" weight="700" color={fg} numberOfLines={2}>
-          {day.name}
-        </Text>
-        <Text variant="caption" color={fgMuted} numberOfLines={1}>
-          {detail}
-        </Text>
-      </View>
-    </PressableScale>
+        {first || (today.done && !activeSession) ? (
+          <ChevronRightIcon size={16} color={color("textTertiary")} />
+        ) : null}
+      </PressableScale>
+      {activeSession ? (
+        <Button size="sm" onPress={resumeWorkout}>
+          Resume
+        </Button>
+      ) : first || today.done ? null : (
+        <Button
+          size="sm"
+          accessibilityLabel={`Start ${day.name}`}
+          onPress={() => {
+            startWorkout(up.routine);
+          }}
+        >
+          Start
+        </Button>
+      )}
+    </Surface>
   );
-
-  if (!inset) return card;
-
-  return <View style={styles.root}>{card}</View>;
 }
 
 const styles = StyleSheet.create({
-  root: {
-    paddingHorizontal: gutter,
-    paddingTop: space.md,
-  },
-  bentoCard: {
-    flex: 1,
-    padding: space.lg,
-    borderRadius: radius.lg,
-    justifyContent: "space-between",
-    gap: space.md,
-    minHeight: 132,
-  },
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.sm,
-  },
-  iconTile: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  actionBadge: {
-    width: 26,
-    height: 26,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  body: {
-    gap: 3,
-    minWidth: 0,
-  },
+  card: { flexDirection: "row", alignItems: "center", gap: space.md, padding: 14 },
+  body: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md },
+  text: { flex: 1, minWidth: 0, gap: 2 },
 });

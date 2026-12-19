@@ -1,0 +1,81 @@
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
+import HomeJourneyCard, { useJourney } from "@/components/home/HomeJourneyCard";
+import HomeTrends from "@/components/home/HomeTrends";
+import GoalJourneyCard from "@/components/progress/GoalJourneyCard";
+import WeightTrendCard from "@/components/progress/WeightTrendCard";
+import ListRow from "@/components/ui/ListRow";
+import ListSection from "@/components/ui/ListSection";
+import { ScreenFooter, ScreenFooterButton } from "@/components/ui/screen/ScreenFooter";
+import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
+import LogWeightModal from "@/components/weight/LogWeightModal";
+import { useProfile } from "@/lib/db/hooks";
+import { useProgressPhotos } from "@/lib/db/repositories/progressPhotoRepository";
+import { photoSummary } from "@/lib/progress/photoSummary";
+import { useVisitTime } from "@/lib/progress/useProgress";
+import { formatMeasurement } from "@/lib/units/localization";
+
+/** TD-20: the weight line, the way to the goal, and everything else that moves. */
+export default function ProgressScreen() {
+  const router = useRouter();
+  const now = useVisitTime();
+  const { data } = useProfile();
+  const journey = useJourney();
+  const photos = useProgressPhotos();
+  const [isLogging, setIsLogging] = useState(false);
+
+  return (
+    <ScreenMain edges={[]}>
+      <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
+        <View style={styles.stack}>
+          <WeightTrendCard now={now} />
+          <GoalJourneyCard now={now} />
+          {/* With one stop left, the card above already shows the whole way. */}
+          {journey && journey.view.total > 1 ? <HomeJourneyCard /> : null}
+          <ListSection>
+            <ListRow
+              title="Waist"
+              value={data?.waist === undefined ? "Measure" : formatMeasurement(data.waist, data.measurementSystem)}
+              onPress={() => {
+                router.push("/app/(settings)/tape");
+              }}
+            />
+            <ListRow
+              title="Progress photos"
+              subtitle={photoSummary(
+                photos.map((p) => p.takenAt),
+                now,
+              )}
+              onPress={() => {
+                router.push("/app/(home)/photos");
+              }}
+            />
+            <ListRow
+              title="Weekly reports"
+              onPress={() => {
+                router.push("/app/(home)/weekly-report");
+              }}
+            />
+          </ListSection>
+          <HomeTrends />
+        </View>
+      </ScreenMainScrollView>
+      <ScreenFooter>
+        <ScreenFooterButton
+          size="lg"
+          onPress={() => {
+            setIsLogging(true);
+          }}
+        >
+          {"Log today's weight"}
+        </ScreenFooterButton>
+      </ScreenFooter>
+      <LogWeightModal visible={isLogging} setVisible={setIsLogging} />
+    </ScreenMain>
+  );
+}
+
+const styles = StyleSheet.create({
+  stack: { gap: 14 },
+});

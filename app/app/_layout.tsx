@@ -45,14 +45,15 @@ export default function AppLayout() {
         <Stack.Screen name="(workout)" options={{ headerShown: false }} />
         <Stack.Screen name="(add)/camera" options={{ headerShown: false }} />
         <Stack.Screen name="(add)/manual-meal" options={{ title: "Add meal" }} />
-        <Stack.Screen name="(add)/product" options={{ title: "Is it good for you?" }} />
+        <Stack.Screen name="(add)/product" options={{ title: "Barcode" }} />
         <Stack.Screen name="(home)/weekly-report" options={{ title: "Your week" }} />
         <Stack.Screen name="(home)/calories" options={{ title: "Calories" }} />
         <Stack.Screen name="(home)/protein" options={{ title: "Protein" }} />
         <Stack.Screen name="(home)/nutrients" options={{ title: "" }} />
+        <Stack.Screen name="(home)/progress" options={{ title: "Progress" }} />
         <Stack.Screen name="(home)/photos" options={{ title: "Progress photos" }} />
         <Stack.Screen name="(meal)/meal" options={{ headerShown: false }} />
-        <Stack.Screen name="(meal)/fix-meal" options={{ title: "Fix results" }} />
+        <Stack.Screen name="(meal)/fix-meal" options={{ title: "Fix this meal" }} />
         <Stack.Screen name="(meal)/mealNutrients" options={{ title: "" }} />
         <Stack.Screen name="(mealItem)/mealItem" options={{ title: "" }} />
         <Stack.Screen name="(mealItem)/mealItemNutrients" options={{ title: "" }} />

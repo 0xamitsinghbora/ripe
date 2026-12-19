@@ -36,7 +36,7 @@ export function useAllMeals(): Meal[] {
   return useStoredJson<Meal[]>(MEALS_KEY, NONE)[0];
 }
 
-function useAllMealItems(): MealItem[] {
+export function useAllMealItems(): MealItem[] {
   return useStoredJson<MealItem[]>(MEAL_ITEMS_KEY, NONE)[0];
 }
 

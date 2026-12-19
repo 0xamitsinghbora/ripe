@@ -1,5 +1,4 @@
 import { Nutrients } from "@/shared/domain";
-import getColor from "@/lib/ui/getColor";
 
 export type NutrientMetric = {
   id: string;
@@ -18,7 +17,6 @@ export type NutrientMetric = {
 type NutrientCategory = {
   id: keyof Nutrients;
   categoryLabel: string;
-  themeColor: string;
   metrics: NutrientMetric[];
 };
 
@@ -44,7 +42,6 @@ export const nutrientsData: NutrientCategory[] = [
   {
     id: "carbs",
     categoryLabel: "Carbs & Sugars",
-    themeColor: getColor("carbs"),
     metrics: [
       metric("total", "Total Carbs", "g", [225, 325], 400),
       metric("net", "Net Carbs", "g", [200, 300], 350),
@@ -66,7 +63,6 @@ export const nutrientsData: NutrientCategory[] = [
   {
     id: "fats",
     categoryLabel: "Fats & Lipids",
-    themeColor: getColor("fat"),
     metrics: [
       metric("total", "Total Fat", "g", [44, 78], 120),
       metric("saturated", "Saturated", "g", [0, 22], 50),
@@ -85,7 +81,6 @@ export const nutrientsData: NutrientCategory[] = [
   {
     id: "protein",
     categoryLabel: "Protein & Essential Amino Acids",
-    themeColor: getColor("protein"),
     metrics: [
       metric("total", "Total Protein", "g", [60, 150], 220),
       metric("histidine", "Histidine", "g", [0.6, 3], 3),
@@ -106,7 +101,6 @@ export const nutrientsData: NutrientCategory[] = [
   {
     id: "vitamins",
     categoryLabel: "Vitamins",
-    themeColor: getColor("info"),
     metrics: [
       metric("a", "Vitamin A", "µg", [1000, 3000], 3000),
       metric("b1", "Thiamin (B1)", "mg", [1.4, 5], 5),
@@ -127,7 +121,6 @@ export const nutrientsData: NutrientCategory[] = [
   {
     id: "minerals",
     categoryLabel: "Minerals",
-    themeColor: getColor("fat"),
     metrics: [
       // WHO and ICMR-NIN: under 2 g of sodium (5 g of salt) a day.
       metric("sodium", "Sodium", "mg", [1500, 2000], 4000),
@@ -155,7 +148,6 @@ export const nutrientsData: NutrientCategory[] = [
   {
     id: "other",
     categoryLabel: "Other",
-    themeColor: getColor("text"),
     metrics: [
       metric("water", "Water", "ml", [2000, 3500], 5000),
       metric("caffeine", "Caffeine", "mg", [0, 400], 600),

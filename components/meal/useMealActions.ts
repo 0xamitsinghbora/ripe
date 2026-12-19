@@ -1,0 +1,70 @@
+import { useRouter } from "expo-router";
+import { Toast } from "@/components/ui/Toast";
+import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
+import { copyMeal } from "@/lib/db/repositories/foodShortcutsRepository";
+import { deleteMeal, restoreMeal } from "@/lib/db/repositories/mealRepository";
+import { getRecipeSavedFrom, saveMealAsRecipe } from "@/lib/db/repositories/recipeRepository";
+import { reidentifyMeal } from "@/lib/meal/analyzeMeal";
+import { currentSlot, showMealLogged } from "@/lib/meal/mealLogged";
+import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
+import { haptic } from "@/lib/ui/haptics";
+import logError from "@/lib/utils/logError";
+
+/** What can be done to a logged meal, with the toasts that say it happened. */
+export default function useMealActions(mealId: string, slotLabel: string) {
+  const router = useRouter();
+
+  const selectAlternative = (label: string) => {
+    reidentifyMeal(mealId, label).catch((error: unknown) => {
+      const retry = () => {
+        void reidentifyMeal(mealId, label).catch(() => undefined);
+      };
+      if (handleAuthRequiredError(error, "Sign in to switch meal items with AI.", retry)) return;
+      if (getPaywallGateReason(error)) {
+        router.push({ pathname: "/app/(settings)/pro", params: { reason: "quota" } });
+        return;
+      }
+      logError("Failed to switch meal food", error);
+      Toast.show({ text: "Couldn't switch this food. Try again.", variant: "error" });
+    });
+  };
+
+  const logAgain = () => {
+    try {
+      const slot = currentSlot();
+      showMealLogged(copyMeal(mealId, slot), slot);
+    } catch (error) {
+      logError("Log meal again failed", error);
+      Toast.show({ text: "Couldn't log this meal again.", variant: "error" });
+    }
+  };
+
+  const saveAsUsual = (name?: string) => {
+    const alreadySaved = getRecipeSavedFrom(mealId) !== null;
+    const recipe = saveMealAsRecipe(mealId, name);
+    if (!recipe) {
+      Toast.show({ text: "This meal has no foods to save yet.", variant: "error" });
+      return;
+    }
+    haptic.success();
+    Toast.show({ text: alreadySaved ? "Already in your meals" : `${recipe.name} saved to your meals`, variant: "success" });
+  };
+
+  /** The meal screen leaves on its own once the meal is gone: one navigation, not two. */
+  const remove = () => {
+    const deleted = deleteMeal(mealId);
+    if (!deleted) return;
+    haptic.warning();
+    Toast.show({
+      text: `${slotLabel} deleted`,
+      action: {
+        label: "Undo",
+        onPress: () => {
+          restoreMeal(deleted);
+        },
+      },
+    });
+  };
+
+  return { selectAlternative, logAgain, saveAsUsual, remove };
+}

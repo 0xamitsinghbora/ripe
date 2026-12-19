@@ -26,13 +26,12 @@ appId: com.ripe.app
       platform: iOS
     commands:
       - pressKey: Enter
-- tapOn: "Save meal"
-# Saving opens the logged meal: it must carry the name and calories typed above.
+- tapOn: "Add to .*"
+# Back on Today, with the toast; the new row carries the name and calories.
 - extendedWaitUntil:
-    visible:
-      id: "screen-meal-meal"
-    timeout: 30000
-- extendedWaitUntil:
-    visible: "Test Meal"
+    visible: ".*logged.*"
     timeout: 15000
-- assertVisible: "450 kcal"
+- scrollUntilVisible:
+    element: "Test Meal.*450 calories"
+    direction: DOWN
+    timeout: 15000

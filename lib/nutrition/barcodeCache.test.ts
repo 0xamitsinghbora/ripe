@@ -5,6 +5,7 @@ import {
   BARCODE_CACHE_PREFIX,
   cleanBarcode,
   lookupBarcodeWithCache,
+  productFromLabel,
   readCachedBarcode,
   rememberBarcodeProduct,
   type BarcodeStore,
@@ -74,4 +75,20 @@ void test("corrupt cache entries are ignored cleanly and barcodeProductToFood pr
   assert.equal(food.identity.source, "off");
   assert.equal(food.identity.id, "222");
   assert.equal(food.nutrients.energy, 325);
+});
+
+test("productFromLabel: a photographed pack is found by its barcode next time", async () => {
+  const store = memoryStore();
+  const product = productFromLabel(
+    "8901 2345 67890",
+    "Protein bar",
+    { servingGrams: 50, per100g: { kcal: 400, protein: 30, carbs: 40, fat: 12, sugar: 8, sodiumMg: 250 } },
+    1,
+  );
+  assert.equal(product.caloriesPerServing, 200);
+  assert.equal(product.nutrients.sodiumNa, 0.25);
+  assert.equal(product.nutrients.fiberTotalDietary, undefined);
+  rememberBarcodeProduct(store, product);
+  const found = await lookupBarcodeWithCache(store, () => Promise.reject(new Error("offline")), "8901234567890");
+  assert.equal(found.name, "Protein bar");
 });
