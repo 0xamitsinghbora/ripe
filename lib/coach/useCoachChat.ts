@@ -45,11 +45,12 @@ export default function useCoachChat() {
     setThread(turns.slice(-KEEP));
   };
 
-  const ask = async (question: string) => {
+  /** `before`: the conversation the question follows. */
+  const ask = async (question: string, before: CoachTurn[] = thread) => {
     const text = question.trim();
     if (!text || pending) return;
     const persona = coachPersona(profile.data, { tone: settings.nudgeTone });
-    const asked: CoachTurn[] = [...thread, { role: "user", text, at: Date.now() }];
+    const asked: CoachTurn[] = [...before, { role: "user", text, at: Date.now() }];
     save(asked);
     setError(null);
     setUpgradeRequired(false);
@@ -57,7 +58,7 @@ export default function useCoachChat() {
     try {
       const reply = await askCoach({
         question: text,
-        history: thread.slice(-HISTORY).map(({ role, text: turn }) => ({ role, text: turn.slice(0, 2000) })),
+        history: before.slice(-HISTORY).map(({ role, text: turn }) => ({ role, text: turn.slice(0, 2000) })),
         persona: {
           name: persona.name,
           title: persona.title,
@@ -104,7 +105,7 @@ export default function useCoachChat() {
               ? "You're offline. Ask again when you're connected."
               : code === "rate_limited"
                 ? "That's a lot of questions for now. Try again in a while."
-                : "I couldn't answer that just now."
+                : "Couldn't get an answer. Try again."
           );
         }
       }
@@ -117,8 +118,7 @@ export default function useCoachChat() {
   const retry = () => {
     const last = thread.at(-1);
     if (last?.role !== "user") return;
-    save(thread.slice(0, -1));
-    void ask(last.text);
+    void ask(last.text, thread.slice(0, -1));
   };
 
   /** Clears the chat at once; `undoClear` brings it back (show it in a toast). */
