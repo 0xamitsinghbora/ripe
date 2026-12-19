@@ -89,7 +89,7 @@ void test("where today is in the cycle", () => {
   // Usual cycle 30 days, last start 29 Nov.
   const phase = cyclePhase(periods, at(2026, 12, 24));
   assert.deepEqual(phase, { day: 26, length: 30, daysLeft: 5 });
-  assert.equal(phase && cycleHeadline(phase), "Period likely in 5 days");
+  assert.equal(cycleHeadline({ day: 26, length: 30, daysLeft: 5 }), "Period likely in 5 days");
   assert.deepEqual(cyclePhase(periods, at(2026, 11, 29)), { day: 1, length: 30, daysLeft: 30 });
   assert.equal(cyclePhase([], at(2026, 12, 24)), undefined);
   assert.equal(cyclePhase(periods, at(2026, 12, 24), "menopause"), undefined);

@@ -14,7 +14,7 @@ const person: ProfileData = {
   weightChangeRate: 0.5,
   targetWeight: 70,
   measurementSystem: "metric",
-} as ProfileData;
+};
 
 void test("the range runs from the safe floor to a small surplus", () => {
   const range = calorieRange(person, now);

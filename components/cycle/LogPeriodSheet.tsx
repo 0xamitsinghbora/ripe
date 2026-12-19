@@ -1,0 +1,120 @@
+import { addDays } from "date-fns";
+import { useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import Button from "@/components/ui/Button";
+import Chip from "@/components/ui/Chip";
+import ModalSheet from "@/components/ui/ModalSheet";
+import SegmentedControl from "@/components/ui/SegmentedControl";
+import Text from "@/components/ui/Text";
+import { Toast } from "@/components/ui/Toast";
+import { CYCLE_SYMPTOMS, dayKeyOf, FLOWS, type CycleSymptom, type Flow } from "@/lib/body/cycle";
+import { deletePeriod, logPeriod } from "@/lib/body/cycleStore";
+import { haptic } from "@/lib/ui/haptics";
+import { space } from "@/lib/ui/tokens";
+import { formatLocalDate } from "@/lib/units/temporal";
+import { FLOW_LABELS, SYMPTOM_LABELS } from "./cycleCopy";
+
+/** Days back a period can be logged from here: a week covers a late entry. */
+const DAYS_BACK = 7;
+
+const dayLabel = (date: Date, i: number) =>
+  i === 0 ? "Today" : i === 1 ? "Yesterday" : formatLocalDate(date, { weekday: "short", day: "numeric" });
+
+function LogPeriodForm({ onClose }: { onClose: () => void }) {
+  const [days] = useState(() => {
+    const today = new Date();
+    return Array.from({ length: DAYS_BACK }, (_, i) => addDays(today, -i));
+  });
+  const [start, setStart] = useState(dayKeyOf(days[0]));
+  const [flow, setFlow] = useState<Flow>("medium");
+  const [symptoms, setSymptoms] = useState<CycleSymptom[]>([]);
+
+  const save = () => {
+    logPeriod({ start, flow, ...(symptoms.length > 0 ? { symptoms } : {}) });
+    haptic.success();
+    onClose();
+    Toast.show({
+      text: "Period saved",
+      action: {
+        label: "Undo",
+        onPress: () => {
+          deletePeriod(start);
+        },
+      },
+    });
+  };
+
+  return (
+    <>
+      <Text variant="title2" accessibilityRole="header">
+        Log period
+      </Text>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text variant="caption" weight="700">
+          It started
+        </Text>
+        <View style={styles.chips} accessibilityRole="radiogroup">
+          {days.map((date, i) => {
+            const key = dayKeyOf(date);
+            return (
+              <Chip
+                key={key}
+                label={dayLabel(date, i)}
+                selected={key === start}
+                accessibilityRole="radio"
+                onPress={() => {
+                  setStart(key);
+                }}
+              />
+            );
+          })}
+        </View>
+        <Text variant="caption" weight="700">
+          Flow
+        </Text>
+        <SegmentedControl
+          options={FLOWS.map((f) => FLOW_LABELS[f])}
+          selectedOption={FLOW_LABELS[flow]}
+          onChange={(label) => {
+            setFlow(FLOWS.find((f) => FLOW_LABELS[f] === label) ?? "medium");
+          }}
+        />
+        <Text variant="caption" weight="700">
+          Anything else? (optional)
+        </Text>
+        <View style={styles.chips}>
+          {CYCLE_SYMPTOMS.map((s) => {
+            const selected = symptoms.includes(s);
+            return (
+              <Chip
+                key={s}
+                label={SYMPTOM_LABELS[s]}
+                selected={selected}
+                onPress={() => {
+                  setSymptoms((prev) => (selected ? prev.filter((x) => x !== s) : [...prev, s]));
+                }}
+              />
+            );
+          })}
+        </View>
+      </ScrollView>
+      <Button size="lg" onPress={save}>
+        Save
+      </Button>
+    </>
+  );
+}
+
+export default function LogPeriodSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  return (
+    <ModalSheet visible={visible} onClose={onClose}>
+      <LogPeriodForm onClose={onClose} />
+    </ModalSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  content: { gap: space.md, paddingBottom: space.xs },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+});

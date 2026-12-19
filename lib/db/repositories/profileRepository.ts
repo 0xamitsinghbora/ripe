@@ -50,12 +50,12 @@ export function updateProfileData(data: ProfileData): void {
   saveProfile({ ...profile, data });
 }
 
-export function completeOnboarding(params: {
-  data: ProfileData;
-  targets?: Targets;
-}): void {
-  const profile = getProfile();
-  const now = Date.now();
+/** The profile a new plan would give, without saving it: what `completeOnboarding` saves. */
+export function planProfileFor(
+  profile: Profile,
+  params: { data: ProfileData; targets?: Targets },
+  now = Date.now(),
+): Profile {
   // A new goal is a new journey: checkpoints start again from 1. The same goal
   // at a new effort or activity keeps the checkpoints already won.
   const before = profile.hasCompletedOnboarding ? profile.data : undefined;
@@ -91,7 +91,7 @@ export function completeOnboarding(params: {
     before.goalBodyFat === data.goalBodyFat &&
     before.goalExtraMuscle === data.goalExtraMuscle;
   const reached = isSameGoal ? (before.journey?.reached ?? 0) : 0;
-  saveProfile({
+  return {
     ...profile,
     data: { ...data, journey: startJourney(data, reached) },
     targets,
@@ -101,7 +101,11 @@ export function completeOnboarding(params: {
     planUpdatedAt: now,
     planNotice: undefined,
     hasCompletedOnboarding: true,
-  });
+  };
+}
+
+export function completeOnboarding(params: { data: ProfileData; targets?: Targets }): void {
+  saveProfile(planProfileFor(getProfile(), params));
 }
 
 /**

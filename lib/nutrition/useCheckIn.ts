@@ -15,6 +15,8 @@ const DEFAULT_RESULT: CheckInRecalibrateResponse = {
   wantsTape: false,
 };
 
+const ASK_AFTER_MS = 600;
+
 /**
  * Fetches and caches the server-authoritative check-in recalibration
  * (EMA trend weight, adaptive TDEE calibration, phase advancement, and
@@ -101,15 +103,19 @@ export default function useCheckIn(): CheckInRecalibrateResponse {
       return;
     }
     let active = true;
-    void recalibrateCheckIn({ ...request, now }, dayBucket)
-      .then((res) => {
-        if (active) setState(res);
-      })
-      .catch(() => {
-        // Offline / server down: keep last cached server state.
-      });
+    // A short wait: stepping a target up five times is one question, not five.
+    const timer = setTimeout(() => {
+      recalibrateCheckIn({ ...request, now }, dayBucket)
+        .then((res) => {
+          if (active) setState(res);
+        })
+        .catch(() => {
+          // Offline / server down: keep last cached server state.
+        });
+    }, ASK_AFTER_MS);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [dayBucket, now, request]);
 
