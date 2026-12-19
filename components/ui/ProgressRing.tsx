@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
 import CircularProgress from "./CircularProgress";
+import Text from "./Text";
 
 export type ProgressSegment = {
   value: number;
@@ -21,26 +22,29 @@ type Props = {
   color?: string;
   /** Semantic color token for the ring (e.g. `"diet"`, `"workout"`, `"recovery"`, `"sleep"`). */
   tone?: ColorName;
-  /** Track color behind the active arc. Defaults to `fill`. */
+  /** Track color behind the active arc. Defaults to `track`. */
   trackColor?: string;
   /** Optional multi-segment arcs (e.g. 4-pillar ring). */
   segments?: readonly ProgressSegment[];
+  /** With no `children`: the percent in the middle, over this word ("eaten"). */
+  caption?: string;
   /** Content drawn in the middle (icon, Stat). */
   children?: React.ReactNode;
 };
 
 /**
- * Animated progress ring. Track uses `fill`, round caps, springs to its value.
- * Calories: default color. Pillars/macros: pass `tone="diet"` or `color={color("protein")}`.
+ * Animated progress ring: round caps, starts at 12 o'clock, springs to its value.
+ * Calories: default color (ink). Pillars/macros: pass `tone="diet"` or `color={color("protein")}`.
  */
 export default function ProgressRing({
   progress,
-  size = 96,
-  strokeWidth = 8,
+  size = 92,
+  strokeWidth = 9,
   color: ringColor,
   tone,
   trackColor,
   segments,
+  caption,
   children,
 }: Props) {
   const { color } = useColors();
@@ -53,7 +57,7 @@ export default function ProgressRing({
   }, [progress, reduceMotion, value]);
 
   const resolvedRingColor = ringColor ?? (tone ? color(tone) : color("text"));
-  const resolvedTrackColor = trackColor ?? color("fill");
+  const resolvedTrackColor = trackColor ?? color("track");
 
   const hasSegments = segments !== undefined && segments.length > 0;
   const segmentValues = hasSegments
@@ -85,7 +89,18 @@ export default function ProgressRing({
         color={segmentColors ?? resolvedRingColor}
         trackColor={resolvedTrackColor}
       />
-      {children ? <View style={styles.center}>{children}</View> : null}
+      {children ? (
+        <View style={styles.center}>{children}</View>
+      ) : caption ? (
+        <View style={styles.center}>
+          <Text variant="headline" weight="800" numeric>
+            {Math.round(Math.max(0, progress) * 100)}%
+          </Text>
+          <Text variant="overline" weight="600" tone="textSecondary" style={styles.caption}>
+            {caption}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -96,4 +111,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  caption: { textTransform: "none", letterSpacing: 0 },
 });
