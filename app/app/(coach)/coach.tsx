@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import safeGoBack from "@/lib/ui/safeGoBack";
 import Animated, {
   FadeIn,
@@ -83,6 +83,15 @@ export default function CoachScreen() {
       clearTimeout(id);
     };
   }, [thread.length, pending, error]);
+
+  // A question typed in the capture bar is asked as the screen opens, once.
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!q || asked.current) return;
+    asked.current = true;
+    void ask(q);
+  }, [q, ask]);
 
   const send = (text: string) => {
     if (!text.trim() || pending) return;

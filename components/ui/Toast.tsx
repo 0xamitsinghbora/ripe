@@ -26,6 +26,9 @@ import { continuousCurve, gutter, radius, shadowFor, space } from "@/lib/ui/toke
 import { CircleAlertIcon, CircleCheckIcon } from "lucide-react-native";
 import { scheduleOnRN } from "react-native-worklets";
 
+/** Keeps a number with its unit: "2.8 L" never breaks before the L. */
+const keepUnits = (text: string) => text.replace(/(\d) (ml|L|fl oz|kg|lbs|g|kcal)\b/g, "$1\u00A0$2");
+
 type ToastOptions = {
   text: string;
   variant?: "default" | "success" | "error";
@@ -165,7 +168,7 @@ function ToastItem({
           <View style={styles.row}>
             <StatusIcon size={20} strokeWidth={2.25} color={color("onAccent")} />
             <Text variant="callout" weight="600" tone="onAccent" style={styles.text} numberOfLines={2}>
-              {text}
+              {keepUnits(text)}
             </Text>
             {action ? (
               <Pressable

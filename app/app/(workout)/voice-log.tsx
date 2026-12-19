@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -14,7 +14,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   CloudOffIcon,
   DumbbellIcon,
@@ -185,6 +185,16 @@ export default function VoiceWorkoutLogScreen() {
     },
     [isParsing, parseLocal, preferredUnit, refreshQueue, voice, workoutHistory],
   );
+
+  // Sets typed in the capture bar skip the recording: straight to the review.
+  const { text: typed } = useLocalSearchParams<{ text?: string }>();
+  const parsedTyped = useRef(false);
+  useEffect(() => {
+    if (!typed || parsedTyped.current) return;
+    parsedTyped.current = true;
+    setTranscript(typed);
+    void runParse(typed);
+  }, [typed, runParse]);
 
   const handleParseOfflineInstant = () => {
     const clean = transcript.trim();

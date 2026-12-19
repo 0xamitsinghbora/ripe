@@ -1,17 +1,13 @@
 import { space } from "@/lib/ui/tokens";
+import { useCaptureDockHeight } from "./tabBarHeight";
 
 /**
- * Bottom padding for a tab screen's scroll content. Both tab bars keep
- * screens above themselves (Android's JS bar is in layout flow; iOS insets
- * scroll views automatically), so this is only breathing room at the end.
+ * Bottom padding for a tab screen's scroll content. On Android the tab bar is
+ * in layout flow and leaves room for the capture bar, so this is breathing
+ * room. iOS insets scroll views for its own tab bar only, so the capture bar
+ * above it is added here.
  */
 export function useTabScreenBottomInset(extra: number = space["3xl"]): number {
-  // Plus room for the coach floating bottom-right, so the last row can scroll clear of it.
-  return extra + COACH_CLEARANCE;
+  const dock = useCaptureDockHeight();
+  return process.env.EXPO_OS === "android" ? extra : extra + dock;
 }
-
-/** Diameter of the floating coach button, shared with `CoachFab`. */
-export const COACH_FAB_SIZE = 52;
-
-/** The coach button and its gap above the bar, less the usual breathing room it overlaps. */
-const COACH_CLEARANCE = COACH_FAB_SIZE - 12;
