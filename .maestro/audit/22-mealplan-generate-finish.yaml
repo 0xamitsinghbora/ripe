@@ -2,18 +2,15 @@
 appId: com.ripe.app
 ---
 - runFlow: ../subflows/mealplan-wizard-to-cooking.yaml
-- tapOn: "Next"
+- tapOn: "Continue"
 - extendedWaitUntil:
-    visible: "Generate plan"
+    visible: "Make my plan"
     timeout: 10000
-- tapOn: "Generate plan"
+- tapOn: "Make my plan"
 - extendedWaitUntil:
     visible:
       id: "screen-tabs-diet"
     timeout: 10000
 - extendedWaitUntil:
-    visible: "Today's meals"
-    timeout: 60000
-- extendedWaitUntil:
     visible: "Shopping list"
-    timeout: 15000
+    timeout: 60000

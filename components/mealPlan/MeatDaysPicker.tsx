@@ -12,6 +12,8 @@ const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 const DAY_SHORT = ["S", "M", "T", "W", "T", "F", "S"] as const;
 
 type Props = {
+  /** "Eggs on" or "Meat on". */
+  label: string;
   /** Days meat, fish or eggs are eaten (0 = Sunday); undefined is every day. */
   value: number[] | undefined;
   onChange: (days: number[] | undefined) => void;
@@ -22,7 +24,7 @@ type Props = {
  * on Tuesdays, Thursdays or Saturdays). On the others the plan serves a
  * vegetarian day.
  */
-export default function MeatDaysPicker({ value, onChange }: Props) {
+export default function MeatDaysPicker({ label, value, onChange }: Props) {
   const { color } = useColors();
   const selected = value ?? ALL_DAYS;
   const weekStartsOn = getFirstDayOfWeek();
@@ -39,9 +41,8 @@ export default function MeatDaysPicker({ value, onChange }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <Text variant="headline">Days you eat meat, fish or eggs</Text>
-      <Text variant="subhead" tone="textSecondary">
-        Untick days you keep vegetarian. Your plan serves a vegetarian day on those.
+      <Text variant="caption" weight="700" tone="textSecondary" accessibilityRole="header">
+        {label}
       </Text>
       <View style={styles.row}>
         {order.map((day) => {
@@ -81,12 +82,11 @@ export default function MeatDaysPicker({ value, onChange }: Props) {
 const styles = StyleSheet.create({
   wrap: {
     gap: space.sm,
-    marginTop: space["2xl"],
+    marginTop: space.xl,
   },
   row: {
     flexDirection: "row",
     gap: space.xs,
-    marginTop: space.xs,
   },
   chip: {
     flex: 1,
