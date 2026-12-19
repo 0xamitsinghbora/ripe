@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     ...continuousCurve,
   },
   option: {
-    minHeight: space.xl + space.md,
+    minHeight: space["2xl"] + space.md,
     paddingHorizontal: space.lg,
     borderRadius: radius.full,
     alignItems: "center",

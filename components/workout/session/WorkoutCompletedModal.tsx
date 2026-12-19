@@ -126,8 +126,8 @@ const styles = StyleSheet.create({
   },
   scroll: {
     padding: space.lg,
-    gap: space.xl,
-    paddingBottom: space["3xl"],
+    gap: space["2xl"],
+    paddingBottom: space["4xl"],
   },
   intro: {
     gap: space.xs,
@@ -135,8 +135,8 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: radius.lg,
-    padding: space.xl,
-    gap: space.xl,
+    padding: space["2xl"],
+    gap: space["2xl"],
   },
   cardStats: {
     flexDirection: "row",

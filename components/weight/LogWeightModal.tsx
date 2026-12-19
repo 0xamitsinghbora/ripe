@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: space.lg,
-    gap: space.xl,
+    gap: space["2xl"],
   },
   header: {
     gap: space.xs,

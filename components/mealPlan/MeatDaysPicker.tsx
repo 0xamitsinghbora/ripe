@@ -81,7 +81,7 @@ export default function MeatDaysPicker({ value, onChange }: Props) {
 const styles = StyleSheet.create({
   wrap: {
     gap: space.sm,
-    marginTop: space.xl,
+    marginTop: space["2xl"],
   },
   row: {
     flexDirection: "row",

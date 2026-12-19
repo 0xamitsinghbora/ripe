@@ -124,7 +124,7 @@ export default function AboutYouScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: space.xl,
-    paddingBottom: space.xl,
+    gap: space["2xl"],
+    paddingBottom: space["2xl"],
   },
 });

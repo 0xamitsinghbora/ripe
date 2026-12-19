@@ -53,7 +53,7 @@ function TimeStepper({ minutes, onChange, label }: { minutes: number; onChange: 
   const step = (dir: 1 | -1) => {
     onChange((minutes + dir * STEP_MINUTES + 24 * 60) % (24 * 60));
   };
-  const stepSize = space["2xl"];
+  const stepSize = space["3xl"];
   const hitMargin = (minTouch - stepSize) / 2;
 
   return (
@@ -372,9 +372,9 @@ export default function NotificationSettingsScreen() {
 
 const styles = StyleSheet.create({
   groups: {
-    gap: space.xl,
+    gap: space["2xl"],
     marginTop: space.md,
-    paddingBottom: space.xl,
+    paddingBottom: space["2xl"],
   },
   blocked: {
     gap: space.sm,
@@ -391,8 +391,8 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   stepButton: {
-    width: space["2xl"],
-    height: space["2xl"],
+    width: space["3xl"],
+    height: space["3xl"],
     borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     ...continuousCurve,
   },
   time: {
-    minWidth: space["3xl"] + space.lg,
+    minWidth: space["4xl"] + space.lg,
     textAlign: "center",
   },
 });

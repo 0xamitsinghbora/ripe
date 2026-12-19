@@ -109,8 +109,8 @@ export default function DietTabScreen() {
 const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: gutter,
-    gap: space.xl,
-    paddingBottom: space["2xl"],
+    gap: space["2xl"],
+    paddingBottom: space["3xl"],
   },
   header: {
     flexDirection: "row",

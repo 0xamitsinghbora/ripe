@@ -141,6 +141,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xs,
   },
   empty: {
-    paddingTop: space["3xl"],
+    paddingTop: space["4xl"],
   },
 });

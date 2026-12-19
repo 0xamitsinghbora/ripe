@@ -5,7 +5,7 @@ import { space } from "@/lib/ui/tokens";
  * screens above themselves (Android's JS bar is in layout flow; iOS insets
  * scroll views automatically), so this is only breathing room at the end.
  */
-export function useTabScreenBottomInset(extra: number = space["2xl"]): number {
+export function useTabScreenBottomInset(extra: number = space["3xl"]): number {
   // Plus room for the coach floating bottom-right, so the last row can scroll clear of it.
   return extra + COACH_CLEARANCE;
 }

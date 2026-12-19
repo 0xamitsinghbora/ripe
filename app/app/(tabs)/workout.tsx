@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: space.lg,
-    paddingBottom: space["2xl"],
+    paddingBottom: space["3xl"],
   },
   headerBlock: {
     gap: space.md,

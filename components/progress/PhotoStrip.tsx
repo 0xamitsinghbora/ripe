@@ -16,7 +16,7 @@ type Props = {
   onDelete: (photo: ProgressPhoto) => void;
 };
 
-const THUMB_WIDTH = space["3xl"] + space.lg;
+const THUMB_WIDTH = space["4xl"] + space.lg;
 
 /** Every photo of a pose, oldest first. Tap to compare; hold to delete. */
 export default function PhotoStrip({ photos, shownIds, onPick, onDelete }: Props) {

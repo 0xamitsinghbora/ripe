@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   score: {
-    minWidth: space["3xl"] + space.md,
+    minWidth: space["4xl"] + space.md,
     paddingVertical: space.sm,
     paddingHorizontal: space.md,
     borderRadius: radius.md,
@@ -143,8 +143,8 @@ const styles = StyleSheet.create({
     ...continuousCurve,
   },
   reasonBadge: {
-    width: space.xl + space.xs,
-    height: space.xl + space.xs,
+    width: space["2xl"] + space.xs,
+    height: space["2xl"] + space.xs,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",

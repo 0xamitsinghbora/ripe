@@ -177,32 +177,33 @@ export function familyFor(scheme: ColorScheme, key: FamilyKey): Family {
   return families[scheme][key];
 }
 
-/** Strict 4pt spacing scale. */
+/** 4/8 spacing grid. */
 export const space = {
   xs: 4,
   sm: 8,
   md: 12,
   lg: 16,
-  xl: 24,
-  "2xl": 32,
-  "3xl": 48,
+  xl: 20,
+  "2xl": 24,
+  "3xl": 32,
+  "4xl": 48,
 } as const;
 
 /** Horizontal screen edge padding. */
-export const gutter = space.lg;
+export const gutter = space.xl;
 
 /** Minimum touch target (dp). */
 export const minTouch = 48;
 
-/** Strict corner radius scale aligned with HealthOS (3, 5, 7, 18, 20, 22). Pair non-capsule radii with `continuousCurve`. */
+/** Corner radius scale. Pair non-capsule radii with `continuousCurve`. */
 export const radius = {
   xxs: 3, // micro bars, dividers
-  xs: 5, // small badges, progress segments
-  sm: 7, // chips, inputs, icon tiles
-  md: 18, // rows, buttons, compact controls
-  lg: 20, // grouped sections, cards
-  xl: 22, // dialogs and bottom sheets
-  full: 9999, // pills, avatars, FAB
+  xs: 6, // small badges, progress segments
+  sm: 14, // icon tiles
+  md: 20, // option cards, inputs
+  lg: 26, // cards and main buttons
+  xl: 30, // bottom sheets
+  full: 9999, // pills, avatars
 } as const;
 
 /** Continuous squircle corners for non-capsule rounded surfaces on iOS. */
@@ -261,9 +262,20 @@ export const shadowLevels = {
 } as const;
 
 export const shadows = {
-  /** A crisp 1px ink ring plus a contact shadow: the edge is drawn, not blurred. */
-  card: "0 0 0 1px rgba(23, 20, 15, 0.045), 0 2px 6px rgba(23, 20, 15, 0.04)",
+  /** Light cards: a soft contact shadow and a hairline edge. */
+  card: "0 1px 2px rgba(20, 20, 30, 0.05), 0 0 0 1px rgba(20, 20, 30, 0.04)",
+  /** Dark cards: no shadow, only an edge. */
+  cardDark: "0 0 0 1px rgba(255, 255, 255, 0.06)",
+  /** The capture bar and other floating bars. */
+  float: "0 10px 30px rgba(20, 20, 30, 0.10), 0 0 0 1px rgba(20, 20, 30, 0.05)",
+  floatDark: "0 0 0 1px rgba(255, 255, 255, 0.09)",
 } as const;
+
+/** The card or float shadow for a scheme. */
+export function shadowFor(kind: "card" | "float", scheme: ColorScheme): string {
+  if (kind === "card") return scheme === "dark" ? shadows.cardDark : shadows.card;
+  return scheme === "dark" ? shadows.floatDark : shadows.float;
+}
 
 /** Spring configs for react-native-reanimated `withSpring`. */
 export const spring = {

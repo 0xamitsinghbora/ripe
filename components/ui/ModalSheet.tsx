@@ -102,8 +102,8 @@ export default function ModalSheet({ visible, onClose, children, style }: Props)
             styles.sheet,
             {
               backgroundColor: color("surface"),
-              paddingBottom: Math.max(insets.bottom + space.lg, space.xl),
-              maxHeight: windowHeight - insets.top - space.xl,
+              paddingBottom: Math.max(insets.bottom + space.lg, space["2xl"]),
+              maxHeight: windowHeight - insets.top - space["2xl"],
             },
             style,
             sheetStyle,

@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   equipment: {
-    gap: space.xl,
+    gap: space["2xl"],
   },
   length: {
     gap: space.sm,

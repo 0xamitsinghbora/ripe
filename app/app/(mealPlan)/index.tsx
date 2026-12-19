@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: gutter,
     paddingTop: space.md,
-    paddingBottom: space["2xl"],
+    paddingBottom: space["3xl"],
     gap: space.lg,
   },
 });

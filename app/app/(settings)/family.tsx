@@ -79,12 +79,12 @@ const styles = StyleSheet.create({
     gap: space.lg,
   },
   titleBlock: {
-    height: space["2xl"],
+    height: space["3xl"],
     width: "60%",
     borderRadius: radius.sm,
   },
   cardBlock: {
-    height: space["2xl"] * 5,
+    height: space["3xl"] * 5,
     borderRadius: radius.lg,
   },
 });

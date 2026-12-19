@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   },
   container: {
     padding: space.lg,
-    gap: space.xl,
+    gap: space["2xl"],
   },
   header: {
     gap: space.xs,
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     gap: space.lg,
   },
   multiline: {
-    minHeight: space["3xl"] + space["2xl"],
+    minHeight: space["4xl"] + space["3xl"],
     textAlignVertical: "top",
   },
 });

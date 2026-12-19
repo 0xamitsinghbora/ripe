@@ -405,8 +405,8 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: gutter,
-    paddingBottom: space["2xl"],
-    gap: space.xl,
+    paddingBottom: space["3xl"],
+    gap: space["2xl"],
   },
   headerBlock: {
     gap: space.lg,

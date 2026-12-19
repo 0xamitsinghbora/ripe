@@ -560,7 +560,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: gutter,
     paddingTop: space.sm,
-    paddingBottom: space["3xl"],
+    paddingBottom: space["4xl"],
     gap: space.lg,
   },
   topMetaRow: {

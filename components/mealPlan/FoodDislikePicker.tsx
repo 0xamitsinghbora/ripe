@@ -231,7 +231,7 @@ const DislikeChip = memo(function DislikeChip({
 
 const styles = StyleSheet.create({
   wrap: {
-    gap: space.xl,
+    gap: space["2xl"],
   },
   group: {
     gap: space.sm,

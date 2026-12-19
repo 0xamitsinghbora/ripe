@@ -106,8 +106,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   badge: {
-    width: space.xl + space.sm,
-    height: space.xl + space.sm,
+    width: space["2xl"] + space.sm,
+    height: space["2xl"] + space.sm,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
@@ -121,11 +121,11 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   titleSkeleton: {
-    width: space["3xl"] * 2,
+    width: space["4xl"] * 2,
     height: space.lg,
   },
   rowSkeleton: {
-    height: space["3xl"] + space.sm,
+    height: space["4xl"] + space.sm,
     borderRadius: radius.lg,
   },
   authCard: {

@@ -129,8 +129,8 @@ function Chips({ options, selected, onSelect }: { options: { key: string; label:
 
 const styles = StyleSheet.create({
   wrap: {
-    gap: space.xl,
-    paddingBottom: space.xl,
+    gap: space["2xl"],
+    paddingBottom: space["2xl"],
   },
   group: {
     gap: space.sm,

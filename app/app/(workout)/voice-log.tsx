@@ -237,7 +237,7 @@ export default function VoiceWorkoutLogScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.scroll,
-          { paddingBottom: insets.bottom + space["2xl"] },
+          { paddingBottom: insets.bottom + space["3xl"] },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
   },
   scroll: {
     padding: space.lg,
-    paddingBottom: space["3xl"],
+    paddingBottom: space["4xl"],
   },
   captureRoot: {
     gap: space.md,
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
   heroCard: {
     alignItems: "center",
     gap: space.sm,
-    paddingVertical: space.xl,
+    paddingVertical: space["2xl"],
   },
   centerText: {
     textAlign: "center",

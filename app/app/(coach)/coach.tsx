@@ -466,7 +466,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: gutter,
     paddingTop: space.sm,
-    paddingBottom: space.xl,
+    paddingBottom: space["2xl"],
     gap: space.md,
   },
   coachRow: {

@@ -244,8 +244,8 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: space.lg,
-    paddingBottom: space.xl,
-    gap: space.xl,
+    paddingBottom: space["2xl"],
+    gap: space["2xl"],
   },
   hero: {
     alignItems: "center",

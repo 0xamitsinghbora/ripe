@@ -170,7 +170,7 @@ export default function AddScreen() {
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: gutter,
-    gap: space.xl,
+    gap: space["2xl"],
   },
   title: {
     paddingTop: space.sm,

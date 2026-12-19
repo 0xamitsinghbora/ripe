@@ -490,10 +490,10 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: gutter,
-    paddingBottom: space["2xl"],
+    paddingBottom: space["3xl"],
   },
   summaryWrap: {
-    marginBottom: space.xl,
+    marginBottom: space["2xl"],
   },
   summaryCard: {
     gap: space.sm,
@@ -526,7 +526,7 @@ const styles = StyleSheet.create({
     paddingTop: space.xs,
   },
   sectionTop: {
-    marginTop: space.xl,
+    marginTop: space["2xl"],
   },
   aisleHeader: {
     marginBottom: space.sm,
@@ -540,8 +540,8 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.lg,
   },
   footerBlock: {
-    marginTop: space.xl,
-    gap: space.xl,
+    marginTop: space["2xl"],
+    gap: space["2xl"],
   },
   section: {
     gap: space.sm,

@@ -158,8 +158,8 @@ const styles = StyleSheet.create({
   wrap: {
     alignItems: "center",
     gap: space.md,
-    paddingVertical: space.xl,
-    paddingHorizontal: space.xl,
+    paddingVertical: space["2xl"],
+    paddingHorizontal: space["2xl"],
   },
   tile: {
     width: 48,
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: space.xs,
-    paddingHorizontal: space.xl,
+    paddingHorizontal: space["2xl"],
   },
   ghost: {
     alignSelf: "stretch",

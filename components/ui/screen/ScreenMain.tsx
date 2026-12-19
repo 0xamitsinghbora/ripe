@@ -88,7 +88,7 @@ export function ScreenMainTitle({
 const styles = StyleSheet.create({
   scrollView: {
     flexGrow: 1,
-    paddingBottom: space.xl,
+    paddingBottom: space["2xl"],
   },
   titleContainer: {
     paddingBottom: space.lg,

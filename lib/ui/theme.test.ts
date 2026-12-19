@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { contrastRatio } from "./contrast";
-import { families, familyFor, palettes, pillarColors, radius, typeScale, type FamilyKey } from "./theme";
+import { families, familyFor, gutter, palettes, pillarColors, radius, shadowFor, space, typeScale, type FamilyKey } from "./theme";
 
 const SCHEMES = ["light", "dark"] as const;
 const FAMILY_KEYS: FamilyKey[] = ["protein", "carbs", "fat", "water", "train", "fiber"];
@@ -75,5 +75,22 @@ describe("radius and type scale keys", () => {
   it("keep their names", () => {
     for (const key of ["xxs", "xs", "sm", "md", "lg", "xl", "full"] as const) assert.equal(typeof radius[key], "number");
     assert.equal(typeScale.headline.fontSize, 17);
+  });
+});
+
+describe("spacing, radius and shadow", () => {
+  it("stays on the 4/8 grid with a 20 gutter", () => {
+    for (const value of Object.values(space)) assert.equal(value % 4, 0);
+    assert.equal(gutter, 20);
+  });
+
+  it("uses 26 for cards and 30 for sheets", () => {
+    assert.equal(radius.lg, 26);
+    assert.equal(radius.xl, 30);
+  });
+
+  it("gives dark cards an edge instead of a shadow", () => {
+    assert.match(shadowFor("card", "dark"), /255, 255, 255/);
+    assert.match(shadowFor("card", "light"), /20, 20, 30/);
   });
 });
