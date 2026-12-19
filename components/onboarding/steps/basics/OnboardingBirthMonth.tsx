@@ -45,12 +45,8 @@ export default function OnboardingBirthMonth() {
 
   return (
     <OnboardingStep
-      eyebrow="Age check"
       title="Which month were you born?"
-      highlight="month"
-      highlightTone="accent"
       description="Ripe is for adults, so we check this for people who turn 18 this year."
-      inputLow
     >
       <View style={styles.container}>
         <OnboardingOptionGrid

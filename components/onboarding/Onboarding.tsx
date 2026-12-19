@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { trackEvent } from "@/lib/analytics";
-import { planSteps, revealStep, type OnboardingStepType } from "./planSteps";
-import OnboardingWelcome from "./steps/basics/OnboardingWelcome";
+import { planSteps, resolveStep, revealStep, type OnboardingStepType } from "./planSteps";
+import OnboardingWelcome, { HaveAccountButton } from "./steps/basics/OnboardingWelcome";
+import OnboardingReminders, { RemindersFooter } from "./steps/end/OnboardingReminders";
+import OnboardingSave, { NotNowFooter } from "./steps/end/OnboardingSave";
+import { isSignedIn } from "@/lib/auth/authClient";
+import { sectionForStep } from "@/lib/onboarding/sections";
 import { useRouter } from "expo-router";
 import OnboardingSectionLayout from "./OnboardingSectionLayout";
 import OnboardingStepLayout from "./OnboardingStepLayout";
-import { OnboardingAdvanceProvider } from "./OnboardingAdvance";
+import { OnboardingAdvanceProvider, OnboardingStepBackProvider } from "./OnboardingAdvance";
 import Animated from "react-native-reanimated";
 import { useWizardSlide } from "@/lib/ui/wizardMotion";
 import { BackHandler, Platform } from "react-native";
@@ -25,10 +29,27 @@ const steps: OnboardingStepType[] = [
     // Nothing has been asked yet, so no progress to show.
     showHeader: false,
     scrollView: true,
-    nextLabel: "Let's start",
+    nextLabel: "Get started",
+    below: <HaveAccountButton />,
   },
   ...planSteps,
   revealStep,
+  {
+    screen: <OnboardingReminders key="reminders" />,
+    completed: () => true,
+    skip: () => false,
+    showHeader: true,
+    scrollView: true,
+    footer: <RemindersFooter />,
+  },
+  {
+    screen: <OnboardingSave key="save" />,
+    completed: () => true,
+    skip: () => isSignedIn(),
+    showHeader: true,
+    scrollView: true,
+    footer: <NotNowFooter />,
+  },
 ];
 
 export default function Onboarding() {
@@ -210,6 +231,9 @@ export default function Onboarding() {
   // there is nothing for navigation to pop: without this, back closes the app.
   const handleBackRef = useRef(handleBack);
   handleBackRef.current = handleBack;
+  const stepBack = useCallback(() => {
+    handleBackRef.current();
+  }, []);
   useEffect(() => {
     if (!isAndroid || isFirstStep) return;
     const subscription = BackHandler.addEventListener(
@@ -224,25 +248,25 @@ export default function Onboarding() {
     };
   }, [isAndroid, isFirstStep]);
 
+  // Not on the last step: signing in there makes it one to skip, and the step
+  // itself decides what follows (a restored backup must not be saved over).
   useEffect(() => {
-    if (currentStep?.skip(context)) {
+    if (!isLastStep && currentStep?.skip(context)) {
       handleNext();
     }
-  }, [context, currentStep, handleNext]);
+  }, [context, currentStep, handleNext, isLastStep]);
 
   return (
     <OnboardingAdvanceProvider value={advance}>
+      <OnboardingStepBackProvider value={stepBack}>
       <OnboardingSectionLayout
         onNext={handleNext}
         isNextDisabled={isNextDisabled}
-        nextButtonText={
-          currentStep?.nextLabel
-            ? currentStep.nextLabel
-            : isLastStep
-              ? "Get started"
-              : "Next"
-        }
-        hideNext={currentStep?.hideNext}
+        nextButtonText={currentStep ? resolveStep(currentStep.nextLabel, context) : undefined}
+        hideNext={currentStep ? resolveStep(currentStep.hideNext, context) : undefined}
+        above={currentStep?.above}
+        below={currentStep ? resolveStep(currentStep.below, context) : undefined}
+        footer={currentStep?.footer}
       >
         <Animated.View
           key={`step-${step}`}
@@ -253,6 +277,7 @@ export default function Onboarding() {
           <OnboardingStepLayout
             numSteps={progress.total}
             currentStep={progress.position}
+            section={sectionForStep(currentStep?.screen.key) ?? null}
             showHeader={currentStep?.showHeader ?? true}
             scrollView={currentStep?.scrollView ?? true}
             onBack={isFirstStep ? undefined : handleBack}
@@ -261,6 +286,7 @@ export default function Onboarding() {
           </OnboardingStepLayout>
         </Animated.View>
       </OnboardingSectionLayout>
+      </OnboardingStepBackProvider>
     </OnboardingAdvanceProvider>
   );
 }

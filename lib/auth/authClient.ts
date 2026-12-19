@@ -533,6 +533,11 @@ export async function deleteAccount(): Promise<void> {
   resetAnalyticsUser({ clearMilestones: true });
 }
 
+/** Whether someone is signed in right now; `useAuthSession` follows changes. */
+export function isSignedIn(): boolean {
+  return readAuthSession(storage) !== null;
+}
+
 export function useAuthSession() {
   const [session, setSession] = useState<StoredAuthSession | null>(() => readAuthSession(storage));
 

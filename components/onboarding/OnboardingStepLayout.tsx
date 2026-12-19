@@ -1,43 +1,25 @@
-import { Pressable, type ScrollViewProps, StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
-import useColors from "@/lib/ui/useColors";
-import { continuousCurve, minTouch, radius, space, spring } from "@/lib/ui/tokens";
+import { type ScrollViewProps, StyleSheet, View } from "react-native";
 import { Edge } from "react-native-safe-area-context";
-import { ScreenHeader } from "../ui/screen/ScreenHeader";
+import { ChevronLeftIcon } from "lucide-react-native";
 import useScrollY from "@/lib/hooks/reanimated/useScrollY";
-import { ScreenMainScrollView } from "../ui/screen/ScreenMain";
+import { ONBOARDING_SECTIONS } from "@/lib/onboarding/sections";
+import { gutter, minTouch, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
+import PressableScale from "../ui/PressableScale";
 import SafeArea from "../ui/SafeArea";
-import Text from "../ui/Text";
-import { useEffect } from "react";
-import { ArrowLeftIcon } from "lucide-react-native";
-
-/** Crisp continuous progress track that springs to the current step. */
-function ProgressBar({ value }: { value: number }) {
-  const { color } = useColors();
-  const width = useSharedValue(value);
-
-  useEffect(() => {
-    width.value = withSpring(value, spring.smooth);
-  }, [value, width]);
-
-  const fillStyle = useAnimatedStyle(() => ({ width: `${width.value * 100}%` }));
-
-  return (
-    <View
-      style={[
-        styles.track,
-        { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
-      ]}
-    >
-      <Animated.View style={[styles.fill, { backgroundColor: color("accent") }, fillStyle]} />
-    </View>
-  );
-}
+import { ScreenHeader } from "../ui/screen/ScreenHeader";
+import { ScreenMainScrollView } from "../ui/screen/ScreenMain";
+import SectionProgress from "./SectionProgress";
 
 type Props = {
   children: React.ReactNode;
   numSteps: number;
   currentStep: number;
+  /**
+   * Onboarding groups its steps in named parts; other flows show one bar a
+   * step. Null: only the back button (the plan and what follows it).
+   */
+  section?: { index: number; label: string } | null;
   showHeader: boolean;
   scrollView: boolean;
   keyboardShouldPersistTaps?: ScrollViewProps["keyboardShouldPersistTaps"];
@@ -45,27 +27,18 @@ type Props = {
   onBack?: () => void;
 };
 
-/** Top-left back button inside a subtle Graphite pill, keeping a >= 48dp hit target. */
 function BackButton({ onPress }: { onPress: () => void }) {
   const { color } = useColors();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel="Back"
-      hitSlop={6}
+      hitSlop={4}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.backButton,
-        continuousCurve,
-        {
-          backgroundColor: color("surface"),
-          borderColor: color("border", 0.65),
-          opacity: pressed ? 0.6 : 1,
-        },
-      ]}
+      style={styles.backButton}
     >
-      <ArrowLeftIcon size={20} color={color("text")} />
-    </Pressable>
+      <ChevronLeftIcon size={22} strokeWidth={2.2} color={color("text")} />
+    </PressableScale>
   );
 }
 
@@ -73,56 +46,45 @@ export default function OnboardingStepLayout({
   children,
   numSteps,
   currentStep,
+  section,
   showHeader,
   scrollView,
   keyboardShouldPersistTaps,
   onBack,
 }: Props) {
   const { color } = useColors();
-  const contentEdges: Edge[] = showHeader
-    ? ["left", "right"]
-    : ["top", "left", "right"];
+  const contentEdges: Edge[] = showHeader ? ["left", "right"] : ["top", "left", "right"];
   const { scrollY, onScroll } = useScrollY();
-  const stepRatio = numSteps > 0 ? Math.min(1, Math.max(0, (currentStep + 1) / numSteps)) : 0;
 
   return (
     <View style={[styles.container, { backgroundColor: color("bg") }]}>
       {showHeader && (
         <ScreenHeader scrollY={scrollY} safeAreaStyle={styles.headerSafeArea}>
-          <View style={styles.headerContainer}>
-            <View style={styles.progressRow}>
-              {onBack ? <BackButton onPress={onBack} /> : null}
-              <View style={styles.progress}>
-                <ProgressBar value={stepRatio} />
-              </View>
-              {numSteps > 0 ? (
-                <View
-                  style={[
-                    styles.stepBadge,
-                    continuousCurve,
-                    { backgroundColor: color("surface"), borderColor: color("border", 0.65) },
-                  ]}
-                >
-                  <Text variant="caption" weight="600" tone="textSecondary" numeric>
-                    {`${Math.min(currentStep + 1, numSteps)}/${numSteps}`}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
+          <View style={styles.headerRow}>
+            {onBack ? <BackButton onPress={onBack} /> : null}
+            {section ? (
+              <SectionProgress total={ONBOARDING_SECTIONS.length} current={section.index} label={section.label} />
+            ) : section === undefined && numSteps > 0 ? (
+              <SectionProgress
+                total={numSteps}
+                current={currentStep}
+                label={`${Math.min(currentStep + 1, numSteps)} of ${numSteps}`}
+              />
+            ) : null}
           </View>
         </ScreenHeader>
       )}
       {scrollView ? (
         <ScreenMainScrollView
           scrollViewProps={{ onScroll, ...(keyboardShouldPersistTaps ? { keyboardShouldPersistTaps } : {}) }}
-          safeAreaProps={{
-            edges: contentEdges,
-          }}
+          safeAreaProps={{ edges: contentEdges, style: styles.content }}
         >
           {children}
         </ScreenMainScrollView>
       ) : (
-        <SafeArea edges={contentEdges}>{children}</SafeArea>
+        <SafeArea edges={contentEdges} style={styles.content}>
+          {children}
+        </SafeArea>
       )}
     </View>
   );
@@ -133,43 +95,27 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerSafeArea: {
-    paddingBottom: space.sm,
+    paddingBottom: 0,
+    paddingHorizontal: gutter,
   },
-  headerContainer: {
+  headerRow: {
     flex: 1,
-    gap: space.sm,
-  },
-  progressRow: {
     flexDirection: "row",
     alignItems: "center",
     minHeight: minTouch,
-    gap: space.md,
+    gap: space.sm,
+  },
+  content: {
+    paddingHorizontal: gutter,
+    paddingTop: space.lg,
+    paddingBottom: space.lg,
   },
   backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
+    width: 40,
+    height: 40,
+    // The arrow itself lines up with the text below it.
+    marginLeft: -space.md,
     alignItems: "center",
     justifyContent: "center",
-  },
-  progress: {
-    flex: 1,
-  },
-  track: {
-    height: 6,
-    borderRadius: radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-  },
-  fill: {
-    height: "100%",
-    borderRadius: radius.full,
-  },
-  stepBadge: {
-    paddingHorizontal: space.sm,
-    paddingVertical: 3,
-    borderRadius: radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
   },
 });

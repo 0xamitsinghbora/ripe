@@ -1,41 +1,50 @@
-import Select, { SelectOption } from "@/components/ui/Select";
+import { LockIcon } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
+import FilledImage from "@/components/body/FilledImage";
+import PictureCard from "@/components/body/PictureCard";
 import { useOnboardingContext } from "@/context/OnboardingContext";
-import { MarsIcon, VenusIcon } from "lucide-react-native";
-import OnboardingStep from "../../OnboardingStep";
+import { getAvatar } from "@/lib/body/avatars";
+import { space } from "@/lib/ui/tokens";
 import { useAdvanceAfterPick } from "../../OnboardingAdvance";
+import OnboardingNote from "../../OnboardingNote";
+import OnboardingStep from "../../OnboardingStep";
+
+const SEXES = [
+  { key: "female", label: "Female" },
+  { key: "male", label: "Male" },
+] as const;
 
 export default function OnboardingSex() {
   const { data, setData } = useOnboardingContext();
   const advance = useAdvanceAfterPick();
 
-  const options: SelectOption[] = [
-    { name: "male", label: "Male", Icon: MarsIcon },
-    { name: "female", label: "Female", Icon: VenusIcon },
-  ];
-
-  const selectedOptions = data.sex ? [data.sex] : [];
-  const setSelectedOption = (name: string) => {
-    if (name === "male" || name === "female") {
-      setData((prev) => ({ ...prev, sex: name }));
-      advance();
-    }
-  };
-
   return (
-    <OnboardingStep
-      eyebrow="About you"
-      title="What's your sex?"
-      highlight="sex"
-      highlightTone="accent"
-      inputLow
-    >
-      <Select
-        options={options}
-        selectedOptions={selectedOptions}
-        onSelectOption={setSelectedOption}
-        animated
-        animationDelay={100}
-      />
+    <OnboardingStep title="What sex should we use for your plan?" description="It changes how many calories your body uses.">
+      <View style={styles.container}>
+        <View style={styles.row} accessibilityRole="radiogroup">
+          {SEXES.map(({ key, label }) => (
+            <PictureCard
+              key={key}
+              label={label}
+              size="lg"
+              selected={data.sex === key}
+              onPress={() => {
+                setData((prev) => ({ ...prev, sex: key }));
+                advance();
+              }}
+            >
+              <FilledImage source={getAvatar(key, "average", "never").source} style={styles.picture} />
+            </PictureCard>
+          ))}
+        </View>
+        <OnboardingNote icon={LockIcon}>Stays on your phone and in your account. Never shared or sold.</OnboardingNote>
+      </View>
     </OnboardingStep>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1, justifyContent: "space-between", gap: space.lg },
+  row: { flexDirection: "row", gap: 10 },
+  picture: { width: "100%", height: 240 },
+});

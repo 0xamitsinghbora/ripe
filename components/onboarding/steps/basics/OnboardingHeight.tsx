@@ -1,22 +1,26 @@
-import { useCallback, useEffect } from "react";
+import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
+import Ruler from "@/components/ui/Ruler";
 import SegmentedControl from "@/components/ui/SegmentedControl";
+import Text from "@/components/ui/Text";
 import { useOnboardingContext } from "@/context/OnboardingContext";
-import { space } from "@/lib/ui/tokens";
+import { gutter, space } from "@/lib/ui/tokens";
 import { inToM, mToIn } from "@/lib/units/conversions";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import { clamp } from "@/shared/math";
-import { useAdvanceAfterPick } from "../../OnboardingAdvance";
-import { OnboardingFeetInchesInput, OnboardingNumberInput } from "../../OnboardingNumberInput";
 import OnboardingStep from "../../OnboardingStep";
 
 const CM = { min: 120, max: 240 };
 const INCHES = { min: 48, max: 96 };
+const CM_LABEL = "cm";
+const FT_LABEL = "ft · in";
 
-type Unit = "cm" | "ft_in";
+const feetInches = (inches: number) => `${Math.floor(inches / 12)} ft ${inches % 12} in`;
+const feet = (inches: number) => `${inches / 12} ft`;
+const plain = (cm: number) => String(cm);
 
 /**
- * Where the input starts before they pick: the country's typical height,
+ * Where the ruler starts before they pick: the country's typical height,
  * a little shorter for women.
  */
 function startingHeight(sex: "male" | "female" | undefined) {
@@ -24,108 +28,116 @@ function startingHeight(sex: "male" | "female" | undefined) {
   return sex === "female" ? defaultHeight - 0.12 : defaultHeight;
 }
 
-/**
- * Height in the thumb zone: unit toggle above a big, bold numeric stepper card
- * that also opens the number pad on tap. Height itself is always stored in metres.
- */
+/** Height on a ruler, so no keyboard. It is always stored in metres. */
 export default function OnboardingHeight() {
-  const { data, setData, picked, markPicked, heightUnit, setHeightUnit, setHasInvalidInput } =
-    useOnboardingContext();
-  const advance = useAdvanceAfterPick();
+  const { data, setData, picked, markPicked, heightUnit, setHeightUnit } = useOnboardingContext();
 
   // Kept in the onboarding context, so Back shows the unit they picked.
-  const unit: Unit =
+  const unit =
     heightUnit ??
-    (data.measurementSystem === "imperial" || getUserLocaleInfo().heightUnit === "ft_in"
-      ? "ft_in"
-      : "cm");
+    (data.measurementSystem === "imperial" || getUserLocaleInfo().heightUnit === "ft_in" ? "ft_in" : "cm");
   const isCm = unit === "cm";
 
   const meters = picked.height ? data.height : startingHeight(data.sex);
+  const cm = clamp(Math.round(meters * 100), CM.min, CM.max);
+  const inches = clamp(Math.round(mToIn(meters)), INCHES.min, INCHES.max);
 
-  // Save the starting height on arrival so Next accepts what is shown.
-  useEffect(() => {
-    if (picked.height) return;
-    const start = startingHeight(data.sex);
-    const height = isCm
-      ? clamp(Math.round(start * 100), CM.min, CM.max) / 100
-      : Math.round(inToM(clamp(Math.round(mToIn(start)), INCHES.min, INCHES.max)) * 100) / 100;
+  const save = (height: number) => {
     setData((prev) => ({ ...prev, height }));
     markPicked("height");
-  }, [picked.height, data.sex, isCm, setData, markPicked]);
+  };
 
-  const cmValue = clamp(Math.round(meters * 100), CM.min, CM.max);
-  const inchesValue = clamp(Math.round(mToIn(meters)), INCHES.min, INCHES.max);
-
-  const cmLabel = "Centimeters";
-  const ftLabel = "Feet & inches";
-
-  const handleValidityChange = useCallback(
-    (valid: boolean) => {
-      setHasInvalidInput(!valid);
-    },
-    [setHasInvalidInput],
-  );
+  // Save the starting height on arrival so Continue accepts what is shown.
+  useEffect(() => {
+    if (picked.height) return;
+    setData((prev) => ({ ...prev, height: isCm ? cm / 100 : Math.round(inToM(inches) * 100) / 100 }));
+    markPicked("height");
+  }, [picked.height, isCm, cm, inches, setData, markPicked]);
 
   return (
-    <OnboardingStep
-      eyebrow="Body metrics"
-      title="How tall are you?"
-      highlight="tall"
-      highlightTone="diet"
-      inputLow
-    >
+    <OnboardingStep title="How tall are you?">
       <View style={styles.container}>
-        <SegmentedControl
-          size="md"
-          options={[ftLabel, cmLabel]}
-          selectedOption={isCm ? cmLabel : ftLabel}
-          onChange={(option) => {
-            setHeightUnit(option === cmLabel ? "cm" : "ft_in");
-          }}
-        />
-        {isCm ? (
-          <OnboardingNumberInput
-            value={cmValue}
-            min={CM.min}
-            max={CM.max}
-            unit="cm"
-            maxLength={3}
-            syncKey={unit}
-            accessibilityLabel="How tall are you in centimeters?"
-            stepDownLabel="Decrease height"
-            stepUpLabel="Increase height"
-            errorMessage={`Enter a height from ${CM.min} to ${CM.max} cm.`}
-            onChangeValue={(cm) => {
-              setData((prev) => ({ ...prev, height: cm / 100 }));
-              markPicked("height");
+        <View style={styles.units}>
+          <SegmentedControl
+            size="md"
+            options={[CM_LABEL, FT_LABEL]}
+            selectedOption={isCm ? CM_LABEL : FT_LABEL}
+            onChange={(option) => {
+              setHeightUnit(option === CM_LABEL ? "cm" : "ft_in");
             }}
-            onValidityChange={handleValidityChange}
-            onSubmitValid={advance}
           />
-        ) : (
-          <OnboardingFeetInchesInput
-            totalInches={inchesValue}
-            minInches={INCHES.min}
-            maxInches={INCHES.max}
-            syncKey={unit}
-            errorMessage="Enter a height from 4 ft 0 in to 8 ft 0 in."
-            onChangeInches={(total) => {
-              const height = Math.round(inToM(total) * 100) / 100;
-              setData((prev) => ({ ...prev, height }));
-              markPicked("height");
-            }}
-            onValidityChange={handleValidityChange}
-            onSubmitValid={advance}
-          />
-        )}
+        </View>
+        <View style={styles.value}>
+          {isCm ? (
+            <>
+              <Text variant="hero" numeric>
+                {cm}
+              </Text>
+              <Text variant="title2" weight="700" tone="textSecondary">
+                cm
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text variant="hero" numeric>
+                {Math.floor(inches / 12)}
+              </Text>
+              <Text variant="title2" weight="700" tone="textSecondary">
+                ft
+              </Text>
+              <Text variant="hero" numeric>
+                {inches % 12}
+              </Text>
+              <Text variant="title2" weight="700" tone="textSecondary">
+                in
+              </Text>
+            </>
+          )}
+        </View>
+        <View style={styles.ruler}>
+          {isCm ? (
+            <Ruler
+              key="cm"
+              {...CM}
+              value={cm}
+              onChange={(next) => {
+                save(next / 100);
+              }}
+              major={10}
+              middle={5}
+              majorLabel={plain}
+              accessibilityLabel="Height"
+              valueLabel={`${cm} cm`}
+            />
+          ) : (
+            <Ruler
+              key="in"
+              {...INCHES}
+              value={inches}
+              onChange={(next) => {
+                save(Math.round(inToM(next) * 100) / 100);
+              }}
+              major={12}
+              middle={6}
+              majorLabel={feet}
+              accessibilityLabel="Height"
+              valueLabel={feetInches(inches)}
+            />
+          )}
+        </View>
+        <Text variant="caption" tone="textSecondary" numeric style={styles.centered}>
+          {isCm ? feetInches(inches) : `${cm} cm`}
+        </Text>
       </View>
     </OnboardingStep>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: space.md,
-  },
+  container: { gap: space["2xl"] },
+  units: { width: 180 },
+  value: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: space.sm, paddingTop: space.lg },
+  // Edge to edge, so the ruler reads as running on past the screen.
+  ruler: { marginHorizontal: -gutter },
+  centered: { textAlign: "center" },
 });
