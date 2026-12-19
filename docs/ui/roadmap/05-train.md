@@ -170,3 +170,18 @@ Save with no name: use "Routine 1" etc. Save with no exercises: toast "Add at le
 - [ ] A full workout can be done one-handed: start, log every set with Done, rest, finish, rate.
 - [ ] Leaving the app mid-workout and coming back keeps the timer and sets (existing behaviour).
 - [ ] `ExerciseCard`, `ActiveWorkoutModal` and `CreateRoutineModal` are each under 400 lines.
+
+---
+
+## As built: where this differs
+
+- **TR-01:** "Try a 20-minute starter" and "Short on time?" open the same no-equipment starter workout.
+- **TR-02, 03:** the old free-text note about limits is gone; "Avoid" and the equipment list cover it.
+- **TR-04, 14:** preview, history and one finished workout are routes of their own.
+- **TR-05, 08:** a swap after some sets are done keeps those sets under the old name. Removing, swapping and deleting all offer Undo.
+- **TR-06:** the line "Exercise 2 of 8" opens the exercise list, which also renames the workout, adds an exercise and discards it. "More" holds the kind of set, one set more or less, the plates, and Remove.
+- **TR-07:** rest runs on the clock, so it stays right while another app is open.
+- **TR-11:** voice logging stays a screen, not a sheet. With a workout running, its sets go into that workout. Effort and kind of set are no longer edited there. The capture bar hint stays "e.g. bench 3 × 8"; a longer one wraps.
+- **TR-13:** a routine no longer has a colour or notes.
+- **TR-15:** "Push-ups in a row" is left out: the count is only asked once, at the start.
+- The old Add tab is deleted. Everything it did is on the capture bar, Train and Progress.

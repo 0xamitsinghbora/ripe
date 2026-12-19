@@ -1,4 +1,4 @@
-# Active workout: start a seeded routine and check the session controls.
+# Live workout (TR-04, 06, 07): preview, start, log a set, rest, skip.
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,14 +8,21 @@ appId: com.ripe.app
       TO: "/app/(tabs)/workout"
       SCREEN: "screen-tabs-workout"
 - extendedWaitUntil:
-    visible: "Start routine"
-    timeout: 10000
-- tapOn:
-    text: "Start routine"
-    index: 0
+    visible: "Start workout"
+    timeout: 15000
+- tapOn: "Start workout"
+- extendedWaitUntil:
+    visible: "Warm-up.*"
+    timeout: 15000
+- tapOn: "Start workout"
 - extendedWaitUntil:
     visible: "Finish"
-    timeout: 10000
+    timeout: 15000
+- tapOn: "Done"
 - extendedWaitUntil:
-    visible: "Duration"
+    visible: "Skip rest"
+    timeout: 15000
+- tapOn: "Skip rest"
+- extendedWaitUntil:
+    visible: "Set 2"
     timeout: 15000

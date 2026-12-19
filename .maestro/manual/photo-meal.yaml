@@ -10,9 +10,8 @@ appId: com.ripe.app
     file: ../subflows/seed.yaml
     env:
       FIXTURES: "onboarded"
-      TO: "/app/(tabs)/add"
-      SCREEN: "screen-tabs-add"
-- tapOn: "Scan food"
+      TO: "/app/(add)/camera"
+      SCREEN: "screen-add-camera"
 # First run: allow camera access if asked.
 - tapOn: { text: "While using the app", optional: true }
 - tapOn: { text: "Allow", optional: true }
