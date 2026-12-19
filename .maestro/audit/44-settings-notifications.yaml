@@ -1,4 +1,4 @@
-# Settings: Notifications.
+# Settings: Reminders (YU-08).
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,5 +8,5 @@ appId: com.ripe.app
       TO: "/app/(settings)/notifications"
       SCREEN: "screen-settings-notifications"
 - extendedWaitUntil:
-    visible: "Allow notifications"
+    visible: "(Never for something.*|Off. Nothing is sent.|Notifications are off for Ripe)"
     timeout: 15000

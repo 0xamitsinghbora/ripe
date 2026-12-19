@@ -1,16 +1,16 @@
-# Auth: Profile account entry -> SignInSheet & email validation.
+# Auth: Account -> sign-in sheet and email check.
 appId: com.ripe.app
 ---
 - runFlow:
     file: ../subflows/seed.yaml
     env:
       FIXTURES: "onboarded"
-      TO: "/app/(tabs)/profile"
-      SCREEN: "screen-tabs-profile"
-- scrollUntilVisible:
-    element: "Sign in & cloud backup"
-    direction: DOWN
-- tapOn: "Sign in & cloud backup"
+      TO: "/app/(settings)/account"
+      SCREEN: "screen-settings-account"
+- extendedWaitUntil:
+    visible: "Not signed in.*"
+    timeout: 15000
+- tapOn: "Sign in"
 - extendedWaitUntil:
     visible: "Sign in to Ripe"
     timeout: 15000

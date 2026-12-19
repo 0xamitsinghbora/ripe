@@ -258,7 +258,7 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
   {
     id: "52-auth-sheet",
     group: "settings",
-    routes: ["app/app/(tabs)/profile.tsx"],
+    routes: ["app/app/(settings)/account.tsx"],
   },
   {
     id: "53-settings-family",
@@ -304,5 +304,20 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     id: "61-workout-session",
     group: "workout",
     routes: ["app/app/(workout)/session.tsx"],
+  },
+  {
+    id: "62-settings-targets",
+    group: "settings",
+    routes: ["app/app/(settings)/targets.tsx"],
+  },
+  {
+    id: "63-settings-goal",
+    group: "settings",
+    routes: ["app/app/(settings)/goal.tsx"],
+  },
+  {
+    id: "64-settings-delete-account",
+    group: "settings",
+    routes: ["app/app/(settings)/account.tsx", "app/app/(settings)/delete-account.tsx"],
   },
 ];

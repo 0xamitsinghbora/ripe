@@ -1,4 +1,4 @@
-# Main tab: Profile.
+# Main tab: You (YU-01).
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,6 +8,9 @@ appId: com.ripe.app
       TO: "/app/(tabs)/profile"
       SCREEN: "screen-tabs-profile"
 - extendedWaitUntil:
-    visible: "Change my goal"
+    visible: "Daily targets"
     timeout: 15000
-- assertVisible: "Your plan"
+- assertVisible: "Goal.*"
+- scrollUntilVisible:
+    element: "Account, data and help"
+    direction: DOWN

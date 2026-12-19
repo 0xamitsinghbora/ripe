@@ -1,4 +1,4 @@
-# Settings: household kitchen mode.
+# Settings: Household (YU-07) -> add someone, then remove them.
 appId: com.ripe.app
 ---
 - runFlow:
@@ -8,5 +8,20 @@ appId: com.ripe.app
       TO: "/app/(settings)/household"
       SCREEN: "screen-settings-household"
 - extendedWaitUntil:
-    visible: "Shared kitchen mode"
+    visible: "Only your own meals count toward your targets."
+    timeout: 15000
+- tapOn: "Add someone"
+- extendedWaitUntil:
+    visible: "What you call them"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Save"
+    direction: DOWN
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Cook for both of us"
+    timeout: 15000
+- tapOn: "Remove Partner"
+- extendedWaitUntil:
+    visible: "Add someone"
     timeout: 15000
