@@ -32,7 +32,7 @@ export default function AboutYouScreen() {
 
   if (!data) return null;
 
-  const bmi = calculateBmi(trendWeight ?? data.weight, data.height);
+  const bmi = calculateBmi(trendWeight ?? data.weight, data.height * 100);
   const bmiCategory = bmiLabel(bmi);
 
   return (
