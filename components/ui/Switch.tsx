@@ -1,41 +1,76 @@
-import { Switch as RNSwitch, type SwitchProps } from "react-native";
+import { useEffect } from "react";
+import { Pressable, StyleSheet } from "react-native";
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { haptic } from "@/lib/ui/haptics";
+import { duration, minTouch } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
-type Props = SwitchProps & {
+type Props = {
+  value: boolean;
+  onValueChange?: (value: boolean) => void;
+  disabled?: boolean;
   /** Fire subtle selection haptic on toggle. Defaults to true. */
   haptics?: boolean;
+  accessibilityLabel?: string;
+  testID?: string;
 };
 
-/**
- * Theme-aware native switch with semantic track/thumb tokens and selection haptics.
- */
-export default function Switch({
-  haptics = true,
-  onValueChange,
-  trackColor,
-  thumbColor,
-  ios_backgroundColor,
-  value,
-  disabled,
-  ...rest
-}: Props) {
+const WIDTH = 48;
+const HEIGHT = 28;
+const THUMB = 22;
+const INSET = (HEIGHT - THUMB) / 2;
+
+/** 48 × 28: ink when on, grey when off. */
+export default function Switch({ value, onValueChange, disabled, haptics = true, accessibilityLabel, testID }: Props) {
   const { color } = useColors();
+  const reduceMotion = useReducedMotion();
+  const progress = useSharedValue(value ? 1 : 0);
+
+  useEffect(() => {
+    const to = value ? 1 : 0;
+    progress.set(reduceMotion ? to : withTiming(to, { duration: duration.fast }));
+  }, [value, reduceMotion, progress]);
+
+  const off = color("switchOff");
+  const on = color("accent");
+  // In dark mode "on" is near-white, so a white thumb would vanish on it.
+  const thumbOn = color("onAccent");
+  const thumbOff = color("white");
+  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(progress.get(), [0, 1], [off, on]) }));
+  const thumb = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(progress.get(), [0, 1], [thumbOff, thumbOn]),
+    transform: [{ translateX: progress.get() * (WIDTH - THUMB - 2 * INSET) }],
+  }));
 
   return (
-    <RNSwitch
+    <Pressable
+      testID={testID}
       accessibilityRole="switch"
-      accessibilityState={{ checked: Boolean(value), disabled: Boolean(disabled) }}
-      trackColor={trackColor ?? { false: color("fill"), true: color("accent") }}
-      thumbColor={thumbColor ?? color("white")}
-      ios_backgroundColor={ios_backgroundColor ?? color("fill")}
-      value={value}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ checked: value, disabled: Boolean(disabled) }}
       disabled={disabled}
-      onValueChange={(next) => {
-        if (haptics && !disabled) haptic.selection();
-        void onValueChange?.(next);
+      hitSlop={(minTouch - HEIGHT) / 2}
+      onPress={() => {
+        if (haptics) haptic.selection();
+        onValueChange?.(!value);
       }}
-      {...rest}
-    />
+      style={disabled ? styles.disabled : undefined}
+    >
+      <Animated.View style={[styles.track, track]}>
+        <Animated.View style={[styles.thumb, thumb]} />
+      </Animated.View>
+    </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  disabled: { opacity: 0.4 },
+  track: { width: WIDTH, height: HEIGHT, borderRadius: HEIGHT / 2, padding: INSET },
+  thumb: { width: THUMB, height: THUMB, borderRadius: THUMB / 2 },
+});
