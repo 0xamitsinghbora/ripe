@@ -24,6 +24,7 @@ import {
 } from "@/lib/health/healthConnect";
 import { space } from "@/lib/ui/tokens";
 import { timeAgo } from "@/lib/utils/timeAgo";
+import { formatNumber } from "@/shared/math";
 
 const CONNECT_ERRORS: Record<string, string> = {
   denied: "Nothing was allowed, so Ripe can't read anything yet.",
@@ -61,6 +62,19 @@ export default function HealthScreen() {
     if (result === "connected") return;
     Toast.show({ text: CONNECT_ERRORS[result] ?? "Couldn't connect to Health Connect.", variant: "error" });
     if (result === "needs_update") openHealthSettings();
+  };
+
+  const syncNow = async () => {
+    const result = await syncHealth();
+    if (result === "synced") {
+      Toast.show({ text: "Synced", variant: "success" });
+      return;
+    }
+    Toast.show({
+      text: result === "off" ? "Ripe no longer has access to Health Connect." : "Couldn't sync with Health Connect. Try again.",
+      variant: "error",
+      action: { label: "Open", onPress: openHealthSettings },
+    });
   };
 
   const row = (kind: HealthKind, title: string, subtitle: string) => (
@@ -126,7 +140,7 @@ export default function HealthScreen() {
                   "steps",
                   "Steps",
                   today && shared.includes("steps")
-                    ? `${today.steps.toLocaleString("en-IN")} steps, ${today.activeKcal} kcal active today`
+                    ? `${formatNumber(today.steps)} steps, ${today.activeKcal} kcal active today`
                     : "Your steps and active calories today",
                 )}
                 {row(
@@ -144,9 +158,7 @@ export default function HealthScreen() {
                   title="Sync now"
                   chevron={false}
                   onPress={() => {
-                    void syncHealth().then(() => {
-                      Toast.show({ text: "Synced", variant: "success" });
-                    });
+                    void syncNow();
                   }}
                 />
                 <ListRow title="Open Health Connect" onPress={openHealthSettings} />

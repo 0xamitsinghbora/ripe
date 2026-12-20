@@ -378,29 +378,34 @@ async function writeMeals(): Promise<void> {
 
 // --- Running -------------------------------------------------------------------
 
-let syncing: Promise<void> = Promise.resolve();
+/** "off": not connected, or access was taken away in Health Connect. */
+export type HealthSyncResult = "synced" | "failed" | "off";
+
+let syncing: Promise<HealthSyncResult> = Promise.resolve("off");
 
 /** Reads today's activity and new weigh-ins, and writes changed meals. */
-export function syncHealth(): Promise<void> {
+export function syncHealth(): Promise<HealthSyncResult> {
   syncing = syncing.then(doSync, doSync);
   return syncing;
 }
 
-async function doSync(): Promise<void> {
-  if (!isHealthSupported || !getHealthState().connected) return;
+async function doSync(): Promise<HealthSyncResult> {
+  if (!isHealthSupported || !getHealthState().connected) return "off";
   try {
-    if (await init()) return;
+    if (await init()) return "failed";
     const can = await granted();
     if ((await hc().getGrantedPermissions()).length === 0) {
       // Revoked from Health Connect's own settings.
       setHealthState({ connected: false });
-      return;
+      return "off";
     }
     await readToday(can);
     if (can.has("read:Weight")) await importWeights();
     if (can.has("write:Nutrition")) await writeMeals();
+    return "synced";
   } catch (error) {
     logError("syncHealth error", error);
+    return "failed";
   }
 }
 
