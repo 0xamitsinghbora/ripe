@@ -34,7 +34,8 @@ export default function ModalHeader({ title, onClose, kind = "close", right, sty
           </PressableScale>
         ) : null}
       </View>
-      <Text variant="headline" accessibilityRole="header" numberOfLines={1} style={styles.title}>
+      {/* Two lines, so a long title is still whole at large text sizes. */}
+      <Text variant="headline" accessibilityRole="header" numberOfLines={2} style={styles.title}>
         {title}
       </Text>
       <View style={[styles.side, styles.right]}>{right}</View>
