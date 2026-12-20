@@ -206,7 +206,10 @@ export const PLAN_CONSTRAINTS_SCHEMA = object(
 
 const NAMED_GRAMS = object({ name: STRING, grams: NUMBER }, ["name", "grams"]);
 
-export const TEXT_DECOMPOSE_SCHEMA = object({ mealName: STRING, items: arrayOf(NAMED_GRAMS) }, ["items"]);
+export const TEXT_DECOMPOSE_SCHEMA = object(
+  { isFood: { type: "boolean" }, mealName: STRING, items: arrayOf(NAMED_GRAMS) },
+  ["isFood", "items"]
+);
 
 export const SEASONAL_DROPS_SCHEMA = object(
   {

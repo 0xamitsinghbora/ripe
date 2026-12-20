@@ -368,7 +368,8 @@ Meal description: "${description}"
 
 Rules:
 - Output individual foods (e.g. "paneer": 100g, "whole wheat roti": 70g, "tomato curry base": 80g), NOT composite recipes.
-- Return ONLY JSON matching {"mealName": "...", "items": [{"name": "...", "grams": number}]}.`;
+- If it does not name any food or drink that was eaten (a question, a feeling, a goal, small talk), return {"isFood": false, "items": []}. Never invent a meal for it.
+- Otherwise return ONLY JSON matching {"isFood": true, "mealName": "...", "items": [{"name": "...", "grams": number}]}.`;
 }
 
 /** Layer 4 bi-weekly seasonal Indian recipe drop generator prompt. */

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { computePhotoPerceptualHash } from "./perceptualHash";
 import type { MealAnalysis, PersonalContext } from "../../../shared/api";
 import { barcodeProductToFood, type BarcodeProduct } from "../../../shared/barcode";
+import { isCoachTalk } from "../../../shared/capture/coachTalk";
 import { LOW_CONFIDENCE, type Food, type MealAlternative, type MealItemInput, type MealItemReview } from "../../../shared/domain";
 import { foodUnit } from "../../../shared/food/foodUnits";
 import { nutritionLabelToFood, type NutritionLabel } from "../../../shared/nutritionLabel";
@@ -39,7 +40,7 @@ import {
   unitAgrees,
 } from "../food/meal/photoPortions";
 import { densityOf, portionRange } from "../food/meal/portionPriors";
-import { rankAcceptableCandidates } from "../food/meal/rankCandidates";
+import { coversQuery, rankAcceptableCandidates } from "../food/meal/rankCandidates";
 import { cleanBarcode, fetchOpenFoodFactsProduct } from "../food/off/openFoodFacts";
 import { ApiError } from "../http";
 import { coalesceLookup, type LookupCache } from "./cache";
@@ -50,6 +51,7 @@ const PHOTO_TIMEOUT_MS = 120_000;
 const PHOTO_MAX_OUTPUT_TOKENS = 3072;
 const SMALL_JSON_MAX_OUTPUT_TOKENS = 1024;
 const MAX_ALTERNATIVES = 4;
+const NO_FOOD_IN_TEXT = "There's no food in that. Try naming what you ate.";
 const UNIDENTIFIED_MEAL_NAME = "Untitled meal";
 const MAX_ITEM_GRAMS = 1500;
 const INDIAN_PLAN_FOODS = new Set<FoodTemplate>(INDIAN_FOOD_DATABASE);
@@ -103,6 +105,8 @@ type ToItemsOptions = {
   personal?: PersonalContext;
   /** Clamp guessed portions to the food's plausible range (photos). */
   clamp?: boolean;
+  /** Typed words, not a recognized name: a searched food must account for most of them. */
+  isTyped?: boolean;
 };
 
 /**
@@ -228,7 +232,11 @@ export function createFoodService(deps: {
     for (const item of detected) {
       const plan = item.id ? undefined : findPlanFoodByName(item.name);
       const listed = item.id ? india.get(item.id) : undefined;
-      const resolved = listed ? { food: indiaFoodToFood(listed), india: listed, tier: 1 as const } : resolve(item.name, item.preparation);
+      const found: Resolved | null = listed
+        ? { food: indiaFoodToFood(listed), india: listed, tier: 1 }
+        : resolve(item.name, item.preparation);
+      const isLoose = options.isTyped && found?.searched && found.tier === 1 && !coversQuery(item.name, found.food.name);
+      const resolved = isLoose ? null : found;
       if (resolved?.tier === 2) maxTier = 2;
       // An Indian meal-plan dish (exact name, or short label beating a loose FDC match)
       // uses its own measured nutrients. Other regions' dishes resolve via FDC.
@@ -534,6 +542,7 @@ export function createFoodService(deps: {
       personal?: PersonalContext,
       options?: { allowModel?: boolean; beforeModelCall?: () => void | Promise<void> },
     ): Promise<MealAnalysis> {
+      if (isCoachTalk(description)) throw new ApiError("not_food", NO_FOOD_IN_TEXT);
       const { mealName, items } = parseDescription(description, {
         containers: containerMeasures(personal),
         unitScale: personal?.unitScale,
@@ -542,7 +551,7 @@ export function createFoodService(deps: {
       const name = renamed.some((item, i) => item.name !== items[i].name)
         ? parseDescription(renamed.map((item) => item.name).join(", ")).mealName
         : mealName;
-      const firstPass = toMealItems(renamed, { personal });
+      const firstPass = toMealItems(renamed, { personal, isTyped: true });
       const buildAnalysis = (
         mealTitle: string,
         pass: { items: MealItemInput[]; unmatched: string[] },
@@ -560,7 +569,7 @@ export function createFoodService(deps: {
       }
 
       // Tier-3 Text Fallback with normalized-hash global caching ($0 repeat hits, gated by paid eligibility).
-      const cacheKey = `text-decompose:v1:${normalizeName(description)}`;
+      const cacheKey = `text-decompose:v2:${normalizeName(description)}`;
       type CachedTextDecompose = { mealName?: string; items: { name: string; grams: number }[] };
       let cached = await cache.get<CachedTextDecompose>(cacheKey, LOOKUP_MAX_AGE_MS);
       if (!cached && options?.allowModel) {
@@ -578,6 +587,7 @@ export function createFoodService(deps: {
               });
               if (raw && typeof raw === "object" && Array.isArray((raw as Record<string, unknown>).items)) {
                 const r = raw as Record<string, unknown>;
+                if (r.isFood === false) throw new ApiError("not_food", NO_FOOD_IN_TEXT);
                 const parsedItems = (r.items as unknown[])
                   .map((it) => {
                     const o = (it ?? {}) as Record<string, unknown>;
@@ -598,7 +608,8 @@ export function createFoodService(deps: {
             },
             (val) => val !== null && val.items.length > 0,
           );
-        } catch {
+        } catch (error) {
+          if (error instanceof ApiError && error.code === "not_food") throw error;
           cached = null;
         }
       }
