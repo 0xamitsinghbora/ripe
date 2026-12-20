@@ -2,20 +2,18 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { CalculatorIcon, CircleHelpIcon, CopyIcon, ScaleIcon, TypeIcon } from "lucide-react-native";
 import Button from "@/components/ui/Button";
+import Choice from "@/components/ui/Choice";
 import FullScreenModal from "@/components/ui/FullScreenModal";
 import ModalHeader from "@/components/ui/ModalHeader";
-import Select from "@/components/ui/Select";
-import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
-import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
 import * as api from "@/lib/api/client";
 import { trackEvent } from "@/lib/analytics";
 import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
 import type { FoodIdentity } from "@/shared/domain";
 import { haptic } from "@/lib/ui/haptics";
-import { space } from "@/lib/ui/tokens";
+import { gutter, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { FOOD_REPORT_ISSUES, type FoodReportIssue } from "@/shared/api";
 
@@ -65,7 +63,7 @@ export default function ReportFoodModal({ visible, onClose, food }: Props) {
       });
       trackEvent("food_reported", { issue, source: food.identity.source });
       haptic.success();
-      Toast.show({ text: "Thanks! We'll check it.", variant: "success" });
+      Toast.show({ text: "Thanks. We'll check it.", variant: "success" });
       close();
     } catch (error: unknown) {
       if (handleAuthRequiredError(error, "Sign in to report food data issues.")) {
@@ -86,42 +84,35 @@ export default function ReportFoodModal({ visible, onClose, food }: Props) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <ModalHeader title="" onClose={close} />
-        <View style={styles.header}>
-          <Text variant="overline" tone="diet">
-            Food feedback
-          </Text>
-          <Title variant="title1" serif>
-            Report a problem
-          </Title>
-          <Text variant="subhead" tone="textSecondary">
-            {`What's wrong with ${food.name}? We check every report and fix the food data.`}
-          </Text>
+        <ModalHeader title="Report a problem" onClose={close} />
+        <Text tone="textSecondary">
+          {`What's wrong with ${food.name}? We check every report and fix the food data.`}
+        </Text>
+        <View style={styles.issues} accessibilityRole="radiogroup">
+          {FOOD_REPORT_ISSUES.map((name) => (
+            <Choice
+              key={name}
+              title={ISSUE_LABELS[name]}
+              icon={ISSUE_ICONS[name]}
+              family="neutral"
+              selected={issue === name}
+              onPress={() => {
+                setIssue(name);
+              }}
+            />
+          ))}
         </View>
-        <Surface padding="lg" style={styles.card}>
-          <Select
-            options={FOOD_REPORT_ISSUES.map((name) => ({
-              name,
-              label: ISSUE_LABELS[name],
-              Icon: ISSUE_ICONS[name],
-            }))}
-            selectedOptions={issue ? [issue] : []}
-            onSelectOption={(name) => {
-              setIssue(name as FoodReportIssue);
-            }}
-          />
-          <TextInput
-            label="Details (optional)"
-            placeholder="For example: the label says 12 g protein per 100 g"
-            value={note}
-            onChangeText={setNote}
-            multiline
-            maxLength={1000}
-            style={styles.multiline}
-          />
-        </Surface>
-        <Button onPress={() => void send()} disabled={!issue || isSending}>
-          {isSending ? "Sending..." : "Send report"}
+        <TextInput
+          label="Details (optional)"
+          placeholder="For example: the label says 12 g protein per 100 g"
+          value={note}
+          onChangeText={setNote}
+          multiline
+          maxLength={1000}
+          style={styles.multiline}
+        />
+        <Button size="lg" onPress={() => void send()} disabled={!issue || isSending}>
+          {isSending ? "Sending…" : "Send report"}
         </Button>
       </ScrollView>
     </FullScreenModal>
@@ -133,14 +124,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   container: {
-    padding: space.lg,
-    gap: space["2xl"],
-  },
-  header: {
-    gap: space.xs,
-  },
-  card: {
+    paddingHorizontal: gutter,
+    paddingBottom: space["2xl"],
     gap: space.lg,
+  },
+  issues: {
+    gap: space.sm,
   },
   multiline: {
     minHeight: space["4xl"] + space["3xl"],

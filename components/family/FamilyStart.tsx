@@ -64,7 +64,7 @@ export default function FamilyStart({ signedIn }: Props) {
   if (!signedIn) {
     return (
       <Surface padding="lg" style={styles.card}>
-        <Title variant="title2" serif>
+        <Title variant="title2">
           Plan meals for the whole family
         </Title>
         <Text tone="textSecondary">
@@ -85,7 +85,7 @@ export default function FamilyStart({ signedIn }: Props) {
   return (
     <View style={styles.stack}>
       <View style={styles.intro}>
-        <Title variant="title2" serif>
+        <Title variant="title2">
           Plan meals for the whole family
         </Title>
         <Text tone="textSecondary">Everyone keeps their own plan. You cook once.</Text>
