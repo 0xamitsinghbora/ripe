@@ -7,6 +7,7 @@ import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import TileRow from "@/components/ui/TileRow";
 import { lighterNote, type CatalogRecipe } from "@/lib/mealPlan/catalogMeal";
+import { plannedDifference } from "@/lib/mealPlan/ownDish";
 import { space } from "@/lib/ui/tokens";
 import CatalogRecipeBody from "./CatalogRecipeBody";
 import RecipeNumbers from "./RecipeNumbers";
@@ -17,6 +18,8 @@ type Props = {
   recipe: CatalogRecipe;
   /** "Dinner", when the craving is for a planned meal. */
   slot?: string;
+  /** Calories of the planned meal it would replace. */
+  plannedCalories?: number;
   /** What the usual version would cost the next days. */
   realThingNote?: string;
   onSwap: () => void;
@@ -25,10 +28,16 @@ type Props = {
 };
 
 /** The version that fits, what it changes, and the real dish as an honest second choice. */
-export default function CravingResult({ recipe, slot, realThingNote, onSwap, onSave, onRealThing }: Props) {
+export default function CravingResult({ recipe, slot, plannedCalories, realThingNote, onSwap, onSave, onRealThing }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const { nutrition, usual } = recipe;
-  const lead = [recipe.tips.at(0), lighterNote(recipe)].filter(Boolean).join(" ");
+  const lead = [
+    nutrition ? plannedDifference(nutrition.calories, plannedCalories, slot) : undefined,
+    recipe.tips.at(0),
+    lighterNote(recipe),
+  ]
+    .filter(Boolean)
+    .join(" ");
   const minutes = recipe.prepMinutes + recipe.cookMinutes;
   const facts = [
     minutes > 0 ? `${minutes} min` : undefined,
@@ -41,7 +50,7 @@ export default function CravingResult({ recipe, slot, realThingNote, onSwap, onS
       <Surface style={styles.card}>
         <View style={styles.title}>
           <Text variant="overline" tone="textSecondary">
-            {slot ? `Fits your ${slot.toLowerCase()}` : "Fits your day"}
+            {slot ? `For your ${slot.toLowerCase()}` : "Your recipe"}
           </Text>
           <Text variant="title2" weight="800" accessibilityRole="header">
             {recipe.name}

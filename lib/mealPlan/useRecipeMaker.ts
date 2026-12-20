@@ -7,11 +7,11 @@ import { openAuthSheet } from "@/lib/auth/authModalBus";
 import { useProfile } from "@/lib/db/hooks";
 import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import { haptic } from "@/lib/ui/haptics";
-import type { DietaryPreference } from "@/shared/plans";
+import type { DietaryPreference, DietPlanMeal } from "@/shared/plans";
 import type { CatalogRecipe } from "./catalogMeal";
 
 type RecipeAsk =
-  | { mode: "craving"; prompt: string; maxBudgetInr?: number; targetCalories?: number }
+  | { mode: "craving"; prompt: string; mealType?: DietPlanMeal["mealType"]; maxBudgetInr?: number }
   | { mode: "import"; url?: string; rawText?: string };
 
 export type RecipeMakerState =
@@ -19,7 +19,8 @@ export type RecipeMakerState =
   | { status: "loading" }
   | { status: "done"; recipe: CatalogRecipe }
   /** `unreadable`: the link had no recipe in it, so ask for the text instead. */
-  | { status: "error"; reason: "pro" | "sign_in" | "busy" | "unreadable" | "failed"; message: string };
+  /** `not_food`: what was typed isn't a dish, so trying again won't help. */
+  | { status: "error"; reason: "pro" | "sign_in" | "busy" | "unreadable" | "not_food" | "failed"; message: string };
 
 const SIGN_IN = "Sign in to get recipes.";
 const BUSY_CODES = ["ai_unavailable", "rate_limited", "upstream_failed"];
@@ -42,8 +43,8 @@ export default function useRecipeMaker(diet?: DietaryPreference) {
         ask.mode === "craving"
           ? await generateCravingRecipe({
               prompt: ask.prompt,
+              mealType: ask.mealType,
               maxBudgetInr: ask.maxBudgetInr,
-              targetCalories: ask.targetCalories,
               ...person,
             })
           : await importRecipeUrl({ ...fields, ...person });
@@ -70,6 +71,9 @@ function failure(error: unknown, mode: RecipeAsk["mode"]): RecipeMakerState {
   }
   if (error instanceof ApiRequestError && BUSY_CODES.includes(error.code)) {
     return { status: "error", reason: "busy", message: "Recipes are busy right now. Try again in a minute." };
+  }
+  if (error instanceof ApiRequestError && error.code === "not_food") {
+    return { status: "error", reason: "not_food", message: error.message || "That doesn't look like a dish. Try its name." };
   }
   if (mode === "import" && error instanceof ApiRequestError && error.code === "bad_request") {
     return { status: "error", reason: "unreadable", message: "Couldn't read that link. Paste the caption text instead." };
