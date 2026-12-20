@@ -11,6 +11,7 @@ import { fontFamilyFor } from "@/lib/ui/fonts";
 import { radius, shadowFor, space, typeScale } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import useLargeText from "@/lib/ui/useLargeText";
+import CaptureAskCoach from "./CaptureAskCoach";
 import CaptureSuggestions from "./CaptureSuggestions";
 import VoiceMealSheet from "./VoiceMealSheet";
 
@@ -33,7 +34,7 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
   const { color, scheme } = useColors();
   const router = useRouter();
   const [text, setText] = useState("");
-  const { send, sending, logSuggestion } = useCaptureSend();
+  const { send, sending, logSuggestion, askCoach } = useCaptureSend();
   const inputRef = useRef<TextInput>(null);
   const [voice, setVoice] = useState<"closed" | "open" | "closing">("closed");
   const isLarge = useLargeText();
@@ -94,6 +95,16 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
           slot={currentSlot()}
           onLog={(source) => {
             if (logSuggestion(source)) setText("");
+          }}
+        />
+      ) : null}
+      {focused ? (
+        <CaptureAskCoach
+          text={text}
+          disabled={sending}
+          onAsk={(question) => {
+            askCoach(question);
+            setText("");
           }}
         />
       ) : null}

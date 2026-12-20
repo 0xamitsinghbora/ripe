@@ -13,9 +13,9 @@ import useColors from "@/lib/ui/useColors";
 import { dayRollover } from "@/shared/domain";
 import CaptureBar from "./CaptureBar";
 
-const FOOD_HINT = "e.g. 2 rotis and dal";
-const LATE_HINT = "Late snack?";
-const TRAINING_HINT = "e.g. bench 3 × 8";
+const FOOD_HINT = "Log food or ask coach";
+const LATE_HINT = "Snack or ask coach";
+const TRAINING_HINT = "Log sets or ask coach";
 
 /**
  * Holds the capture bar above the tabs, over the whole screen so it can rise

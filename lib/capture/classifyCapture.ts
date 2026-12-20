@@ -1,4 +1,5 @@
 import { lbsToKg } from "@/lib/units/conversions";
+import { isCoachTalk, loggedByOrder } from "@/shared/capture/coachTalk";
 import type { WeightUnit } from "@/shared/domain";
 
 /** What someone typed or said into the capture bar. */
@@ -18,7 +19,6 @@ const MAX_WATER_ML = 5000;
 const NUMBER = String.raw`(\d+(?:[.,]\d+)?)`;
 const WEIGHT_UNIT = String.raw`(kgs?|kilos?|lbs?|pounds?)`;
 
-const QUESTION_START = /^(what|how|why|should|can|is|are|which|when)\b/i;
 const SAID_WEIGHT = new RegExp(
   String.raw`^(?:my\s+)?(?:body\s*)?(?:weight|i\s+weigh|weighed|i\s+weighed)(?:\s+(?:is|in\s+at))?\s*:?\s*${NUMBER}\s*${WEIGHT_UNIT}?$`,
   "i",
@@ -61,13 +61,14 @@ function waterOf(text: string): Capture | null {
 
 /**
  * Decides what a line from the capture bar is. Anything unclear is a meal:
- * that's what people log most, and a wrong meal is one Undo away.
+ * that's what people log most, and the server refuses text that isn't food.
  * `unit` is the user's own weight unit, for a number with none.
  */
 export function classifyCapture(input: string, unit: WeightUnit = "kg"): Capture {
-  const text = input.trim().replace(/\s+/g, " ");
+  const typed = input.trim().replace(/\s+/g, " ");
+  const text = loggedByOrder(typed) ?? typed;
   if (!text) return { kind: "empty" };
-  if (text.endsWith("?") || QUESTION_START.test(text)) return { kind: "question", text };
+  if (isCoachTalk(text)) return { kind: "question", text };
   const measured = weightOf(text, unit) ?? waterOf(text);
   if (measured) return measured;
   if (SETS_BY_REPS.test(text) || SET_WORDS.test(text)) return { kind: "set", text };
