@@ -72,7 +72,7 @@ function failure(error: unknown, mode: RecipeAsk["mode"]): RecipeMakerState {
     return { status: "error", reason: "busy", message: "Recipes are busy right now. Try again in a minute." };
   }
   if (mode === "import" && error instanceof ApiRequestError && error.code === "bad_request") {
-    return { status: "error", reason: "unreadable", message: "Couldn’t read that link. Paste the caption text instead." };
+    return { status: "error", reason: "unreadable", message: "Couldn't read that link. Paste the caption text instead." };
   }
-  return { status: "error", reason: "failed", message: "Couldn’t get a recipe. Check your connection and try again." };
+  return { status: "error", reason: "failed", message: "Couldn't get a recipe. Check your connection and try again." };
 }

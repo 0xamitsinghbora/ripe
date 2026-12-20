@@ -20,7 +20,7 @@ export default function SetupBudget({ setup }: { setup: PlanSetup }) {
   const isOwn = answers.budget === "own";
 
   return (
-    <OnboardingStep title="A food budget?" description="Optional. We’ll favour cheaper protein when it matters.">
+    <OnboardingStep title="A food budget?" description="Optional. We'll favour cheaper protein when it matters.">
       <ChoiceList>
         {getBudgetOptions(diet).map((option) => (
           <Choice

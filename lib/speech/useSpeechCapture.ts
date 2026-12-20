@@ -151,8 +151,7 @@ export function useSpeechCapture(
       speechModule?.stop();
 
       if (!hasSpoken) {
-        haptic.warning();
-        Toast.show({ text: "No speech detected — tap the mic and try again.", variant: "default" });
+        Toast.show({ text: "Didn't hear anything. Tap the mic and try again.", variant: "error" });
       }
     }, NO_SPEECH_TIMEOUT_MS);
   }, [clearSilenceTimer]);

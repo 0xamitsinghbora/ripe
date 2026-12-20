@@ -40,8 +40,8 @@ function NoGroceries({ isPaused }: { isPaused: boolean }) {
     <EmptyState
       icon={ShoppingBasketIcon}
       title="Paused while you travel"
-      message="Your list comes back when you’re home again."
-      actionLabel="I’m back home"
+      message="Your list comes back when you're home again."
+      actionLabel="I'm back home"
       onAction={() => {
         disableTravelMode();
       }}
@@ -50,7 +50,7 @@ function NoGroceries({ isPaused }: { isPaused: boolean }) {
     <EmptyState
       icon={ShoppingBasketIcon}
       title="Nothing to buy"
-      message="None of this week’s meals are cooked at home."
+      message="None of this week's meals are cooked at home."
       actionLabel="Back to your meals"
       onAction={() => {
         safeGoBack(router, "/app/(tabs)/diet");
@@ -116,7 +116,7 @@ function Groceries({ plan, list }: { plan: DietPlan; list: ReturnType<typeof use
                 setCheckedKeys(plan, atHome, true);
               }}
             >
-              {`Tick what’s at home (${atHome.length})`}
+              {`Tick what's at home (${atHome.length})`}
             </Button>
           ) : null}
         </View>
@@ -141,7 +141,7 @@ function Groceries({ plan, list }: { plan: DietPlan; list: ReturnType<typeof use
 
         <RecipeTips title="Spend less" tips={plan.budgetAnalysis?.costSavingTips ?? []} />
         <Text variant="caption" tone="textSecondary" style={styles.note}>
-          Amounts are raw: rice and dal dry, meat and fish before cooking. Salt and pinches of spice aren’t listed.
+          Amounts are raw: rice and dal dry, meat and fish before cooking. Salt and pinches of spice aren&apos;t listed.
         </Text>
       </ScreenMainScrollView>
     </ScreenMain>

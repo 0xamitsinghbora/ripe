@@ -75,7 +75,7 @@ export default function ProgressPhotosScreen() {
           <View style={styles.privacy}>
             <LockIcon size={16} color={color("textSecondary")} />
             <Text variant="caption" tone="textSecondary" style={styles.privacyText}>
-              Photos stay on this phone. They’re never uploaded or synced.
+              Photos stay on this phone. They&apos;re never uploaded or synced.
             </Text>
           </View>
 
@@ -108,7 +108,7 @@ export default function ProgressPhotosScreen() {
           <View style={styles.actions}>
             {due && ofPose.length > 0 ? (
               <Text variant="caption" tone="textSecondary">
-                It’s been 2 weeks: time for a new photo.
+                It&apos;s been 2 weeks: time for a new photo.
               </Text>
             ) : null}
             <Button disabled={busy} onPress={() => void capture("camera")}>

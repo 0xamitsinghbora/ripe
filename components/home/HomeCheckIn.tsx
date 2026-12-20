@@ -228,7 +228,7 @@ export default function HomeCheckIn() {
             : []),
         ...(notice.hitCalorieFloor
           ? [
-              "You're at your safe calorie floor — consider a 1-week diet break or adding +2,000 daily steps instead of cutting food further.",
+              "This is the lowest we suggest for you. Eat a little more for a week, or walk 2,000 more steps a day, instead of cutting further.",
             ]
           : []),
       ],

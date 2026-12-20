@@ -1,5 +1,5 @@
 const ERROR_MESSAGES: Record<string, string> = {
-  "not-allowed": "Allow microphone and speech access in Settings to speak your meal.",
+  "not-allowed": "Allow microphone and speech access in Settings to use your voice.",
   "no-speech": "Didn't catch any speech. Tap the mic and speak closely.",
   "speech-timeout": "Didn't catch any speech. Tap the mic and speak closely.",
   network: "Voice recognition couldn't reach the service. Check your connection or type it.",

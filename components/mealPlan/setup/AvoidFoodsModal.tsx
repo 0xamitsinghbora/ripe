@@ -56,7 +56,7 @@ export default function AvoidFoodsModal({ setup, visible, onClose }: Props) {
           />
         </View>
         <View style={styles.group}>
-          <Text variant="headline">Foods you don’t like</Text>
+          <Text variant="headline">Foods you don&apos;t like</Text>
           <FoodDislikePicker
             diet={diet}
             planFoods={planFoods}

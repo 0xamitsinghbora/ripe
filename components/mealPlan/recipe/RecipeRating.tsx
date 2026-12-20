@@ -28,7 +28,7 @@ export default function RecipeRating({ recipeId }: { recipeId: string }) {
     } catch (error) {
       setRating(before);
       if (handleAuthRequiredError(error, "Sign in to rate recipes.")) return;
-      Toast.show({ text: "Couldn’t save your rating. Try again.", variant: "error" });
+      Toast.show({ text: "Couldn't save your rating. Try again.", variant: "error" });
     }
   };
 

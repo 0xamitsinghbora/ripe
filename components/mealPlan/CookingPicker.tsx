@@ -90,7 +90,7 @@ export default function CookingPicker({ value, onChange, hasFridge }: Props) {
           <View style={styles.flex}>
             <Text variant="headline">Cook once, eat twice</Text>
             <Text variant="caption" tone="textSecondary">
-              Tonight’s dal or sabzi, cooked extra, becomes tomorrow’s lunch box.
+              Tonight&apos;s dal or sabzi, cooked extra, becomes tomorrow&apos;s lunch box.
             </Text>
           </View>
           <Switch

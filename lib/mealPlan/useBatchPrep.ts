@@ -56,5 +56,5 @@ function batchError(cause: unknown): BatchError {
   }
   return getPaywallGateReason(cause)
     ? { message: "Sunday prep comes with Ripe Pro.", needsPro: true }
-    : { message: "Couldn’t plan your Sunday prep. Check your connection and try again.", needsPro: false };
+    : { message: "Couldn't plan your Sunday prep. Check your connection and try again.", needsPro: false };
 }

@@ -104,7 +104,7 @@ function PlanWeek({ plan }: { plan: DietPlan }) {
         {cost ? <ListRow title="Cost" subtitle={cost} /> : null}
         <ListRow
           title="Vitamins and minerals"
-          subtitle="What today’s meals have"
+          subtitle="What today's meals have"
           onPress={() => {
             router.push({ pathname: "/app/(mealPlan)/nutrition", params: { view: "nutrients" } });
           }}
@@ -130,7 +130,7 @@ function TodayNutrients({ plan }: { plan: DietPlan }) {
   const { nutrients, targets } = usePlanNotes(plan);
   return (
     <>
-      <Stack.Screen options={{ title: "Today’s meals" }} />
+      <Stack.Screen options={{ title: "Today's meals" }} />
       <Nutrients nutrients={nutrients} targets={targets} period="day" />
     </>
   );

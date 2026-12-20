@@ -11,7 +11,7 @@ import useColors from "@/lib/ui/useColors";
 
 type Props = { seconds: number; stepNumber: number; isCurrent: boolean };
 
-const STATUS = { idle: "Timer", running: "Running", paused: "Paused", done: "Time’s up" } as const;
+const STATUS = { idle: "Timer", running: "Running", paused: "Paused", done: "Time's up" } as const;
 
 /** The timer a step asks for. It stays in sight on other steps once it's started. */
 export default function CookTimerCard({ seconds, stepNumber, isCurrent }: Props) {

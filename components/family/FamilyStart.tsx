@@ -120,7 +120,7 @@ export default function FamilyStart({ signedIn }: Props) {
       <Surface padding="lg" style={styles.card}>
         <Text variant="headline">Start a family</Text>
         <Text variant="caption" tone="textSecondary">
-          You’ll get a code to share.
+          You&apos;ll get a code to share.
         </Text>
         <TextInput
           value={familyName}
