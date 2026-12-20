@@ -180,7 +180,8 @@ function hashPersonal(personal?: PersonalContext): string {
 }
 
 export function textAnalysisCacheKey(body: { description: string; personal?: PersonalContext }): string {
-  return `t:${fnv1a32(normalizeName(body.description)).toString(36)}:${hashPersonal(body.personal)}`;
+  // t2: older entries hold foods guessed from text that wasn't food.
+  return `t2:${fnv1a32(normalizeName(body.description)).toString(36)}:${hashPersonal(body.personal)}`;
 }
 
 export function checkInNarrativeCacheKey({ summary, unit }: CheckInNarrateRequest): string {

@@ -52,4 +52,15 @@ describe("tryCoachTemplate", () => {
     assert.match(freeDaily, /65 g left out of 130 g/);
     assert.match(freeDaily, /Paneer Bhurji/);
   });
+
+  test("leaves every other question to the model, free tier included", () => {
+    const ask = (question: string) =>
+      tryCoachTemplate({ question, persona: { name: "Arjun", title: "Strength Guru" }, context: baseContext }, { allowDailySummary: true });
+    for (const question of ["my knee hurts", "how do I squat", "why can't I sleep tonight", "is whey protein safe"]) {
+      assert.equal(ask(question), null, question);
+    }
+    for (const question of ["What should I eat for dinner?", "Am I on track today?", "how many calories are left"]) {
+      assert.ok(ask(question), question);
+    }
+  });
 });

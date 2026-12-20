@@ -174,6 +174,17 @@ function scoreCandidate(candidate: Candidate, queryTokens: string[]): number {
   );
 }
 
+/**
+ * True when the food's name accounts for at least half of the query's words.
+ * One loose hit in a sentence ("my knee hurts", "Bread, kneel down") is not a match.
+ */
+export function coversQuery(query: string, foodName: string): boolean {
+  const queryTokens = tokenize(query);
+  const foodTokens = tokenize(foodName);
+  const matched = queryTokens.filter((token) => foodTokens.some((other) => tokenMatchesWithSynonyms(other, token)));
+  return matched.length > 0 && matched.length * 2 >= queryTokens.length;
+}
+
 /** Scores and sorts candidates, best first. */
 function rankCandidates(
   query: string,

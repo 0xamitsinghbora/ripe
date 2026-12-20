@@ -19,7 +19,7 @@ import { loadIndiaStore } from "./food/india/indiaStore";
 import { loadRecipeLibrary, RECIPE_LIBRARY_FILE } from "./plans/recipes/recipeLibrary";
 import { createLookupCache } from "./services/cache";
 import { createServerAnalytics } from "./services/analytics";
-import { recordAiUsage } from "./services/entitlements";
+import { recordAiUsage, setEveryonePro } from "./services/entitlements";
 import { createFoodService } from "./services/foods";
 import { startBackgroundMaintenance } from "./services/maintenance";
 import { createPhotoStore } from "./services/photos";
@@ -37,6 +37,7 @@ export async function createServer(
   models?: { ai: Ai; photoAi: Ai; label: string },
   outbound?: { fetchRecipePage?: FetchRecipePage },
 ) {
+  setEveryonePro(env.EVERYONE_PRO ?? true);
   const { db, close: closeDb } = await openDb(env.DATABASE_URL ?? "", {
     runMigrations: env.RUN_MIGRATIONS_ON_BOOT,
     max: env.DATABASE_POOL_MAX,
@@ -252,7 +253,8 @@ export async function createServer(
   const modelLabel = models?.label ?? `gemini/${aiModel}, photos gemini/${aiPhotoModel}`;
   const cacheLabel = valkeyHandle ? "valkey+postgres" : "postgres";
   const photoLabel = env.PHOTO_STORAGE;
-  const summary = `${cacheLabel}, photos=${photoLabel}, ${store.foodCount} FDC + ${india.size} Indian foods, ${recipeLibrary.size} prebuilt recipes, model ${modelLabel}`;
+  const plansLabel = env.EVERYONE_PRO === false ? "" : ", everyone on Pro";
+  const summary = `${cacheLabel}, photos=${photoLabel}, ${store.foodCount} FDC + ${india.size} Indian foods, ${recipeLibrary.size} prebuilt recipes, model ${modelLabel}${plansLabel}`;
 
   async function close() {
     await maintenance?.stop();

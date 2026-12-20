@@ -5,12 +5,15 @@ import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
 import Button from "@/components/ui/Button";
 import PressableScale from "@/components/ui/PressableScale";
 import { onCaptureRequest } from "@/lib/capture/captureBus";
+import type { HintSet } from "@/lib/capture/hints";
+import useCaptureHint from "@/lib/capture/useCaptureHint";
 import useCaptureSend from "@/lib/capture/useCaptureSend";
 import { currentSlot } from "@/lib/meal/mealLogged";
 import { fontFamilyFor } from "@/lib/ui/fonts";
 import { radius, shadowFor, space, typeScale } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import useLargeText from "@/lib/ui/useLargeText";
+import CaptureAskCoach from "./CaptureAskCoach";
 import CaptureSuggestions from "./CaptureSuggestions";
 import VoiceMealSheet from "./VoiceMealSheet";
 
@@ -18,7 +21,8 @@ import VoiceMealSheet from "./VoiceMealSheet";
 const SHEET_EXIT_MS = 300;
 
 type Props = {
-  placeholder: string;
+  /** Which examples the empty bar shows. */
+  hints: HintSet;
   /** The Train tab: the mic records sets, and usual meals don't show. */
   training: boolean;
   focused: boolean;
@@ -29,16 +33,17 @@ type Props = {
  * One place to log anything: type, snap or say a meal, a set, your weight,
  * water, or a question for the coach. `useCaptureSend` decides which it is.
  */
-export default function CaptureBar({ placeholder, training, focused, onFocusChange }: Props) {
+export default function CaptureBar({ hints, training, focused, onFocusChange }: Props) {
   const { color, scheme } = useColors();
   const router = useRouter();
   const [text, setText] = useState("");
-  const { send, sending, logSuggestion } = useCaptureSend();
+  const { send, sending, logSuggestion, askCoach } = useCaptureSend();
   const inputRef = useRef<TextInput>(null);
   const [voice, setVoice] = useState<"closed" | "open" | "closing">("closed");
   const isLarge = useLargeText();
   const [showsWays, setShowsWays] = useState(false);
   const empty = text.trim().length === 0;
+  const hint = useCaptureHint(hints, focused || text.length > 0);
 
   const submit = async (line = text) => {
     if (await send(line)) setText("");
@@ -97,6 +102,16 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
           }}
         />
       ) : null}
+      {focused ? (
+        <CaptureAskCoach
+          text={text}
+          disabled={sending}
+          onAsk={(question) => {
+            askCoach(question);
+            setText("");
+          }}
+        />
+      ) : null}
       <View style={[styles.wrap, { backgroundColor: color("bg") }]}>
         {isLarge && showsWays ? (
           <View style={styles.ways}>
@@ -115,7 +130,7 @@ export default function CaptureBar({ placeholder, training, focused, onFocusChan
             accessibilityLabel="Log a meal, workout, weight or water, or ask a question"
             value={text}
             onChangeText={setText}
-            placeholder={placeholder}
+            placeholder={hint}
             placeholderTextColor={color("textTertiary")}
             cursorColor={color("text")} selectionColor={color("text", 0.2)}
             numberOfLines={1}

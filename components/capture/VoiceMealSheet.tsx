@@ -74,6 +74,11 @@ export default function VoiceMealSheet({ visible, onClose, onDone }: Props) {
           {isEmpty ? "Two idlis with sambar and a filter coffee" : spoken}
         </Text>
       )}
+      {isEmpty && !voice.permissionDenied ? (
+        <Text variant="subhead" tone="textSecondary">
+          Or ask your coach: “What should I eat for dinner?”
+        </Text>
+      ) : null}
 
       <VoiceWave active={voice.isListening} />
 

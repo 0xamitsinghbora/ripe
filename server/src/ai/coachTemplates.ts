@@ -8,6 +8,14 @@ const OFF_TOPIC_RE = /\b(politic|election|prime minister|president|stock market|
 const WATER_RE = /\b(water|hydrat|drink enough|ml left|litres?|liters?)\b/i;
 const RECALIBRATION_RE = /\b(why didn'?t .* (calori|tdee|target|burn)|recalibrat|check-?in|water day|cold[- ]start|14 days?)\b/i;
 const PROTEIN_OR_DAY_RE = /\b(protein|calori|kcal|macro|remaining|ahead|what should i eat|tonight|skip(?:ped)?|hit my)\b/i;
+/** What the daily summary answers: what to eat now, or how today's numbers stand. */
+const WHAT_TO_EAT_RE = /\b(what (?:should|can|do) i (?:eat|have)|what to eat|on track)\b/i;
+const NUTRIENT_RE = /\b(protein|calori\w*|kcal|macros?)\b/i;
+const TODAY_RE = /\b(today|tonight|left|remaining|so far)\b/i;
+
+function asksAboutToday(question: string): boolean {
+  return WHAT_TO_EAT_RE.test(question) || (NUTRIENT_RE.test(question) && TODAY_RE.test(question));
+}
 
 function roundNum(n: number | undefined): number {
   return typeof n === "number" && Number.isFinite(n) ? Math.round(n) : 0;
@@ -47,8 +55,8 @@ export function tryCoachTemplate(
     return `You're at ${drank.toLocaleString("en-US")} of ${goal.toLocaleString("en-US")} ml today—about ${left.toLocaleString("en-US")} ml left. One large glass before your next meal closes half that gap.`;
   }
 
-  // 4. Daily gap summary (for free-tier/outage mode, or when allowDailySummary is enabled).
-  if (options.allowDailySummary && targets) {
+  // 4. Daily gap summary for the free tier, only when that is the question: "my knee hurts" needs a real answer.
+  if (options.allowDailySummary && targets && asksAboutToday(q)) {
     const eatenKcal = roundNum(today.eaten?.kcal);
     const eatenP = roundNum(today.eaten?.proteinG);
     const targetKcal = roundNum(targets.kcal);

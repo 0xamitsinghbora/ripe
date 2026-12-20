@@ -8,6 +8,13 @@ const cases: [string, Capture][] = [
   ["paneer or chicken?", { kind: "question", text: "paneer or chicken?" }],
   ["is dal high in protein", { kind: "question", text: "is dal high in protein" }],
   ["HOW many reps", { kind: "question", text: "HOW many reps" }],
+  // Said to the coach without a question mark
+  ["I want to lose weight", { kind: "question", text: "I want to lose weight" }],
+  ["my knee hurts after 3 sets", { kind: "question", text: "my knee hurts after 3 sets" }],
+  // An order to log
+  ["can you add 2 eggs?", { kind: "meal", text: "2 eggs" }],
+  ["log 500 ml water", { kind: "water", ml: 500 }],
+  ["can of tuna", { kind: "meal", text: "can of tuna" }],
   // A word that only starts like a question word
   ["cantaloupe slice", { kind: "meal", text: "cantaloupe slice" }],
   ["island salad", { kind: "meal", text: "island salad" }],

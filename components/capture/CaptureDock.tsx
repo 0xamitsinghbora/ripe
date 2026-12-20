@@ -13,10 +13,6 @@ import useColors from "@/lib/ui/useColors";
 import { dayRollover } from "@/shared/domain";
 import CaptureBar from "./CaptureBar";
 
-const FOOD_HINT = "e.g. 2 rotis and dal";
-const LATE_HINT = "Late snack?";
-const TRAINING_HINT = "e.g. bench 3 × 8";
-
 /**
  * Holds the capture bar above the tabs, over the whole screen so it can rise
  * with the keyboard and still be tapped. The workout in progress docks above it.
@@ -61,7 +57,7 @@ export default function CaptureDock() {
             </View>
           )}
           <CaptureBar
-            placeholder={training ? TRAINING_HINT : isLateSnack ? LATE_HINT : FOOD_HINT}
+            hints={training ? "training" : isLateSnack ? "late" : "day"}
             training={training}
             focused={typing}
             onFocusChange={setTyping}

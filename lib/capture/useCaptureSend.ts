@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Keyboard } from "react-native";
 import { Toast } from "@/components/ui/Toast";
 import { trackEvent } from "@/lib/analytics";
+import { ApiRequestError } from "@/lib/api/errors";
 import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
 import { copyMeal, logFood } from "@/lib/db/repositories/foodShortcutsRepository";
 import { getProfile } from "@/lib/db/repositories/profileRepository";
@@ -30,6 +31,13 @@ export default function useCaptureSend() {
   const system = useMeasurementSystem();
   const [sending, setSending] = useState(false);
 
+  /** Opens the coach, asking `text` when there is any. */
+  const askCoach = (text = "") => {
+    Keyboard.dismiss();
+    const q = text.trim();
+    router.push({ pathname: "/app/(coach)/coach", params: q ? { q } : {} });
+  };
+
   /** Reads and logs a typed meal. False when it wasn't logged; the reason has been shown. */
   const logMeal = async (text: string, slot = currentSlot()): Promise<boolean> => {
     setSending(true);
@@ -40,6 +48,19 @@ export default function useCaptureSend() {
       if (handleAuthRequiredError(error, "Sign in to log meals by typing them.")) return false;
       if (getPaywallGateReason(error)) {
         router.push({ pathname: "/app/(settings)/pro", params: { reason: "quota" } });
+        return false;
+      }
+      // The server answered, but there was no food in the words.
+      if (!(error instanceof ApiRequestError) || error.code === "not_food") {
+        Toast.show({
+          text: "Couldn't find any food in that, so nothing was logged.",
+          action: {
+            label: "Ask coach",
+            onPress: () => {
+              askCoach(text);
+            },
+          },
+        });
         return false;
       }
       Toast.show({ text: "Couldn't log that. Check your connection and try again.", variant: "error" });
@@ -93,7 +114,7 @@ export default function useCaptureSend() {
         logWater(capture.ml);
         return true;
       case "question":
-        router.push({ pathname: "/app/(coach)/coach", params: { q: capture.text } });
+        askCoach(capture.text);
         return true;
       case "set":
         router.push({ pathname: "/app/(workout)/voice-log", params: { text: capture.text } });
@@ -120,5 +141,5 @@ export default function useCaptureSend() {
     }
   };
 
-  return { send, sending, logSuggestion, logMeal };
+  return { send, sending, logSuggestion, logMeal, askCoach };
 }

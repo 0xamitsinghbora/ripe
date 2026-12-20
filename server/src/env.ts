@@ -96,6 +96,11 @@ const EnvSchema = z.object({
   S3_ACCESS_KEY_ID: optional(z.string()),
   S3_SECRET_ACCESS_KEY: optional(z.string()),
   S3_FORCE_PATH_STYLE: optionalBool(false),
+  /**
+   * Gives every signed-in user Ripe Pro. On until a payment gateway is live:
+   * set it to false then, and plans and free limits apply again.
+   */
+  EVERYONE_PRO: optionalBool(true),
   /** Billing webhook verification & checkout secrets. */
   REVENUECAT_WEBHOOK_AUTH: optional(z.string()),
   REVENUECAT_SECRET_API_KEY: optional(z.string()),

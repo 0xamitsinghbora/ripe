@@ -77,6 +77,33 @@ describe("meal analysis", () => {
     await server.close();
   });
 
+  test("a message for the coach is refused, not logged as a food", async () => {
+    const ai = fakeAi();
+    const server = await makeServer(ai);
+    for (const description of ["my knee hurts", "I want to lose weight", "tell me about creatine"]) {
+      const res = await server.call("POST", "/v1/analyze/text", { body: { description } });
+      assert.equal(res.status, 422, description);
+      assert.equal(res.json.error.code, "not_food");
+    }
+    assert.equal(ai.prompts.length, 0);
+    await server.close();
+  });
+
+  test("text the model says isn't food is refused", async () => {
+    const server = await makeServer(fakeAi([{ isFood: false, items: [] }]));
+    const res = await server.call("POST", "/v1/analyze/text", { body: { description: "zzqx frobnicated wibble" } });
+    assert.equal(res.status, 422);
+    assert.equal(res.json.error.code, "not_food");
+    await server.close();
+  });
+
+  test("one loosely matching word in a sentence isn't a food", async () => {
+    const server = await makeServer();
+    const res = await server.call("POST", "/v1/analyze/text", { body: { description: "knee wobble yesterday" } });
+    assert.deepEqual(res.json.items, []);
+    await server.close();
+  });
+
   test("a correction swaps one food for another", async () => {
     const server = await makeServer();
     const res = await server.call("POST", "/v1/analyze/correct", {
