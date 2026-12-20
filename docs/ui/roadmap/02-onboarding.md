@@ -269,7 +269,7 @@ Tie progress to the real work the step already waits for; if it is a single wait
 
 ## As built: where the app differs, and why
 
-- **Consent (new, after OB-01):** before the first question, "Can we use your health details?" needs "I agree". "Share how I use the app" is a separate switch there, off by default.
+- **Consent (new, after OB-01):** before the first question, "Can we use your health details?" needs "I agree". "Share how I use the app" is a separate switch there, off by default. People who set up Ripe before this step are asked once over the app (`HealthConsentGate`); only Account and Delete account stay reachable without agreeing.
 - **Health check (OB-06):** women can also pick "I'm pregnant" or "I'm breastfeeding", one at a time. Either one leaves "Stay as I am" as the only goal and turns off calorie cuts. Pregnant users skip the waist step. Both change later in You, Change goal, "Something else changed", "My health".
 - **Weight (OB-08):** the title is "Your weight today", so the number clears the keypad on a 640 dp tall phone.
 - **Waist (OB-09):** it still asks for the trouser size in inches. The body estimate is built on that, not on a tape measure.
