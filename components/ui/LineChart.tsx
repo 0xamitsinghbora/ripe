@@ -1,3 +1,5 @@
+import { chartTicks } from "@/lib/ui/chartTicks";
+import { fontAssets, fontFamilyFor } from "@/lib/ui/fonts";
 import type { ColorName } from "@/lib/ui/getColor";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space, typeScale } from "@/lib/ui/tokens";
@@ -9,15 +11,15 @@ import {
   DashPathEffect,
   Group,
   Line,
-  matchFont,
   Path,
   Rect,
   Skia,
   Text as SkiaText,
+  useFont,
   vec,
 } from "@shopify/react-native-skia";
 import { useEffect, useMemo, useState } from "react";
-import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "react-native";
 import AnimateableText from "react-native-animateable-text";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -33,7 +35,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import Text from "./Text";
 
 export type ChartDatum = {
-  /** Shown in the scrub tooltip: "Nov 12", "Week of Nov 3". */
+  /** Shown in the scrub tooltip: "12 Nov", "Week of 3 Nov". */
   label: string;
   /** Shorter x-axis label; falls back to `label`. */
   axisLabel?: string;
@@ -72,30 +74,15 @@ const PLOT_TOP = 10;
 const PLOT_RIGHT = 8;
 const Y_LABEL_GAP = 10;
 const MAX_X_LABELS = 4;
+const X_LABEL_GAP = 12;
+/** Axis text grows with the phone's text size, up to here: the line still needs its room. */
+const MAX_TEXT_SCALE = 1.5;
 const LINE_W = 2.5;
 const TOOLTIP_GAP = 12;
 const TOOLTIP_H = 44;
 const TOOLTIP_PAD_X = space.md;
 const TOOLTIP_VALUE_SIZE = typeScale.subhead.fontSize;
 const TOOLTIP_LABEL_SIZE = typeScale.caption.fontSize;
-
-/** Round step for ~`count` grid lines over [min, max]. */
-function niceTicks(min: number, max: number, minStep = 0, count = 3) {
-  if (min === max) {
-    const pad = Math.abs(min) * 0.05 || 1;
-    min -= pad;
-    max += pad;
-  }
-  const raw = (max - min) / count;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const norm = raw / mag;
-  const step = Math.max((norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag, minStep);
-  const lo = Math.floor(min / step) * step;
-  const hi = Math.ceil(max / step) * step;
-  const ticks: number[] = [];
-  for (let t = lo; t <= hi + step / 2; t += step) ticks.push(Number(t.toFixed(10)));
-  return { lo, hi, step, ticks };
-}
 
 /**
  * Monotone cubic (Fritsch–Carlson): smooth like a spline, but never overshoots
@@ -167,27 +154,26 @@ export default function LineChart({
   const { tint: bandTint } = useColorFamily("fiber");
   const [width, setWidth] = useState(0);
 
-  const [font, valueFont, labelFont] = useMemo(() => {
-    const fontFamily = Platform.select({ ios: "Helvetica", default: "sans-serif" });
-    return [
-      matchFont({ fontFamily, fontSize: typeScale.caption.fontSize }),
-      matchFont({ fontFamily, fontSize: TOOLTIP_VALUE_SIZE, fontWeight: "600" }),
-      matchFont({ fontFamily, fontSize: TOOLTIP_LABEL_SIZE, fontWeight: "500" }),
-    ];
-  }, []);
+  const scale = Math.min(useWindowDimensions().fontScale, MAX_TEXT_SCALE);
+  const axisSize = typeScale.caption.fontSize * scale;
+  const tooltipH = TOOLTIP_H * Math.max(1, scale);
+  const font = useFont(fontAssets.PlusJakartaSans_500Medium, axisSize);
+  const valueFont = useFont(fontAssets.PlusJakartaSans_600SemiBold, TOOLTIP_VALUE_SIZE * scale);
+  const labelFont = useFont(fontAssets.PlusJakartaSans_500Medium, TOOLTIP_LABEL_SIZE * scale);
+  const hasData = data.some((d) => d.value != null);
 
   // As numbers: a band written inline is a new object on every render.
   const bandLow = band?.low;
   const bandHigh = band?.high;
   const model = useMemo(() => {
     const values = data.map((d) => d.value).filter((v): v is number => v != null);
-    if (width === 0 || values.length === 0) return null;
+    if (width === 0 || values.length === 0 || !font || !valueFont || !labelFont) return null;
 
     const measured = data.map((d) => d.dot).filter((v): v is number => v != null);
-    const { lo, hi, step, ticks } = niceTicks(
+    const { lo, hi, step, ticks } = chartTicks(
       Math.min(...values, ...measured, goal ?? Infinity, bandLow ?? Infinity),
       Math.max(...values, ...measured, goal ?? -Infinity, bandHigh ?? -Infinity),
-      wholeNumbers ? 1 : 0,
+      wholeNumbers ? 1 : 0.1,
     );
     const fmtAxis = (t: number) => (step < 1 ? t.toFixed(1) : String(Math.round(t)));
     const tickLabels = ticks.map(fmtAxis);
@@ -195,7 +181,7 @@ export default function LineChart({
 
     const plotLeft = yLabelW + Y_LABEL_GAP;
     const plotRight = width - PLOT_RIGHT;
-    const plotBottom = height - X_AXIS_H;
+    const plotBottom = height - X_AXIS_H * Math.max(1, scale);
     const plotW = plotRight - plotLeft;
     const plotH = plotBottom - PLOT_TOP;
     const n = data.length;
@@ -211,16 +197,27 @@ export default function LineChart({
     const line = monotonePath(points);
     const dots = data.flatMap((d, i) => (d.dot == null ? [] : [{ x: xAt(i), y: yAt(d.dot), i }]));
 
-    const grid = ticks.map((t, k) => ({ y: yAt(t), label: tickLabels[k] }));
+    // On a short chart with large text, number every second line (or third…).
+    const tickGap = ticks.length > 1 ? plotH / (ticks.length - 1) : plotH;
+    const every = Math.max(1, Math.ceil((axisSize * 1.15) / tickGap));
+    const grid = ticks.map((t, k) => ({ y: yAt(t), label: k % every === 0 ? tickLabels[k] : "" }));
 
-    const labelCount = Math.min(MAX_X_LABELS, n);
-    const xLabels = Array.from({ length: labelCount }, (_, k) => {
-      const i = labelCount === 1 ? 0 : Math.round((k * (n - 1)) / (labelCount - 1));
-      const text = data[i].axisLabel ?? data[i].label;
-      const w = font.measureText(text).width;
-      const x = Math.min(Math.max(xAt(i) - w / 2, plotLeft), width - w);
-      return { x, text, key: i };
-    });
+    const xLabelsFor = (count: number) =>
+      Array.from({ length: count }, (_, k) => {
+        const i = count === 1 ? 0 : Math.round((k * (n - 1)) / (count - 1));
+        const text = data[i].axisLabel ?? data[i].label;
+        const w = font.measureText(text).width;
+        const x = Math.min(Math.max(xAt(i) - w / 2, plotLeft), width - w);
+        return { x, text, w, key: i };
+      });
+    // Fewer dates when they would run into each other.
+    let xLabels = xLabelsFor(Math.min(MAX_X_LABELS, n));
+    while (
+      xLabels.length > 2 &&
+      xLabels.some((l, k) => k > 0 && l.w > 0 && l.x < xLabels[k - 1].x + xLabels[k - 1].w + X_LABEL_GAP)
+    ) {
+      xLabels = xLabelsFor(xLabels.length - 1);
+    }
 
     const valueText = points.map((p) => {
       const v = formatValue(p.v);
@@ -255,7 +252,7 @@ export default function LineChart({
       valueText,
       labelText,
     };
-  }, [data, width, height, font, valueFont, labelFont, formatValue, goal, goalLabel, bandLow, bandHigh, unit, wholeNumbers]);
+  }, [data, width, height, font, valueFont, labelFont, formatValue, goal, goalLabel, bandLow, bandHigh, unit, wholeNumbers, scale, axisSize]);
 
   // Draw-in on data change.
   const progress = useSharedValue(0);
@@ -330,7 +327,7 @@ export default function LineChart({
     const x = xs[active.value];
     const y = ys[active.value];
     const left = Math.min(Math.max(x - tooltipW / 2, 0), width - tooltipW);
-    const above = y - TOOLTIP_H - TOOLTIP_GAP;
+    const above = y - tooltipH - TOOLTIP_GAP;
     const top = above >= 0 ? above : y + TOOLTIP_GAP;
     return { opacity: 1, transform: [{ translateX: left }, { translateY: top }] };
   });
@@ -347,7 +344,7 @@ export default function LineChart({
     if (w !== width) setWidth(w);
   };
 
-  if (width > 0 && !model) {
+  if (width > 0 && !hasData) {
     return (
       <View style={[styles.empty, { height }]} onLayout={onLayout}>
         <Text variant="subhead" tone="textTertiary">
@@ -383,7 +380,7 @@ export default function LineChart({
                 />
               ) : null}
               {model.grid.map((g) => (
-                <Group key={g.label}>
+                <Group key={g.y}>
                   <Line
                     p1={vec(model.plotLeft, g.y)}
                     p2={vec(model.plotRight, g.y)}
@@ -392,7 +389,7 @@ export default function LineChart({
                   />
                   <SkiaText
                     x={0}
-                    y={g.y + 4}
+                    y={g.y + axisSize * 0.35}
                     text={g.label}
                     font={font}
                     color={color("textTertiary")}
@@ -469,12 +466,13 @@ export default function LineChart({
               pointerEvents="none"
               style={[
                 styles.tooltip,
-                { width: tooltipW, backgroundColor: color("accent") },
+                { width: tooltipW, height: tooltipH, backgroundColor: color("accent") },
                 tooltipStyle,
               ]}
             >
               <AnimateableText
                 animatedProps={valueProps}
+                maxFontSizeMultiplier={MAX_TEXT_SCALE}
                 style={[
                   styles.tooltipValue,
                   { color: color("onAccent"), fontVariant: ["tabular-nums"] },
@@ -482,6 +480,7 @@ export default function LineChart({
               />
               <AnimateableText
                 animatedProps={labelProps}
+                maxFontSizeMultiplier={MAX_TEXT_SCALE}
                 style={[styles.tooltipLabel, { color: color("onAccent", 0.65) }]}
               />
             </Animated.View>
@@ -501,7 +500,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     left: 0,
-    height: TOOLTIP_H,
     paddingHorizontal: TOOLTIP_PAD_X,
     borderRadius: radius.sm,
     alignItems: "center",
@@ -509,17 +507,17 @@ const styles = StyleSheet.create({
   },
   tooltipValue: {
     fontSize: TOOLTIP_VALUE_SIZE,
-    fontWeight: "600",
+    fontFamily: fontFamilyFor("text", 600),
     includeFontPadding: false,
   },
   tooltipLabel: {
     fontSize: TOOLTIP_LABEL_SIZE,
-    fontWeight: "500",
+    fontFamily: fontFamilyFor("text", 500),
     includeFontPadding: false,
   },
 });
 
-/** "12 values, Nov 1 to Nov 30. Latest 71.2 kg, lowest 70.8 kg, highest 73 kg." for screen readers. */
+/** "12 values, 1 Nov to 30 Nov. Latest 71.2 kg, lowest 70.8 kg, highest 73 kg." for screen readers. */
 function chartSummary(
   data: ChartDatum[],
   format: (value: number) => string,

@@ -21,7 +21,7 @@ function toSeries(map: Record<string, number | null>, take: number | null, g: Gr
     if (g === "month") {
       return { label: format(date, "MMM yyyy"), axisLabel: format(date, "MMM"), value };
     }
-    const day = format(date, "MMM d");
+    const day = format(date, "d MMM");
     return { label: g === "week" ? `Week of ${day}` : day, axisLabel: day, value };
   });
 }
