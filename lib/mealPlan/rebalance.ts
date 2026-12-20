@@ -48,7 +48,8 @@ export function rebalanceDay(params: {
 /** Grams a portion is rounded to, as the engine does. */
 const STEP_G = 5;
 
-function scaleMeal(meal: DietPlanMeal, scale: number): DietPlanMeal {
+/** A meal with every portion scaled, and its totals with it. */
+export function scaleMeal(meal: DietPlanMeal, scale: number): DietPlanMeal {
   const foods = meal.foods.map((food) => scaleFood(food, scale));
   const sum = (pick: (f: DietPlanMealFood) => number) => round1(foods.reduce((s, f) => s + pick(f), 0));
   const totalMacros = { protein: sum((f) => f.macros.protein), carbs: sum((f) => f.macros.carbs), fat: sum((f) => f.macros.fat) };

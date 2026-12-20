@@ -21,6 +21,8 @@ type Props = {
   index: number;
   diet: DietaryPreference;
   meal: DietPlanMeal;
+  /** How much of the planned portion is on the plate, so the amounts here match it. */
+  portion: number;
   /** Which of the meal's foods is being swapped; null closes the sheet. */
   foodIndex: number | null;
   onClose: () => void;
@@ -38,7 +40,7 @@ export default function FoodSwapSheet({ foodIndex, onClose, ...rest }: Props) {
   );
 }
 
-function Options({ plan, day, index, diet, meal, foodIndex, onClose }: Props & { foodIndex: number }) {
+function Options({ plan, day, index, diet, meal, portion, foodIndex, onClose }: Props & { foodIndex: number }) {
   const { data } = useProfile();
   const foodName = useFoodName();
   const food = meal.foods.at(foodIndex);
@@ -93,7 +95,7 @@ function Options({ plan, day, index, diet, meal, foodIndex, onClose }: Props & {
                 <View style={styles.text}>
                   <Text weight="600">{option.label}</Text>
                   <Text variant="caption" tone="textSecondary" numeric>
-                    {`${Math.round(option.food.grams)} g · ${Math.round(option.food.calories ?? 0)} kcal`}
+                    {`${Math.round(option.food.grams * portion)} g · ${Math.round((option.food.calories ?? 0) * portion)} kcal`}
                   </Text>
                 </View>
                 {option.why ? (

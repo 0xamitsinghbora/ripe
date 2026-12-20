@@ -7,7 +7,8 @@ import IconTile from "@/components/ui/IconTile";
 import PressableScale from "@/components/ui/PressableScale";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import { useMealPlan, useMealsOfDay, usePlanDay, useProfile } from "@/lib/db/hooks";
+import { useAllMeals, useMealPlan, useMealsOfDay, usePlanDay, useProfile } from "@/lib/db/hooks";
+import { planTargets, todayPortions } from "@/lib/mealPlan/dayPortions";
 import { dayKey, nextPlanMealIndex, planDayFor, planMealKey } from "@/lib/mealPlan/planDay";
 import planMealLabel from "@/lib/mealPlan/planMealLabel";
 import { dayOf } from "@/lib/progress/streaks";
@@ -24,18 +25,22 @@ export type NextPlanMeal = {
 /**
  * The first of the day's planned meals not yet eaten, skipped, or logged some
  * other way (a lunch logged by photo covers the planned lunch). Null without a
- * plan or once the day's plan is done.
+ * plan or once the day's plan is done. Only for today: portions follow today's log.
  */
 export function useNextPlanMeal(date: Date): NextPlanMeal | null {
   const plan = useMealPlan();
-  const rollover = dayRollover(useProfile().data);
+  const { data, targets } = useProfile();
+  const rollover = dayRollover(data);
+  const logged = useAllMeals();
   const dayLog = usePlanDay(dayKey(date));
   const loggedOnDay = useMealsOfDay(dayOf(date.getTime(), rollover));
   if (!plan) return null;
   const day = planDayFor(plan, date);
   const index = nextPlanMealIndex(day.meals, dayLog, loggedOnDay);
   if (index < 0) return null;
-  const meal = day.meals[index];
+  // The portion that fits what's logged already, as the Food tab shows it.
+  const { meals } = todayPortions({ meals: day.meals, log: dayLog, logged, targets: planTargets(plan, targets), today: date });
+  const meal = meals[index];
   return { meal, key: planMealKey(meal, index), slot: planMealLabel(meal, index, rollover) };
 }
 
@@ -60,7 +65,7 @@ export default function HomeMealPlanCard({ next }: { next: NextPlanMeal }) {
       >
         <IconTile family={look.family} icon={look.icon} size={52} />
         <View style={styles.text}>
-          <Text variant="overline" tone="textSecondary" numberOfLines={1}>
+          <Text variant="overline" tone="textSecondary" numberOfLines={2}>
             {`Up next · ${slot}`}
           </Text>
           <Text weight="700" numberOfLines={2}>
