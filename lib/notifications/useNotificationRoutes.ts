@@ -10,7 +10,7 @@ import goHome from "@/lib/ui/goHome";
 import logError from "@/lib/utils/logError";
 import { LOG_USUAL_ACTION, OTHER_MEAL_ACTION } from "./actions";
 import { claimTap } from "./answeredTaps";
-import { answerMealTap, registerNotificationTask } from "./backgroundLog";
+import { answerMealTap } from "./backgroundLog";
 import type { NotificationRoute } from "./planner";
 import { readMealTap, tapKey } from "./usualTap";
 
@@ -44,10 +44,6 @@ function logUsual(mealId: string, slot: unknown): boolean {
  */
 export default function useNotificationRoutes(isReady: boolean): void {
   const router = useRouter();
-
-  useEffect(() => {
-    void registerNotificationTask();
-  }, []);
 
   useEffect(() => {
     if (!isReady) return;

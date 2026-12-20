@@ -79,7 +79,7 @@ export function defineNotificationTask(): void {
   });
 }
 
-/** Tells Android to run the task on button presses. Remembered by the phone across launches. */
+/** Tells Android to run the task on button presses. Call it from index.ts as well: registering later, from a screen, fails in development builds. */
 export async function registerNotificationTask(): Promise<void> {
   if (Platform.OS !== "android") return;
   try {
