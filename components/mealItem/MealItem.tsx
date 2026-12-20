@@ -36,7 +36,7 @@ import useColors from "@/lib/ui/useColors";
 import scaleMacrosPer100g from "@/lib/utils/nutrition/scaleMacrosPer100g";
 import { dayRollover, type MealItem as MealItemType } from "@/shared/domain";
 import { foodUnit, stepGrams } from "@/shared/food/foodUnits";
-import { parseLocaleFloat } from "@/shared/math";
+import { formatInteger, parseLocaleFloat } from "@/shared/math";
 import HandyMeasures from "./HandyMeasures";
 import PortionSizePicker from "./PortionSizePicker";
 import ReportFoodModal from "./ReportFoodModal";
@@ -153,7 +153,7 @@ export default function MealItem({ item }: { item: MealItemType }) {
               <View style={styles.grow}>
                 <Text variant="headline">{item.name}</Text>
                 <Text variant="title1" weight="800" numeric>
-                  {`${Math.round(macros.calories).toLocaleString()} kcal`}
+                  {`${formatInteger(macros.calories)} kcal`}
                 </Text>
               </View>
             </View>

@@ -1,7 +1,9 @@
+import { formatInteger } from "@/shared/math";
+
 /** One day of the last seven, today last. `value` null: nothing logged. */
 export type CalorieDay = { name: string; value: number | null };
 
-const kcal = (value: number) => Math.round(value).toLocaleString("en-US");
+const kcal = (value: number) => formatInteger(value);
 
 /**
  * One sentence about the last seven days against the target. Today is still

@@ -11,6 +11,7 @@ import { space } from "@/lib/ui/tokens";
 import CatalogRecipeBody from "./CatalogRecipeBody";
 import RecipeNumbers from "./RecipeNumbers";
 import RecipeRating from "./RecipeRating";
+import { formatInteger } from "@/shared/math";
 
 type Props = {
   recipe: CatalogRecipe;
@@ -90,7 +91,7 @@ export default function CravingResult({ recipe, slot, realThingNote, onSwap, onS
             family="carbs"
             icon={StarIcon}
             title="Or have the real thing"
-            subtitle={`${Math.round(usual.calories).toLocaleString()} kcal. ${realThingNote}`}
+            subtitle={`${formatInteger(usual.calories)} kcal. ${realThingNote}`}
             onPress={onRealThing}
           />
         </ListSection>

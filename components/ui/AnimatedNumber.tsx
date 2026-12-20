@@ -1,5 +1,6 @@
 import useCountUp from "@/lib/ui/useCountUp";
 import Text, { type TextProps } from "./Text";
+import { formatInteger } from "@/shared/math";
 
 type Props = Omit<TextProps, "children" | "numeric"> & {
   value: number;
@@ -9,7 +10,7 @@ type Props = Omit<TextProps, "children" | "numeric"> & {
   suffix?: string;
 };
 
-const defaultFormat = (v: number) => Math.round(v).toLocaleString();
+const defaultFormat = (v: number) => formatInteger(v);
 
 /**
  * A number that counts to its new value instead of jumping (calories, macros,

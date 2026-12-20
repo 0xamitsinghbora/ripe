@@ -1,5 +1,6 @@
 import type { MealType } from "@/shared/domain";
 import { isNightShiftRollover } from "../progress/streaks";
+import { formatInteger } from "@/shared/math";
 
 /**
  * Selectable meal slots for manual entry, in the order shown to the user.
@@ -46,5 +47,5 @@ export function mealTypeLabel(value: string, rolloverMinutes = 0): string {
 
 /** Compact "420 kcal, 28 g protein" summary line for meal rows and cards. */
 export function formatMealSummary(calories: number, protein: number): string {
-  return `${Math.round(calories).toLocaleString()} kcal, ${Math.round(protein)} g protein`;
+  return `${formatInteger(calories)} kcal, ${Math.round(protein)} g protein`;
 }

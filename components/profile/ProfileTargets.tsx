@@ -7,6 +7,7 @@ import { radius, space, type FamilyKey } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
 import useLargeText from "@/lib/ui/useLargeText";
 import type { Targets } from "@/shared/domain";
+import { formatInteger } from "@/shared/math";
 
 function Macro({ family, label, grams }: { family: FamilyKey; label: string; grams: number }) {
   const { data: dot, ink } = useColorFamily(family);
@@ -52,7 +53,7 @@ export default function ProfileTargets({ targets }: { targets: Targets }) {
       <View style={[styles.columns, isLarge && styles.wrapped]}>
         <View accessible accessibilityLabel={`${Math.round(targets.calories)} kcal`} style={[styles.column, isLarge && styles.half]}>
           <Text variant="headline" weight="800" numeric numberOfLines={1} adjustsFontSizeToFit>
-            {Math.round(targets.calories).toLocaleString("en-IN")}
+            {formatInteger(targets.calories)}
           </Text>
           <Text variant="caption" weight="600" tone="textSecondary">
             kcal

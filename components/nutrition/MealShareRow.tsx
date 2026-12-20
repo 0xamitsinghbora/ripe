@@ -7,6 +7,7 @@ import { mealTypeLabel } from "@/lib/meal/mealTypes";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import type { Meal } from "@/shared/domain";
+import { formatInteger } from "@/shared/math";
 
 type Props = {
   meal: Meal;
@@ -21,7 +22,7 @@ export default function MealShareRow({ meal, ratio, rollover, onPress }: Props) 
   const { color } = useColors();
   const look = mealSlot(meal.mealType);
   const slot = mealTypeLabel(meal.mealType ?? "snack", rollover);
-  const kcal = Math.round(meal.totalMacros?.calories ?? 0).toLocaleString();
+  const kcal = formatInteger(meal.totalMacros?.calories ?? 0);
   return (
     <PressableRow
       accessibilityRole="button"

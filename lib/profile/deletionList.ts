@@ -1,6 +1,8 @@
+import { formatNumber } from "@/shared/math";
+
 type Counts = { meals: number; weighIns: number; workouts: number; hasPlans: boolean; photos: number; inFamily: boolean };
 
-const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
+const count = (n: number, one: string, many: string) => `${formatNumber(n)} ${n === 1 ? one : many}`;
 
 /** What deleting the account takes away, one line each; nothing the user doesn't have. */
 export function deletionList({ meals, weighIns, workouts, hasPlans, photos, inFamily }: Counts): string[] {

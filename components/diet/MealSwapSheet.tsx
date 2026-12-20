@@ -28,6 +28,7 @@ import useColors from "@/lib/ui/useColors";
 import type { MealSwapPreference } from "@/shared/api";
 import { dayRollover } from "@/shared/domain";
 import type { DietPlan, DietPlanMeal } from "@/shared/plans";
+import { formatInteger } from "@/shared/math";
 
 export type { SwapTarget };
 
@@ -95,7 +96,7 @@ function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) 
   };
 
   const option = (meal: DietPlanMeal) => {
-    const numbers = `${Math.round(meal.totalCalories).toLocaleString()} kcal · ${Math.round(meal.totalMacros?.protein ?? 0)} g protein`;
+    const numbers = `${formatInteger(meal.totalCalories)} kcal · ${Math.round(meal.totalMacros?.protein ?? 0)} g protein`;
     const reason = swapReason(meal, original, { preference, pantry: data?.pantryStaples });
     return (
       <PressableRow

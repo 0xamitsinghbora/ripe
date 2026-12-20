@@ -22,6 +22,7 @@ import Button from "@/components/ui/Button";
 import { planTargets } from "@/lib/onboarding/planTargets";
 import { maternityOf } from "@/shared/domain";
 import { useStepBack } from "./OnboardingAdvance";
+import { formatInteger } from "@/shared/math";
 
 export type OnboardingStepType = {
   screen: React.ReactElement;
@@ -196,6 +197,6 @@ export const revealStep: OnboardingStepType = {
   // Nothing to press while the plan is being made.
   hideNext: ({ hasCreatedPlan }) => !hasCreatedPlan,
   nextLabel: ({ data }) =>
-    `Start with ${Math.round(planTargets(data, Date.now()).detail.targets.calories).toLocaleString()}`,
+    `Start with ${formatInteger(planTargets(data, Date.now()).detail.targets.calories)}`,
   below: ({ hasCreatedPlan }) => (hasCreatedPlan ? <AdjustPaceButton /> : null),
 };

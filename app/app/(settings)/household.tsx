@@ -18,6 +18,7 @@ import useColorFamily from "@/lib/ui/useColorFamily";
 import useColors from "@/lib/ui/useColors";
 import type { HouseholdSettings, ProfileData } from "@/shared/domain";
 import { encodeHouseholdInvite } from "@/shared/plans/household";
+import { formatInteger } from "@/shared/math";
 
 type PersonProps = {
   family: FamilyKey;
@@ -32,7 +33,7 @@ function Person({ family, name, kcal, diet, onPress }: PersonProps) {
   const { color } = useColors();
   const { tint, ink } = useColorFamily(family);
   const about = [
-    kcal === undefined ? undefined : `${Math.round(kcal).toLocaleString("en-IN")} kcal`,
+    kcal === undefined ? undefined : `${formatInteger(kcal)} kcal`,
     getDietaryPreferenceLabel(diet ?? "none"),
   ]
     .filter(Boolean)

@@ -105,7 +105,7 @@ void test("weekly report carries the week's numbers when there are some", () => 
     weekly: { daysLogged: 5, avgCalories: 1560.4, avgProtein: 71.2 },
   }).find((x) => x.kind === "weekly");
   assert.ok(n);
-  assert.equal(n.body, `5 of 7 days logged · ${(1560).toLocaleString()} kcal and 71 g protein a day. Tap for your week.`);
+  assert.equal(n.body, "5 of 7 days logged · 1,560 kcal and 71 g protein a day. Tap for your week.");
 });
 
 void test("settings switch kinds off", () => {

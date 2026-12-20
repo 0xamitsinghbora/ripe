@@ -27,9 +27,10 @@ import { macroRange, rebalanceMacros, withCalories, type Macro } from "@/lib/nut
 import { proteinReason, targetsNote } from "@/lib/nutrition/targetReasons";
 import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
+import { formatInteger } from "@/shared/math";
 
 const KCAL_STEP = 50;
-const kcal = (n: number) => Math.round(n).toLocaleString("en-IN");
+const kcal = (n: number) => formatInteger(n);
 
 /** YU-02: how the day's numbers were made, and a nudge either way. Every tap saves. */
 export default function TargetsScreen() {

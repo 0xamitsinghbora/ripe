@@ -9,6 +9,7 @@ import type { TypedPrices } from "@/lib/mealPlan/planSetup";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { PRICED_STAPLES, type PricedStaple } from "@/shared/domain";
+import { formatMoneyWhole } from "@/shared/math";
 import type { DietaryPreference } from "@/shared/plans";
 
 const STAPLES: Record<PricedStaple, { label: string; unit: string; typical: number; notFor: DietaryPreference[] }> = {
@@ -64,7 +65,7 @@ export default function StaplePriceRows({ prices, currencySymbol, diet, onChange
             trailing={
               <View style={styles.price}>
                 <Text variant="subhead" tone="textSecondary">
-                  {`${currencySymbol}${(typed > 0 ? typed : typical).toLocaleString("en-IN")} a ${unit}`}
+                  {`${formatMoneyWhole(currencySymbol, typed > 0 ? typed : typical)} a ${unit}`}
                 </Text>
                 <PencilIcon size={16} color={color("textSecondary")} />
               </View>

@@ -22,6 +22,7 @@ import { space } from "@/lib/ui/tokens";
 import { formatLocalDate } from "@/lib/units/temporal";
 import { dayRollover } from "@/shared/domain";
 import type { PauseReason } from "@/shared/nutrition/dayTargets";
+import { formatInteger } from "@/shared/math";
 
 const REASONS: { key: PauseReason; label: string }[] = [
   { key: "unwell", label: "Unwell" },
@@ -34,7 +35,7 @@ const REASONS: { key: PauseReason; label: string }[] = [
 const RESTARTS = ["In 3 days", "Monday", "Pick a date"] as const;
 type Restart = (typeof RESTARTS)[number];
 
-const kcal = (value: number) => Math.round(value).toLocaleString("en-IN");
+const kcal = (value: number) => formatInteger(value);
 
 /** DT-05: a break from the plan, with a date it comes back by itself. */
 export default function PausePlanScreen() {

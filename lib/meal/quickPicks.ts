@@ -1,5 +1,6 @@
 import type { MealItemInput } from "@/shared/domain";
 import { formatAmount } from "@/lib/food/formatAmount";
+import { formatInteger } from "@/shared/math";
 
 /** Something that can go in the basket: a food, a saved meal, or a meal eaten before. */
 export type QuickPick = {
@@ -48,7 +49,7 @@ export function matchingPicks<T extends QuickPick>(picks: readonly T[], query: s
 /** "Add 2 foods · 610 kcal"; "Add" while the basket is empty. */
 export function basketLabel(basket: readonly QuickPick[]): string {
   if (basket.length === 0) return "Add";
-  const kcal = Math.round(basket.reduce((sum, pick) => sum + pick.kcal, 0)).toLocaleString("en-US");
+  const kcal = formatInteger(basket.reduce((sum, pick) => sum + pick.kcal, 0));
   return `Add ${basket.length === 1 ? "1 food" : `${basket.length} foods`} · ${kcal} kcal`;
 }
 

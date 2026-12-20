@@ -5,6 +5,7 @@ import PressableRow from "@/components/ui/PressableRow";
 import { ROW_INSET } from "@/components/ui/ListRow";
 import Text from "@/components/ui/Text";
 import { space, type FamilyKey } from "@/lib/ui/tokens";
+import { formatInteger } from "@/shared/math";
 
 type Props = {
   name: string;
@@ -22,7 +23,7 @@ type Props = {
 
 /** One food or meal in a list: icon tile, name with a detail line, and its calories. */
 export default function FoodRow({ name, meta, calories, family, icon, onPress, onLongPress, actions }: Props) {
-  const kcal = Math.round(calories).toLocaleString();
+  const kcal = formatInteger(calories);
   const content = (
     <View style={styles.row}>
       <IconTile family={family} icon={icon} />

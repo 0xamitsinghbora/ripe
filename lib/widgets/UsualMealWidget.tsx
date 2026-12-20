@@ -4,6 +4,7 @@ import { FlexWidget, SvgWidget, TextWidget } from "react-native-android-widget";
 import { mealTypeLabel } from "@/lib/meal/mealTypes";
 import { Card, Label, LOG_USUAL, WIDGET_LINKS, type WidgetColors } from "./parts";
 import type { WidgetSnapshot } from "./snapshot";
+import { formatNumber } from "@/shared/math";
 
 /** Lucide's "utensils", drawn here because widgets take no React icons. */
 const utensils = (stroke: string) =>
@@ -15,7 +16,7 @@ export default function UsualMealWidget({ snapshot, c }: { snapshot: WidgetSnaps
   const meal = mealTypeLabel(slot);
   const offer = logged ? null : usual;
   const { tint, ink } = c.family("carbs");
-  const line = (name: string, calories: number) => `${name} · ${calories.toLocaleString("en-US")}`;
+  const line = (name: string, calories: number) => `${name} · ${formatNumber(calories)}`;
   return (
     <Card c={c} uri={WIDGET_LINKS.open} row>
       <FlexWidget

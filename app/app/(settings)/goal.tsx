@@ -26,6 +26,7 @@ import { goalChanges } from "@/lib/nutrition/goalChanges";
 import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
 import { maternityOf, type Profile, type ProfileData } from "@/shared/domain";
+import { formatInteger } from "@/shared/math";
 
 const DIRECTION_LABELS: Record<GoalDirection, string> = {
   lose: "Lose weight",
@@ -80,7 +81,7 @@ function GoalForm({ profile, data }: { profile: Profile; data: ProfileData }) {
   };
   const preview = planProfileFor(profile, { data: next }, now);
   const isSame = picked.key === saved.key && (isKeeping || pace === savedPace);
-  const kcal = Math.round(preview.targets.calories).toLocaleString("en-IN");
+  const kcal = formatInteger(preview.targets.calories);
 
   const save = () => {
     completeOnboarding({ data: next });

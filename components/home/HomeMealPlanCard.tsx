@@ -15,6 +15,7 @@ import { dayOf } from "@/lib/progress/streaks";
 import { space } from "@/lib/ui/tokens";
 import { dayRollover } from "@/shared/domain";
 import type { DietPlanMeal } from "@/shared/plans";
+import { formatInteger } from "@/shared/math";
 
 export type NextPlanMeal = {
   meal: DietPlanMeal;
@@ -49,7 +50,7 @@ export default function HomeMealPlanCard({ next }: { next: NextPlanMeal }) {
   const router = useRouter();
   const { meal, key, slot } = next;
   const look = mealSlot(meal.mealType);
-  const kcal = `${Math.round(meal.totalCalories).toLocaleString()} kcal`;
+  const kcal = `${formatInteger(meal.totalCalories)} kcal`;
 
   return (
     <Surface padding="none" style={styles.card}>

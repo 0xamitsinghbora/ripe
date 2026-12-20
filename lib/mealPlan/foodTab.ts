@@ -1,6 +1,7 @@
 import { addDays, differenceInCalendarDays, format, startOfDay } from "date-fns";
 import type { DietPlan, DietPlanMeal } from "@/shared/plans";
 import { formatPrepTask, weekPrep } from "./prep";
+import { formatInteger } from "@/shared/math";
 
 /** The seven days of the week `today` is in, from the user's first day of the week (0 = Sunday). */
 export function weekDates(today: Date, firstDay: number): Date[] {
@@ -33,7 +34,7 @@ export function nextPrepCard(
 /** What the plan is being matched to, as the steps shown while it's made. */
 export function makingSteps(input: { calories: number; mealsPerDay?: number; meatDays?: number }): string[] {
   return [
-    `Matching ${Math.round(input.calories).toLocaleString("en-US")} kcal a day`,
+    `Matching ${formatInteger(input.calories)} kcal a day`,
     input.mealsPerDay ? `Picking ${input.mealsPerDay * 7} meals you'll like` : "Picking meals you'll like",
     ...(input.meatDays
       ? [`Keeping ${input.meatDays === 1 ? "1 day" : `${input.meatDays} days`} for meat, fish or eggs`]
@@ -45,7 +46,7 @@ export function makingSteps(input: { calories: number; mealsPerDay?: number; mea
 
 /** "Breakfast · 320 kcal · 15 min". On a narrow phone it only breaks between the parts. */
 export function planMealMeta(slot: string, meal: Pick<DietPlanMeal, "totalCalories">, timing?: string): string {
-  return [slot, `${Math.round(meal.totalCalories).toLocaleString("en-US")} kcal`, timing]
+  return [slot, `${formatInteger(meal.totalCalories)} kcal`, timing]
     .filter((part) => part !== undefined)
     .map((part) => part.replace(/ /g, "\u00a0"))
     .join(" · ");

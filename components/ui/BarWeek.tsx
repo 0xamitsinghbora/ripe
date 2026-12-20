@@ -3,6 +3,7 @@ import { barWeekMax, barWeekSummary, type BarDay } from "@/lib/ui/barWeek";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import Text from "./Text";
+import { formatInteger } from "@/shared/math";
 
 type Props = {
   days: readonly BarDay[];
@@ -38,7 +39,7 @@ export default function BarWeek({ days, title, highlightIndex, target, height = 
           <View key={day.name} style={styles.column}>
             {day.value !== null && i === highlightIndex ? (
               <Text variant="overline" numeric numberOfLines={1} style={styles.value}>
-                {Math.round(day.value).toLocaleString()}
+                {formatInteger(day.value)}
               </Text>
             ) : null}
             <View

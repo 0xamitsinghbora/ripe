@@ -15,7 +15,7 @@ import { space } from "@/lib/ui/tokens";
 import { kgToLbs } from "@/lib/units/conversions";
 import { formatWeight } from "@/lib/units/localization";
 import { formatLocalDate } from "@/lib/units/temporal";
-import { WEEK_MS } from "@/shared/math";
+import { formatNumber, WEEK_MS } from "@/shared/math";
 import { createContext, useContext, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { DumbbellIcon, FlagIcon, StarIcon } from "lucide-react-native";
@@ -136,12 +136,12 @@ export default function OnboardingPlan() {
           <FilledImage source={goalPicture} style={styles.figure} />
         </View>
         <Surface style={styles.card}>
-          <WorkingRow label="Your body uses" value={maintenance.toLocaleString()} />
+          <WorkingRow label="Your body uses" value={formatNumber(maintenance)} />
           {Math.abs(gap) >= SMALL_GAP_KCAL ? (
-            <WorkingRow label={gapLabel} value={`${gap < 0 ? "−" : "+"} ${Math.abs(gap).toLocaleString()}`} />
+            <WorkingRow label={gapLabel} value={`${gap < 0 ? "−" : "+"} ${formatNumber(Math.abs(gap))}`} />
           ) : null}
           <View style={[styles.divider, { backgroundColor: color("border") }]} />
-          <WorkingRow label="Your target" value={target.toLocaleString()} isTotal />
+          <WorkingRow label="Your target" value={formatNumber(target)} isTotal />
         </Surface>
         <View style={styles.macroRow}>
           {macros.map((m) => (

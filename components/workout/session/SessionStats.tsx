@@ -6,6 +6,7 @@ import useWeightUnit from "@/lib/units/useWeightUnit";
 import { space } from "@/lib/ui/tokens";
 import { durationText } from "@/lib/workout/historyWeeks";
 import type { WorkoutSession } from "@/lib/workout/sessionTypes";
+import { formatInteger } from "@/shared/math";
 
 /** Time, sets and volume as three small cards. No volume for a workout without weights. */
 export default function SessionStats({ session }: { session: WorkoutSession }) {
@@ -14,7 +15,7 @@ export default function SessionStats({ session }: { session: WorkoutSession }) {
     { label: "Time", value: durationText(Math.max(60, session.durationSeconds)) },
     { label: "Sets", value: String(session.totalSets) },
     ...(session.volumeKg > 0
-      ? [{ label: "Volume", value: `${Math.round(weightInUnit(session.volumeKg, unit)).toLocaleString()} ${unit}` }]
+      ? [{ label: "Volume", value: `${formatInteger(weightInUnit(session.volumeKg, unit))} ${unit}` }]
       : []),
   ];
   return (

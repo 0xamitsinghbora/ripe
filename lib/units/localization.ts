@@ -1,5 +1,5 @@
 import type { BudgetTier } from "@/shared/plans/regionalDatabases";
-import { round1 } from "@/shared/math";
+import { formatMoneyWhole, round1 } from "@/shared/math";
 import { cmToIn, inToFtIn, kgToLbs, mToIn } from "./conversions";
 import type { ScaleUnit } from "../scale/units";
 import { detectUserCountry } from "./countries";
@@ -85,7 +85,7 @@ export function formatMeasurement(
 
 export function formatCurrency(amount: number): string {
   const { currencySymbol } = getUserLocaleInfo();
-  return `${currencySymbol}${Math.round(amount).toLocaleString("en-IN")}`;
+  return formatMoneyWhole(currencySymbol, amount);
 }
 
 export function getLocalizedBudgetOptions(): LocalizedBudgetOption[] {

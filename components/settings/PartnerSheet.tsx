@@ -9,6 +9,7 @@ import { getDietaryPreferenceLabel } from "@/lib/mealPlan/labels";
 import { space } from "@/lib/ui/tokens";
 import type { HouseholdPartner, ProfileData } from "@/shared/domain";
 import { decodeHouseholdInvite, sharedBaseDiet } from "@/shared/plans/household";
+import { formatNumber } from "@/shared/math";
 
 type Diet = NonNullable<ProfileData["dietaryPreference"]>;
 
@@ -96,7 +97,7 @@ function PartnerForm({ partner, myDiet, onSave }: Omit<Props, "visible" | "onClo
           />
           {error === "kcal" ? (
             <Text variant="caption" tone="danger" accessibilityLiveRegion="polite">
-              {`Enter a number from ${KCAL.min} to ${KCAL.max.toLocaleString("en-IN")}.`}
+              {`Enter a number from ${KCAL.min} to ${formatNumber(KCAL.max)}.`}
             </Text>
           ) : null}
         </View>

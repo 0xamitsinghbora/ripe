@@ -1,6 +1,7 @@
 import type { Macros } from "@/shared/domain";
+import { formatInteger } from "@/shared/math";
 
-const number = (value: number) => Math.round(value).toLocaleString("en-US");
+const number = (value: number) => formatInteger(value);
 
 /** What replaces a reminder once its meal is logged: "Lunch logged" / "1,120 kcal left · 73 g protein to go". */
 export function loggedNotice(

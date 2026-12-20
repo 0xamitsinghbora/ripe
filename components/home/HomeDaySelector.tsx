@@ -14,6 +14,7 @@ import useProgress from "@/lib/hooks/reanimated/useProgress";
 import { haptic } from "@/lib/ui/haptics";
 import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { formatInteger } from "@/shared/math";
 
 type DayStatus = "empty" | "under" | "onTarget" | "near" | "over";
 
@@ -193,7 +194,7 @@ export default function HomeDaySelector({
               onLongPress={() => {
                 haptic.selection();
                 Toast.show({
-                  text: `${day.longLabel}: ${Math.round(day.calories).toLocaleString()} of ${Math.round(targets.calories).toLocaleString()} kcal, ${DAY_RING_STATUS_LABELS[status]}`,
+                  text: `${day.longLabel}: ${formatInteger(day.calories)} of ${formatInteger(targets.calories)} kcal, ${DAY_RING_STATUS_LABELS[status]}`,
                 });
               }}
             />

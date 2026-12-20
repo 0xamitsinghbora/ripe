@@ -28,6 +28,7 @@ import { gutter, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import type { MenuScanPick } from "@/shared/api";
 import { dayRollover } from "@/shared/domain";
+import { formatNumber } from "@/shared/math";
 
 const STAGES = ["Reading the menu…", "Finding what fits your day…", "Almost there…"] as const;
 
@@ -117,7 +118,7 @@ export default function MenuScreen() {
             <>
               <View>
                 <Text variant="caption" tone="textSecondary" numeric>
-                  {left >= 0 ? `${left.toLocaleString("en-IN")} kcal left today` : "Your day is full, and dinner out is fine"}
+                  {left >= 0 ? `${formatNumber(left)} kcal left today` : "Your day is full, and dinner out is fine"}
                 </Text>
                 <Text variant="title2" accessibilityRole="header">
                   Best picks for you

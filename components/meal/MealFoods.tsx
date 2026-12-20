@@ -11,6 +11,7 @@ import type { OilLevel } from "@/lib/food/oilLevel";
 import { space } from "@/lib/ui/tokens";
 import type { MealItemReview } from "@/shared/domain";
 import { foodUnit, stepGrams } from "@/shared/food/foodUnits";
+import { formatInteger } from "@/shared/math";
 
 export type MealFood = {
   id: string;
@@ -25,7 +26,7 @@ export type MealFood = {
   box?: [number, number, number, number];
 };
 
-const kcalText = (food: MealFood) => `${Math.round(food.calories).toLocaleString()} kcal`;
+const kcalText = (food: MealFood) => `${formatInteger(food.calories)} kcal`;
 const reviewText = (food: MealFood) =>
   food.review === undefined ? undefined : food.review === "unsure" ? "Not sure about this one" : "Is this amount right?";
 

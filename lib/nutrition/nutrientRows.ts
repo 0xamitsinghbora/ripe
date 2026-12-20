@@ -2,6 +2,7 @@ import { nutrientsData } from "@/config/nutrientsConfig";
 import type { FamilyKey } from "@/lib/ui/tokens";
 import type { Nutrients } from "@/shared/domain";
 import type { NutrientKind } from "./nutrientStatus";
+import { formatInteger } from "@/shared/math";
 
 export type NutrientRow = {
   id: string;
@@ -86,6 +87,6 @@ export function nutrientGroups(nutrients: Nutrients, targets: NutrientTargets = 
 
 /** "28", "4.6", "0.35": enough digits to mean something, no more. */
 export function nutrientNumber(value: number): string {
-  if (value >= 20) return Math.round(value).toLocaleString();
+  if (value >= 20) return formatInteger(value);
   return String(Number(value.toFixed(value >= 1 ? 1 : 2)));
 }
