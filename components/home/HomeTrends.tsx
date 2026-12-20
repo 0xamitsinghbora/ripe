@@ -2,7 +2,7 @@ import PressableRow from "@/components/ui/PressableRow";
 import Sparkline from "@/components/ui/Sparkline";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import type { ChartDatum } from "@/components/ui/LineChart";
+import type { ChartDatum } from "@/lib/ui/chartSummary";
 import { useProfile } from "@/lib/db/hooks";
 import useMacroBuckets from "@/lib/nutrition/useMacroBuckets";
 import useQualityBuckets from "@/lib/nutrition/useQualityBuckets";
@@ -10,7 +10,7 @@ import type { ColorName } from "@/lib/ui/getColor";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import useWeightUnit from "@/lib/units/useWeightUnit";
-import { round1 } from "@/shared/math";
+import { formatInteger, round1 } from "@/shared/math";
 import { averageValue, latestValue, rangeSeries, trendPercent } from "@/lib/workout/chart/rangeSeries";
 import useBodyweightBuckets from "@/lib/body/useBodyweightBuckets";
 import { eachDayOfInterval, format, subDays } from "date-fns";
@@ -119,7 +119,7 @@ export default function HomeTrends() {
     rows.push({
       key: "calories",
       title: `Calories · daily avg`,
-      value: `${Math.round(kcal).toLocaleString()} kcal`,
+      value: `${formatInteger(kcal)} kcal`,
       data: calorieSeries,
       good: "none",
       tone: "accent",

@@ -1,4 +1,4 @@
-import type { ChartDatum } from "@/components/ui/LineChart";
+import type { ChartDatum } from "@/lib/ui/chartSummary";
 import { eachDayOfInterval, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 
 export const chartRanges = ["1M", "3M", "1Y", "All"] as const;

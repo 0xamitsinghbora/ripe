@@ -2,8 +2,8 @@ import type { ColorName } from "@/lib/ui/getColor";
 import useColors from "@/lib/ui/useColors";
 import { Canvas, Circle, Path } from "@shopify/react-native-skia";
 import { useMemo } from "react";
-import type { ChartDatum } from "./LineChart";
-import { monotonePath } from "./LineChart";
+import type { ChartDatum } from "@/lib/ui/chartSummary";
+import { monotonePath } from "./monotonePath";
 
 const PAD = 4;
 
