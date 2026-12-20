@@ -172,6 +172,8 @@ export function createRecipeService(deps: {
     maxBudgetInr?: number;
     allergies: readonly string[];
     allowModel: boolean;
+    /** Why there is no recipe when the model is off for this user. Names Ripe Pro, so the app offers it. */
+    proMessage: string;
     beforeModelCall?: () => void | Promise<void>;
     promptModel: () => Promise<unknown>;
   }): Promise<RecipeCatalogResponse> {
@@ -188,12 +190,13 @@ export function createRecipeService(deps: {
       RECIPE_CACHE_MS,
       async () => {
         let raw: unknown = null;
+        let failure: unknown = null;
         if (opts.allowModel) {
           try {
             await opts.beforeModelCall?.();
             raw = await opts.promptModel();
-          } catch {
-            raw = null;
+          } catch (error) {
+            failure = error;
           }
         }
         const finalized = finalizeCatalogRecipe({
@@ -207,6 +210,7 @@ export function createRecipeService(deps: {
           allergies: opts.allergies,
           resolveFood,
         });
+        if (!finalized) throw catalogFailure({ failure, allowModel: opts.allowModel, proMessage: opts.proMessage });
         modelBox.used = finalized.usedModel;
         await cache.set(`recipe-catalog:${finalized.recipe.id}`, finalized.recipe);
         return finalized.recipe;
@@ -296,9 +300,11 @@ export function createRecipeService(deps: {
         : undefined;
       const calBucket = targetCalories ? Math.round(targetCalories / 25) * 25 : 0;
       const budget = request.maxBudgetInr ? Math.round(request.maxBudgetInr) : 0;
+      const mealType = request.mealType ?? "";
       return resolveCatalogRecipe({
-        id: catalogRecipeId("crv", `${diet}:${calBucket}:${prompt.toLowerCase()}`),
-        cacheKey: `craving:${diet}:${calBucket}:${budget}:${allergies.join(",")}:${kitchen.join(",")}:${prompt.toLowerCase()}`,
+        id: catalogRecipeId("crv", `${diet}:${calBucket}:${mealType}:${prompt.toLowerCase()}`),
+        // v2: the dish asked for at a normal serving, with the model's nutrition per ingredient.
+        cacheKey: `craving:v2:${diet}:${calBucket}:${mealType}:${budget}:${allergies.join(",")}:${kitchen.join(",")}:${prompt.toLowerCase()}`,
         fallbackTitle: titleWords(prompt),
         rawText: prompt,
         source: "craving_generated",
@@ -306,11 +312,13 @@ export function createRecipeService(deps: {
         maxBudgetInr: request.maxBudgetInr,
         allergies,
         allowModel,
+        proMessage: "Recipes for a dish you type are part of Ripe Pro.",
         beforeModelCall,
         promptModel: () =>
           ai.json(
             cravingRecipePrompt({
               prompt,
+              mealType: request.mealType,
               targetCalories,
               maxBudgetInr: request.maxBudgetInr,
               diet,
@@ -344,13 +352,14 @@ export function createRecipeService(deps: {
       const id = catalogRecipeId("imp", `${sourceUrl ?? ""}|${rawText.slice(0, 300)}`);
       return resolveCatalogRecipe({
         id,
-        cacheKey: `import:${diet}:${targetCalories ?? 0}:${id}`,
+        cacheKey: `import:v2:${diet}:${targetCalories ?? 0}:${id}`,
         fallbackTitle: extractTitleFromText(rawText, sourceUrl),
         rawText,
         source: "imported",
         targetCalories,
         allergies,
         allowModel,
+        proMessage: "Reading a recipe from a link is part of Ripe Pro. Paste the ingredients, one per line, to read them without it.",
         beforeModelCall,
         promptModel: () =>
           ai.json(
@@ -572,84 +581,11 @@ async function fetchPublicRecipeSnippet(url: string, fetchPage: FetchRecipePage)
   return [title, metaDesc, bodyText].filter(Boolean).join("\n");
 }
 
-type FallbackFoodDef = {
-  keywords: RegExp;
-  base: { name: string; quantity: number; unit: string; grams: number; scalingType: "linear" | "discrete" | "sublinear"; kcalPer100: number; p: number; c: number; f: number }[];
-  steps: string[];
-};
-
-const CRAVING_TEMPLATES: FallbackFoodDef[] = [
-  {
-    keywords: /\b(tofu|soya)\b/i,
-    base: [
-      { name: "tofu", quantity: 150, unit: "g", grams: 150, scalingType: "linear", kcalPer100: 144, p: 15.8, c: 2.8, f: 8.7 },
-      { name: "bell pepper", quantity: 80, unit: "g", grams: 80, scalingType: "linear", kcalPer100: 26, p: 1, c: 6, f: 0.2 },
-      { name: "cooking oil", quantity: 1, unit: "tsp", grams: 5, scalingType: "sublinear", kcalPer100: 884, p: 0, c: 0, f: 100 },
-      { name: "red chilli powder", quantity: 0.5, unit: "tsp", grams: 2, scalingType: "sublinear", kcalPer100: 282, p: 12, c: 50, f: 14 },
-    ],
-    steps: [
-      "Press and cube the tofu, then toss lightly with chilli powder and salt.",
-      "Heat oil in a pan and sear cubes until crisp on the edges.",
-      "Toss in diced peppers for 2 minutes on high flame and serve hot.",
-    ],
-  },
-  {
-    keywords: /\b(paneer|tikka|bhurji)\b/i,
-    base: [
-      { name: "paneer", quantity: 120, unit: "g", grams: 120, scalingType: "linear", kcalPer100: 265, p: 18.3, c: 3.4, f: 20.8 },
-      { name: "tomato", quantity: 80, unit: "g", grams: 80, scalingType: "linear", kcalPer100: 18, p: 0.9, c: 3.9, f: 0.2 },
-      { name: "ghee", quantity: 1, unit: "tsp", grams: 5, scalingType: "sublinear", kcalPer100: 900, p: 0, c: 0, f: 100 },
-      { name: "garam masala", quantity: 0.5, unit: "tsp", grams: 2, scalingType: "sublinear", kcalPer100: 320, p: 10, c: 52, f: 12 },
-    ],
-    steps: [
-      "Heat ghee in a tawa or pan and bloom spices on low heat.",
-      "Saute tomatoes until soft, then fold in paneer and roast gently until golden.",
-    ],
-  },
-  {
-    keywords: /\b(egg|omelette|bhurji|anda)\b/i,
-    base: [
-      { name: "whole eggs", quantity: 2, unit: "egg", grams: 100, scalingType: "discrete", kcalPer100: 143, p: 12.6, c: 0.7, f: 9.5 },
-      { name: "whole wheat roti", quantity: 2, unit: "roti", grams: 70, scalingType: "discrete", kcalPer100: 264, p: 9.6, c: 52, f: 1.7 },
-      { name: "cooking oil", quantity: 1, unit: "tsp", grams: 5, scalingType: "sublinear", kcalPer100: 884, p: 0, c: 0, f: 100 },
-    ],
-    steps: [
-      "Warm the oil and scramble seasoned beaten eggs softly on medium heat.",
-      "Serve hot alongside warm rotis.",
-    ],
-  },
-  {
-    keywords: /\b(chicken|tikka|curry|grill)\b/i,
-    base: [
-      { name: "chicken breast", quantity: 150, unit: "g", grams: 150, scalingType: "linear", kcalPer100: 165, p: 31, c: 0, f: 3.6 },
-      { name: "steamed rice", quantity: 140, unit: "g", grams: 140, scalingType: "linear", kcalPer100: 130, p: 2.7, c: 28, f: 0.3 },
-      { name: "cooking oil", quantity: 1, unit: "tsp", grams: 5, scalingType: "sublinear", kcalPer100: 884, p: 0, c: 0, f: 100 },
-    ],
-    steps: [
-      "Marinate spiced chicken pieces for 10 minutes, then sear in hot oil until cooked through.",
-      "Plate alongside steamed rice.",
-    ],
-  },
-];
-
-const DEFAULT_CRAVING_BASE: FallbackFoodDef = {
-  keywords: /.*/,
-  base: [
-    { name: "moong dal", quantity: 60, unit: "g", grams: 60, scalingType: "linear", kcalPer100: 347, p: 24, c: 59, f: 1.2 },
-    { name: "steamed rice", quantity: 140, unit: "g", grams: 140, scalingType: "linear", kcalPer100: 130, p: 2.7, c: 28, f: 0.3 },
-    { name: "ghee", quantity: 1, unit: "tsp", grams: 5, scalingType: "sublinear", kcalPer100: 900, p: 0, c: 0, f: 100 },
-    { name: "jeera", quantity: 0.5, unit: "tsp", grams: 2, scalingType: "sublinear", kcalPer100: 375, p: 17, c: 44, f: 22 },
-  ],
-  steps: [
-    "Pressure-cook rinsed dal with turmeric until tender.",
-    "Temper jeera in warm ghee and pour over the dal. Serve with rice.",
-  ],
-};
-
 function parseLinesToIngredients(rawText: string) {
   const lines = rawText
     .split(/\r?\n|,/)
-    .map((l) => l.replace(/^[-•*\d.)\s]+/, "").trim())
+    // List markers only ("-", "•", "1.", "2)"): a leading number is usually the amount.
+    .map((l) => l.trim().replace(/^(?:[-•*]|\d+[.)])\s+/, "").trim())
     .filter((l) => l.length >= 2 && l.length <= 90)
     .slice(0, 12);
 
@@ -741,7 +677,7 @@ function finalizeCatalogRecipe(input: {
   maxBudgetInr?: number;
   allergies: readonly string[];
   resolveFood?: (query: string) => ResolvedCatalogFood | null;
-}): { recipe: RecipeCatalogResponse["recipe"]; usedModel: boolean } {
+}): { recipe: RecipeCatalogResponse["recipe"]; usedModel: boolean } | null {
   const normalized = input.raw ? normalizeRecipeReply(input.raw, 0) : null;
   const rawObj = input.raw && typeof input.raw === "object" ? (input.raw as Record<string, unknown>) : {};
   const title =
@@ -749,9 +685,8 @@ function finalizeCatalogRecipe(input: {
       ? rawObj.name.trim().slice(0, 100)
       : input.fallbackTitle;
 
-  const fallbackParsed = !normalized ? parseLinesToIngredients(input.rawText) : [];
-  const template = CRAVING_TEMPLATES.find((t) => t.keywords.test(input.rawText)) ?? DEFAULT_CRAVING_BASE;
-
+  // Without the model only an import's own ingredient lines can be read; a craving is never guessed.
+  const fallbackParsed = !normalized && input.source === "imported" ? parseLinesToIngredients(input.rawText) : [];
 
   /** The ingredient with its weight and per-100 g macros: the resolved food's, else `fallback`. */
   const workingIngredient = (ing: StoredIngredient, grams: number, fallback: Per100g): WorkingIng => {
@@ -772,16 +707,20 @@ function finalizeCatalogRecipe(input: {
   let tips: string[];
   const prepMinutes = normalized?.prepMinutes ?? 10;
   const cookMinutes = normalized?.cookMinutes ?? 15;
-  let batchPrepNotes = normalized?.batchPrepNotes;
+  const batchPrepNotes = normalized?.batchPrepNotes;
 
   let usedModel = false;
   if (normalized && normalized.ingredients.length > 0) {
     usedModel = true;
-    const rawArr = Array.isArray(rawObj.ingredients) ? (rawObj.ingredients as Record<string, unknown>[]) : [];
+    // The same ingredients normalizeRecipeReply kept, so indexes line up.
+    const rawArr = (Array.isArray(rawObj.ingredients) ? (rawObj.ingredients as unknown[]) : [])
+      .filter((r) => typeof r === "string" ? r.trim() !== "" : typeof (r as { name?: unknown } | null)?.name === "string" && (r as { name: string }).name.trim() !== "")
+      .map((r) => (typeof r === "string" ? {} : (r as Record<string, unknown>)));
     items = normalized.ingredients.map((ing, idx) => {
       const rawEst = Number(rawArr[idx]?.gramsEstimate);
       const grams = Number.isFinite(rawEst) && rawEst > 0 ? rawEst : estimateGrams(ing.quantity, ing.unit);
-      return workingIngredient(ing, grams, ing.scalingType === "sublinear" ? UNKNOWN_FAT_PER_100G : UNKNOWN_FOOD_PER_100G);
+      const estimated = modelPer100g(rawArr[idx] ?? {}, grams);
+      return workingIngredient(ing, grams, estimated ?? (ing.scalingType === "sublinear" ? UNKNOWN_FAT_PER_100G : UNKNOWN_FOOD_PER_100G));
     });
     steps = normalized.steps;
     tips = normalized.tips;
@@ -795,21 +734,7 @@ function finalizeCatalogRecipe(input: {
     ];
     tips = ["Confirm or swap any ingredient before logging."];
   } else {
-    items = template.base.map((b) =>
-      workingIngredient(newIngredient(b.name, b.quantity, b.unit, b.scalingType), b.grams, {
-        calories: b.kcalPer100,
-        protein: b.p,
-        carbs: b.c,
-        fat: b.f,
-      })
-    );
-    steps = template.steps;
-    tips = ["Scale herbs or chilli to taste."];
-    batchPrepNotes = {
-      storeSeparately: ["crunchy toppings / herbs"],
-      fridgeLifeDays: 3,
-      reheatMethod: "Reheat covered on low heat with a splash of water.",
-    };
+    return null;
   }
 
   // Enforce ±5% targetCalories convergence by scaling linear/discrete base foods.
@@ -914,6 +839,41 @@ function finalizeCatalogRecipe(input: {
     },
     usedModel,
   };
+}
+
+/**
+ * Why there is no recipe: the model's own error, the model being off for this
+ * user, or a reply with no ingredients (the text named no food).
+ */
+function catalogFailure(input: { failure: unknown; allowModel: boolean; proMessage: string }): ApiError {
+  if (input.failure instanceof ApiError) return input.failure;
+  if (input.failure) return new ApiError("ai_unavailable", "Couldn't write that recipe right now");
+  if (!input.allowModel) return new ApiError("forbidden", input.proMessage);
+  return new ApiError("not_food", "That doesn't look like a dish. Try its name, like poha or rajma chawal.");
+}
+
+/** Most energy 100 g of any food can hold (pure fat is ~900 kcal). */
+const MAX_KCAL_PER_100G = 950;
+
+/**
+ * The model's nutrition for one ingredient at `grams`, per 100 g. Null when it
+ * gave none, or numbers no food could have.
+ */
+export function modelPer100g(raw: Record<string, unknown>, grams: number): Per100g | null {
+  if (!(grams > 0)) return null;
+  const read = (key: string) => {
+    const value = Number(raw[key]);
+    return Number.isFinite(value) && value >= 0 ? value : null;
+  };
+  const protein = read("protein");
+  const carbs = read("carbs");
+  const fat = read("fat");
+  if (protein === null || carbs === null || fat === null) return null;
+  if (protein + carbs + fat > grams) return null;
+  const kcal = read("kcal") ?? protein * 4 + carbs * 4 + fat * 9;
+  const k = 100 / grams;
+  if (kcal * k > MAX_KCAL_PER_100G) return null;
+  return { calories: round1(kcal * k), protein: round1(protein * k), carbs: round1(carbs * k), fat: round1(fat * k) };
 }
 
 /**

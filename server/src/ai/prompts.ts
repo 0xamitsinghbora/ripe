@@ -309,6 +309,8 @@ Respond with ONLY valid JSON matching {"avoidFoods": [...], "meatFreeWeekdays": 
 /** Generates a structured craving recipe constrained by diet, allergies, kitchen & budget. */
 export function cravingRecipePrompt(input: {
   prompt: string;
+  /** The meal it is for, when it replaces one in the plan. */
+  mealType?: string;
   targetCalories?: number;
   maxBudgetInr?: number;
   diet: RecipeDiet;
@@ -319,15 +321,22 @@ export function cravingRecipePrompt(input: {
     ? `\n- STRICT ALLERGIES: completely exclude ${input.allergies.map((a) => a.replace("_", " ")).join(", ")}.`
     : "";
   const budgetLine = input.maxBudgetInr ? `\n- Budget ceiling: under ₹${Math.round(input.maxBudgetInr)} per serving using local Indian groceries.` : "";
-  const calLine = input.targetCalories ? `\n- Aim for ~${Math.round(input.targetCalories)} kcal per serving.` : "";
-  return `You are an Indian culinary nutritionist generating ONE reliable home-cooked recipe matching a user craving.
+  const calLine = input.targetCalories
+    ? `\n- Aim for ~${Math.round(input.targetCalories)} kcal per serving.`
+    : "\n- One normal home serving for one adult. Do not shrink or pad the portion to reach any calorie number.";
+  const mealLine = input.mealType ? `\nMeal: ${input.mealType}` : "";
+  return `You are an Indian culinary nutritionist writing ONE reliable home-cooked recipe for the dish the user asked for.
 
-Craving: "${input.prompt}"
+Dish asked for: "${input.prompt}"${mealLine}
 Diet: ${RECIPE_DIET_RULES[input.diet]}
 Kitchen: ${describeRecipeKitchen(input.kitchen)}${calLine}${budgetLine}${allergyLine}
 
 Rules:
+- Make the dish that was asked for, with its own ingredients and steps. Never answer with a different dish. Change an ingredient only when the diet or an allergy forbids it, and say so in "tips".
+- "name": the dish's name, as the user would call it.
+- If the text names no food or drink at all, return "ingredients": [] and "steps": [].
 - Use authentic, accessible Indian ingredient names ("paneer", "toor dal", "tofu", "besan", "jeera") with raw "quantity", "unit", estimated gram weight "gramsEstimate", "scalingType" ("linear" | "discrete" | "sublinear"), optional "householdUnit" (e.g. "1 katori", "1 tbsp"), and "allergens" from ${ALLERGENS.join(", ")}.
+- For every ingredient give "kcal", "protein", "carbs" and "fat" (grams) for that ingredient at its "gramsEstimate", from standard food tables (IFCT / USDA), raw weight for raw ingredients.
 - Mark oils, ghee, salt, and spices as "sublinear"; whole pieces/eggs/rotis as "discrete"; base proteins/grains/veg as "linear".
 - Include concise step-by-step instructions (no quantities in step prose) and "batchPrepNotes" ({storeSeparately, fridgeLifeDays, reheatMethod}).
 - Also give "usualCalories": a realistic estimate of the craved dish as people usually eat it (a typical Indian restaurant plate, or a normal home serving for home dishes), and "usualServing" naming that portion in a few words ("1 restaurant plate", "2 pieces").
@@ -355,6 +364,7 @@ ${input.rawText.slice(0, 4000)}
 
 Rules:
 - Parse ingredients with "name", "quantity", "unit", "gramsEstimate", "scalingType" ("linear" | "discrete" | "sublinear"), optional "householdUnit", and "allergens" from ${ALLERGENS.join(", ")}.
+- For every ingredient give "kcal", "protein", "carbs" and "fat" (grams) at its "gramsEstimate", from standard food tables (IFCT / USDA).
 - Keep clear actionable steps and "batchPrepNotes".
 
 Respond with ONLY valid JSON.`;
