@@ -1,6 +1,6 @@
 /** "log 2 eggs", "can you add a banana": an order to log, however politely it's put. */
 const LOG_ORDER =
-  /^(?:(?:please|pls|hey|can you|could you|i want to|i wanna|i need to|i'd like to|help me)\s+)*(?:log|add|track|record)\s+(?=\d|(?:an?|one|two|three|four|five|six|half|some)\b)/i;
+  /^(?:(?:please|pls|hey|can you|could you|i want to|i wanna|i need to|i'd like to|help me)\s+)*(?:log|add|track|record)\s+(?=\d|(?:an?|one|two|three|four|five|six|half|some)\b|(?:my\s+)?(?:weight|water)\s+\d)/i;
 
 const COACH_TALK = [
   // Questions. "can" needs a person after it: "can of tuna" is food.
@@ -8,7 +8,8 @@ const COACH_TALK = [
   /^can\s+(?:i|you|u|we|my|it|this|that|someone)\b/i,
   // Greetings and thanks, on their own or before "coach".
   /^(?:hi+|hey+|hello|namaste|thanks|thank you|thx|ok|okay|good (?:morning|afternoon|evening|night))(?:\s+(?:there|coach|so much|a lot))*[\s!.]*$/i,
-  /^(?:(?:hi|hey|hello|ok|okay|dear|ask)\s+)?(?:my\s+|the\s+)?coach\b/i,
+  /^ask\b/i,
+  /^(?:(?:hi|hey|hello|ok|okay|dear)\s+)?(?:my\s+|the\s+)?coach\b/i,
   // Requests
   /^(?:please\s+|pls\s+)?(?:suggest|recommend|advise|explain|compare|help|tell me|give me|show me|teach me|make me|create|plan my|plan a)\b/i,
   /^(?:i\s+)?(?:need|want|wanna)\s+(?:to|help|advice|some advice|a plan|more energy)\b/i,
