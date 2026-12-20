@@ -1,5 +1,5 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,7 +14,9 @@ import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
 import { coachPersona } from "@/lib/coach/persona";
 import useCoachChat from "@/lib/coach/useCoachChat";
+import { wantsPause } from "@/lib/coach/wantsPause";
 import { useProfile } from "@/lib/db/hooks";
+import { isPlanPaused } from "@/lib/plans/pauseActions";
 import { useNotificationSettings } from "@/lib/notifications/notifications";
 import { haptic } from "@/lib/ui/haptics";
 import safeGoBack from "@/lib/ui/safeGoBack";
@@ -36,6 +38,15 @@ export default function CoachScreen() {
   const { thread, pending, error, upgradeRequired, ask, retry, clear, undoClear, followUps } = useCoachChat();
   const isEmpty = thread.length === 0 && !pending;
   const scroll = useRef<ScrollView>(null);
+  const [isPaused, setIsPaused] = useState(isPlanPaused);
+  useFocusEffect(
+    useCallback(() => {
+      // Back from the pause screen, the plan may be paused now.
+      setIsPaused(isPlanPaused());
+    }, []),
+  );
+  const lastQuestion = thread.findLast((turn) => turn.role === "user")?.text ?? "";
+  const offersPause = !pending && !isPaused && wantsPause(lastQuestion);
 
   // A question typed in the capture bar is asked as the screen opens, once.
   const { q } = useLocalSearchParams<{ q?: string }>();
@@ -138,6 +149,17 @@ export default function CoachScreen() {
               </Button>
             </View>
           ) : null}
+          {offersPause ? (
+            <Button
+              variant="secondary"
+              style={styles.pause}
+              onPress={() => {
+                router.push("/app/(settings)/pause");
+              }}
+            >
+              Pause my plan
+            </Button>
+          ) : null}
           {chips.length > 0 && !error ? (
             <View style={styles.chips}>
               {chips.map((chip) => (
@@ -168,6 +190,7 @@ const styles = StyleSheet.create({
   thread: { flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: gutter, paddingVertical: space.md, gap: space.md },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   card: { gap: space.md },
+  pause: { alignSelf: "flex-start" },
   error: { flexDirection: "row", alignItems: "center", gap: space.sm },
   errorText: { flexShrink: 1 },
 });

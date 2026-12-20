@@ -6,7 +6,7 @@ import { addSkippedDays, getSkippedDays } from "@/lib/db/repositories/skippedDay
 import { dayOf } from "@/lib/progress/streaks";
 import { readJson, writeJson } from "@/lib/storage/mmkv";
 import { dayRollover } from "@/shared/domain";
-import type { PauseReason } from "@/shared/nutrition/dayTargets";
+import { isPaused, type PauseReason } from "@/shared/nutrition/dayTargets";
 import { maintenanceFor, pauseIsOver, pausedDaysSoFar, restartDay, type RestartChoice } from "./planPause";
 
 /** The day a pause ended on its own, so Today can say "Welcome back. Your plan is on again." */
@@ -22,6 +22,11 @@ export function pauseKcal(): number {
     targetKcal: targets.calories,
     goal: data?.goal,
   });
+}
+
+/** Whether the plan is paused today. */
+export function isPlanPaused(now = Date.now()): boolean {
+  return isPaused(getDayTargets().pause, today(now));
 }
 
 /** Pauses the plan from today: target at maintenance, reminders off, streak frozen. */
