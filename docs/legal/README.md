@@ -1,17 +1,27 @@
 # Legal and help pages
 
-Drafts written from what the code does (checked 2026-12-20). **Don't publish them until a lawyer has reviewed them** and every `[BRACKET]` is filled in.
+The text lives in `shared/legal/` (`privacy.ts`, `terms.ts`, `help.ts`). The app shows it in You → Account, data and help and in onboarding, and the server serves the same text at `/privacy`, `/terms` and `/help`. The account-deletion page Google Play asks for is `/help#delete-your-account`.
 
-- [privacy.md](privacy.md)
-- [terms.md](terms.md)
-- [help.md](help.md), which includes the web account-deletion page Google Play asks for
+**These are drafts with example details.** Before launch:
 
-Find the open gaps with `grep -n "\[[A-Z]" docs/legal/*.md`.
+1. Replace every value in `shared/legal/company.ts`.
+2. Have a lawyer review the three pages, and confirm the promises below.
+3. Set `isExample` to `false`, which removes the draft note from every page.
+
+## Promises made up to fill the gaps
+
+Check that each is true, or change it:
+
+- Replies within 2 working days; privacy and deletion requests within 30 days.
+- Web plans are cancelled by email, with a full refund within 7 days of the first payment.
+- A refund for unused time if an important paid feature is removed; liability limited to the last 12 months' payments.
+- Statistics and crash reports kept up to 12 months; server backups cleared within 30 days.
+- Gemini is on paid terms that rule out training (see 1 below).
 
 ## Fix or confirm before publishing
 
 1. **Gemini must be on a paid plan.** `server/src/ai/gemini.ts` also works with a free key, and on the free tier Google can use what is sent to improve its products. The policy can't make its "no training" promise on that tier.
-2. **Link the Privacy Policy from the consent step.** Onboarding asks for a yes to health details (`OnboardingConsent.tsx`, saved as `healthConsentAt`), but the page has no address to link to yet. People who set up Ripe before this step existed have not been asked.
+2. **Ask people who already use Ripe.** Onboarding asks for a yes to health details (`OnboardingConsent.tsx`, saved as `healthConsentAt`) and links the policy. People who set up Ripe before this step existed have not been asked.
 3. **Requests for a copy of your data.** There is no export in the app, by choice. Many laws still give people a copy when they ask, so the policy offers it by email.
 4. **Deleting an account doesn't reach PostHog, Sentry or RevenueCat.** Handle those by hand or add it to the delete route.
 

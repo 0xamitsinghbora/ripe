@@ -1,6 +1,7 @@
 import { CheckIcon, MailIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import GoogleMark from "@/components/auth/GoogleMark";
+import LegalLinks from "@/components/legal/LegalLinks";
 import Button from "@/components/ui/Button";
 import Surface from "@/components/ui/Surface";
 import ErrorBanner from "@/components/ui/ErrorBanner";
@@ -69,6 +70,7 @@ export default function OnboardingSave() {
           </Button>
           {social.error ? <ErrorBanner message={social.error} onDismiss={social.clearError} /> : null}
         </View>
+        <LegalLinks lead="By continuing you agree to the" pages={["terms", "privacy"]} />
       </OnboardingStep>
     </View>
   );

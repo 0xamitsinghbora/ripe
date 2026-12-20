@@ -1,8 +1,10 @@
-# Terms of Use
+import { company } from "./company";
 
-**Draft, not yet reviewed by a lawyer.** Last updated: [DATE]
+export const terms = `# Terms of Use
 
-These terms are an agreement between you and [LEGAL COMPANY NAME], [REGISTERED ADDRESS] ("Ripe", "we"). By using Ripe you accept them. If you don't agree, please don't use the app.
+Last updated: ${company.updated}
+
+These terms are an agreement between you and ${company.name}, ${company.address} ("Ripe", "we"). By using Ripe you accept them. If you don't agree, please don't use the app.
 
 ## 1. Ripe is not medical advice
 
@@ -32,23 +34,23 @@ You must be at least 18. Use your own, accurate details, because the plan is bui
 
 ## 4. Your account
 
-You can use parts of Ripe without an account. If you make one, keep access to your email, Apple or Google account safe, because that is how you sign in. Tell us at [SUPPORT EMAIL] if someone else has used your account.
+You can use parts of Ripe without an account. If you make one, keep access to your email, Apple or Google account safe, because that is how you sign in. Tell us at ${company.supportEmail} if someone else has used your account.
 
 ## 5. Ripe Pro
 
 Some features need Ripe Pro. The price, length and what is included are shown before you pay. Pro has a daily limit on AI features, shown on the same screen.
 
-- **Plans that renew:** they renew at the price shown until you cancel. Cancel at least 24 hours before the period ends to avoid the next charge. Cancel where you bought it: in the App Store, in Google Play, or for web purchases [HOW TO CANCEL WEB PLANS].
+- **Plans that renew:** they renew at the price shown until you cancel. Cancel at least 24 hours before the period ends to avoid the next charge. Cancel where you bought it: in the App Store, in Google Play, or for web purchases by writing to ${company.supportEmail}.
 - **Free trials:** where one is offered, you are charged when it ends unless you cancel before then.
 - **One-time plans:** they end on the date shown and don't renew.
 - **Deleting the app or your account:** this doesn't cancel a subscription bought in the App Store or Google Play. Cancel it there first. Subscriptions paid through Stripe are cancelled when you delete your account.
 - **Price changes:** we tell you before a new price applies to your renewal, and you can cancel first.
 
-**Refunds.** Apple and Google decide refunds for purchases made in their stores. For purchases made on the web: [REFUND POLICY, for example a full refund within 7 days of the first payment]. This doesn't limit your rights under the law, including any right to cancel where you live.
+**Refunds.** Apple and Google decide refunds for purchases made in their stores. For purchases made on the web: you can ask for a full refund within 7 days of the first payment. This doesn't limit your rights under the law, including any right to cancel where you live.
 
 ## 6. What you add
 
-Your photos, notes and recipes stay yours. You let us store and process them only to run Ripe for you, and to check and improve how well it recognises food, as the [Privacy Policy](privacy.md) explains. Only add things you have the right to use, including recipes you import.
+Your photos, notes and recipes stay yours. You let us store and process them only to run Ripe for you, and to check and improve how well it recognises food, as the [Privacy Policy](/privacy) explains. Only add things you have the right to use, including recipes you import.
 
 ## 7. Family
 
@@ -67,11 +69,11 @@ We may limit or close an account that does this. If we can, we will tell you fir
 
 ## 9. Our side
 
-Ripe, its design, its characters and its content belong to us or our partners. You may use them in the app for yourself. Barcode data comes from Open Food Facts, under the Open Database License. [CONFIRM: credits for other food data sources]
+Ripe, its design, its characters and its content belong to us or our partners. You may use them in the app for yourself. Barcode data comes from Open Food Facts, under the Open Database License. Other food data comes from public food composition tables.
 
 ## 10. Changes to Ripe and to these terms
 
-We may add, change or remove features. If we remove something important that you paid for, [REMEDY, for example a refund for the unused time]. If we change these terms in a way that matters, we tell you in the app before it takes effect. You can stop using Ripe if you don't agree.
+We may add, change or remove features. If we remove something important that you paid for, we refund the time you haven't used. If we change these terms in a way that matters, we tell you in the app before it takes effect. You can stop using Ripe if you don't agree.
 
 ## 11. Ending
 
@@ -82,13 +84,13 @@ You can stop at any time and delete your account in **You → Account, data and 
 We run Ripe with reasonable care, but we can't promise that it will always work or be free of mistakes. As far as the law allows:
 
 - we are not responsible for losses we could not reasonably have expected, or that come from using Ripe against these terms
-- our total responsibility to you is limited to [AMOUNT, for example what you paid us in the last 12 months]
+- our total responsibility to you is limited to what you paid us in the last 12 months
 
 Nothing here limits responsibility that the law doesn't let us limit, such as for death or injury caused by our carelessness, or for fraud, or your rights as a consumer.
 
 ## 13. Law and disputes
 
-Please write to us first at [SUPPORT EMAIL], because most problems can be solved that way. These terms follow the law of [COUNTRY OR STATE], and disputes go to the courts of [CITY]. If you are a consumer, you keep the protection of the law where you live, and can use your local courts.
+Please write to us first at ${company.supportEmail}, because most problems can be solved that way. These terms follow the law of ${company.law}, and disputes go to the courts of ${company.courts}. If you are a consumer, you keep the protection of the law where you live, and can use your local courts.
 
 ## 14. Apple and Google
 
@@ -96,4 +98,5 @@ If you got Ripe from the App Store or Google Play, your agreement is with us, no
 
 ## Contact
 
-[LEGAL COMPANY NAME], [REGISTERED ADDRESS], [SUPPORT EMAIL]
+${company.name}, ${company.address}, ${company.supportEmail}
+`;

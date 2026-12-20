@@ -1,5 +1,6 @@
 import { InfoIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
+import LegalLinks from "@/components/legal/LegalLinks";
 import Button from "@/components/ui/Button";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
@@ -34,6 +35,7 @@ export default function OnboardingConsent() {
         <OnboardingNote icon={InfoIcon}>
           We never sell your data. You can delete it at any time in You, under Account, data and help.
         </OnboardingNote>
+        <LegalLinks pages={["privacy"]} />
       </View>
     </OnboardingStep>
   );
