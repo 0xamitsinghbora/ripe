@@ -75,7 +75,7 @@ export default function ManualMealScreen() {
       showMealLogged(mealId, when.mealType);
     } catch (error) {
       logError("Add by hand failed", error);
-      Toast.show({ text: "Couldn't add that. Please try again.", variant: "error" });
+      Toast.show({ text: "Couldn't add that. Try again.", variant: "error" });
     }
   };
 

@@ -36,7 +36,7 @@ export default function RequestFoodModal({ visible, onClose }: Props) {
       await api.requestFood({ name: name.trim(), note: note.trim() || undefined });
       trackEvent("food_requested", { has_note: Boolean(note.trim()) });
       haptic.success();
-      Toast.show({ text: "Thanks! We'll look into adding it.", variant: "success" });
+      Toast.show({ text: "Thanks. We'll look into adding it.", variant: "success" });
       close();
     } catch (error: unknown) {
       if (handleAuthRequiredError(error, "Sign in to request new foods.")) {
