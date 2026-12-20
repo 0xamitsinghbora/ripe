@@ -52,7 +52,7 @@ export default function ThemePreview({ label, schemes, selected, onPress }: Prop
           schemes.map((scheme, i) => <TinyScreen key={scheme} scheme={scheme} half={i === 0 ? "left" : "right"} />)
         )}
       </View>
-      <Text variant="subhead" weight={selected ? "800" : "600"} numberOfLines={1}>
+      <Text variant="subhead" weight={selected ? "800" : "600"} numberOfLines={2} style={styles.label}>
         {label}
       </Text>
       <View
@@ -86,6 +86,8 @@ const styles = StyleSheet.create({
   title: { width: "55%", height: 7, borderRadius: radius.full, marginBottom: 2 },
   hero: { height: 48, borderRadius: radius.xs },
   row: { height: 22, borderRadius: radius.xs },
+  // Grows, so the radios line up when one name takes two lines.
+  label: { flexGrow: 1, textAlign: "center" },
   radio: {
     width: 24,
     height: 24,

@@ -27,11 +27,11 @@ export default function FoodRow({ name, meta, calories, family, icon, onPress, o
     <View style={styles.row}>
       <IconTile family={family} icon={icon} />
       <View style={styles.text}>
-        <Text weight="600" numberOfLines={1}>
+        <Text weight="600" numberOfLines={2}>
           {name}
         </Text>
         {meta ? (
-          <Text variant="caption" tone="textSecondary" numberOfLines={1}>
+          <Text variant="caption" tone="textSecondary" numberOfLines={2}>
             {meta}
           </Text>
         ) : null}

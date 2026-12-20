@@ -41,7 +41,8 @@ export default function PictureCard({ label, selected, size = "sm", onPress, chi
         variant={size === "lg" ? "body" : "caption"}
         weight={size === "lg" || selected ? "700" : "500"}
         tone={size === "lg" || selected ? "text" : "textSecondary"}
-        numberOfLines={1}
+        numberOfLines={2}
+        style={styles.label}
       >
         {label}
       </Text>
@@ -50,7 +51,8 @@ export default function PictureCard({ label, selected, size = "sm", onPress, chi
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, alignItems: "center", justifyContent: "flex-end", borderWidth: 2, overflow: "hidden" },
+  card: { flex: 1, alignItems: "center", borderWidth: 2, overflow: "hidden" },
+  label: { textAlign: "center", paddingHorizontal: space.xs },
   lg: { borderRadius: radius.lg, gap: space.md, paddingTop: space.md, paddingBottom: space.lg },
   sm: { borderRadius: radius.md, gap: space.xs, paddingTop: space.sm, paddingBottom: 10 },
 });

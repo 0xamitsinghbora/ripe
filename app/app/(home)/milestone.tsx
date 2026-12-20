@@ -19,7 +19,7 @@ import { WEEK_MS } from "@/shared/math";
 
 const RING = 260;
 /** On a short phone the ring gives way, so the words and buttons fit under it. */
-const RING_SHARE = 0.32;
+const RING_SHARE = 0.28;
 
 /** DT-02: shown once, when the weight line passes 5%, 10% or 15% lost. */
 export default function MilestoneScreen() {

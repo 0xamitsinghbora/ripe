@@ -51,7 +51,7 @@ export default function MomentScreen({ picture, overline, title, lead, centered 
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: space.lg },
+  stack: { gap: space.lg, paddingBottom: space.lg },
   words: { gap: space.sm },
   centered: { alignItems: "center" },
   centeredText: { textAlign: "center" },

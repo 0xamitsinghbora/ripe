@@ -47,7 +47,7 @@ export default function HomeWorkoutCard({ first = false }: { first?: boolean }) 
           <Text weight="700" numberOfLines={2}>
             {title}
           </Text>
-          <Text variant="caption" tone="textSecondary" numeric numberOfLines={1}>
+          <Text variant="caption" tone="textSecondary" numeric numberOfLines={2}>
             {detail}
           </Text>
         </View>
