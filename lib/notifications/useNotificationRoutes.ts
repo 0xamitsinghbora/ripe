@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { AppState } from "react-native";
 import * as Notifications from "expo-notifications";
 import { useRouter, type Href } from "expo-router";
 import typeInstead from "@/lib/capture/typeInstead";
@@ -8,7 +9,10 @@ import { MEAL_TYPE_OPTIONS } from "@/lib/meal/mealTypes";
 import goHome from "@/lib/ui/goHome";
 import logError from "@/lib/utils/logError";
 import { LOG_USUAL_ACTION, OTHER_MEAL_ACTION } from "./actions";
+import { claimTap } from "./answeredTaps";
+import { answerMealTap, registerNotificationTask } from "./backgroundLog";
 import type { NotificationRoute } from "./planner";
+import { readMealTap, tapKey } from "./usualTap";
 
 const ROUTE_RECORD: Record<Exclude<NotificationRoute, "/app">, Href> = {
   "/app/(add)/manual-meal": "/app/(add)/manual-meal",
@@ -34,9 +38,6 @@ function logUsual(mealId: string, slot: unknown): boolean {
   }
 }
 
-/** The tap last answered. Outside the hook: a remount must not answer it again and log a meal twice. */
-let handled: string | null = null;
-
 /**
  * Opens the screen a tapped notification points at (`data.url`), including
  * the tap that cold-started the app, and does what its buttons say. Waits until the app stack is mounted.
@@ -45,15 +46,25 @@ export default function useNotificationRoutes(isReady: boolean): void {
   const router = useRouter();
 
   useEffect(() => {
+    void registerNotificationTask();
+  }, []);
+
+  useEffect(() => {
     if (!isReady) return;
     const open = (response: Notifications.NotificationResponse | null) => {
       if (!response) return;
       const { identifier, content } = response.notification.request;
-      // A cold start can deliver one tap both ways. The date: a daily reminder keeps its identifier.
-      const tap = `${identifier}@${response.notification.date}`;
-      if (handled === tap) return;
-      handled = tap;
       Notifications.clearLastNotificationResponse();
+      // "Undo", or "Log it" with Ripe in the background: no screen to show, the notification answers.
+      const mealTap = readMealTap(response);
+      if (mealTap && (mealTap.action !== LOG_USUAL_ACTION || AppState.currentState !== "active")) {
+        answerMealTap(mealTap).catch((error: unknown) => {
+          logError("Answer notification error", error);
+        });
+        return;
+      }
+      // A cold start can deliver one tap both ways, and the background task may have answered it.
+      if (!claimTap(tapKey(identifier, response.notification.date))) return;
       const { url, mealId, slot } = content.data;
       if (response.actionIdentifier === OTHER_MEAL_ACTION) {
         typeInstead(router);
@@ -62,7 +73,11 @@ export default function useNotificationRoutes(isReady: boolean): void {
       if (response.actionIdentifier === LOG_USUAL_ACTION && typeof mealId === "string") {
         // On Today, so the new total is there to see.
         goHome(router);
-        if (logUsual(mealId, slot)) return;
+        if (logUsual(mealId, slot)) {
+          // This button no longer closes the notification by opening the app.
+          void Notifications.dismissNotificationAsync(identifier);
+          return;
+        }
       }
       const target = typeof url === "string" ? NOTIFICATION_ROUTES.get(url) : undefined;
       if (target) router.push(target);
