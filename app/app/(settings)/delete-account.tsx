@@ -86,7 +86,8 @@ export default function DeleteAccountScreen() {
                 </Text>
               </View>
             ))}
-            {isPaid ? (
+            {/* Pro given for free has no subscription to cancel. */}
+            {isPaid && source !== "promo" ? (
               <View accessible style={styles.line}>
                 <InfoIcon size={20} color={color("textSecondary")} />
                 <Text tone="textSecondary" style={styles.flex}>

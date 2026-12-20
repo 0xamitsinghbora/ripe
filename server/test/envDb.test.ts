@@ -29,6 +29,12 @@ describe("database config", () => {
     await assert.rejects(() => openDb(""), /DATABASE_URL is required/);
   });
 
+  test("EVERYONE_PRO is on until it is set to false", () => {
+    const dbUrl = "postgres://ripe:ripe@localhost:5432/ripe";
+    assert.equal(loadEnv({ DATABASE_URL: dbUrl }).EVERYONE_PRO, true);
+    assert.equal(loadEnv({ DATABASE_URL: dbUrl, EVERYONE_PRO: "false" }).EVERYONE_PRO, false);
+  });
+
   test("AUTH_REQUIRED defaults to true in production and false otherwise", () => {
     const dbUrl = "postgres://ripe:ripe@localhost:5432/ripe";
     assert.equal(loadEnv({ NODE_ENV: "development", DATABASE_URL: dbUrl }).AUTH_REQUIRED, false);

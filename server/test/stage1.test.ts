@@ -6,6 +6,7 @@ import { createAuth } from "../src/auth/auth";
 import loadFoodStore from "../src/food/fdc/loadStore";
 import { loadIndiaStore } from "../src/food/india/indiaStore";
 import { createLookupCache } from "../src/services/cache";
+import { setEveryonePro } from "../src/services/entitlements";
 import { createFoodService } from "../src/services/foods";
 import { createPhotoStore } from "../src/services/photos";
 import { fakeAi, openTestDb } from "./helpers";
@@ -99,6 +100,26 @@ async function makeStage1Server(options: {
 }
 
 describe("Stage 1 auth, quotas, billing webhooks, and cloud sync", () => {
+  test("EVERYONE_PRO gives a new account the paid limits, and real plans return when it's off", async () => {
+    const server = await makeStage1Server({ authRequired: true });
+    const { token } = await server.signInWithOtp("everyone@example.com", "US");
+    const me = async () => (await server.call("GET", "/v1/me", undefined, { Authorization: `Bearer ${token}` })).json;
+    setEveryonePro(true);
+    try {
+      const pro = await me();
+      assert.equal(pro.entitlement.isPaid, true);
+      assert.equal(pro.entitlement.source, "promo");
+      assert.equal(pro.quota.tier, "paid");
+      assert.equal(pro.quota.limit, 10);
+    } finally {
+      setEveryonePro(false);
+    }
+    const free = await me();
+    assert.equal(free.entitlement.isPaid, false);
+    assert.equal(free.quota.tier, "tier1_free");
+    await server.close();
+  });
+
   test("OTP sign-in, Tier-1 3-scan limit, RevenueCat upgrade, and cloud sync", async () => {
     const server = await makeStage1Server({ authRequired: true, rcSecret: "rc-secret-123" });
 

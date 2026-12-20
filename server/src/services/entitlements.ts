@@ -150,11 +150,27 @@ export async function restoreQuotaFromTombstone(params: {
   }
 }
 
+/** Everyone has Pro while there is no way to pay. `promo`: nothing to cancel or renew. */
+const EVERYONE_PRO_ENTITLEMENT: UserEntitlement = {
+  isPaid: true,
+  plan: null,
+  source: "promo",
+  status: "active",
+  expiresAt: null,
+};
+let isEveryonePro = false;
+
+/** Set once at startup from `EVERYONE_PRO`. Nothing is written to accounts, so turning it off restores real plans. */
+export function setEveryonePro(on: boolean): void {
+  isEveryonePro = on;
+}
+
 export async function getUserEntitlement(
   db: Db,
   valkey: ValkeyClient | null | undefined,
   userId: string,
 ): Promise<UserEntitlement> {
+  if (isEveryonePro) return EVERYONE_PRO_ENTITLEMENT;
   const cacheKey = `entitlement:${userId}`;
   if (valkey) {
     try {
