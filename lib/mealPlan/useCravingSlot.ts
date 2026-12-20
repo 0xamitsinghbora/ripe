@@ -38,14 +38,17 @@ export default function useCravingSlot(params: { day?: string; index?: string })
   };
 
   const today = dayOf(Date.now(), dayRollover(data));
-  /** What having the usual version costs the next days. Null when the recipe doesn't say what that is. */
-  const realThing = (recipe: CatalogRecipe, targetCalories: number) => {
+  /**
+   * What having the usual version costs the next days, over the planned meal
+   * (or, with none, over the recipe). Null when the recipe doesn't say what that is.
+   */
+  const realThing = (recipe: CatalogRecipe, recipeCalories: number) => {
     if (!recipe.usual) return null;
     const { adjustments, pause } = getDayTargets();
     return realThingOffer({
       id: `craving:${recipe.id}:${today}`,
       usualCalories: recipe.usual.calories,
-      plannedCalories: meal?.totalCalories ?? targetCalories,
+      plannedCalories: meal?.totalCalories ?? recipeCalories,
       day: today,
       base: targets.calories,
       floor: dayFloor(data, targets.calories),

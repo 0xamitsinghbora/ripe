@@ -4,7 +4,8 @@ import type { Macros, MealItemInput, MealType } from "@/shared/domain";
 import { readJson, storage, writeJson } from "../../storage/mmkv";
 import generateId from "../id";
 import buildPlanMealItemInput from "@/shared/nutrition/buildPlanMealItemInput";
-import type { MealRecipe, RecipeCatalogSource } from "@/shared/api";
+import type { RecipeCatalogSource } from "@/shared/api";
+import { catalogPlanMeal, type CatalogRecipe } from "@/lib/mealPlan/catalogMeal";
 import type { DietPlanMeal } from "@/shared/plans";
 import { recordMealLoggedEvent } from "@/lib/meal/trackMeal";
 import {
@@ -139,24 +140,16 @@ export function savePlanMealAsRecipe(meal: DietPlanMeal): Recipe | null {
 }
 
 /**
- * Saves an imported or craving-generated catalog recipe (after 1-tap Confirm Ingredients).
+ * Saves an imported or craving recipe as one dish at one serving, with the
+ * nutrition the server worked out. Returns the recipe (the existing one if it
+ * was saved before), or null when its nutrition isn't known.
  */
-export function saveCatalogRecipe(
-  catalog: MealRecipe & { id: string; name: string },
-  mealType?: MealType,
-): Recipe {
+export function saveCatalogRecipe(catalog: CatalogRecipe, mealType?: MealType): Recipe | null {
   const existing = readRecipes().find((r) => r.catalogId === catalog.id);
   if (existing) return existing;
-  const count = Math.max(1, catalog.ingredients.length);
-  const pPerItem = round1((catalog.nutrition?.macros.protein ?? 15) / count);
-  const cPerItem = round1((catalog.nutrition?.macros.carbs ?? 35) / count);
-  const fPerItem = round1((catalog.nutrition?.macros.fat ?? 10) / count);
-  const items: MealItemInput[] = catalog.ingredients.map((ing) =>
-    buildPlanMealItemInput(
-      { name: ing.name, grams: 100, macros: { protein: pPerItem, carbs: cPerItem, fat: fPerItem } },
-      ing.foodId ?? generateId(),
-    ),
-  );
+  const dish = catalogPlanMeal(catalog, undefined)?.foods[0];
+  if (!dish) return null;
+  const items = [buildPlanMealItemInput(dish, generateId())];
   const now = Date.now();
   const recipe: Recipe = {
     id: generateId(),

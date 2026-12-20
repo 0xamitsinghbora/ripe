@@ -227,9 +227,11 @@ export function voiceWorkoutCacheKey(body: VoiceWorkoutParseRequest): string {
 
 export function cravingRecipeCacheKey(body: RecipeCravingRequest): string {
   const calBucket = body.targetCalories && body.targetCalories > 0 ? Math.round(body.targetCalories / 25) * 25 : 0;
-  return `crv:${fnv1a32(
+  // crv2: the dish asked for at a normal serving, not a stand-in.
+  return `crv2:${fnv1a32(
     JSON.stringify({
       p: normalizeName(body.prompt),
+      m: body.mealType ?? "",
       c: calBucket,
       b: body.maxBudgetInr ? Math.round(body.maxBudgetInr) : 0,
       d: body.dietaryPreference ?? "",

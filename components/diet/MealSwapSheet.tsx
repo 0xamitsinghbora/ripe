@@ -1,8 +1,8 @@
 import { useRouter } from "expo-router";
-import { ChevronRightIcon, SearchIcon } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { mealSlot } from "@/components/meal/mealSlot";
+import PromptField from "@/components/mealPlan/recipe/PromptField";
 import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import ErrorBanner from "@/components/ui/ErrorBanner";
@@ -19,12 +19,12 @@ import { getActiveMealPlan, saveActiveMealPlan } from "@/lib/db/repositories/mea
 import { recipeToPlanMeal } from "@/lib/db/repositories/recipeRepository";
 import { rememberPlanMealOutcome } from "@/lib/food/personal";
 import { replacePlanMeal } from "@/lib/mealPlan/planDay";
+import { dishExample } from "@/lib/mealPlan/ownDish";
 import planMealLabel from "@/lib/mealPlan/planMealLabel";
 import { swapReason } from "@/lib/mealPlan/swapReason";
 import useMealSwaps, { type SwapTarget } from "@/lib/mealPlan/useMealSwaps";
 import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
 import type { MealSwapPreference } from "@/shared/api";
 import { dayRollover } from "@/shared/domain";
 import type { DietPlan, DietPlanMeal } from "@/shared/plans";
@@ -41,7 +41,10 @@ const PREFERENCES: { key: MealSwapPreference; label: string }[] = [
 
 type Props = { plan: DietPlan; target: SwapTarget | null; onClose: () => void };
 
-/** FD-08: other meals for this slot, each with a reason. A tap swaps at once; Undo puts it back. */
+/**
+ * FD-08: other meals for this slot, each with a reason. A tap swaps at once;
+ * Undo puts it back. Or the user types their own dish and gets its recipe.
+ */
 export default function MealSwapSheet({ plan, target, onClose }: Props) {
   // Keep showing the last meal while the sheet slides away.
   const [shown, setShown] = useState(target);
@@ -56,13 +59,13 @@ export default function MealSwapSheet({ plan, target, onClose }: Props) {
 }
 
 function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) {
-  const { color } = useColors();
   const router = useRouter();
   const { data } = useProfile();
   const recipes = useRecipes();
   const swaps = useMealSwaps(plan, target);
   const { found, preference } = swaps;
   const { meal: original } = target;
+  const [ownDish, setOwnDish] = useState("");
   const slot = planMealLabel(original, target.index, dayRollover(data));
   // Saved recipes for this slot first, each at one serving; they can't be filtered.
   const saved = preference
@@ -136,6 +139,20 @@ function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) 
           {`Swap ${original.name} for`}
         </Text>
       </View>
+      <PromptField
+        value={ownDish}
+        onChange={setOwnDish}
+        onSend={() => {
+          onClose();
+          router.push({
+            pathname: "/app/(mealPlan)/craving",
+            params: { day: String(target.ref), index: String(target.index), prompt: ownDish.trim() },
+          });
+        }}
+        label={`Something else for ${slot.toLowerCase()}`}
+        sendLabel="Get the recipe"
+        placeholder={`Something else? ${dishExample(original.mealType)}`}
+      />
       <View style={styles.chips}>
         {PREFERENCES.map(({ key, label }) => (
           <Chip
@@ -183,25 +200,6 @@ function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) 
           </View>
         )}
         {saved.length > 0 ? <ListSection title="Your recipes">{saved.map(option)}</ListSection> : null}
-        <ListSection>
-          <PressableRow
-            accessibilityRole="button"
-            onPress={() => {
-              onClose();
-              router.push({
-                pathname: "/app/(mealPlan)/craving",
-                params: { kcal: String(Math.round(original.totalCalories)), day: String(target.ref), index: String(target.index) },
-              });
-            }}
-            style={styles.row}
-          >
-            <SearchIcon size={20} color={color("textSecondary")} />
-            <Text weight="600" style={styles.grow}>
-              Or type what you fancy
-            </Text>
-            <ChevronRightIcon size={18} color={color("textTertiary")} />
-          </PressableRow>
-        </ListSection>
       </ScrollView>
     </>
   );

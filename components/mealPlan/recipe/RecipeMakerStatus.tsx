@@ -22,6 +22,8 @@ export default function RecipeMakerStatus({ state, onRetry }: Props) {
   }
   if (state.status !== "error") return null;
   if (state.reason === "pro") return <ProUpgradeBanner message={state.message} feature="craving" reason="quota" />;
+  // Asking again for something that isn't a dish gets the same answer.
+  if (state.reason === "not_food") return <ErrorBanner message={state.message} />;
   return <ErrorBanner message={state.message} actionLabel="Try again" onAction={onRetry} />;
 }
 

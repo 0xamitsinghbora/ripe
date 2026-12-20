@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { createRecipeService, normalizeBatchPrepReply, usualDish } from "../src/services/recipes";
+import { createRecipeService, modelPer100g, normalizeBatchPrepReply, usualDish } from "../src/services/recipes";
 import { ApiError } from "../src/http";
 import { UnsafeUrlError } from "../src/net/publicFetch";
 import { generateVerifiedSeasonalDrops } from "../scripts/recipes/seasonalDrops";
@@ -220,40 +220,95 @@ describe("recipe schema foodId, sublinear/discrete scaling & Flavor-First rotati
 });
 
 describe("craving generator, URL importer & community_verified ratings", () => {
-  test("craving generation scales within ±5%, imports pasted recipe text, and promotes at >= 3 ratings >= 4.0", async () => {
-    const cache = memoryCache();
+  const tofuReply = {
+    name: "Crispy Chilli Tofu",
+    prepMinutes: 10,
+    cookMinutes: 12,
+    ingredients: [
+      { name: "tofu", quantity: 150, unit: "g", gramsEstimate: 150, scalingType: "linear", allergens: ["soy"], kcal: 216, protein: 23.7, carbs: 4.2, fat: 13 },
+      { name: "cooking oil", quantity: 1, unit: "tsp", gramsEstimate: 5, scalingType: "sublinear", allergens: [], kcal: 44, protein: 0, carbs: 0, fat: 5 },
+    ],
+    steps: ["Press and cube the tofu.", "Sear it in hot oil until crisp."],
+    tips: [],
+  };
+
+  test("a craving is the dish the model wrote, scaled to a target only when one is given", async () => {
+    const prompts: string[] = [];
     const service = createRecipeService({
-      ai: { json: () => Promise.resolve(null) },
-      cache,
+      ai: {
+        json: (prompt) => {
+          prompts.push(prompt);
+          return Promise.resolve(tofuReply);
+        },
+      },
+      cache: memoryCache(),
       resolveFood: (q) => ({
         foodId: `ifct_${q.replace(/\s+/g, "_")}`,
         name: q,
         macrosPer100g: { calories: 144, protein: 15.8, carbs: 2.8, fat: 8.7 },
       }),
     });
-    const craving = await service.cravingRecipe(
-      { prompt: "crispy spicy tofu under ₹100", targetCalories: 450, maxBudgetInr: 100, dietaryPreference: "vegan" },
-      { allowModel: false },
-    );
-    assert.equal(craving.generatedByModel, false);
-    assert.equal(craving.recipe.source, "craving_generated");
-    assert.ok(craving.recipe.ingredients.every((i) => i.foodId?.startsWith("ifct_")));
-    const cal = craving.recipe.nutrition?.calories ?? 0;
+    const scaled = await service.cravingRecipe({ prompt: "crispy spicy tofu under ₹100", targetCalories: 450, maxBudgetInr: 100, dietaryPreference: "vegan" });
+    assert.equal(scaled.recipe.name, "Crispy Chilli Tofu");
+    assert.equal(scaled.recipe.source, "craving_generated");
+    assert.ok(scaled.recipe.ingredients.every((i) => i.foodId?.startsWith("ifct_")));
+    const cal = scaled.recipe.nutrition?.calories ?? 0;
     assert.ok(Math.abs(cal - 450) <= 23, `Expected ~450 kcal ±5%, got ${cal}`);
-    assert.ok((craving.recipe.estimatedCostInr ?? 0) > 0);
+    assert.ok((scaled.recipe.estimatedCostInr ?? 0) > 0);
 
-    const tightBudget = await service.cravingRecipe(
-      { prompt: "paneer tikka platter", targetCalories: 500, maxBudgetInr: 15, dietaryPreference: "vegetarian" },
-      { allowModel: false },
-    );
+    // No target: the serving the model wrote, and the slot it is for reaches the prompt.
+    const own = await service.cravingRecipe({ prompt: "chilli tofu", mealType: "breakfast", dietaryPreference: "vegan" });
+    assert.equal(own.recipe.nutrition?.calories, Math.round((150 * 144 + 5 * 144) / 100));
+    assert.match(prompts.at(-1) ?? "", /Meal: breakfast/);
+    assert.match(prompts.at(-1) ?? "", /normal home serving/);
+
+    const tightBudget = await service.cravingRecipe({ prompt: "chilli tofu", targetCalories: 500, maxBudgetInr: 15, dietaryPreference: "vegan" });
     assert.ok(tightBudget.recipe.tips.some((t) => /budget/i.test(t)), "Expected budget warning tip when maxBudgetInr is exceeded");
+  });
 
+  test("an ingredient no food table knows takes the model's nutrition", async () => {
+    const service = createRecipeService({ ai: { json: () => Promise.resolve(tofuReply) }, cache: memoryCache(), resolveFood: () => null });
+    const { recipe } = await service.cravingRecipe({ prompt: "chilli tofu", dietaryPreference: "vegan" });
+    assert.equal(recipe.nutrition?.calories, 260);
+    assert.equal(recipe.nutrition.macros.protein, 23.7);
+  });
+
+  test("modelPer100g: per 100 g, and nothing for missing or impossible numbers", () => {
+    assert.deepEqual(modelPer100g({ kcal: 216, protein: 23.7, carbs: 4.2, fat: 13 }, 150), { calories: 144, protein: 15.8, carbs: 2.8, fat: 8.7 });
+    assert.deepEqual(modelPer100g({ protein: 10, carbs: 10, fat: 0 }, 100), { calories: 80, protein: 10, carbs: 10, fat: 0 });
+    assert.equal(modelPer100g({ kcal: 100, protein: 5 }, 100), null);
+    assert.equal(modelPer100g({ kcal: 100, protein: 60, carbs: 60, fat: 0 }, 100), null);
+    assert.equal(modelPer100g({ kcal: 2000, protein: 0, carbs: 0, fat: 10 }, 100), null);
+    assert.equal(modelPer100g({ kcal: 10, protein: 1, carbs: 1, fat: 0 }, 0), null);
+  });
+
+  test("a craving is never a stand-in dish: no model, a failed model or no food is an error", async () => {
+    const isCode = (code: string) => (err: unknown) => err instanceof ApiError && err.code === code;
+    const offline = createRecipeService({ ai: { json: () => Promise.resolve(tofuReply) }, cache: memoryCache() });
+    await assert.rejects(offline.cravingRecipe({ prompt: "masala dosa" }, { allowModel: false }), (err: unknown) => isCode("forbidden")(err) && (err as Error).message.includes("Ripe Pro"));
+
+    const broken = createRecipeService({ ai: { json: () => Promise.reject(new Error("socket hang up")) }, cache: memoryCache() });
+    await assert.rejects(broken.cravingRecipe({ prompt: "masala dosa" }), isCode("ai_unavailable"));
+
+    const limited = createRecipeService({ ai: { json: () => Promise.resolve(tofuReply) }, cache: memoryCache() });
+    await assert.rejects(
+      limited.cravingRecipe({ prompt: "masala dosa" }, { beforeModelCall: () => { throw new ApiError("rate_limited", "Slow down"); } }),
+      isCode("rate_limited"),
+    );
+
+    const notFood = createRecipeService({ ai: { json: () => Promise.resolve({ name: "", prepMinutes: 0, cookMinutes: 0, ingredients: [], steps: ["-"], tips: [] }) }, cache: memoryCache() });
+    await assert.rejects(notFood.cravingRecipe({ prompt: "how are you" }), isCode("not_food"));
+  });
+
+  test("an import reads pasted ingredient lines without the model, and promotes at >= 3 ratings >= 4.0", async () => {
+    const service = createRecipeService({ ai: { json: () => Promise.resolve(null) }, cache: memoryCache() });
     const imported = await service.importRecipeFromUrl(
       { rawText: "High Protein Paneer Tikka\n150 g paneer\n80 g bell pepper\n1 tsp ghee", targetCalories: 400 },
       { allowModel: false },
     );
     assert.equal(imported.recipe.source, "imported");
     assert.ok(imported.recipe.ingredients.length >= 3);
+    await assert.rejects(service.importRecipeFromUrl({ rawText: "my favourite dish" }, { allowModel: false }), (err: unknown) => err instanceof ApiError && err.code === "forbidden");
 
     await service.rateRecipe({ recipeId: imported.recipe.id, rating: 4.5 });
     const r2 = await service.rateRecipe({ recipeId: imported.recipe.id, rating: 4 });
@@ -264,8 +319,7 @@ describe("craving generator, URL importer & community_verified ratings", () => {
     assert.equal(r3.source, "community_verified");
   });
 
-  test("offline or invalid craving/import fallbacks do not poison cache for AI lookups", async () => {
-    const cache = memoryCache();
+  test("a model recipe is cached and served again without another call", async () => {
     let calls = 0;
     const service = createRecipeService({
       ai: {
@@ -284,29 +338,18 @@ describe("craving generator, URL importer & community_verified ratings", () => {
           });
         },
       },
-      cache,
+      cache: memoryCache(),
     });
 
-    const fallbackCraving = await service.cravingRecipe(
-      { prompt: "masala dosa", targetCalories: 450, dietaryPreference: "vegetarian" },
-      { allowModel: false },
-    );
-    assert.equal(fallbackCraving.generatedByModel, false);
+    await assert.rejects(service.cravingRecipe({ prompt: "masala dosa", dietaryPreference: "vegetarian" }, { allowModel: false }));
     assert.equal(calls, 0);
 
-    const modelCraving = await service.cravingRecipe(
-      { prompt: "masala dosa", targetCalories: 450, dietaryPreference: "vegetarian" },
-      { allowModel: true },
-    );
+    const modelCraving = await service.cravingRecipe({ prompt: "masala dosa", dietaryPreference: "vegetarian" });
     assert.equal(modelCraving.generatedByModel, true);
     assert.equal(modelCraving.recipe.name, "Masala Dosa with Sambar");
     assert.equal(calls, 1);
 
-    // Subsequent request hits cached AI result without another model call.
-    const cachedCraving = await service.cravingRecipe(
-      { prompt: "masala dosa", targetCalories: 450, dietaryPreference: "vegetarian" },
-      { allowModel: false },
-    );
+    const cachedCraving = await service.cravingRecipe({ prompt: "masala dosa", dietaryPreference: "vegetarian" }, { allowModel: false });
     assert.equal(cachedCraving.recipe.name, "Masala Dosa with Sambar");
     assert.equal(calls, 1);
   });

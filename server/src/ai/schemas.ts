@@ -166,12 +166,18 @@ function recipe(
 /** A plan meal's recipe: each ingredient points at one of the meal's foods by index. */
 export const RECIPE_SCHEMA = recipe({ food: NUMBER }, ["food"]);
 
+/**
+ * What a craving's or an import's ingredient weighs, and the model's estimate
+ * of its nutrition at that weight, used when no food table knows it.
+ */
+const ESTIMATED_INGREDIENT = { gramsEstimate: NUMBER, kcal: NUMBER, protein: NUMBER, carbs: NUMBER, fat: NUMBER };
+
 /** A recipe from a craving or an import: ingredients carry their own gram estimate. */
-export const CRAVING_OR_IMPORT_RECIPE_SCHEMA = recipe({ gramsEstimate: NUMBER }, ["gramsEstimate"], { name: STRING }, ["name"]);
+export const CRAVING_OR_IMPORT_RECIPE_SCHEMA = recipe(ESTIMATED_INGREDIENT, ["gramsEstimate"], { name: STRING }, ["name"]);
 
 /** A craving recipe, plus the calories of the dish as usually served, for "have the real thing". */
 export const CRAVING_RECIPE_SCHEMA = recipe(
-  { gramsEstimate: NUMBER },
+  ESTIMATED_INGREDIENT,
   ["gramsEstimate"],
   { name: STRING, usualCalories: NUMBER, usualServing: STRING },
   ["name"]

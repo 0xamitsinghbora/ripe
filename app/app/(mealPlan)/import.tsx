@@ -56,7 +56,10 @@ export default function ImportRecipeScreen() {
   };
 
   const save = (found: CatalogRecipe) => {
-    saveCatalogRecipe(found);
+    if (!saveCatalogRecipe(found)) {
+      Toast.show({ text: "Couldn't work out this recipe's calories, so it wasn't saved.", variant: "error" });
+      return;
+    }
     trackEvent("recipe_saved", { source: found.source });
     haptic.success();
     Toast.show({ text: "Saved to your recipes", variant: "success" });

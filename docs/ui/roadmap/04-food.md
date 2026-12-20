@@ -132,7 +132,7 @@ Same look as OB-16: ring 120, "Making your week", a card of 5 steps with done / 
 
 ## As built: where this differs
 
-- **FD-01, 06:** meal rows keep a visible tick circle; nobody finds a long press. "Type what you fancy" in the swap sheet opens Craving for that meal.
+- **FD-01, 06:** meal rows keep a visible tick circle; nobody finds a long press. The swap sheet has a field for the user's own dish; sending it opens Craving for that meal, which asks at once. A dish for a planned meal has no calorie field: the server writes the recipe and works out its calories, at a normal serving.
 - **FD-02 to 05:** budget is Low cost, Balanced or Flexible plus the user's own monthly amount. One region. "Cooking for" links to the household screen. "Save room for Saturday" is on the Meals step and on FD-15.
 - **FD-07, 09:** swapping one food is on the recipe only. The recipe has a band in the slot's colour, no photo. "Ate it" stays beside "Start cooking".
 - **FD-08:** swaps over 400 g are not offered.
