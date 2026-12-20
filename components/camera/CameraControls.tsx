@@ -1,4 +1,4 @@
-import { ImageIcon, ZapIcon, ZapOffIcon, type LucideIcon } from "lucide-react-native";
+import { ImageIcon, KeyboardIcon, ZapIcon, ZapOffIcon, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
@@ -12,10 +12,12 @@ type Props = {
   onUpload: () => void;
   /** Left out when there's nothing to press: a barcode scans by itself. */
   onTakePhoto?: () => void;
+  /** Takes the shutter's place: the digits, for a code that won't scan. */
+  onTypeNumber?: () => void;
 };
 
 /** Gallery, shutter and light, on the camera's dark bar. */
-export default function CameraControls({ enableTorch, onToggleTorch, onTakePhoto, onUpload }: Props) {
+export default function CameraControls({ enableTorch, onToggleTorch, onTakePhoto, onTypeNumber, onUpload }: Props) {
   const white = getColor("white", undefined, "dark");
 
   const side = (Glyph: LucideIcon, label: string, a11y: string, onPress: () => void, active = false) => (
@@ -45,6 +47,8 @@ export default function CameraControls({ enableTorch, onToggleTorch, onTakePhoto
         >
           <View style={[styles.disc, { backgroundColor: white }]} />
         </PressableScale>
+      ) : onTypeNumber ? (
+        side(KeyboardIcon, "Type it", "Type the barcode number", onTypeNumber)
       ) : null}
       {side(
         enableTorch ? ZapIcon : ZapOffIcon,
