@@ -1459,7 +1459,7 @@ export function createApp(deps: AppDeps) {
       });
     }
     try {
-      const cacheKey = `checkin-narrate:v1:${unit === "lbs" ? "lbs:" : ""}${fnv1a32(JSON.stringify(summary))}`;
+      const cacheKey = `checkin-narrate:v2:${unit === "lbs" ? "lbs:" : ""}${fnv1a32(JSON.stringify(summary))}`;
       const text = await coalesceLookup<string | null>(
         cache,
         cacheKey,

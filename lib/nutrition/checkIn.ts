@@ -1,1 +1,1 @@
-export { formatCheckInFallbackNarrative } from "@/shared/nutrition/checkInNarrative";
+export { formatCheckInFallbackNarrative, heldCheckInTitle } from "@/shared/nutrition/checkInNarrative";

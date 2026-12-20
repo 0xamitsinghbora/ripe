@@ -1,11 +1,10 @@
 import Button from "@/components/ui/Button";
-import PressableScale from "@/components/ui/PressableScale";
-import IconTile from "@/components/ui/IconTile";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
+import NudgeCard from "./NudgeCard";
 import LogWeightModal from "@/components/weight/LogWeightModal";
 import { narrateCheckIn, readCachedCheckInNarrative } from "@/lib/api/client";
-import useCoachNudges, { type CoachNudge, type CoachNudgeKind } from "@/lib/coach/nudges";
+import useCoachNudges, { type CoachNudge } from "@/lib/coach/nudges";
 import { useAllMeals, useProfile } from "@/lib/db/hooks";
 import {
   applyAdaptationTargets,
@@ -20,28 +19,17 @@ import {
   hasAskedForNotifications,
   markAskedForNotifications,
 } from "@/lib/notifications/notifications";
-import { formatCheckInFallbackNarrative } from "@/lib/nutrition/checkIn";
+import { formatCheckInFallbackNarrative, heldCheckInTitle } from "@/lib/nutrition/checkIn";
 import { PLAN_PHASE_LABELS } from "@/lib/nutrition/planPhaseLabels";
 import useCheckIn from "@/lib/nutrition/useCheckIn";
 import { haptic } from "@/lib/ui/haptics";
 import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
-import { radius, space, type FamilyKey } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
+import { space } from "@/lib/ui/tokens";
 import { formatWeight } from "@/lib/units/localization";
 import useWeightUnit from "@/lib/units/useWeightUnit";
 import { formatLocalDate } from "@/lib/units/temporal";
 import { WEEK_MS } from "@/shared/math";
 import { useRouter } from "expo-router";
-import {
-  DropletIcon,
-  DrumstickIcon,
-  ListChecksIcon,
-  type LucideIcon,
-  PlusIcon,
-  ScaleIcon,
-  UtensilsIcon,
-  XIcon,
-} from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -60,75 +48,11 @@ const CHECKIN_TITLES: Record<string, string> = {
   extended: "A little more to go",
   update: "Your plan was updated",
   phase: "You've finished this step",
-  goal: "You reached your goal!",
+  goal: "You reached your goal",
   stopped: "Fat loss stopped: your weight is low",
   ahead: "You're ahead of plan",
   calibrated: "Your plan now uses your real weight",
 };
-
-const NUDGE_META: Record<CoachNudgeKind, { icon: LucideIcon; family: FamilyKey | "neutral" }> = {
-  prep: { icon: ListChecksIcon, family: "fiber" },
-  meal: { icon: UtensilsIcon, family: "carbs" },
-  log: { icon: PlusIcon, family: "neutral" },
-  protein: { icon: DrumstickIcon, family: "protein" },
-  water: { icon: DropletIcon, family: "water" },
-  weigh: { icon: ScaleIcon, family: "train" },
-};
-
-function NudgeCard({
-  nudge,
-  onPress,
-  onDismiss,
-}: {
-  nudge: CoachNudge;
-  onPress: () => void;
-  onDismiss: () => void;
-}) {
-  const { color } = useColors();
-  const meta = NUDGE_META[nudge.kind];
-
-  return (
-    <Animated.View entering={listEntering} exiting={listExiting} layout={listLayout}>
-      <Surface padding="md" style={styles.nudgeCard}>
-        <View style={styles.nudgeTop}>
-          <IconTile family={meta.family} icon={meta.icon} />
-          <View style={styles.nudgeCopy}>
-            <Text weight="700" numberOfLines={2}>
-              {nudge.title}
-            </Text>
-            <Text variant="caption" tone="textSecondary" numberOfLines={3}>
-              {nudge.body}
-            </Text>
-          </View>
-          <PressableScale
-            feedback="light"
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={`Dismiss ${nudge.title}`}
-            onPress={() => {
-              haptic.selection();
-              onDismiss();
-            }}
-            style={styles.dismissBtn}
-          >
-            <XIcon size={16} color={color("textTertiary")} />
-          </PressableScale>
-        </View>
-        {nudge.action ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            accessibilityLabel={`${nudge.title}: ${nudge.action.label}`}
-            onPress={onPress}
-            style={styles.nudgeCta}
-          >
-            {nudge.action.label}
-          </Button>
-        ) : null}
-      </Surface>
-    </Animated.View>
-  );
-}
 
 /**
  * Keeps the plan up to date with priority check-in prompts and renders
@@ -201,15 +125,15 @@ export default function HomeCheckIn() {
         : notice.calibrated
           ? "Your plan now uses your real weight"
           : isCheckpointTitle
-            ? `Checkpoint ${checkpoint.number} reached!`
+            ? `Checkpoint ${checkpoint.number} reached`
             : (CHECKIN_TITLES[notice.kind] ?? notice.kind),
       lines: [
         ...(checkpoint ? [`${checkpoint.number} of ${checkpoint.total} checkpoints done. Keep going.`] : []),
         ...(isAhead
           ? [
               weeksSooner === 1
-                ? "Great work. You'll get there a week sooner."
-                : `Great work. You'll get there ${weeksSooner} weeks sooner.`,
+                ? "You'll get there a week sooner."
+                : `You'll get there ${weeksSooner} weeks sooner.`,
             ]
           : []),
         ...(moved ? [`Goal date: ${date(fromArrival)} → ${date(toArrival)}`] : []),
@@ -267,7 +191,7 @@ export default function HomeCheckIn() {
       insufficientCheckIn.status === "insufficient_data" &&
       (insufficientCheckIn.reason === "low_weigh_ins" || insufficientCheckIn.reason === "no_recent_weight");
     card = {
-      title: "Your plan was updated",
+      title: heldCheckInTitle(insufficientCheckIn),
       lines: [
         narrated?.key === noticeKey
           ? narrated.text
@@ -405,28 +329,5 @@ const styles = StyleSheet.create({
   },
   nudgesBlock: {
     gap: space.sm,
-  },
-  nudgeCard: {
-    gap: space.md,
-  },
-  nudgeTop: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: space.md,
-  },
-  dismissBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nudgeCopy: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  nudgeCta: {
-    alignSelf: "flex-end",
   },
 });
