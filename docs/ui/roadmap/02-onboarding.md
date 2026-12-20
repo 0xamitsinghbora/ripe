@@ -278,4 +278,4 @@ Tie progress to the real work the step already waits for; if it is a single wait
 - **Goal (OB-15):** no stepper on the goal weight. It comes from the body picked, and a free number could contradict it.
 - **Making your plan (OB-16):** "Building your first week of meals" is left out, because no meals are built at that point.
 - **Reminders (OB-18):** the preview shows the real messages. Water reminders are new: 2 PM and 5 PM, only on a day with water still to drink.
-- **Save (OB-19):** no Terms and Privacy links, because the app has no such pages yet. Email is the main button when Google and Apple are not set up.
+- **Save (OB-19):** Email is the main button when Google and Apple are not set up.

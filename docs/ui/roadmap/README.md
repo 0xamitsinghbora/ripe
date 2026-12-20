@@ -108,8 +108,6 @@ Every feature that changes how the product behaves has been approved, and its lo
 
 ## Waiting for owner
 
-Every building task is done. What is left needs a decision:
+Every building task is done. What is left is not code:
 
-- **Logging from a notification with the app closed:** needs `expo-task-manager`, a new native package. Today the button opens Ripe and logs there.
-- **Pasting a recipe link on import without typing:** needs a clipboard package.
-- **Terms, Privacy and help pages:** there are none to link to yet.
+- **Privacy, Terms and Help:** built, with example company details. Fill in `shared/legal/company.ts` and have a lawyer read them (`docs/legal/README.md`).

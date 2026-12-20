@@ -181,12 +181,12 @@ If the permission can still be asked (not permanently denied), the primary butto
 
 - **DT-01:** the slider rests on a card's point when it comes close, so the pill and the card name the same month. The picture shrinks on short phones.
 - **DT-03:** "Eat 100 kcal less" changes the target through `setTargets`, and Undo puts the old targets back.
-- **DT-05:** the date is picked with a stepper. "Also use simpler meals" opens the travel sheet, which makes the simpler plan. The coach has no entry for it yet.
+- **DT-05:** the date is picked with a stepper. "Also use simpler meals" opens the travel sheet, which makes the simpler plan. The coach offers "Pause my plan" under its answer when the question is about being ill, away or needing a break (`wantsPause`).
 - **DT-07:** "+" logs the dish (the middle of its range) instead of changing the plan. A menu gives no carbs or fat, so the calories left after protein are split evenly. Without a connection the screen says so and keeps the photo.
 - **DT-08:** "Move to dinner" is "Move to another meal", which opens the meal picker. Swiping the meal list no longer changes the day: that gesture now deletes.
 - **DT-09:** breads are drawn in proportion to each other, not at real size.
 - **DT-10:** the calories widget has no quick-log buttons any more: the tap opens Today. A widget's water and meal buttons log without opening the app. The rest notification shows the time rest ends, because `expo-notifications` has no running clock, and only appears while Ripe is in the background.
-- **DT-11:** "Log it" opens Ripe, logs the meal and shows Undo. Logging with the app closed would need `expo-task-manager`, a new native package.
+- **DT-11:** "Log it" logs without opening Ripe, even when it is closed (`lib/notifications/backgroundLog.ts`). The notification then says what is left and has an "Undo" button. It stays until dismissed, because a closed app has no dependable timer to take it away.
 - **DT-12:** lines of text drop their fixed height from 1.3 up, because Android scales large sizes less than small ones.
 - **DT-13:** a late log counts as a snack only once dinner is logged. Night-shift days keep their own clock.
 - **DT-14:** "Get stronger" makes a workout plan and promises no surplus. The button's label follows the choice.
