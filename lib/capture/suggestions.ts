@@ -1,4 +1,5 @@
 import type { Meal, MealItemInput, MealType } from "@/shared/domain";
+import { formatInteger } from "@/shared/math";
 
 /** Something to log again in one tap: an earlier meal, a food or a saved recipe. */
 export type SuggestionSource =
@@ -111,7 +112,7 @@ export function captureSuggestions({ meals, foods, recipes, query, slot, now, li
 
 /** "445 kcal · 4 times this week" */
 export function suggestionMeta({ calories, thisWeek }: Pick<Suggestion, "calories" | "thisWeek">): string {
-  const kcal = `${Math.round(calories).toLocaleString("en-US")} kcal`;
+  const kcal = `${formatInteger(calories)} kcal`;
   if (thisWeek === 0) return kcal;
   return `${kcal} · ${thisWeek === 1 ? "once" : `${thisWeek} times`} this week`;
 }

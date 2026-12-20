@@ -25,9 +25,22 @@ export function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-/** Rounds a number and formats it with locale thousands separators. */
+/**
+ * "1,850". The app is in English and writes decimals with a point, so every
+ * phone gets the same separators, whatever its language.
+ */
+export function formatNumber(value: number): string {
+  return value.toLocaleString("en-US");
+}
+
+/** A whole number with thousands separators. */
 export function formatInteger(value: number): string {
-  return Math.round(value).toLocaleString();
+  return formatNumber(Math.round(value));
+}
+
+/** A whole amount of money: "₹1,20,000" in rupees, "¥120,000" in any other currency. */
+export function formatMoneyWhole(currencySymbol: string, amount: number): string {
+  return `${currencySymbol}${Math.round(amount).toLocaleString(currencySymbol.trim() === "₹" ? "en-IN" : "en-US")}`;
 }
 
 /** Clamps `value` between `min` and `max` inclusive. */

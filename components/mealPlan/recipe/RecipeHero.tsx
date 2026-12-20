@@ -7,6 +7,7 @@ import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
 import useColors from "@/lib/ui/useColors";
 import type { DietPlanMeal } from "@/shared/plans";
+import { formatInteger } from "@/shared/math";
 
 type Props = {
   meal: DietPlanMeal;
@@ -23,7 +24,7 @@ export default function RecipeHero({ meal, slot, minutes }: Props) {
   const { tint, ink } = useColorFamily(family);
   const macros = meal.totalMacros;
   const facts = [
-    `${Math.round(meal.totalCalories).toLocaleString()} kcal`,
+    `${formatInteger(meal.totalCalories)} kcal`,
     ...(macros
       ? [`${Math.round(macros.protein)} g protein`, `${Math.round(macros.carbs)} g carbs`, `${Math.round(macros.fat)} g fat`]
       : []),

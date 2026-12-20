@@ -107,7 +107,7 @@ import {
   type RoleSpec,
 } from "./mealArchetypes";
 import { foodUnit } from "../../../../shared/food/foodUnits";
-import { clamp, round1 } from "../../../../shared/math";
+import { clamp, formatMoneyWhole, round1 } from "../../../../shared/math";
 import { calorieFloor } from "../../../../shared/nutrition/computeCalorieTarget";
 import { weekdayHoldKcal } from "../../../../shared/nutrition/dayTargets";
 import macrosToKcal from "../../../../shared/nutrition/macrosToKcal";
@@ -3181,7 +3181,7 @@ function toPlanMeal(
 }
 
 function formatCurrency(amount: number, locale: PlanLocale): string {
-  return `${locale.currencySymbol}${Math.round(amount).toLocaleString("en-IN")}`;
+  return formatMoneyWhole(locale.currencySymbol, amount);
 }
 
 const BUDGET_NAMES: Record<string, true> = { budget: true, moderate: true, premium: true };

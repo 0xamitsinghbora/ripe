@@ -5,6 +5,7 @@ import { ringSvg } from "@/lib/widgets/ringSvg";
 import type { FamilyKey } from "@/lib/ui/theme";
 import { BigNumber, Card, Label, WIDGET_LINKS, type WidgetColors } from "./parts";
 import type { WidgetSnapshot } from "./snapshot";
+import { formatNumber } from "@/shared/math";
 
 const RING = 44;
 const RING_WIDTH = 5;
@@ -34,7 +35,7 @@ export default function CaloriesLeftWidget({ snapshot, c, width }: { snapshot: W
       >
         <FlexWidget style={{ flexDirection: "column" }}>
           <Label c={c} text={left < 0 ? "Over today" : "Left today"} />
-          <BigNumber c={c} text={Math.abs(left).toLocaleString("en-US")} />
+          <BigNumber c={c} text={formatNumber(Math.abs(left))} />
         </FlexWidget>
         <SvgWidget
           svg={ringSvg({

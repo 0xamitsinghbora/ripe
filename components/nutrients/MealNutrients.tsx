@@ -10,6 +10,7 @@ import { nutrientGroups } from "@/lib/nutrition/nutrientRows";
 import { space } from "@/lib/ui/tokens";
 import type { Nutrients } from "@/shared/domain";
 import NutrientSection from "./NutrientSection";
+import { formatInteger } from "@/shared/math";
 
 type Props = {
   title: string;
@@ -43,7 +44,7 @@ export default function MealNutrients({ title, what, calories, nutrients }: Prop
                 {what}
               </Text>
               <Text variant="title1" weight="800" numeric>
-                {`${Math.round(calories).toLocaleString()} kcal`}
+                {`${formatInteger(calories)} kcal`}
               </Text>
             </View>
             {share === undefined ? null : (

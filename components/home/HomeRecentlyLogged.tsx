@@ -30,6 +30,7 @@ import { formatTime } from "@/lib/units/temporal";
 import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { listExiting, listLayout } from "@/lib/ui/motion";
+import { formatNumber } from "@/shared/math";
 
 const THUMB = 44;
 const GLOW_MS = 1200;
@@ -75,9 +76,8 @@ const MealRow = memo(function MealRow({ meal }: { meal: Meal }) {
     retryMealPhoto(meal.id)
       .catch((error: unknown) => {
         if (
-          handleAuthRequiredError(error, "Sign in to analyze meal photos.", () => {
-            void retryMealPhoto(meal.id).catch(() => undefined);
-          })
+          // The same way again, so a second failure says so too.
+          handleAuthRequiredError(error, "Sign in to analyze meal photos.", handleRetry)
         ) {
           return;
         }
@@ -187,7 +187,7 @@ export default function HomeRecentlyLogged({ meals, title }: Props) {
           {title}
         </Text>
         <Text variant="caption" tone="textSecondary" numeric>
-          {`${total.toLocaleString()} kcal`}
+          {`${formatNumber(total)} kcal`}
         </Text>
       </View>
       <Surface padding="none">

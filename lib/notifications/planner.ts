@@ -1,4 +1,4 @@
-import { DAY_MS } from "@/shared/math";
+import { DAY_MS, formatInteger, formatNumber } from "@/shared/math";
 import { type Meal, type Motivation, type ProfileData } from "@/shared/domain";
 import type { UsualMeal } from "@/lib/meal/usualMeal";
 import {
@@ -541,7 +541,7 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
           kind: "meal",
           at: clockOnWakingDay(day, settings.slotTimes[slot], rollover),
           title: usual ? `Same ${shiftMode ? "meal" : slot} as usual?` : mealCopy[slot].title,
-          body: usual ? `${usual.name} · ${usual.calories.toLocaleString("en-US")} kcal` : mealCopy[slot].body,
+          body: usual ? `${usual.name} · ${formatNumber(usual.calories)} kcal` : mealCopy[slot].body,
           url: "/app/(add)/manual-meal",
           ...(usual ? { usual: { mealId: usual.mealId, slot } } : {}),
         });
@@ -661,7 +661,7 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
       title: "Your week in review",
       body:
         week && week.daysLogged > 0 && week.avgCalories !== undefined && week.avgProtein !== undefined
-          ? `${week.daysLogged} of 7 days logged · ${Math.round(week.avgCalories).toLocaleString()} kcal and ${Math.round(week.avgProtein)} g protein a day. Tap for your week.`
+          ? `${week.daysLogged} of 7 days logged · ${formatInteger(week.avgCalories)} kcal and ${Math.round(week.avgProtein)} g protein a day. Tap for your week.`
           : "See how last week went and what to aim for next.",
       url: "/app/(home)/weekly-report",
     });

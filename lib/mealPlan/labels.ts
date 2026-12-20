@@ -1,3 +1,4 @@
+import { formatMoneyWhole } from "@/shared/math";
 import type { CulinaryPreference, DietaryPreference } from "@/shared/plans";
 import { getLocalizedBudgetOptions, getUserLocaleInfo } from "@/lib/units/localization";
 
@@ -61,6 +62,5 @@ export function getBudgetLabel(monthlyBudget: string | undefined): string {
   const amount = parseInt(value.replace(/[^0-9]/g, ""), 10);
   if (!Number.isFinite(amount) || amount <= 0) return value;
   const { currencySymbol } = getUserLocaleInfo();
-  const formatted = amount.toLocaleString("en-IN");
-  return `${currencySymbol}${formatted} / mo`;
+  return `${formatMoneyWhole(currencySymbol, amount)} / mo`;
 }

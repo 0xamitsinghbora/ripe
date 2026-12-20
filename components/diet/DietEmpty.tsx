@@ -11,6 +11,7 @@ import Text from "@/components/ui/Text";
 import { useFrequentFoods, useRecipes } from "@/lib/db/hooks";
 import { namesLine } from "@/lib/mealPlan/foodTab";
 import { space } from "@/lib/ui/tokens";
+import { formatInteger } from "@/shared/math";
 
 const SLOTS = ["breakfast", "lunch", "snack", "dinner"] as const;
 
@@ -31,7 +32,7 @@ export default function DietEmpty({ calories, onMake }: { calories: number; onMa
           ))}
         </View>
         <Text variant="title2" weight="800">
-          {`A week of meals that hit ${Math.round(calories).toLocaleString()} kcal, from food you already like`}
+          {`A week of meals that hit ${formatInteger(calories)} kcal, from food you already like`}
         </Text>
         <Text tone="textSecondary">Takes a minute. You can swap any meal.</Text>
         <Button size="lg" onPress={onMake}>

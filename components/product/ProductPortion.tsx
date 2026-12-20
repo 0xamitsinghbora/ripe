@@ -9,6 +9,7 @@ import TextInput from "@/components/ui/TextInput";
 import type { PortionChoice } from "@/lib/product/portions";
 import { space } from "@/lib/ui/tokens";
 import type { ProductFacts } from "@/shared/nutrition/productVerdict";
+import { formatInteger } from "@/shared/math";
 
 type Props = {
   facts: ProductFacts;
@@ -77,7 +78,7 @@ export default function ProductPortion({
       ) : null}
       <View style={styles.totals}>
         <Text variant="title1" weight="800" numeric>
-          {`${Math.round(per100g.kcal * share).toLocaleString()} kcal`}
+          {`${formatInteger(per100g.kcal * share)} kcal`}
         </Text>
         <MacroLine macros={{ protein: per100g.protein * share, carbs: per100g.carbs * share, fat: per100g.fat * share }} />
       </View>

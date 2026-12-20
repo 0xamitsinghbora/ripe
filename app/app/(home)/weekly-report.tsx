@@ -18,6 +18,7 @@ import { targetChangeNote, weeklyOneThing } from "@/lib/progress/weeklyInsight";
 import { space, type FamilyKey } from "@/lib/ui/tokens";
 import { formatWeight } from "@/lib/units/localization";
 import { formatLocalDate } from "@/lib/units/temporal";
+import { formatNumber } from "@/shared/math";
 
 const THIS_WEEK = "This week";
 const LAST_WEEK = "Last week";
@@ -122,7 +123,7 @@ export default function WeeklyReportScreen() {
               <View style={styles.row}>
                 <Text weight="600">Target this week</Text>
                 <Text variant="headline" weight="800" numeric>
-                  {`${target.toKcal.toLocaleString()} kcal`}
+                  {`${formatNumber(target.toKcal)} kcal`}
                 </Text>
               </View>
               <Text variant="caption" tone="textSecondary">

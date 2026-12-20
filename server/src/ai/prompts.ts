@@ -248,9 +248,9 @@ Weekly check-in JSON (exact source of truth):
 ${JSON.stringify(summary)}
 
 Rules:
-- Write 2 to 3 concise, encouraging sentences in English.
+- Write 2 to 3 short, calm sentences in plain English. No exclamation marks, no praise, and no jargon such as "TDEE", "metabolism" or "smoothed trend".
 - Use ONLY the numbers from the JSON above. Never invent, round differently, or modify any calorie, macro, or weight number.
-- If "status" is "insufficient_data", encourage consistent weigh-ins and complete meal logs while targets hold steady.
+- If "status" is "insufficient_data", say the target stays the same for now, and that weighing in and logging on most days lets us fit it to them. Never say the plan was updated.
 - If "at_calorie_floor" is true, briefly mention a diet break or extra daily steps (e.g. +2,000 steps) instead of cutting calories further.
 
 Respond with ONLY valid JSON matching {"narrative": "..."}:`;

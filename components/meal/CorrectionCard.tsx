@@ -5,6 +5,7 @@ import { formatAmount } from "@/lib/food/formatAmount";
 import type { CorrectionDiff } from "@/lib/meal/correctionDiff";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { formatNumber } from "@/shared/math";
 
 /** What a correction would change: only those foods, old number struck out, then the new total. */
 export default function CorrectionCard({ diff }: { diff: CorrectionDiff }) {
@@ -31,11 +32,11 @@ export default function CorrectionCard({ diff }: { diff: CorrectionDiff }) {
               ) : null}
             </View>
             <Text variant="subhead" tone="textSecondary" numeric style={row.before ? styles.struck : null}>
-              {row.before ? row.before.kcal.toLocaleString() : "new"}
+              {row.before ? formatNumber(row.before.kcal) : "new"}
             </Text>
             {row.after ? (
               <Text weight="800" numeric>
-                {row.after.kcal.toLocaleString()}
+                {formatNumber(row.after.kcal)}
               </Text>
             ) : null}
           </View>
@@ -47,7 +48,7 @@ export default function CorrectionCard({ diff }: { diff: CorrectionDiff }) {
           New total
         </Text>
         <Text variant="title2" numeric>
-          {`${diff.totalBefore.toLocaleString()} → ${diff.totalAfter.toLocaleString()} kcal`}
+          {`${formatNumber(diff.totalBefore)} → ${formatNumber(diff.totalAfter)} kcal`}
         </Text>
       </View>
     </Surface>

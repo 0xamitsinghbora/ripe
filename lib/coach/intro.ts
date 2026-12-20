@@ -1,6 +1,7 @@
 import { greetingFor } from "@/lib/home/greeting";
 import { keepUnits } from "@/lib/ui/keepUnits";
 import { isStepsOnly, type Motivation, type ProfileData } from "@/shared/domain";
+import { formatNumber } from "@/shared/math";
 
 export type CoachDay = { mealCount: number; kcalLeft: number; proteinLeft: number };
 
@@ -43,7 +44,7 @@ function todayLine(day: CoachDay | undefined): string | undefined {
   const kcal = Math.round(day.kcalLeft);
   const protein = Math.round(day.proteinLeft);
   if (kcal <= 0) return "You've had your calories for today.";
-  const left = `${kcal.toLocaleString("en-IN")} kcal`;
+  const left = `${formatNumber(kcal)} kcal`;
   return protein > 0 ? `You have ${left} and ${protein} g of protein left today.` : `You have ${left} left today, and your protein is done.`;
 }
 

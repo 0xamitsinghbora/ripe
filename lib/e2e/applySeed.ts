@@ -1,4 +1,4 @@
-import { applyPlanUpdate, completeOnboarding, getProfile } from "@/lib/db/repositories/profileRepository";
+import { applyPlanUpdate, completeOnboarding, getProfile, updateProfileData } from "@/lib/db/repositories/profileRepository";
 import { addWeighIns, resetWeighIns } from "@/lib/db/repositories/bodyweightRepository";
 import { moveMeal, resetMeals } from "@/lib/db/repositories/mealRepository";
 import { resetMilestones } from "@/lib/db/repositories/milestoneRepository";
@@ -81,6 +81,12 @@ export async function applySeed(fixtures: SeedFixture[]): Promise<void> {
         resetMilestones();
         seedWeighIns(now, MILESTONE_WEIGH_INS);
         break;
+      case "no-consent": {
+        // Someone who set up Ripe before onboarding asked.
+        const { data } = getProfile();
+        if (data) updateProfileData({ ...data, healthConsentAt: undefined });
+        break;
+      }
       case "goal-reached": {
         resetMoments();
         const { data, targets } = getProfile();

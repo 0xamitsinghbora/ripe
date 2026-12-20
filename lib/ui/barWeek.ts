@@ -1,3 +1,5 @@
+import { formatInteger } from "@/shared/math";
+
 /** One day in a `BarWeek` chart. */
 export type BarDay = {
   /** Full day name, for screen readers: "Wednesday". */
@@ -8,7 +10,7 @@ export type BarDay = {
   value: number | null;
 };
 
-const format = (value: number) => Math.round(value).toLocaleString("en-US");
+const format = (value: number) => formatInteger(value);
 
 /** The tallest thing on the chart: the biggest day or the target line. At least 1, so bars never divide by zero. */
 export function barWeekMax(days: readonly BarDay[], target?: number): number {

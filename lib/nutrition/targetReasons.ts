@@ -1,9 +1,9 @@
 import { formatWeight } from "@/lib/units/localization";
 import type { MeasurementSystem, ProfileData } from "@/shared/domain";
-import { kgToLbs } from "@/shared/math";
+import { formatInteger, kgToLbs } from "@/shared/math";
 import { weeklyChangeKg, type CalorieRange } from "./calorieRange";
 
-const kcal = (n: number) => Math.round(n).toLocaleString("en-IN");
+const kcal = (n: number) => formatInteger(n);
 
 /** Slower than this holds the weight, kg a week. */
 const HOLDS_KG = 0.05;

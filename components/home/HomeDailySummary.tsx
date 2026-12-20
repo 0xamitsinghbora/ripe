@@ -13,6 +13,7 @@ import { dayTargetNote } from "@/lib/nutrition/dayTargetNote";
 import { useDayCalorieTarget } from "@/lib/nutrition/useDayCalorieTarget";
 import { space } from "@/lib/ui/tokens";
 import type { Macros } from "@/shared/domain";
+import { formatNumber } from "@/shared/math";
 
 type Props = {
   totalMacros: Macros;
@@ -39,8 +40,8 @@ export default function HomeDailySummary({ totalMacros, date, isFirstDay = false
     : isLate && isGoodDay(totalMacros.calories, target)
       ? `kcal ${left < 0 ? "over" : "left"} · a good day`
       : left < 0
-        ? `kcal over ${target.toLocaleString()}`
-        : `kcal left of ${target.toLocaleString()}`;
+        ? `kcal over ${formatNumber(target)}`
+        : `kcal left of ${formatNumber(target)}`;
 
   const hero = (
     <View style={styles.hero}>
@@ -74,7 +75,7 @@ export default function HomeDailySummary({ totalMacros, date, isFirstDay = false
       <PressableScale
         scaleTo={0.99}
         accessibilityRole="button"
-        accessibilityLabel={`${Math.abs(left).toLocaleString()} ${label}, ${percent}% eaten${note ? `. ${note}` : ""}`}
+        accessibilityLabel={`${formatNumber(Math.abs(left))} ${label}, ${percent}% eaten${note ? `. ${note}` : ""}`}
         accessibilityHint="Shows all nutrients"
         onPress={() => {
           router.push({ pathname: "/app/(home)/nutrients", params: { day: String(date.getTime()) } });

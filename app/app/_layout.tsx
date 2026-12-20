@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
 import { Redirect } from "expo-router";
 import { Stack } from "expo-router/stack";
+import HealthConsentGate from "@/components/account/HealthConsentGate";
 import MomentWatcher from "@/components/moments/MomentWatcher";
 import { useTheme } from "@/context/ThemeContext";
 import { useProfile } from "@/lib/db/hooks";
@@ -43,6 +44,7 @@ export default function AppLayout() {
   return (
     <ThemeProvider value={navigationTheme}>
       <MomentWatcher />
+      <HealthConsentGate />
       <Stack screenOptions={screenOptions} screenLayout={screenLayout}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

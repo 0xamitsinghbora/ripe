@@ -184,7 +184,8 @@ export function textAnalysisCacheKey(body: { description: string; personal?: Per
 }
 
 export function checkInNarrativeCacheKey({ summary, unit }: CheckInNarrateRequest): string {
-  return `c:${unit === "lbs" ? "lbs:" : ""}${fnv1a32(JSON.stringify(summary))}`;
+  // c2: older entries hold the old, technical wording.
+  return `c2:${unit === "lbs" ? "lbs:" : ""}${fnv1a32(JSON.stringify(summary))}`;
 }
 
 export function productSwapsCacheKey(body: ProductSwapsRequest): string {

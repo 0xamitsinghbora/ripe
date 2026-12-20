@@ -27,6 +27,7 @@ import MealImage from "./MealImage";
 import { mealSlot } from "./mealSlot";
 import MealWhenSheet from "./MealWhenSheet";
 import useMealActions from "./useMealActions";
+import { formatInteger } from "@/shared/math";
 
 const MAX_PHOTO = 240;
 const BAND_HEIGHT = 120;
@@ -99,7 +100,7 @@ export default function MealDetail({ meal, macros, foods }: Props) {
               {meal.name}
             </Text>
             <Text variant="title2" numeric>
-              {`${Math.round(macros.calories).toLocaleString()} kcal`}
+              {`${formatInteger(macros.calories)} kcal`}
             </Text>
           </View>
           <StackRow>

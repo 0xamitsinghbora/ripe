@@ -1,6 +1,7 @@
 import { MEALS_PER_DAY_OPTIONS, type MealsPerDay } from "@/shared/plans/idealMealsPerDay";
 import type { Goal } from "@/shared/domain";
 import type { WeeklyReport } from "./weeklyReport";
+import { formatInteger } from "@/shared/math";
 
 /** What "Add to my plan" does for the week's one thing. */
 export type WeeklyAction =
@@ -26,7 +27,7 @@ type InsightContext = {
   plannedWorkoutDays?: number;
 };
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-IN");
+const fmt = (n: number) => formatInteger(n);
 
 /**
  * The single most useful thing to change next week, in order: log enough to

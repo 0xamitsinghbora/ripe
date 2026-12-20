@@ -3,6 +3,7 @@ import { currentAdaptationWeek, getProfileAdaptation } from "@/lib/nutrition/ada
 import type { DietPlan } from "@/shared/plans";
 import { microGapsForDay } from "./proteinGap";
 import usePlanDayNutrition from "./usePlanDayNutrition";
+import { formatNumber } from "@/shared/math";
 
 type PlanNote = { text: string; isWarning: boolean };
 
@@ -41,7 +42,7 @@ export default function usePlanNotes(plan: DietPlan) {
   } else if (week < 4) {
     notes.push({ isWarning: false, text: `Week ${week}: protein and fibre go up a little at a time. Drink water with them.` });
   }
-  if (plan.stepFloor) notes.push({ isWarning: false, text: `Walk at least ${plan.stepFloor.toLocaleString()} steps a day.` });
+  if (plan.stepFloor) notes.push({ isWarning: false, text: `Walk at least ${formatNumber(plan.stepFloor)} steps a day.` });
 
   return { notes, nutrients, targets: { ...targetMacros, fiber }, fiberGoal: fiber };
 }

@@ -23,6 +23,7 @@ import MealQuestion from "./MealQuestion";
 import MealWhenSheet from "./MealWhenSheet";
 import PhotoItemOverlay from "./PhotoItemOverlay";
 import useMealActions from "./useMealActions";
+import { formatInteger } from "@/shared/math";
 
 const MAX_PHOTO = 300;
 /** The sheet covers the photo's last bit, so its corners sit on the picture. */
@@ -87,7 +88,7 @@ export default function MealCheck({ photoUri, ready, onDone }: Props) {
             <MacroLine macros={ready.meal.totalMacros} />
           </View>
           <Button size="lg" onPress={onDone}>
-            {`Log ${Math.round(ready.meal.totalMacros.calories).toLocaleString()} kcal`}
+            {`Log ${formatInteger(ready.meal.totalMacros.calories)} kcal`}
           </Button>
         </View>
       ) : null}

@@ -71,7 +71,7 @@ export default function usePaywall({ reason, feature, checkoutStatus }: PaywallP
     if (checkoutStatus !== "success" || checkoutHandledRef.current) return;
     checkoutHandledRef.current = true;
     void refreshEntitlement().then(() => {
-      Toast.show({ text: "Welcome to Ripe Pro!", variant: "success" });
+      Toast.show({ text: "Welcome to Ripe Pro", variant: "success" });
     });
   }, [checkoutStatus, refreshEntitlement]);
 
@@ -152,7 +152,7 @@ export default function usePaywall({ reason, feature, checkoutStatus }: PaywallP
       if (result.status === "purchased") {
         await entitlement.refresh();
         haptic.success();
-        Toast.show({ text: "Ripe Pro is now active!", variant: "success" });
+        Toast.show({ text: "Ripe Pro is now active", variant: "success" });
         safeGoBack(router, "/app/(tabs)/profile");
       } else if (result.status === "opened_web_checkout") {
         Toast.show({ text: "Complete checkout in your browser, then return to Ripe.", variant: "default" });

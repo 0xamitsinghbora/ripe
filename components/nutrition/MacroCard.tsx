@@ -5,6 +5,7 @@ import { radius, space, type FamilyKey } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
 import useLargeText from "@/lib/ui/useLargeText";
 import useColors from "@/lib/ui/useColors";
+import { formatNumber } from "@/shared/math";
 
 type Props = {
   family: FamilyKey;
@@ -38,8 +39,8 @@ export default function MacroCard({ family, label, value, target, unit = "g" }: 
         {label}
       </Text>
       <Text variant="headline" weight="800" numeric numberOfLines={1} adjustsFontSizeToFit>
-        {shown.toLocaleString()}
-        <Text variant="caption" weight="600" numeric>{`${goal === undefined ? "" : ` / ${goal.toLocaleString()}`} ${unit}`}</Text>
+        {formatNumber(shown)}
+        <Text variant="caption" weight="600" numeric>{`${goal === undefined ? "" : ` / ${formatNumber(goal)}`} ${unit}`}</Text>
       </Text>
       {goal === undefined ? null : (
         <View style={[styles.track, { backgroundColor: color("white", scheme === "dark" ? 0.08 : 0.75) }]}>

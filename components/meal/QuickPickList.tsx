@@ -7,6 +7,7 @@ import Text from "@/components/ui/Text";
 import type { QuickPick } from "@/lib/meal/quickPicks";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { formatInteger } from "@/shared/math";
 
 type Props<T extends QuickPick> = {
   title: string;
@@ -25,7 +26,7 @@ export default function QuickPickList<T extends QuickPick>({ title, picks, picke
     <ListSection title={title}>
       {picks.map((pick) => {
         const isPicked = picked.has(pick.id);
-        const meta = `${pick.meta} · ${Math.round(pick.kcal).toLocaleString()}\u00A0kcal`;
+        const meta = `${pick.meta} · ${formatInteger(pick.kcal)}\u00A0kcal`;
         const Glyph = isPicked ? CheckIcon : PlusIcon;
         return (
           <View key={pick.id} style={styles.line}>

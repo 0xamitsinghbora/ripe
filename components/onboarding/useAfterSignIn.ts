@@ -17,7 +17,7 @@ export default function useAfterSignIn(onNewAccount?: () => void) {
         return;
       }
       if (onNewAccount) onNewAccount();
-      else Toast.show({ text: "Signed in! Finish setup to build your plan.", variant: "success" });
+      else Toast.show({ text: "Signed in. Finish setup to build your plan.", variant: "success" });
     },
     [router, onNewAccount],
   );

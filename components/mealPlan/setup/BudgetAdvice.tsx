@@ -6,13 +6,13 @@ import { budgetLadder } from "@/lib/mealPlan/planSetup";
 import useBudgetCheck from "@/lib/mealPlan/useBudgetCheck";
 import type { PlanSetup } from "@/lib/mealPlan/usePlanSetup";
 import { space } from "@/lib/ui/tokens";
-import { DAYS_PER_MONTH } from "@/shared/math";
+import { DAYS_PER_MONTH, formatMoneyWhole } from "@/shared/math";
 
 /** Shown only when the budget can't reach the protein: raise one or lower the other. */
 export default function BudgetAdvice({ setup }: { setup: PlanSetup }) {
   const { answers, change, currencySymbol, request } = setup;
   const problem = useBudgetCheck(request);
-  const money = (amount: number) => `${currencySymbol}${amount.toLocaleString("en-IN")}`;
+  const money = (amount: number) => formatMoneyWhole(currencySymbol, amount);
 
   if (problem?.dailyBudget === undefined) {
     if (answers.protein === undefined) return null;

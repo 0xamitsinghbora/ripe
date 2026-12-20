@@ -33,6 +33,7 @@ import { STARTER_ROUTINE_ID } from "@/lib/workout/useStarterRoutine";
 import { getQueuedVoiceWorkouts, getRecentWorkoutPainAlerts } from "@/lib/workout/voiceWorkoutStorage";
 import { isStepsOnly } from "@/shared/domain";
 import { computeStepFloor } from "@/shared/planning";
+import { formatNumber } from "@/shared/math";
 
 const RECENT = 2;
 
@@ -99,7 +100,7 @@ export default function WorkoutScreen() {
           <Surface style={styles.note}>
             <Text variant="headline">Diet and steps mode</Text>
             <Text tone="textSecondary">
-              {`Lifting is hidden while you focus on food and ${computeStepFloor(data).toLocaleString()} steps a day.`}
+              {`Lifting is hidden while you focus on food and ${formatNumber(computeStepFloor(data))} steps a day.`}
             </Text>
           </Surface>
         ) : null}

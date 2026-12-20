@@ -115,7 +115,7 @@ export default function useCaptureSend() {
       return true;
     } catch (error) {
       logError("Capture suggestion error", error);
-      Toast.show({ text: "Couldn't log that. Please try again.", variant: "error" });
+      Toast.show({ text: "Couldn't log that. Try again.", variant: "error" });
       return false;
     }
   };

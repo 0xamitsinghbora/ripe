@@ -360,4 +360,9 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     group: "home",
     routes: ["app/app/(tabs)/index.tsx"],
   },
+  {
+    id: "73-health-consent",
+    group: "settings",
+    routes: ["app/app/_layout.tsx", "app/app/(settings)/account.tsx"],
+  },
 ];

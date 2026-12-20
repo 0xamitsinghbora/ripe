@@ -2,6 +2,7 @@ import { monthLabel } from "@/lib/profile/profileSummary";
 import { formatWeight } from "@/lib/units/localization";
 import type { Profile } from "@/shared/domain";
 import { getArrival } from "@/shared/nutrition/planTime";
+import { formatInteger } from "@/shared/math";
 
 export type GoalChange = {
   label: string;
@@ -24,7 +25,7 @@ export function goalChanges(before: Profile, after: Profile, now: number): GoalC
   const system = after.data?.measurementSystem;
   const row = (label: string, from: string | undefined, to: string): GoalChange =>
     from === undefined || from === to ? { label, to } : { label, from, to };
-  const kcal = (n: number) => Math.round(n).toLocaleString("en-IN");
+  const kcal = (n: number) => formatInteger(n);
   const grams = (n: number) => `${Math.round(n)} g`;
 
   const rows = [

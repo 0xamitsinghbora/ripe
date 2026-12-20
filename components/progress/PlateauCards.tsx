@@ -19,10 +19,10 @@ import { weightInUnit } from "@/lib/units/conversions";
 import { formatMeasurement } from "@/lib/units/localization";
 import { formatLocalDate } from "@/lib/units/temporal";
 import useWeightUnit from "@/lib/units/useWeightUnit";
-import { DAY_MS, round1 } from "@/shared/math";
+import { DAY_MS, formatInteger, round1 } from "@/shared/math";
 import { calorieFloor } from "@/shared/nutrition/computeCalorieTarget";
 
-const kcal = (value: number) => Math.round(value).toLocaleString("en-IN");
+const kcal = (value: number) => formatInteger(value);
 
 /** DT-03: names a plateau before it's a worry, and offers waiting first. Nothing without one. */
 export default function PlateauCards() {

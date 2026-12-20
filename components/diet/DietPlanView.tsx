@@ -26,7 +26,7 @@ import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { formatCurrency } from "@/lib/units/localization";
-import { DAYS_PER_MONTH } from "@/shared/math";
+import { DAYS_PER_MONTH, formatInteger } from "@/shared/math";
 import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 import type { DietPlan } from "@/shared/plans";
 import { buildHouseholdCookBrief, formatHouseholdCookText } from "@/shared/plans/household";
@@ -168,7 +168,7 @@ export default function DietPlanView({ plan, screenTitle, notice }: Props) {
 
       <View style={styles.heading}>
         <Text variant="title2" weight="800" accessibilityRole="header" style={styles.grow} numeric>
-          {`${dayName} · ${Math.round(day.totalCalories).toLocaleString()} kcal`}
+          {`${dayName} · ${formatInteger(day.totalCalories)} kcal`}
         </Text>
         <Text variant="caption" tone="textSecondary" numeric>
           {`Protein ${Math.round(day.totalMacros.protein)} g`}

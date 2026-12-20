@@ -18,7 +18,7 @@ import useColors from "@/lib/ui/useColors";
 import { weightInUnit } from "@/lib/units/conversions";
 import { formatWeight } from "@/lib/units/localization";
 import useWeightUnit from "@/lib/units/useWeightUnit";
-import { WEEK_MS } from "@/shared/math";
+import { formatInteger, WEEK_MS } from "@/shared/math";
 import { maintainBand } from "@/shared/nutrition/maintainBand";
 
 const CHOICES = ["keep", "stronger", "lose"] as const;
@@ -50,7 +50,7 @@ export default function GoalReachedScreen() {
   const band = maintainBand(data.maintainAroundKg ?? trend, trend);
   const inUnit = (kg: number) => String(Math.round(weightInUnit(kg, unit)));
   const subtitles: Record<Next, string> = {
-    keep: `${Math.round(targets.calories).toLocaleString("en-IN")} kcal a day · stay within ${inUnit(band.low)} to ${inUnit(band.high)}\u00a0${unit}`,
+    keep: `${formatInteger(targets.calories)} kcal a day · stay within ${inUnit(band.low)} to ${inUnit(band.high)}\u00a0${unit}`,
     stronger: "A plan to build muscle, on the days you choose",
     lose: "Set a new goal",
   };
