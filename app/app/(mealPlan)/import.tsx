@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { CheckIcon } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Keyboard, StyleSheet, View } from "react-native";
 import CatalogRecipeBody from "@/components/mealPlan/recipe/CatalogRecipeBody";
 import PromptField from "@/components/mealPlan/recipe/PromptField";
@@ -14,6 +14,7 @@ import { Toast } from "@/components/ui/Toast";
 import { trackEvent } from "@/lib/analytics";
 import { saveCatalogRecipe } from "@/lib/db/repositories/recipeRepository";
 import type { CatalogRecipe } from "@/lib/mealPlan/catalogMeal";
+import { readCopiedLink } from "@/lib/mealPlan/copiedLink";
 import { recipeLink } from "@/lib/mealPlan/recipeLink";
 import useRecipeMaker from "@/lib/mealPlan/useRecipeMaker";
 import { haptic } from "@/lib/ui/haptics";
@@ -32,6 +33,17 @@ export default function ImportRecipeScreen() {
   const isUnreadable = state.status === "error" && state.reason === "unreadable";
   const showsCaption = wantsCaption || isUnreadable;
   const recipe = state.status === "done" ? state.recipe : undefined;
+
+  // A link copied just before coming here is filled in, never sent: the user presses the button.
+  useEffect(() => {
+    let isOpen = true;
+    void readCopiedLink().then((copied) => {
+      if (isOpen && copied) setLink((typed) => (typed === "" ? copied : typed));
+    });
+    return () => {
+      isOpen = false;
+    };
+  }, []);
 
   const readLink = () => {
     const url = recipeLink(link);
