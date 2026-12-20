@@ -63,22 +63,20 @@ export default function FestivalCard({ week }: { week: FestivalWeek }) {
       <Text variant="subhead" weight="500" numeric>
         {copy.body}
       </Text>
-      {week.isOffer ? (
-        <View style={styles.buttons}>
-          <Button size="sm" onPress={accept}>
-            Sounds good
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onPress={() => {
-              declineFestivalOffer(week);
-            }}
-          >
-            No thanks
-          </Button>
-        </View>
-      ) : null}
+      <View style={styles.buttons}>
+        <Button size="sm" onPress={accept}>
+          Sounds good
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onPress={() => {
+            declineFestivalOffer(week);
+          }}
+        >
+          No thanks
+        </Button>
+      </View>
     </Surface>
   );
 }

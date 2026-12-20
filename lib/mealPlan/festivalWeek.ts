@@ -13,7 +13,8 @@ import { dayOf } from "@/lib/progress/streaks";
 import { dayRollover, type Profile } from "@/shared/domain";
 import { dayFloor } from "@/shared/nutrition/computeCalorieTarget";
 import type { DayAdjustment } from "@/shared/nutrition/dayTargets";
-import { FESTIVALS, festivalBanking, upcomingFestival, type Festival } from "@/shared/nutrition/festivals";
+import { festivalBanking, upcomingFestival, type Festival } from "@/shared/nutrition/festivals";
+import { festivalOnDay } from "./festivalDays";
 
 export type FestivalOffer = { key: string; festival: Festival; days: number[] };
 
@@ -70,21 +71,16 @@ export function declineFestivalOffer(offer: FestivalOffer): void {
 
 export type FestivalWeek = FestivalOffer & {
   adjustments: DayAdjustment[];
-  /** Not answered yet: ask. Otherwise it's already in the plan. */
+  /** Not answered yet: ask. Otherwise it's a festival day the plan made room for. */
   isOffer: boolean;
   today: number;
 };
 
-/** The festival to show on Food: one to ask about, or one the plan is making room for. */
+/** The festival to show on Food: one to ask about, or one being eaten today. Once answered, nothing shows until the day. */
 export function festivalWeek(now: number, state: FestivalState): FestivalWeek | null {
   const today = todayIn(state, now);
   const offer = festivalOffer(now, state);
   if (offer) return { ...offer, adjustments: bankingFor(offer, today, state), isOffer: true, today };
-  const saved = state.dayTargets.adjustments.filter((a) => a.reason !== "craving_trim");
-  const key = saved.find((a) => a.reason === "festival_day" && a.day >= today)?.id;
-  const festival = FESTIVALS.find((f) => key?.startsWith(`${f}:`));
-  if (!key || !festival) return null;
-  const adjustments = saved.filter((a) => a.id === key);
-  const days = adjustments.filter((a) => a.reason === "festival_day").map((a) => a.day);
-  return { key, festival, days, adjustments, isOffer: false, today };
+  const onToday = festivalOnDay(state.dayTargets.adjustments, today);
+  return onToday ? { ...onToday, isOffer: false, today } : null;
 }

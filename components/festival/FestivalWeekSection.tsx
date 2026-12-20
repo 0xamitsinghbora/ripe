@@ -14,7 +14,7 @@ import { dayFloor } from "@/shared/nutrition/computeCalorieTarget";
 import { dayCalorieTarget } from "@/shared/nutrition/dayTargets";
 import FestivalCard, { useFestivalWeek } from "./FestivalCard";
 
-/** Food's festival week: the offer, the week with the festival in it, and its sweets in one tap. */
+/** Food's festival week: the offer with the week it changes, until answered. Its sweets in one tap, also on the day. */
 export default function FestivalWeekSection() {
   const week = useFestivalWeek();
   const { targets, data } = useProfile();
@@ -40,8 +40,8 @@ export default function FestivalWeekSection() {
 
   return (
     <>
-      <FestivalCard week={week} />
-      {week.adjustments.length > 0 ? (
+      {week.isOffer ? <FestivalCard week={week} /> : null}
+      {week.isOffer && week.adjustments.length > 0 ? (
         <Surface padding="lg" style={styles.week}>
           <Text variant="caption" tone="textSecondary">
             This week, per day
