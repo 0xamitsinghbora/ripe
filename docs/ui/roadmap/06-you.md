@@ -163,7 +163,7 @@ While deleting: the button shows "Deleting account…" and a spinner. On error: 
 - **YU-07:** people are edited in a sheet, and "Share my kitchen code" lives here too.
 - **YU-08:** meal times, prep time, quiet hours and tone open as sheets.
 - **YU-11:** limits and prices come from the catalogue and the store. Sync is free, so it is no longer sold as a Pro feature.
-- **YU-12:** there is no privacy or help page to link to yet, so those rows are left out. "Back up now", "Restore my backup" and "Sign out other devices" moved here.
+- **YU-12:** "Help", "Privacy Policy" and "Terms of Use" open inside the app, from the same text the server shows at `/help`, `/privacy` and `/terms`. "Back up now", "Restore my backup" and "Sign out other devices" moved here.
 - **YU-13:** the phone is wiped only after the server confirms the account is gone.
 - **YU-14:** photos wait in the same queue as typed meals and are read on their own when the connection returns.
 - Sheets now make room for the keyboard themselves (`ModalSheet`), so no sheet adds its own spacer.

@@ -5,6 +5,7 @@ import { GlobeIcon } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import useAccount from "@/components/account/useAccount";
+import LegalModal from "@/components/legal/LegalModal";
 import AlertDialog from "@/components/ui/AlertDialog";
 import Button from "@/components/ui/Button";
 import IconTile from "@/components/ui/IconTile";
@@ -21,6 +22,7 @@ import { useVisitTime } from "@/lib/progress/useProgress";
 import { useSyncedAt } from "@/lib/sync/cloudSync";
 import { space } from "@/lib/ui/tokens";
 import { timeAgo } from "@/lib/utils/timeAgo";
+import type { LegalPage } from "@/shared/legal";
 
 /** YU-12: how you're signed in, the backup, what leaves the phone, and the ways out. */
 export default function AccountScreen() {
@@ -32,6 +34,8 @@ export default function AccountScreen() {
   const syncedAt = useSyncedAt();
   const { resetWorkoutSessions } = useWorkoutSession();
   const [dialog, setDialog] = useState<"restore" | "erase" | null>(null);
+
+  const [legalPage, setLegalPage] = useState<LegalPage | null>(null);
 
   // A backup made while the screen is open is newer than the visit.
   const synced =
@@ -98,6 +102,26 @@ export default function AccountScreen() {
           ) : null}
 
           <ListSection>
+            <ListRow
+              title="Help"
+              subtitle="Answers, and how to reach us"
+              onPress={() => {
+                setLegalPage("help");
+              }}
+            />
+            <ListRow
+              title="Privacy Policy"
+              subtitle="What we store and why"
+              onPress={() => {
+                setLegalPage("privacy");
+              }}
+            />
+            <ListRow
+              title="Terms of Use"
+              onPress={() => {
+                setLegalPage("terms");
+              }}
+            />
             <ShareUsageRow />
             <ListRow
               title="About Ripe"
@@ -153,6 +177,7 @@ export default function AccountScreen() {
         </View>
       </ScreenMainScrollView>
 
+      <LegalModal page={legalPage} onChange={setLegalPage} />
       <AlertDialog
         open={dialog === "restore"}
         onOpenChange={closes}

@@ -21,7 +21,7 @@ import {
   type NotificationSettings,
 } from "./planner";
 import { usualMealFor, type UsualMeal } from "@/lib/meal/usualMeal";
-import { LOG_USUAL_ACTION, OTHER_MEAL_ACTION, REST_NOTIFICATION_ID } from "./actions";
+import { LOG_USUAL_ACTION, OTHER_MEAL_ACTION, REST_NOTIFICATION_ID, UNDO_LOG_ACTION } from "./actions";
 import { getActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
 import { formatPrepTask, prepTasksForEvening } from "@/lib/mealPlan/prep";
 import { coachPersona } from "@/lib/coach/persona";
@@ -52,6 +52,7 @@ const CHANNEL_ID = "reminders";
 const WATCHED_KEYS = new Set(["meals", "profile", SETTINGS_KEY, "first_day_of_week_preference"]);
 const DEBOUNCE_MS = 1500;
 const USUAL_MEAL_CATEGORY = "usual-meal";
+const MEAL_LOGGED_CATEGORY = "meal-logged";
 
 type StoredNotificationSettings = NotificationSettings & {
   /** Master switch. Off until the user turns reminders on. */
@@ -103,11 +104,14 @@ async function ensureChannel(): Promise<void> {
   });
 }
 
-/** The buttons on notifications. Every one opens the app: with it closed, nothing would run otherwise. */
+/** The buttons on notifications. "Log it" and "Undo" work without opening Ripe (backgroundLog.ts). */
 async function ensureCategories(): Promise<void> {
   await Notifications.setNotificationCategoryAsync(USUAL_MEAL_CATEGORY, [
-    { identifier: LOG_USUAL_ACTION, buttonTitle: "Log it", options: { opensAppToForeground: true } },
+    { identifier: LOG_USUAL_ACTION, buttonTitle: "Log it", options: { opensAppToForeground: false } },
     { identifier: OTHER_MEAL_ACTION, buttonTitle: "Something else", options: { opensAppToForeground: true } },
+  ]);
+  await Notifications.setNotificationCategoryAsync(MEAL_LOGGED_CATEGORY, [
+    { identifier: UNDO_LOG_ACTION, buttonTitle: "Undo", options: { opensAppToForeground: false } },
   ]);
 }
 
@@ -164,7 +168,7 @@ const DELIVERIES_KEY = "notification_deliveries";
 const APP_OPENS_KEY = "app_opens";
 
 /** Notes an app open: a reminder followed by one within the hour counts as answered. */
-function recordAppOpen(now = Date.now()): void {
+export function recordAppOpen(now = Date.now()): void {
   writeJson(APP_OPENS_KEY, pruneHistory([...readJson<number[]>(APP_OPENS_KEY, []), now], now));
 }
 
@@ -216,6 +220,26 @@ export async function notifyNowIfAway(content: { title: string; body: string; ur
   } catch (error) {
     logError("notifyNowIfAway error", error);
   }
+}
+
+/** Puts a new message where a notification was, after one of its buttons was pressed. */
+export async function replaceNotification(
+  identifier: string,
+  content: { title: string; body: string; data: Record<string, unknown>; undo?: boolean },
+): Promise<void> {
+  await ensureChannel();
+  await ensureCategories();
+  await Notifications.dismissNotificationAsync(identifier);
+  await Notifications.scheduleNotificationAsync({
+    identifier,
+    content: {
+      title: content.title,
+      body: content.body,
+      data: content.data,
+      ...(content.undo ? { categoryIdentifier: MEAL_LOGGED_CATEGORY } : {}),
+    },
+    trigger: Platform.OS === "android" ? { channelId: CHANNEL_ID } : null,
+  });
 }
 
 // --- Scheduling ----------------------------------------------------------------

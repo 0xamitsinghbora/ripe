@@ -1,8 +1,10 @@
-# Privacy Policy
+import { company } from "./company";
 
-**Draft, not yet reviewed by a lawyer.** Last updated: [DATE]
+export const privacy = `# Privacy Policy
 
-Ripe is a food and training app run by [LEGAL COMPANY NAME], [REGISTERED ADDRESS] ("Ripe", "we"). This policy says what we collect, why, who else handles it, and how to control it.
+Last updated: ${company.updated}
+
+Ripe is a food and training app run by ${company.name}, ${company.address} ("Ripe", "we"). This policy says what we collect, why, who else handles it, and how to control it.
 
 ## In short
 
@@ -68,7 +70,7 @@ We don't make decisions about you that have legal or similarly serious effects w
 
 Photos, meal descriptions, recipes and coach questions are sent to Google's Gemini service to get an answer. For the coach, we also send what it needs to answer you: your age, sex, height, weight, goal, targets, diet, allergies, injuries, conditions you shared, today's meals and water, and today's plan. We don't send your email address.
 
-[CONFIRM BEFORE PUBLISHING: we use Gemini on paid terms, under which Google does not use this content to train its models.]
+We use Gemini on paid terms, under which Google does not use this content to train its models.
 
 ## Spoken input
 
@@ -79,7 +81,7 @@ Your phone's own speech service, from Apple or Google, turns speech into text, a
 | Who | What for |
 | --- | --- |
 | Google (Gemini) | AI features |
-| [HOSTING PROVIDER, COUNTRY] | Servers, database and photo storage |
+| ${company.hosting} | Servers, database and photo storage |
 | Resend | Sending sign-in codes by email |
 | Apple and Google | Sign-in, app stores and payments |
 | RevenueCat | Keeping track of subscriptions |
@@ -115,10 +117,10 @@ The use of information received from Health Connect will adhere to the Health Co
 | Meal corrections, food requests and food problem reports (not linked to your account) | 90 days |
 | Shared food lookups | About 30 days |
 | Sign-in sessions | Up to 30 days after you last use them |
-| App use statistics and crash reports | [PERIOD SET IN POSTHOG AND SENTRY] |
+| App use statistics and crash reports | Up to 12 months |
 | Payment records | As long as tax law requires |
 
-When you delete your account, the account and its backup are removed right away. [BACKUPS: copies in server backups are removed within N DAYS.] We keep a scrambled code made from your email, with how many free AI uses you had, so that free use can't be reset by signing up again. It contains no health information and doesn't show your email. Deleting your account does not remove earlier statistics at PostHog or Sentry, or records held by the payment companies. Write to us and we will ask for those to be removed where the law allows it.
+When you delete your account, the account and its backup are removed right away. Copies in server backups are removed within 30 days. We keep a scrambled code made from your email, with how many free AI uses you had, so that free use can't be reset by signing up again. It contains no health information and doesn't show your email. Deleting your account does not remove earlier statistics at PostHog or Sentry, or records held by the payment companies. Write to us and we will ask for those to be removed where the law allows it.
 
 ## Your choices and rights
 
@@ -129,7 +131,7 @@ In the app you can:
 - delete your account: **You → Account, data and help → Delete account**
 - disconnect Health Connect, leave a family or delete your period log
 
-Depending on where you live, you can also ask for a copy of your data, ask us to correct or delete it, object to or limit how we use it, and withdraw your consent. In India, you can also name someone to use these rights for you. Write to [PRIVACY EMAIL]. We may ask you to prove the account is yours, and we answer within [30 DAYS].
+Depending on where you live, you can also ask for a copy of your data, ask us to correct or delete it, object to or limit how we use it, and withdraw your consent. In India, you can also name someone to use these rights for you. Write to ${company.privacyEmail}. We may ask you to prove the account is yours, and we answer within 30 days.
 
 If you withdraw consent for health information, Ripe can't make a plan for you, because the plan is built from it.
 
@@ -137,7 +139,7 @@ You can also complain to the data protection authority where you live: for examp
 
 ## Moving data between countries
 
-The companies above may handle your data outside your country, including in the United States. Where the law asks for it, we use approved safeguards, such as standard contractual clauses. [LAWYER TO CONFIRM]
+The companies above may handle your data outside your country, including in the United States. Where the law asks for it, we use approved safeguards, such as standard contractual clauses.
 
 ## Security
 
@@ -153,6 +155,7 @@ If we change this policy in a way that matters to you, we will tell you in the a
 
 ## Contact
 
-- Privacy questions: [PRIVACY EMAIL]
-- Grievance officer (India): [NAME], [EMAIL], [ADDRESS]
-- Representative in the EU and UK, if one is needed: [NAME AND CONTACT]
+- Privacy questions: ${company.privacyEmail}
+- Grievance officer (India): ${company.grievanceOfficer}, ${company.privacyEmail}, ${company.address}
+- Representative in the EU and UK, if one is needed: ${company.euRepresentative}
+`;

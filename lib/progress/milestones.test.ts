@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { milestoneCopy, milestonePlace, milestoneReached, milestoneSentence, newMilestone } from "./milestones";
+import { milestoneCopy, milestonePlace, milestoneReached, milestoneSentence, milestoneShareText, newMilestone } from "./milestones";
 import { trendWeightAt } from "./trendWeight";
 
 const base = { goal: "lose" as const, startKg: 80, shown: [] as number[] };
@@ -70,4 +70,12 @@ describe("trendWeightAt", () => {
     assert.equal(trendWeightAt(ins, 9 * DAY), 80.5);
     assert.equal(trendWeightAt(ins, 20 * DAY), undefined);
   });
+});
+
+it("milestoneShareText: no numbers unless given", () => {
+  assert.doesNotMatch(milestoneShareText(), /\d/);
+  assert.equal(
+    milestoneShareText(milestoneCopy(5, 80.4, 76.4, 7)),
+    "I've lost 5% of my body weight: 80.4 to 76.4 kg in 7 weeks, one meal at a time, with Ripe.",
+  );
 });

@@ -1,17 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import ModalSheet from "@/components/ui/ModalSheet";
-import { PlaneIcon, XIcon } from "lucide-react-native";
 
 import AppliancePicker from "@/components/mealPlan/AppliancePicker";
 import EquipmentPicker from "@/components/workout/EquipmentPicker";
 import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
-import PressableScale from "@/components/ui/PressableScale";
+import ModalHeader from "@/components/ui/ModalHeader";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import Title from "@/components/ui/Title";
 import { Toast } from "@/components/ui/Toast";
 import { useProfile } from "@/lib/db/hooks";
 import { saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
@@ -24,8 +22,7 @@ import {
   disableTravelMode,
   enableTravelMode,
 } from "@/lib/travel/travelMode";
-import useColors from "@/lib/ui/useColors";
-import { continuousCurve, minTouch, radius, space } from "@/lib/ui/tokens";
+import { space } from "@/lib/ui/tokens";
 import { generatePersonalizedWorkoutPlan } from "@/lib/workout/generateWorkoutPlan";
 import { normalizeEquipment } from "@/lib/workout/workoutEquipment";
 import {
@@ -49,11 +46,11 @@ const FOOD_SETUP_LABELS: Record<TravelFoodSetup, string> = {
 
 const FOOD_SETUP_DESCRIPTIONS: Record<TravelFoodSetup, string> = {
   dining_out:
-    "Focuses on restaurant/canteen portion choices + easy carry proteins, with raw home groceries hidden.",
+    "Restaurant and canteen portions, plus protein that's easy to carry. No groceries to cook.",
   kettle_no_stove:
-    "Uses no-stove hotel-room staples (kettle, soaked oats, curd, eggs/cheese/soya), with raw kitchen groceries hidden.",
+    "Food that needs no stove: soaked oats, curd, eggs, cheese and soya.",
   kitchen:
-    "Plans meals for the travel kitchen appliances you select below.",
+    "Meals for the appliances you pick below.",
 };
 
 /**
@@ -62,7 +59,6 @@ const FOOD_SETUP_DESCRIPTIONS: Record<TravelFoodSetup, string> = {
  * home equipment, PRs, or kitchen settings.
  */
 export default function TravelSheet({ visible, onClose }: Props) {
-  const { color } = useColors();
   const profile = useProfile();
   const current = profile.data?.travel ?? DEFAULT_TRAVEL_SETTINGS;
 
@@ -110,7 +106,7 @@ export default function TravelSheet({ visible, onClose }: Props) {
     const daysNum = frequency === "0-2" ? 2 : frequency === "6+" ? 6 : 4;
 
     const meals = runPlanGeneration("meal", {
-      errorMessage: "Couldn't build travel plans. Please try again.",
+      errorMessage: "Couldn't build travel plans. Try again.",
       generate: () =>
         generatePersonalizedMealPlan({
           dietaryPreference: data.dietaryPreference ?? "none",
@@ -130,7 +126,7 @@ export default function TravelSheet({ visible, onClose }: Props) {
       save: saveActiveMealPlan,
     });
     const workout = runPlanGeneration("workout", {
-      errorMessage: "Couldn't build travel plans. Please try again.",
+      errorMessage: "Couldn't build travel plans. Try again.",
       generate: () =>
         generatePersonalizedWorkoutPlan({
           fitnessLevel: experience === "none" ? "beginner" : experience,
@@ -147,8 +143,8 @@ export default function TravelSheet({ visible, onClose }: Props) {
 
     void Promise.all([meals, workout]).then((results) => {
       if (results.includes("superseded")) return;
-      if (results.includes("failed")) Toast.show({ text: "Couldn't build travel plans. Please try again.", variant: "error" });
-      else Toast.show({ text: "Travel plans ready — home plans & PRs kept safe", variant: "success" });
+      if (results.includes("failed")) Toast.show({ text: "Couldn't build travel plans. Try again.", variant: "error" });
+      else Toast.show({ text: "Travel plans ready. Your home plans are kept.", variant: "success" });
     });
   };
 
@@ -163,38 +159,17 @@ export default function TravelSheet({ visible, onClose }: Props) {
 
   return (
     <ModalSheet visible={visible} onClose={onClose} style={styles.sheet}>
-      <View style={styles.headerRow}>
-        <View style={styles.titleWrap}>
-          <View style={styles.titleIcon}>
-            <PlaneIcon size={18} color={color("diet")} />
-            <Title variant="title2" serif highlight="mode" highlightTone="diet">
-              Travel mode
-            </Title>
-          </View>
-          <Text variant="caption" color={color("textSecondary")}>
-            Generate meals and workouts from what you have while travelling without touching your home kit or PRs.
-          </Text>
-        </View>
-        <PressableScale
-          feedback="light"
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          onPress={onClose}
-          style={[
-            styles.closeButton,
-            { backgroundColor: color("fill"), borderColor: color("border") },
-          ]}
-        >
-          <XIcon size={18} color={color("text")} />
-        </PressableScale>
-      </View>
+      <ModalHeader title="Travel mode" onClose={onClose} />
+      <Text variant="subhead" tone="textSecondary">
+        {"Meals and workouts from what you have while you're away. Your home plans and records stay as they are."}
+      </Text>
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Surface tone="raised" padding="md" style={styles.block}>
+        <Surface style={styles.block}>
           <Text variant="overline" tone="textSecondary">
             Food setup while away
           </Text>
@@ -205,7 +180,6 @@ export default function TravelSheet({ visible, onClose }: Props) {
                 compact
                 label={FOOD_SETUP_LABELS[setup]}
                 selected={foodSetup === setup}
-                selectedTone="diet"
                 accessibilityRole="radio"
                 onPress={() => {
                   setFoodSetup(setup);
@@ -213,13 +187,13 @@ export default function TravelSheet({ visible, onClose }: Props) {
               />
             ))}
           </View>
-          <Text variant="caption" color={color("textSecondary")}>
+          <Text variant="caption" tone="textSecondary">
             {FOOD_SETUP_DESCRIPTIONS[foodSetup]}
           </Text>
         </Surface>
 
         {foodSetup === "kitchen" ? (
-          <Surface tone="raised" padding="md" style={styles.block}>
+          <Surface style={styles.block}>
             <Text variant="overline" tone="textSecondary">
               What can you cook with?
             </Text>
@@ -227,14 +201,14 @@ export default function TravelSheet({ visible, onClose }: Props) {
           </Surface>
         ) : null}
 
-        <Surface tone="raised" padding="md" style={styles.block}>
+        <Surface style={styles.block}>
           <Text variant="overline" tone="textSecondary">
             Workout gear during travel
           </Text>
           <EquipmentPicker value={equipment} onChange={setEquipment} />
         </Surface>
 
-        <Surface tone="raised" padding="md" style={styles.block}>
+        <Surface style={styles.block}>
           <Text variant="overline" tone="textSecondary">
             Time per workout
           </Text>
@@ -260,13 +234,7 @@ export default function TravelSheet({ visible, onClose }: Props) {
           disabled={busy}
           onPress={applyTravel}
         >
-          <Text variant="subhead" weight="600" color={color("onAccent")}>
-            {busy
-              ? "Building travel plans…"
-              : current.active
-                ? "Update travel plans"
-                : "Start travel & build plans"}
-          </Text>
+          {busy ? "Building travel plans…" : current.active ? "Update travel plans" : "Start travel mode"}
         </Button>
         {current.active ? (
           <Button
@@ -275,7 +243,7 @@ export default function TravelSheet({ visible, onClose }: Props) {
             disabled={busy}
             onPress={endTravel}
           >
-            Back home (restore home plans)
+            {"I'm back home"}
           </Button>
         ) : null}
       </View>
@@ -289,29 +257,6 @@ const styles = StyleSheet.create({
       paddingTop: space.lg,
       maxHeight: "88%",
       gap: space.md,
-    },
-    headerRow: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: space.md,
-    },
-    titleWrap: {
-      flex: 1,
-      gap: space.xs,
-    },
-    titleIcon: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: space.sm,
-    },
-    closeButton: {
-      width: minTouch,
-      height: minTouch,
-      borderRadius: radius.full,
-      borderWidth: StyleSheet.hairlineWidth,
-      alignItems: "center",
-      justifyContent: "center",
-      ...continuousCurve,
     },
     scroll: {
       flexGrow: 0,

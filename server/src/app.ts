@@ -44,6 +44,7 @@ import { computeEnergy } from "../../shared/nutrition/computeNutritionTargets";
 import { checkInFacts, formatCheckInFallbackNarrative } from "../../shared/nutrition/checkInNarrative";
 import { tryCoachTemplate } from "./ai/coachTemplates";
 import { registerFamilyRoutes } from "./routes/family";
+import { registerLegalRoutes } from "./routes/legal";
 import { readCoachAnswer } from "./ai/coachAnswer";
 import { menuScanSystemPrompt, menuScanUserPrompt, readMenuScan } from "./ai/menuScan";
 import { getAdaptationStepUpdate } from "./nutrition/adaptation";
@@ -836,6 +837,7 @@ export function createApp(deps: AppDeps) {
     analytics,
   });
   registerFamilyRoutes(app, { auth, db });
+  registerLegalRoutes(app);
 
   // Checks the database too, so an uptime monitor sees a broken one.
   // `minAppVersion` tells old builds to update (lib/updates/minVersion.ts).

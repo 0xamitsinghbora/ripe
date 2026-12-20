@@ -67,7 +67,8 @@ export const widgetTaskHandler: WidgetTaskHandler = async ({ widgetInfo, widgetA
   if (widgetAction === "WIDGET_CLICK") await updateWidgets();
 };
 
-async function updateWidgets(): Promise<void> {
+/** Redraws every widget. Safe without the app UI. */
+export async function updateWidgets(): Promise<void> {
   if (Platform.OS !== "android") return;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports

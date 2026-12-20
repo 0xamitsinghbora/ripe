@@ -66,7 +66,7 @@ export default function FamilyHome({ family, me, today }: Props) {
   return (
     <View style={styles.stack}>
       <View style={styles.header}>
-        <Title variant="title2" serif>
+        <Title variant="title2">
           {family.name}
         </Title>
         <Text tone="textSecondary">

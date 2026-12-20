@@ -1,6 +1,8 @@
-# Help
+import { company } from "./company";
 
-Can't find your answer? Write to [SUPPORT EMAIL]. We reply within [2 WORKING DAYS].
+export const help = `# Help
+
+Can't find your answer? Write to ${company.supportEmail}. We reply within 2 working days.
 
 ## Logging food
 
@@ -56,12 +58,12 @@ The head can see how your day is going as percentages, and whoever cooks sees yo
 **How do I cancel?**
 - **iPhone:** Settings → your name → Subscriptions → Ripe.
 - **Android:** Google Play → your profile picture → Payments and subscriptions → Subscriptions → Ripe.
-- **Paid on the web:** [HOW TO CANCEL WEB PLANS]. One-time plans end by themselves.
+- **Paid on the web:** write to ${company.supportEmail} from your account email and we cancel it for you. One-time plans end by themselves.
 
 You keep Pro until the end of the time you paid for.
 
 **How do I get a refund?**
-Ask Apple or Google if you paid in their store. If you paid on the web, write to [SUPPORT EMAIL].
+Ask Apple or Google if you paid in their store. If you paid on the web, write to ${company.supportEmail}.
 
 **I paid, but Ripe doesn't show Pro.**
 Sign in with the account you used to buy it. Then open **Ripe Pro** and tap **Restore purchases**.
@@ -86,10 +88,11 @@ Only if you say yes. Turn **Share how I use the app** on or off in **You → Acc
 
 **Without the app**
 
-Write to [SUPPORT EMAIL] from the email address of your account, with the subject "Delete my Ripe account". We delete it within [30 DAYS].
+Write to ${company.supportEmail} from the email address of your account, with the subject "Delete my Ripe account". We delete it within 30 days.
 
 **What is deleted:** your account, profile, meals, weigh-ins, workouts and plans. If you delete in the app, everything on that phone goes too. You also leave your family.
 
-**What is kept:** payment records the law makes us keep, and a scrambled code that stops free AI uses from being reset. The [Privacy Policy](privacy.md) has the details.
+**What is kept:** payment records the law makes us keep, and a scrambled code that stops free AI uses from being reset. The [Privacy Policy](/privacy) has the details.
 
 **Before you delete:** cancel your subscription first if you bought it in the App Store or Google Play. Deleting your account doesn't cancel it. Deletion can't be undone.
+`;

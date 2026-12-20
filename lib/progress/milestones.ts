@@ -84,3 +84,9 @@ export function milestoneCopy(
     lead: `${startKg.toFixed(1)} to ${nowKg.toFixed(1)} ${unit} in ${span}.`,
   };
 }
+
+/** The message to send. Without `numbers` it says nothing about weight. */
+export function milestoneShareText(numbers?: { title: string; lead: string }): string {
+  if (!numbers) return "I just passed a milestone I'm proud of, one meal at a time, with Ripe.";
+  return `${numbers.title.replace(/^You've/, "I've").replace(" your ", " my ")}: ${numbers.lead.replace(/\.$/, "")}, one meal at a time, with Ripe.`;
+}

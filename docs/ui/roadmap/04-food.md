@@ -137,6 +137,6 @@ Same look as OB-16: ring 120, "Making your week", a card of 5 steps with done / 
 - **FD-07, 09:** swapping one food is on the recipe only. The recipe has a band in the slot's colour, no photo. "Ate it" stays beside "Start cooking".
 - **FD-08:** swaps over 400 g are not offered.
 - **FD-11:** keeps a calorie and a spending limit. Opened without a meal, the main button is "Save recipe".
-- **FD-12:** the clipboard is not read (needs a new native package). The server doesn't say which amounts it guessed, so there is one line asking to check them instead of "2 tbsp?" pills.
+- **FD-12:** a copied link is filled in on open, never sent by itself. On iOS the phone may ask first. The server doesn't say which amounts it guessed, so there is one line asking to check them instead of "2 tbsp?" pills.
 - **FD-13:** tonight's soaking comes first, then the Sunday session, then the other evenings. No "saves 3 hours": nothing works it out.
 - **FD-15:** cost is per month, as the plan stores it. "Vitamins and minerals" opens today's nutrients one by one (`?view=nutrients`).

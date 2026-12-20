@@ -14,6 +14,7 @@ import PressableScale from "@/components/ui/PressableScale";
 import SafeArea from "@/components/ui/SafeArea";
 import ScannerRect from "@/components/ui/ScannerRect";
 import Text from "@/components/ui/Text";
+import BarcodeEntrySheet from "@/components/camera/BarcodeEntrySheet";
 import CameraControls from "@/components/camera/CameraControls";
 import CameraDenied from "@/components/camera/CameraDenied";
 import CameraModeSwitch, { CAMERA_MODES, type CameraMode } from "@/components/camera/CameraModeSwitch";
@@ -50,6 +51,7 @@ export default function CameraScreen() {
   const [permission, requestPermission, getPermission] = useCameraPermissions();
 
   const [enableTorch, setEnableTorch] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
 
   const cameraRef = useRef<CameraView>(null);
   const isBusyRef = useRef(false);
@@ -197,7 +199,7 @@ export default function CameraScreen() {
           enableTorch={enableTorch}
           // Live in every mode: a pack in view is recognised without switching.
           onBarcodeScanned={({ data }: BarcodeScanningResult) => {
-            openBarcode(data);
+            if (!isTyping) openBarcode(data);
           }}
           barcodeScannerSettings={{
             barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e"],
@@ -247,9 +249,23 @@ export default function CameraScreen() {
             setEnableTorch((prev) => !prev);
           }}
           onTakePhoto={mode === "barcode" ? undefined : () => void takePhoto()}
+          onTypeNumber={
+            mode === "barcode"
+              ? () => {
+                  setIsTyping(true);
+                }
+              : undefined
+          }
           onUpload={() => void handleUpload()}
         />
       </SafeArea>
+      <BarcodeEntrySheet
+        visible={isTyping}
+        onClose={() => {
+          setIsTyping(false);
+        }}
+        onSubmit={openBarcode}
+      />
     </View>
   );
 }
