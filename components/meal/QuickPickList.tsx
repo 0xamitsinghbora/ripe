@@ -25,7 +25,7 @@ export default function QuickPickList<T extends QuickPick>({ title, picks, picke
     <ListSection title={title}>
       {picks.map((pick) => {
         const isPicked = picked.has(pick.id);
-        const meta = `${pick.meta} · ${Math.round(pick.kcal).toLocaleString()} kcal`;
+        const meta = `${pick.meta} · ${Math.round(pick.kcal).toLocaleString()}\u00A0kcal`;
         const Glyph = isPicked ? CheckIcon : PlusIcon;
         return (
           <View key={pick.id} style={styles.line}>

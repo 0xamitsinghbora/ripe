@@ -20,7 +20,7 @@ export default function NutrientCard({ row, status }: { row: NutrientRow & { tar
       style={styles.card}
     >
       <View style={styles.top}>
-        <Text weight="700" numberOfLines={1} style={styles.name}>
+        <Text weight="700" numberOfLines={2} style={styles.name}>
           {row.label}
         </Text>
         <View style={[styles.pill, { backgroundColor: color(needsAttention ? "accent" : "fill") }]}>

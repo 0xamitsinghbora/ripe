@@ -103,7 +103,7 @@ export default function RoutineExerciseRow({ template, index, count, drag, onMov
         <Text weight="600" numberOfLines={2}>
           {template.exerciseName}
         </Text>
-        <Text variant="caption" tone="textSecondary" numeric numberOfLines={1}>
+        <Text variant="caption" tone="textSecondary" numeric numberOfLines={2}>
           {setsLine(template.targetSets, template.targetReps, undefined, "kg")}
         </Text>
       </PressableRow>

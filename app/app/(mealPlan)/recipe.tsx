@@ -15,11 +15,14 @@ import { RecipeSteps, RecipeTips } from "@/components/mealPlan/recipe/RecipeStep
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import SafeArea from "@/components/ui/SafeArea";
-import { useMealPlan, usePlanDay, useProfile } from "@/lib/db/hooks";
+import Text from "@/components/ui/Text";
+import { useAllMeals, useMealPlan, usePlanDay, useProfile } from "@/lib/db/hooks";
 import { formatCookModeCard } from "@/lib/mealPlan/cookModeCard";
+import { planMealStatus, planTargets, portionOf, todayPortions } from "@/lib/mealPlan/dayPortions";
 import { mealRecipeRequest, useMealRecipe } from "@/lib/mealPlan/mealRecipes";
-import { dayKey, dietOfDay, parsePlanDayRef, planDayAt, planMealKey, type PlanDayRef } from "@/lib/mealPlan/planDay";
+import { dayKey, dietOfDay, parsePlanDayRef, planDayAt, planDayRefFor, planMealKey, type PlanDayRef } from "@/lib/mealPlan/planDay";
 import planMealLabel from "@/lib/mealPlan/planMealLabel";
+import { scaleAmount } from "@/lib/mealPlan/recipeAmounts";
 import useFoodName from "@/lib/mealPlan/useFoodName";
 import safeGoBack from "@/lib/ui/safeGoBack";
 import { gutter, space } from "@/lib/ui/tokens";
@@ -45,7 +48,7 @@ export default function PlanMealRecipeScreen() {
       <EmptyState
         icon={ChefHatIcon}
         title={plan ? "Meal not found" : "No meal plan yet"}
-        message={plan ? "This meal isn’t in your plan any more." : "Make a plan to get a week of meals and how to cook them."}
+        message={plan ? "This meal isn't in your plan any more." : "Make a plan to get a week of meals and how to cook them."}
         actionLabel={plan ? "Back to your meals" : "Make my plan"}
         onAction={() => {
           if (plan) safeGoBack(router, "/app/(tabs)/diet");
@@ -60,14 +63,23 @@ type RecipeProps = { plan: DietPlan; meal: DietPlanMeal; day: PlanDayRef; index:
 
 function Recipe({ plan, meal, day, index }: RecipeProps) {
   const { color } = useColors();
-  const { data } = useProfile();
+  const { data, targets } = useProfile();
+  const logged = useAllMeals();
   const foodName = useFoodName();
   const [isCooking, setIsCooking] = useState(false);
   const isDiningOut = data?.travel?.active === true && data.travel.foodSetup === "dining_out";
   const diet = dietOfDay(plan, planDayAt(plan, day).kind);
   const slot = planMealLabel(meal, index, dayRollover(data));
   const key = planMealKey(meal, index);
-  const status = usePlanDay(dayKey(new Date()))[key]?.status;
+  const today = new Date();
+  const log = usePlanDay(dayKey(today));
+  const status = planMealStatus(log, key, logged);
+  // Today's meals are sized to what's logged already, as on the Food tab.
+  const plate =
+    planDayRefFor(plan, today) === day
+      ? todayPortions({ meals: planDayAt(plan, day).meals, log, logged, targets: planTargets(plan, targets), today }).meals[index]
+      : meal;
+  const portion = portionOf(meal, plate);
 
   const appliances = data?.kitchenAppliances;
   const request = useMemo(
@@ -75,11 +87,15 @@ function Recipe({ plan, meal, day, index }: RecipeProps) {
     [meal, diet, plan.allergies, appliances],
   );
   const { load, retry } = useMealRecipe(request);
-  const recipe = load.state === "done" ? load.recipe : undefined;
+  const written = load.state === "done" ? load.recipe : undefined;
+  const recipe = written && {
+    ...written,
+    ingredients: written.ingredients.map((item) => ({ ...item, amount: scaleAmount(item.amount, portion) })),
+  };
   const canCook = !isDiningOut && recipe !== undefined && recipe.steps.length > 0;
 
   const eat = () => {
-    eatPlanMealWithFeedback(key, meal);
+    eatPlanMealWithFeedback(key, plate);
   };
 
   return (
@@ -93,18 +109,23 @@ function Recipe({ plan, meal, day, index }: RecipeProps) {
                 <RecipeActions
                   key={meal.name}
                   meal={meal}
-                  cookCard={() => formatCookModeCard({ meal, slotLabel: slot, recipe, formatFood: foodName })}
+                  cookCard={() => formatCookModeCard({ meal: plate, slotLabel: slot, recipe, formatFood: foodName })}
                 />
               ),
         }}
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {isDiningOut ? (
-          <DiningOutGuide meal={meal} slot={slot} diet={diet} />
+          <DiningOutGuide meal={plate} slot={slot} diet={diet} />
         ) : (
           <>
-            <RecipeHero meal={meal} slot={slot} minutes={recipe ? recipe.prepMinutes + recipe.cookMinutes : undefined} />
-            <RecipePlate title="On your plate" meal={meal} swap={{ plan, day, index, diet }} />
+            <RecipeHero meal={plate} slot={slot} minutes={recipe ? recipe.prepMinutes + recipe.cookMinutes : undefined} />
+            {status === undefined && portion !== 1 ? (
+              <Text variant="subhead" weight="500" tone="textSecondary">
+                {`A ${portion < 1 ? "smaller" : "bigger"} portion, to fit what you've logged today. The amounts here match it. If a step names an amount, use ${portion < 1 ? "a little less" : "a little more"}.`}
+              </Text>
+            ) : null}
+            <RecipePlate title="On your plate" meal={plate} swap={{ plan, day, index, diet, meal, portion }} />
             {load.state === "loading" ? <RecipeLoading /> : null}
             {load.state === "error" ? <RecipeError code={load.code} onRetry={retry} /> : null}
             {recipe ? (

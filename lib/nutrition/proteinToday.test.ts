@@ -3,12 +3,12 @@ import { test } from "node:test";
 import { proteinToGo, topProteinSources } from "./proteinToday";
 
 test("proteinToGo: the smallest foods that close the gap", () => {
-  assert.equal(proteinToGo(100, 110, undefined, []), "10 g to go. 2 boiled eggs would do it.");
-  assert.equal(proteinToGo(65, 110, undefined, []), "45 g to go. 100 g of paneer and a piece of grilled chicken would do it.");
+  assert.equal(proteinToGo(100, 110, undefined, []), "10\u00A0g to go. 2 boiled eggs would do it.");
+  assert.equal(proteinToGo(65, 110, undefined, []), "45\u00A0g to go. 100\u00A0g of paneer and a piece of grilled chicken would do it.");
 });
 
 test("proteinToGo: says how far it gets when two foods aren't enough", () => {
-  assert.equal(proteinToGo(0, 110, "vegetarian", []), "110 g to go. 100 g of paneer and a bowl of soya chunks would add about 43 g.");
+  assert.equal(proteinToGo(0, 110, "vegetarian", []), "110\u00A0g to go. 100\u00A0g of paneer and a bowl of soya chunks would add about 43\u00A0g.");
 });
 
 test("proteinToGo: respects diet and allergies", () => {

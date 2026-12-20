@@ -24,6 +24,8 @@ type Props = {
 
 const TRACK_PADDING = 4;
 const SEGMENT_HEIGHT = 38;
+/** From about this many letters across, larger text would shrink the long labels only. */
+const CROWDED = 36;
 
 export default function SegmentedControl({
   options,
@@ -32,6 +34,7 @@ export default function SegmentedControl({
   size = "sm",
 }: Props) {
   const isMd = size === "md";
+  const isCrowded = Math.max(...options.map((option) => option.length)) * options.length > CROWDED;
   const onChange = (option: string) => {
     if (option !== selectedOption) haptic.selection();
     onChangeProp(option);
@@ -138,6 +141,7 @@ export default function SegmentedControl({
               selectedIndexSV={selectedIndexSV}
               idleColor={color("textSecondary")}
               activeColor={color("text")}
+              maxScale={isCrowded ? 1 : 1.15}
             />
           </Button>
         ))}
@@ -154,9 +158,10 @@ type OptionLabelProps = {
   selectedIndexSV: SharedValue<number>;
   idleColor: string;
   activeColor: string;
+  maxScale: number;
 };
 
-function OptionLabel({ label, index, selectedIndexSV, idleColor, activeColor }: OptionLabelProps) {
+function OptionLabel({ label, index, selectedIndexSV, idleColor, activeColor, maxScale }: OptionLabelProps) {
   const progress = useDerivedValue(() =>
     withTiming(selectedIndexSV.value === index ? 1 : 0, { duration: 180 })
   );
@@ -174,7 +179,7 @@ function OptionLabel({ label, index, selectedIndexSV, idleColor, activeColor }: 
     <AnimatedText
       variant="subhead"
       numberOfLines={1}
-      maxFontSizeMultiplier={1.15}
+      maxFontSizeMultiplier={maxScale}
       adjustsFontSizeToFit
       minimumFontScale={0.8}
       style={[styles.optionText, animatedTextStyle]}

@@ -80,7 +80,7 @@ export default function PantryPicker({ value, onChange }: Props) {
           <Text variant="caption" tone="textSecondary">
             {value.length > 0
               ? value.length === 1 ? `${value.length} staple at home` : `${value.length} staples at home`
-              : "Pick what you have, and we’ll cook with it first."}
+              : "Pick what you have, and we'll cook with it first."}
           </Text>
         </View>
         {open ? (

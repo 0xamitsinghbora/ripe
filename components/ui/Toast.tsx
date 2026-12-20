@@ -22,12 +22,10 @@ import Text from "./Text";
 import generateId from "@/lib/db/id";
 import useColors from "@/lib/ui/useColors";
 import { haptic } from "@/lib/ui/haptics";
+import { keepUnits } from "@/lib/ui/keepUnits";
 import { continuousCurve, gutter, radius, shadowFor, space } from "@/lib/ui/tokens";
 import { CircleAlertIcon, CircleCheckIcon } from "lucide-react-native";
 import { scheduleOnRN } from "react-native-worklets";
-
-/** Keeps a number with its unit: "2.8 L" never breaks before the L. */
-const keepUnits = (text: string) => text.replace(/(\d) (ml|L|fl oz|kg|lbs|g|kcal)\b/g, "$1\u00A0$2");
 
 type ToastOptions = {
   text: string;
@@ -167,7 +165,7 @@ function ToastItem({
         >
           <View style={styles.row}>
             <StatusIcon size={20} strokeWidth={2.25} color={color("onAccent")} />
-            <Text variant="callout" weight="600" tone="onAccent" style={styles.text} numberOfLines={2}>
+            <Text variant="callout" weight="600" tone="onAccent" style={styles.text} numberOfLines={5}>
               {keepUnits(text)}
             </Text>
             {action ? (

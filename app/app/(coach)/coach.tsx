@@ -12,16 +12,21 @@ import ModalHeader from "@/components/ui/ModalHeader";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
+import { useAuthSession } from "@/lib/auth/authClient";
+import { firstNameOf } from "@/lib/coach/intro";
 import { coachPersona } from "@/lib/coach/persona";
 import useCoachChat from "@/lib/coach/useCoachChat";
 import { wantsPause } from "@/lib/coach/wantsPause";
-import { useProfile } from "@/lib/db/hooks";
+import { useMealsOfDay, useProfile } from "@/lib/db/hooks";
+import { calculateDayTotals } from "@/lib/nutrition/calculateDayTotals";
 import { isPlanPaused } from "@/lib/plans/pauseActions";
 import { useNotificationSettings } from "@/lib/notifications/notifications";
+import { dayOf } from "@/lib/progress/streaks";
 import { haptic } from "@/lib/ui/haptics";
 import safeGoBack from "@/lib/ui/safeGoBack";
 import { gutter, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { dayRollover } from "@/shared/domain";
 
 /**
  * TD-18: a conversation, and nothing else. Today's notes live on Today.
@@ -32,9 +37,18 @@ export default function CoachScreen() {
   const { color } = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data } = useProfile();
+  const { data, targets } = useProfile();
   const settings = useNotificationSettings();
-  const persona = coachPersona(data, { tone: settings.nudgeTone, hour: new Date().getHours() });
+  const session = useAuthSession();
+  const now = new Date();
+  const meals = useMealsOfDay(dayOf(now.getTime(), dayRollover(data)));
+  const eaten = calculateDayTotals(meals).macros;
+  const persona = coachPersona(data, {
+    tone: settings.nudgeTone,
+    now,
+    firstName: firstNameOf(session?.user),
+    day: { mealCount: meals.length, kcalLeft: targets.calories - eaten.calories, proteinLeft: targets.protein - eaten.protein },
+  });
   const { thread, pending, error, upgradeRequired, ask, retry, clear, undoClear, followUps } = useCoachChat();
   const isEmpty = thread.length === 0 && !pending;
   const scroll = useRef<ScrollView>(null);
@@ -185,7 +199,7 @@ export default function CoachScreen() {
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  header: { paddingHorizontal: gutter },
+  header: { paddingHorizontal: gutter, paddingTop: space.sm },
   // Messages sit at the bottom, next to where the thumb is.
   thread: { flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: gutter, paddingVertical: space.md, gap: space.md },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },

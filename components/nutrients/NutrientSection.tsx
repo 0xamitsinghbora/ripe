@@ -20,7 +20,7 @@ function Row({ row }: { row: NutrientRow }) {
     >
       <View style={styles.line}>
         <View style={[styles.dot, { backgroundColor: row.family ? data : color("textTertiary") }]} />
-        <Text weight="600" numberOfLines={1} style={styles.name}>
+        <Text weight="600" numberOfLines={2} style={styles.name}>
           {row.label}
         </Text>
         <Text variant="callout" weight="800" numeric>

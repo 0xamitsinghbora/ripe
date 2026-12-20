@@ -18,10 +18,10 @@ const base = {
   weightChangeRate: 0.5,
 } as unknown as ProfileData;
 
-void test("an Indian user gets a regional name and a Guru title, and the same profile always gets the same coach", () => {
+void test("an Indian user gets a regional name and a plain title, and the same profile always gets the same coach", () => {
   const p = coachPersona({ ...base, country: "IN", indianRegion: "south", goalOption: "muscular" });
   assert.ok(["Karthik", "Divya", "Arvind", "Lakshmi", "Pranav", "Kavya"].includes(p.name), p.name);
-  assert.equal(p.title, "Strength Guru");
+  assert.equal(p.title, "strength coach");
   assert.equal(p.initial, p.name[0]);
   assert.deepEqual(coachPersona({ ...base, country: "IN", indianRegion: "south", goalOption: "muscular" }), p);
 });
@@ -50,7 +50,7 @@ void test("every coach portrait uses the unified Indian digital twin matched to 
 void test("personalized intro, tags, tone, and suggestions adapt to what we know about the user", () => {
   const ramzan = coachPersona(
     { ...base, sex: "female", country: "AE", ramzanMode: true, mealCooks: { lunch: "tiffin" } },
-    { tone: "direct", hour: 20 }
+    { tone: "direct", now: new Date(2026, 11, 13, 20) }
   );
   assert.equal(ramzan.tone, "direct");
   assert.match(ramzan.intro, /Good evening\./);
@@ -62,7 +62,7 @@ void test("personalized intro, tags, tone, and suggestions adapt to what we know
 
   const steps = coachPersona(
     { ...base, sex: "female", country: "IN", weeklyWorkouts: "0", lifestyleConditions: ["pcos"] },
-    { tone: "gentle", hour: 9 }
+    { tone: "gentle", now: new Date(2026, 11, 13, 9) }
   );
   assert.equal(steps.tone, "gentle");
   assert.match(steps.intro, /no gym pressure/);

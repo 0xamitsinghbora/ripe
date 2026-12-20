@@ -52,10 +52,10 @@ function TrendRow({ row }: { row: Row }) {
       style={styles.row}
     >
       <View style={styles.text}>
-        <Text variant="subhead" tone="textSecondary" numberOfLines={1}>
+        <Text variant="subhead" tone="textSecondary" numberOfLines={2}>
           {row.title}
         </Text>
-        <Text variant="headline" numeric numberOfLines={1}>
+        <Text variant="headline" numeric numberOfLines={2}>
           {row.value}
           {rounded != null ? (
             <Text

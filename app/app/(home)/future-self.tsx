@@ -15,6 +15,7 @@ import { monthLabel } from "@/lib/profile/profileSummary";
 import { trendWeightAt } from "@/lib/progress/trendWeight";
 import { useVisitTime } from "@/lib/progress/useProgress";
 import { radius, space } from "@/lib/ui/tokens";
+import useLargeText from "@/lib/ui/useLargeText";
 import useColors from "@/lib/ui/useColors";
 import { formatWeight } from "@/lib/units/localization";
 import type { ProfileData } from "@/shared/domain";
@@ -27,6 +28,7 @@ const STAGE_MAX = 400;
 
 function FutureSelf({ data }: { data: ProfileData }) {
   const { color } = useColors();
+  const isLarge = useLargeText();
   const now = useVisitTime();
   const stage = Math.min(STAGE_MAX, useWindowDimensions().height * STAGE_SHARE);
   const weighIns = useWeighIns();
@@ -52,7 +54,7 @@ function FutureSelf({ data }: { data: ProfileData }) {
   return (
     <View style={styles.stack}>
       <Surface padding="none" style={[styles.stage, { height: stage }]}>
-        <FilledImage source={pictureAt(share)} style={styles.figure} />
+        <FilledImage source={pictureAt(share)} style={isLarge ? styles.figureLow : styles.figure} />
         <View style={[styles.pill, { backgroundColor: color("accent") }]}>
           <Text variant="caption" weight="700" color={color("onAccent")} numeric>
             {`${weight(point.weightKg)} · ${when}`}
@@ -120,6 +122,8 @@ const styles = StyleSheet.create({
   stack: { gap: 14 },
   stage: { justifyContent: "flex-end", alignItems: "center", overflow: "hidden", paddingBottom: space.lg },
   figure: { width: "100%", height: "86%" },
+  // Large text makes the pill taller; the head stays clear of it.
+  figureLow: { width: "100%", height: "74%" },
   pill: {
     position: "absolute",
     top: space.lg,

@@ -31,7 +31,7 @@ export default function MealShareRow({ meal, ratio, rollover, onPress }: Props) 
     >
       <IconTile family={look.family} icon={look.icon} />
       <View style={styles.middle}>
-        <Text weight="600" numberOfLines={1}>
+        <Text weight="600" numberOfLines={2}>
           {meal.name ? `${slot} · ${meal.name}` : slot}
         </Text>
         <View style={[styles.bar, { width: `${Math.max(3, ratio * 100)}%`, backgroundColor: color("chartBar") }]} />

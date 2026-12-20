@@ -186,6 +186,8 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "100%",
+    // Two fields side by side end up the same height.
+    flexGrow: 1,
     borderWidth: 1.5,
     borderRadius: radius.md,
     minHeight: minTouch,

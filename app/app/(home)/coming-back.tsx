@@ -68,7 +68,7 @@ export default function ComingBackScreen() {
           <Text weight="700">Fill in the days you missed?</Text>
           <Choice
             title="Mostly my usual meals"
-            subtitle="We'll add your usual day for each, editable"
+            subtitle="We'll add them for you. You can edit them."
             selected={choice === "usual"}
             onPress={() => {
               setPicked("usual");

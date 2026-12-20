@@ -1,4 +1,5 @@
 import type { MealItem } from "@/shared/domain";
+import { keepUnits } from "@/lib/ui/keepUnits";
 import { ingredientConflicts, type DietaryPreference } from "@/shared/nutrition/ingredientConflicts";
 
 /** Everyday protein, with roughly what it holds, smallest first. */
@@ -38,11 +39,11 @@ export function proteinToGo(
     return conflicts.diet.length === 0 && conflicts.allergies.length === 0;
   });
   const picked = foodsFor(gap, allowed);
-  if (picked.length === 0) return `${gap} g to go.`;
+  if (picked.length === 0) return keepUnits(`${gap} g to go.`);
   const names = picked.map((food) => food.name).join(" and ");
   const total = picked.reduce((sum, food) => sum + food.grams, 0);
   const named = names[0].toUpperCase() + names.slice(1);
-  return total >= gap ? `${gap} g to go. ${named} would do it.` : `${gap} g to go. ${named} would add about ${total} g.`;
+  return keepUnits(`${gap} g to go. ${named} ${total >= gap ? "would do it" : `would add about ${total} g`}.`);
 }
 
 /** The foods that gave the most protein, as grams a day over `days` logged days. */

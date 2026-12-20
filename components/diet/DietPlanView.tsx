@@ -15,10 +15,10 @@ import Title from "@/components/ui/Title";
 import { useAllMeals, usePlanDay, useProfile } from "@/lib/db/hooks";
 import { clearPlanMeal } from "@/lib/db/repositories/planLogRepository";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
+import { planMealStatus, todayPortions } from "@/lib/mealPlan/dayPortions";
 import { weekDates } from "@/lib/mealPlan/foodTab";
 import { dayKey, dietOfDay, planDayRefFor, planMealKey } from "@/lib/mealPlan/planDay";
 import { proteinGapNote } from "@/lib/mealPlan/proteinGap";
-import { rebalanceDay } from "@/lib/mealPlan/rebalance";
 import useFastingMode from "@/lib/mealPlan/useFastingMode";
 import usePlanDayNutrition from "@/lib/mealPlan/usePlanDayNutrition";
 import { disableTravelMode } from "@/lib/travel/travelMode";
@@ -61,23 +61,12 @@ export default function DietPlanView({ plan, screenTitle, notice }: Props) {
 
   const { day, targetMacros } = usePlanDayNutrition(plan, shown, planDayRefFor(plan, shown));
   const log = usePlanDay(dayKey(shown));
-  const statusOf = (key: string) => {
-    const mark = log[key];
-    if (mark?.status !== "eaten" || !mark.mealId) return mark?.status;
-    return meals.some((m) => m.id === mark.mealId && m.status !== "deleted") ? "eaten" : undefined;
-  };
+  const statusOf = (key: string) => planMealStatus(log, key, meals);
 
   const keys = day.meals.map((meal, index) => planMealKey(meal, index));
   const targetKcal = Math.round(macrosToKcal(targetMacros));
   const rebalanced = isToday
-    ? rebalanceDay({
-        meals: day.meals,
-        isAhead: (index) => statusOf(keys[index]) === undefined,
-        eatenKcal: meals
-          .filter((m) => m.status === "done" && dayKey(new Date(m.createdAt)) === dayKey(today))
-          .reduce((sum, m) => sum + (m.totalMacros?.calories ?? 0), 0),
-        targetKcal,
-      })
+    ? todayPortions({ meals: day.meals, log, logged: meals, targets: targetMacros, today })
     : { meals: day.meals, scale: 1 };
 
   const travel = profile.data?.travel?.active === true ? profile.data.travel : undefined;

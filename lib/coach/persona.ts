@@ -1,5 +1,6 @@
 import { type ProfileData, isStepsOnly } from "@/shared/domain";
 import { DIET_COPY } from "@/lib/mealPlan/labels";
+import { coachIntro, type CoachDay } from "./intro";
 
 type CoachRole = "lean" | "tone" | "strength" | "shred" | "balance" | "fatLoss" | "muscle";
 type CoachGender = "male" | "female";
@@ -15,13 +16,18 @@ type CoachSuggestion = {
 
 type CoachPersonaOptions = {
   tone?: CoachingTone;
-  hour?: number;
+  /** The time to greet by, and to pick questions for. */
+  now?: Date;
+  /** The user's first name, when they gave one. */
+  firstName?: string;
+  /** What today's log says. */
+  day?: CoachDay;
 };
 
 export type CoachPersona = {
   /** A first name that fits the user's part of the world and gender. */
   name: string;
-  /** "Strength Guru", "Lean Coach": the authority, from the goal. */
+  /** "strength coach", "fat-loss coach": what they help with, from the goal. */
   title: string;
   /** One line on what they know about you: "Vegetarian · South Indian kitchen · 4 meals a day". */
   specialty: string;
@@ -92,13 +98,13 @@ function resolveTone(data: ProfileData, explicit?: CoachingTone): CoachingTone {
 }
 
 const ROLE_LABELS: Record<CoachRole, string> = {
-  lean: "Lean",
-  tone: "Physique",
-  strength: "Strength",
-  shred: "Shred",
-  balance: "Fitness",
-  fatLoss: "Fat-loss",
-  muscle: "Muscle",
+  lean: "fat-loss",
+  tone: "body-shape",
+  strength: "strength",
+  shred: "fat-loss",
+  balance: "fitness",
+  fatLoss: "fat-loss",
+  muscle: "muscle-building",
 };
 
 const KITCHEN_LABELS: Record<string, string> = {
@@ -128,37 +134,6 @@ const SUGGESTIONS = {
   stepsDay: "How do I pair today's steps with my meals?",
   workoutFuel: "What should I eat around training today?",
 } as const;
-
-function buildIntro(
-  data: ProfileData,
-  name: string,
-  title: string,
-  tone: CoachingTone,
-  hour: number | undefined,
-): string {
-  const timeGreeting =
-    hour !== undefined
-      ? hour < 12 ? "Good morning." : hour < 17 ? "Good afternoon." : "Good evening."
-      : "";
-  const prefix = timeGreeting ? `${timeGreeting} ` : "";
-
-  if (data.ramzanMode) {
-    return `${prefix}I'm ${name}, your ${title}. I'm tracking your Sehri, Iftar and evening hydration around your fasting hours.`;
-  }
-  if (data.travel?.active) {
-    return `${prefix}I'm ${name}, your ${title}. While you're travelling, ask me for quick hotel, dining-out or on-the-road swaps.`;
-  }
-  if (isStepsOnly(data)) {
-    return `${prefix}I'm ${name}, your ${title}. I focus on your daily meals, home kitchen and step routine—no gym pressure.`;
-  }
-  if (tone === "direct") {
-    return `${prefix}I'm ${name}, your ${title}. I've got your targets, today's logs and your plan—let's keep the next move sharp.`;
-  }
-  if (tone === "gentle") {
-    return `${prefix}I'm ${name}, your ${title}. I know your routine and kitchen setup—ask me anytime and we'll take it one step at a time.`;
-  }
-  return `${prefix}I'm ${name}, your ${title}. I know your plan, today's logs and your goal. Ask me anything about food, training or your day.`;
-}
 
 function buildSuggestions(data: ProfileData, hour: number | undefined): CoachSuggestion[] {
   const list: CoachSuggestion[] = [];
@@ -213,20 +188,19 @@ function hash(text: string): number {
 
 /**
  * Who the coach is for this user: an Indian first name, a unified animated
- * digital-twin portrait (`south_asian`, `male`/`female`), an authority title
+ * digital-twin portrait (`south_asian`, `male`/`female`), a plain title
  * from their goal, and personalized tone, intro, and quick-ask prompts.
  */
 export function coachPersona(data: ProfileData | undefined, options?: CoachPersonaOptions): CoachPersona {
   if (!data) {
-    const title = "Fitness Guru";
     return {
       name: "Ripe",
-      title,
+      title: "coach",
       specialty: "",
       role: "balance",
       region: "south_asian",
       tone: "balanced",
-      intro: `I'm Ripe, your ${title}. I know your plan, today's logs and your goal. Ask me anything about food, training or your day.`,
+      intro: "I'm your coach. Ask me anything about food, training or your day.",
       tags: [],
       suggestions: [
         { id: "dinner", label: "What should I eat for dinner?", ask: "What should I eat for dinner?" },
@@ -250,7 +224,7 @@ export function coachPersona(data: ProfileData | undefined, options?: CoachPerso
   const name = names[genderIndices[slot]];
   const role = roleOf(data);
   const roleLabel = ROLE_LABELS[role];
-  const title = `${roleLabel} Guru`;
+  const title = `${roleLabel} coach`;
   const tone = resolveTone(data, options?.tone);
 
   const pref = data.dietaryPreference;
@@ -279,9 +253,9 @@ export function coachPersona(data: ProfileData | undefined, options?: CoachPerso
     role,
     region,
     tone,
-    intro: buildIntro(data, name, title, tone, options?.hour),
+    intro: coachIntro(data, { coach: name, tone, now: options?.now, firstName: options?.firstName, day: options?.day }),
     tags: tags.slice(0, 4),
-    suggestions: buildSuggestions(data, options?.hour),
+    suggestions: buildSuggestions(data, options?.now?.getHours()),
     initial: name.charAt(0).toUpperCase(),
     gender,
     portrait: portraitFor(region, gender),

@@ -45,7 +45,7 @@ function Person({ family, name, kcal, diet, onPress }: PersonProps) {
         </Text>
       </View>
       <View style={styles.text}>
-        <Text weight="600" numberOfLines={1}>
+        <Text weight="600" numberOfLines={2}>
           {name}
         </Text>
         <Text variant="caption" tone="textSecondary" numeric>

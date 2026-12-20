@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useProfile } from "@/lib/db/hooks";
+import { planTargets } from "@/lib/mealPlan/dayPortions";
 import { planDayAt, planDayFor, type PlanDayRef } from "@/lib/mealPlan/planDay";
 import planDayTotals from "@/lib/mealPlan/planDayTotals";
 import type { DietPlan } from "@/shared/plans";
@@ -15,7 +16,7 @@ import type { DietPlan } from "@/shared/plans";
 export default function usePlanDayNutrition(plan: DietPlan, date: Date, ref?: PlanDayRef) {
   const profile = useProfile();
   const day = ref === undefined ? planDayFor(plan, date) : planDayAt(plan, ref);
-  const targetMacros = profile.targets.calories > 0 ? profile.targets : (plan.targetMacros ?? profile.targets);
+  const targetMacros = planTargets(plan, profile.targets);
   const totals = useMemo(() => planDayTotals(day.meals), [day.meals]);
 
   return { day, targetMacros, micros: totals.totalMicros, nutrients: totals.totalNutrients };

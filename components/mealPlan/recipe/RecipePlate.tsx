@@ -16,7 +16,16 @@ type Props = {
   title: string;
   meal: DietPlanMeal;
   /** Where the meal is in the plan. Leave out when its foods can't be swapped. */
-  swap?: { plan: DietPlan; day: PlanDayRef; index: number; diet: DietaryPreference };
+  swap?: {
+    plan: DietPlan;
+    day: PlanDayRef;
+    index: number;
+    diet: DietaryPreference;
+    /** The meal as it's in the plan: a swap is saved at its full portion. */
+    meal: DietPlanMeal;
+    /** How much of that portion is on the plate. */
+    portion: number;
+  };
 };
 
 /** The foods on the plate and how much of each. */
@@ -54,7 +63,6 @@ export default function RecipePlate({ title, meal, swap }: Props) {
       {swap ? (
         <FoodSwapSheet
           {...swap}
-          meal={meal}
           foodIndex={swapping}
           onClose={() => {
             setSwapping(null);

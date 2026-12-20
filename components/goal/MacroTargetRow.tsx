@@ -32,19 +32,22 @@ export default function MacroTargetRow({ family, name, reason, grams, step, rang
       <Text weight="800" numeric numberOfLines={1} style={styles.grams}>
         {`${grams} g`}
       </Text>
-      <Stepper
-        value={grams}
-        valueText={`${grams} grams`}
-        min={range.min}
-        max={range.max}
-        accessibilityLabel={name}
-        onDecrement={() => {
-          onChange(grams - step);
-        }}
-        onIncrement={() => {
-          onChange(grams + step);
-        }}
-      />
+      {/* The pill sits at the top of its parent; the row centres this. */}
+      <View>
+        <Stepper
+          value={grams}
+          valueText={`${grams} grams`}
+          min={range.min}
+          max={range.max}
+          accessibilityLabel={name}
+          onDecrement={() => {
+            onChange(grams - step);
+          }}
+          onIncrement={() => {
+            onChange(grams + step);
+          }}
+        />
+      </View>
     </View>
   );
 }

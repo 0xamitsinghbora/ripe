@@ -61,7 +61,7 @@ export default function CravingScreen() {
             onSend={() => {
               ask(prompt);
             }}
-            label="What you’re craving"
+            label="What you're craving"
             sendLabel="Find a version that fits"
             placeholder="Butter chicken"
             disabled={state.status === "loading"}
@@ -87,7 +87,7 @@ export default function CravingScreen() {
           </View>
           {state.status === "idle" ? (
             <Text variant="subhead" weight="500" tone="textSecondary">
-              You get a version that fits your day and your diet. If you’d rather have the real one, we make room for it.
+              You get a version that fits your day and your diet. If you&apos;d rather have the real one, we make room for it.
             </Text>
           ) : null}
         </View>

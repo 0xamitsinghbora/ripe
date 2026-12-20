@@ -54,7 +54,7 @@ export default function RequestFoodModal({ visible, onClose }: Props) {
       <View style={styles.container}>
         <ModalHeader title="Request a food" onClose={close} />
         <Text variant="subhead" tone="textSecondary">
-          Tell us what’s missing and we’ll add it to the food database.
+          Tell us what&apos;s missing and we&apos;ll add it to the food database.
         </Text>
         <TextInput
           label="Food name"
