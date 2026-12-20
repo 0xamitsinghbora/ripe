@@ -17,8 +17,9 @@ export default function useMealActions(mealId: string, slotLabel: string) {
 
   const selectAlternative = (label: string) => {
     reidentifyMeal(mealId, label).catch((error: unknown) => {
+      // The same way again, so a second failure says so too.
       const retry = () => {
-        void reidentifyMeal(mealId, label).catch(() => undefined);
+        selectAlternative(label);
       };
       if (handleAuthRequiredError(error, "Sign in to switch meal items with AI.", retry)) return;
       if (getPaywallGateReason(error)) {
