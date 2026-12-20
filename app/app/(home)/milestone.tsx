@@ -1,7 +1,9 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useState } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import FilledImage from "@/components/body/FilledImage";
 import MomentScreen from "@/components/moments/MomentScreen";
+import ShareMilestoneSheet from "@/components/progress/ShareMilestoneSheet";
 import Button from "@/components/ui/Button";
 import ProgressRing from "@/components/ui/ProgressRing";
 import { ScreenFooter } from "@/components/ui/screen/ScreenFooter";
@@ -13,7 +15,6 @@ import { goalShare } from "@/lib/progress/weightProgress";
 import { space } from "@/lib/ui/tokens";
 import { weightInUnit } from "@/lib/units/conversions";
 import useWeightUnit from "@/lib/units/useWeightUnit";
-import logError from "@/lib/utils/logError";
 import { WEEK_MS } from "@/shared/math";
 
 const RING = 260;
@@ -27,6 +28,7 @@ export default function MilestoneScreen() {
   const { height } = useWindowDimensions();
   const { data } = useProfile();
   const weighIns = useWeighIns();
+  const [isSharing, setIsSharing] = useState(false);
   const params = useLocalSearchParams<{ pct?: string }>();
   const pct = MILESTONE_PCTS.find((m) => String(m) === params.pct);
   const first = weighIns.at(0);
@@ -40,13 +42,6 @@ export default function MilestoneScreen() {
   const place = milestonePlace(pct, first.kg, goalKg);
 
   const ring = Math.round(Math.min(RING, height * RING_SHARE));
-
-  const share = () => {
-    // No numbers: what to say about a body is the person's own choice.
-    Share.share({ message: "I just passed a milestone I'm proud of, one meal at a time, with Ripe." }).catch((error: unknown) => {
-      logError("Share milestone", error);
-    });
-  };
 
   return (
     <MomentScreen
@@ -79,9 +74,21 @@ export default function MilestoneScreen() {
           >
             Keep going
           </Button>
-          <Button variant="text" onPress={share}>
+          <Button
+            variant="text"
+            onPress={() => {
+              setIsSharing(true);
+            }}
+          >
             Share privately
           </Button>
+          <ShareMilestoneSheet
+            visible={isSharing}
+            onClose={() => {
+              setIsSharing(false);
+            }}
+            numbers={{ title, lead }}
+          />
         </ScreenFooter>
       }
     />
