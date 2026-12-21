@@ -159,7 +159,7 @@ export type PlannerInput = {
    * The week the Sunday report sums up (Monday to that Sunday), already
    * counted: days logged and the averages over them. Absent: a generic body.
    */
-  weekly?: { daysLogged: number; avgCalories?: number; avgProtein?: number };
+  weekly?: { daysLogged: number; daysElapsed?: number; avgCalories?: number; avgProtein?: number };
   /** Custom waking-day rollover minutes after midnight (`0` = midnight, `360` = 06:00 AM). */
   rolloverMinutes?: number;
   /** Today's water goal is already met: no water reminder today. */
@@ -678,7 +678,7 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
       title: "Your week in review",
       body:
         week && week.daysLogged > 0 && week.avgCalories !== undefined && week.avgProtein !== undefined
-          ? `${week.daysLogged} of 7 days logged · ${formatInteger(week.avgCalories)} kcal and ${Math.round(week.avgProtein)} g protein a day. Tap for your week.`
+          ? `${week.daysLogged} of ${week.daysElapsed ?? 7} days logged · ${formatInteger(week.avgCalories)} kcal and ${Math.round(week.avgProtein)} g protein a day. Tap for your week.`
           : "See how last week went and what to aim for next.",
       url: "/app/(home)/weekly-report",
     });

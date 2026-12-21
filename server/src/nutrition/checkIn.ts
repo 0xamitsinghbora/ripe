@@ -1,5 +1,5 @@
 import { planAgain } from "./replan";
-import { hasLifestyleConditions, maternityOf, LIFESTYLE_CALIBRATION_DAYS, type CheckInHoldReason, type Profile, type ProfileData, type Targets, type WeeklyCheckInSummary, dayRollover } from "../../../shared/domain";
+import { hasLifestyleConditions, maternityOf, LIFESTYLE_CALIBRATION_DAYS, LIFESTYLE_MAX_DEFICIT_RATIO, type CheckInHoldReason, type Profile, type ProfileData, type Targets, type WeeklyCheckInSummary, dayRollover } from "../../../shared/domain";
 import assessBody from "../../../shared/body/assessBody";
 import { getLossRate, lossRateAlong, simulateWeeks, UNDERWEIGHT_BMI } from "../../../shared/nutrition/bodyProjection";
 import buildNutritionInputs, { isSameActivity } from "../../../shared/nutrition/buildNutritionInputs";
@@ -592,6 +592,7 @@ export function getPlanUpdate(params: {
     sex: nutritionInputs.sex,
     bmr: computeBmr({ age, ...nutritionInputs }),
     age,
+    ...(nutritionInputs.lifestyleManaged ? { maxDeficitRatio: LIFESTYLE_MAX_DEFICIT_RATIO } : {}),
   });
   const targets = computeNutritionTargets(nutritionInputs);
   const isWorthIt =
