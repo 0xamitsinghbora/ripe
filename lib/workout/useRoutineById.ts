@@ -16,7 +16,7 @@ type Found = {
 /** The workout a preview shows. `lighter` is the gentler version offered on a period day. */
 export default function useRoutineById(id: string | undefined, lighter = false): Found {
   const { routines: saved } = useWorkoutSession();
-  const { plan, routines: planned } = usePlanRoutines();
+  const { plan, routines: planned, deload, progressionTargets } = usePlanRoutines();
   const starter = useStarterRoutine();
   const cycle = useCycleLog();
 
@@ -28,10 +28,17 @@ export default function useRoutineById(id: string | undefined, lighter = false):
       const day = plan?.days[fromPlan.dayIndex];
       const period = lighter ? periodDayOf(Date.now(), cycle) : null;
       // The plan day's own id, so finishing it counts as that day.
-      if (day && period) return { routine: dayRoutine(gentlerSession(day, period), fromPlan.routine.id), source };
+      const applyDeload = (sets: number) =>
+        deload.deloadRecommended ? Math.max(1, Math.round(sets * deload.setScale)) : sets;
+      if (day && period) {
+        return {
+          routine: dayRoutine(gentlerSession(day, period), fromPlan.routine.id, applyDeload, progressionTargets),
+          source,
+        };
+      }
       return { routine: fromPlan.routine, source };
     }
     const own = saved.find((r) => r.id === id);
     return own ? { routine: own, source: { kind: "saved" } } : { routine: undefined, source: { kind: "missing" } };
-  }, [id, lighter, starter, planned, plan, cycle, saved]);
+  }, [id, lighter, starter, planned, plan, deload.deloadRecommended, deload.setScale, progressionTargets, cycle, saved]);
 }
