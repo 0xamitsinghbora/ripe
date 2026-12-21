@@ -43,6 +43,8 @@ export type HealthResponse = {
   status: "ok";
   /** Oldest app version (semver) still allowed to run; null when there's no minimum. */
   minAppVersion: string | null;
+  /** True while `EVERYONE_PRO` is enabled on the server before payments go live. */
+  everyonePro?: boolean;
 };
 
 // --- Meal analysis -----------------------------------------------------------

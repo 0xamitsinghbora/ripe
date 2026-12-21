@@ -89,7 +89,7 @@ import { createSharedRateLimiter } from "./rateLimit";
 import { registerAuthAndSyncRoutes, resolveOptionalUser, type AuthRoutesDeps } from "./routes/authAndSync";
 import { coalesceLookup, type LookupCache } from "./services/cache";
 import type { BillingProviderConfig } from "./services/billing";
-import { checkAndConsumeAiQuota, checkGlobalDailyAiBudget, getUserEntitlement } from "./services/entitlements";
+import { checkAndConsumeAiQuota, checkGlobalDailyAiBudget, getEveryonePro, getUserEntitlement } from "./services/entitlements";
 import { checkProduct, suggestProductSwaps } from "./services/productSwaps";
 import { createRecipeService, type FetchRecipePage } from "./services/recipes";
 import { resolveClientIp, type TrustedProxy } from "./clientIp";
@@ -848,7 +848,11 @@ export function createApp(deps: AppDeps) {
     } catch {
       return c.json({ status: "db_unavailable" }, 503);
     }
-    return c.json({ status: "ok", minAppVersion: deps.minAppVersion || null });
+    return c.json({
+      status: "ok",
+      minAppVersion: deps.minAppVersion || null,
+      ...(getEveryonePro() ? { everyonePro: true } : {}),
+    });
   });
 
   // --- Meal analysis --------------------------------------------------------
