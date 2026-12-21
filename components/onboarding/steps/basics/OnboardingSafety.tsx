@@ -1,6 +1,7 @@
 import { InfoIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import Choice from "@/components/ui/Choice";
+import Text from "@/components/ui/Text";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { space } from "@/lib/ui/tokens";
 import { toggleInOrder } from "@/lib/utils/toggleInOrder";
@@ -44,9 +45,8 @@ export default function OnboardingSafety() {
   return (
     <OnboardingStep title="Does any of this apply to you?" description="These don't stop your plan. They make it gentler.">
       <View style={styles.container}>
-        <ChoiceList multi>
+        <ChoiceList>
           <Choice
-            multi
             title="None of these"
             selected={data.lifestyleConditions !== undefined && active.length === 0 && !maternity}
             onPress={() => {
@@ -57,7 +57,6 @@ export default function OnboardingSafety() {
           {(data.sex === "female" ? MATERNITY_STAGES : []).map((stage) => (
             <Choice
               key={stage}
-              multi
               title={MATERNITY_COPY[stage].label}
               subtitle={MATERNITY_COPY[stage].desc}
               selected={maternity === stage}
@@ -72,22 +71,29 @@ export default function OnboardingSafety() {
               }}
             />
           ))}
-          {offered.map((condition) => (
-            <Choice
-              key={condition}
-              multi
-              title={COPY[condition].label}
-              subtitle={COPY[condition].desc}
-              selected={active.includes(condition)}
-              onPress={() => {
-                setData((prev) => ({
-                  ...prev,
-                  lifestyleConditions: toggleInOrder(LIFESTYLE_CONDITIONS, prev.lifestyleConditions, condition),
-                }));
-              }}
-            />
-          ))}
         </ChoiceList>
+        <View style={styles.group}>
+          <Text variant="caption" weight="700" tone="textSecondary">
+            Health conditions (pick any that apply)
+          </Text>
+          <ChoiceList multi>
+            {offered.map((condition) => (
+              <Choice
+                key={condition}
+                multi
+                title={COPY[condition].label}
+                subtitle={COPY[condition].desc}
+                selected={active.includes(condition)}
+                onPress={() => {
+                  setData((prev) => ({
+                    ...prev,
+                    lifestyleConditions: toggleInOrder(LIFESTYLE_CONDITIONS, prev.lifestyleConditions, condition),
+                  }));
+                }}
+              />
+            ))}
+          </ChoiceList>
+        </View>
         <OnboardingNote icon={InfoIcon}>
           {maternity
             ? "Ripe is not medical advice. Ask your doctor how much to eat, which foods to avoid and which exercise is safe for you."
@@ -100,4 +106,5 @@ export default function OnboardingSafety() {
 
 const styles = StyleSheet.create({
   container: { gap: space.lg },
+  group: { gap: space.sm },
 });
