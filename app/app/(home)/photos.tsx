@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { Linking, StyleSheet, View } from "react-native";
 import { LockIcon } from "lucide-react-native";
 
@@ -14,6 +15,7 @@ import { deleteProgressPhoto, useProgressPhotos } from "@/lib/db/repositories/pr
 import { captureProgressPhoto } from "@/lib/progress/captureProgressPhoto";
 import {
   comparePair,
+  isPhotoPose,
   photoDue,
   photosOfPose,
   PHOTO_POSES,
@@ -25,18 +27,28 @@ import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import logError from "@/lib/utils/logError";
 
-const POSE_LABELS: Record<PhotoPose, string> = { front: "Front", side: "Side", back: "Back" };
+const POSE_LABELS: Record<PhotoPose, string> = { front: "Front", side: "Side", back: "Back", face: "Face" };
 const poseOf = (label: string) => PHOTO_POSES.find((p) => POSE_LABELS[p] === label) ?? "front";
 
-/** NF-03: progress photos, kept on this phone, compared side by side. */
+/** NF-03: progress photos (body and face/skin), kept on this phone, compared side by side. */
 export default function ProgressPhotosScreen() {
   const { color } = useColors();
+  const { pose: poseParam } = useLocalSearchParams<{ pose?: string }>();
+  const initialPose: PhotoPose = isPhotoPose(poseParam) ? poseParam : "front";
   const photos = useProgressPhotos();
-  const [pose, setPose] = useState<PhotoPose>("front");
+  const [pose, setPose] = useState<PhotoPose>(initialPose);
   const [picked, setPicked] = useState<{ beforeId?: string; afterId?: string }>({});
   const [activeSlot, setActiveSlot] = useState<CompareSlot>("after");
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<ProgressPhoto | null>(null);
+
+  useEffect(() => {
+    if (isPhotoPose(poseParam)) {
+      setPose(poseParam);
+      setPicked({});
+      setActiveSlot("after");
+    }
+  }, [poseParam]);
 
   const ofPose = photosOfPose(photos, pose);
   const pair = comparePair(photos, pose, picked);
@@ -106,6 +118,11 @@ export default function ProgressPhotosScreen() {
           />
 
           <View style={styles.actions}>
+            {pose === "face" ? (
+              <Text variant="caption" tone="textSecondary">
+                Natural light, no filter. Best for tracking skin and face changes over time.
+              </Text>
+            ) : null}
             {due && ofPose.length > 0 ? (
               <Text variant="caption" tone="textSecondary">
                 It&apos;s been 2 weeks: time for a new photo.

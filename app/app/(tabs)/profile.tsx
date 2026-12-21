@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from "react-native";
 import ProfileAccountRows from "@/components/profile/ProfileAccountRows";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfilePlanRows from "@/components/profile/ProfilePlanRows";
+import ProfileQuickLog from "@/components/profile/ProfileQuickLog";
 import ProfileSettingsRows from "@/components/profile/ProfileSettingsRows";
 import ProfileTargets from "@/components/profile/ProfileTargets";
 import { useTabScreenBottomInset } from "@/components/tabs/constants";
@@ -32,6 +33,7 @@ export default function ProfileScreen() {
         {data ? (
           <>
             <ProfileTargets targets={profile.targets} />
+            <ProfileQuickLog data={data} now={now} />
             <ProfilePlanRows data={data} now={now} />
           </>
         ) : (

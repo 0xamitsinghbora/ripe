@@ -55,7 +55,7 @@ export default function PhotoCompare({ before, after, activeSlot, onSlotPress }:
           )}
         </Pressable>
         <Text variant="caption" tone={active ? "text" : "textSecondary"}>
-          {photo ? dateLabel(photo) : "Next photo"}
+          {photo ? dateLabel(photo) : label}
         </Text>
       </View>
     );

@@ -25,7 +25,7 @@ import type { SuggestionSource } from "./suggestions";
  * `send` resolves to true when the text was used, so the bar can clear it;
  * on any failure the text stays.
  */
-export default function useCaptureSend() {
+export default function useCaptureSend(options?: { onOpenPeriod?: () => void }) {
   const router = useRouter();
   const unit = useWeightUnit();
   const system = useMeasurementSystem();
@@ -112,6 +112,9 @@ export default function useCaptureSend() {
         return true;
       case "water":
         logWater(capture.ml);
+        return true;
+      case "period":
+        options?.onOpenPeriod?.();
         return true;
       case "question":
         askCoach(capture.text);

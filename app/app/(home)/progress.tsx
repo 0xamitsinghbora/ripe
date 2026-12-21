@@ -11,9 +11,12 @@ import ListSection from "@/components/ui/ListSection";
 import { ScreenFooter, ScreenFooterButton } from "@/components/ui/screen/ScreenFooter";
 import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
 import LogWeightModal from "@/components/weight/LogWeightModal";
+import { cycleValue } from "@/lib/body/cycle";
+import { useCycleLog } from "@/lib/body/cycleStore";
 import { useProfile } from "@/lib/db/hooks";
 import { useProgressPhotos } from "@/lib/db/repositories/progressPhotoRepository";
 import { photoSummary } from "@/lib/progress/photoSummary";
+import { photosOfGroup } from "@/lib/progress/progressPhotos";
 import { useVisitTime } from "@/lib/progress/useProgress";
 import { formatMeasurement } from "@/lib/units/localization";
 
@@ -24,6 +27,7 @@ export default function ProgressScreen() {
   const { data } = useProfile();
   const journey = useJourney();
   const photos = useProgressPhotos();
+  const cycle = useCycleLog();
   const [isLogging, setIsLogging] = useState(false);
 
   return (
@@ -37,22 +41,41 @@ export default function ProgressScreen() {
           {journey && journey.view.total > 1 ? <HomeJourneyCard /> : null}
           <ListSection>
             <ListRow
-              title="Waist"
-              value={data?.waist === undefined ? "Measure" : formatMeasurement(data.waist, data.measurementSystem)}
+              title="Measurements"
+              value={data?.waist === undefined ? "Add tape" : formatMeasurement(data.waist, data.measurementSystem)}
               onPress={() => {
                 router.push("/app/(settings)/tape");
               }}
             />
             <ListRow
-              title="Progress photos"
+              title="Body photos"
               subtitle={photoSummary(
-                photos.map((p) => p.takenAt),
+                photosOfGroup(photos, "body").map((p) => p.takenAt),
                 now,
               )}
               onPress={() => {
                 router.push("/app/(home)/photos");
               }}
             />
+            <ListRow
+              title="Face & skin photos"
+              subtitle={photoSummary(
+                photosOfGroup(photos, "face").map((p) => p.takenAt),
+                now,
+              )}
+              onPress={() => {
+                router.push({ pathname: "/app/(home)/photos", params: { pose: "face" } });
+              }}
+            />
+            {data?.sex === "female" ? (
+              <ListRow
+                title="Period & cycle"
+                value={cycleValue(cycle, now, data.menopauseStage)}
+                onPress={() => {
+                  router.push("/app/(settings)/cycle");
+                }}
+              />
+            ) : null}
             <ListRow
               title="Weekly reports"
               onPress={() => {

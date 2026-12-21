@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  canLogPeriod,
   cycleConcern,
   cycleHeadline,
   cycleLength,
@@ -121,4 +122,9 @@ void test("the settings row says the day, or that it's off", () => {
   assert.equal(cycleValue({ enabled: true, periods: [] }, at(2026, 12, 22)), "On");
   assert.equal(cycleValue({ ...log, enabled: false }, at(2026, 12, 22)), "Off");
   assert.equal(cycleValue(log, at(2026, 12, 22), "menopause"), "Menopause");
+  assert.equal(canLogPeriod({ sex: "female" }), true);
+  assert.equal(canLogPeriod({ sex: "female", menopauseStage: "perimenopause" }), true);
+  assert.equal(canLogPeriod({ sex: "female", menopauseStage: "menopause" }), false);
+  assert.equal(canLogPeriod({ sex: "male" }), false);
+  assert.equal(canLogPeriod(undefined), false);
 });

@@ -43,7 +43,8 @@ export default function WorkoutPreviewScreen() {
   const router = useRouter();
   const { color } = useColors();
   const params = useLocalSearchParams<{ id?: string; lighter?: string }>();
-  const found = useRoutineById(params.id, params.lighter === "1");
+  const isLighter = params.lighter === "1";
+  const found = useRoutineById(params.id, isLighter);
   /** A deleted routine stays on screen while the screen closes. */
   const [deleted, setDeleted] = useState<WorkoutRoutine>();
   const { source } = found;
@@ -162,7 +163,7 @@ export default function WorkoutPreviewScreen() {
             minutes={
               isStarter
                 ? STARTER_MINUTES
-                : source.kind === "plan"
+                : source.kind === "plan" && !isLighter
                   ? nearestLength(kit.sessionMinutes)
                   : routineMinutes(exercises, warmUp)
             }

@@ -8,6 +8,7 @@ export type Capture =
   | { kind: "question"; text: string }
   | { kind: "weight"; kg: number }
   | { kind: "water"; ml: number }
+  | { kind: "period" }
   | { kind: "set"; text: string }
   | { kind: "meal"; text: string };
 
@@ -31,6 +32,9 @@ const WATER_LAST = new RegExp(
   String.raw`^(?:drank\s+|had\s+)?(?:${NUMBER}|an?)\s*${WATER_UNIT}\s*(?:of\s+)?(?:water|paani|pani)$`,
   "i",
 );
+
+/** "period", "log period", "period started", "got my period", "on my period today". */
+const PERIOD_PHRASE = /^(?:(?:log|got|started|on|having|have|track)\s+)?(?:my\s+)?periods?(?:\s+(?:started|began|came|today|now))?$/i;
 
 /** "3 x 8", "3×8". Not "2x roti": both sides must be numbers. */
 const SETS_BY_REPS = /\d\s*[x×]\s*\d/i;
@@ -69,6 +73,7 @@ export function classifyCapture(input: string, unit: WeightUnit = "kg"): Capture
   const text = loggedByOrder(typed) ?? typed;
   if (!text) return { kind: "empty" };
   if (isCoachTalk(text)) return { kind: "question", text };
+  if (PERIOD_PHRASE.test(text)) return { kind: "period" };
   const measured = weightOf(text, unit) ?? waterOf(text);
   if (measured) return measured;
   if (SETS_BY_REPS.test(text) || SET_WORDS.test(text)) return { kind: "set", text };

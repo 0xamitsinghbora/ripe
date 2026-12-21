@@ -8,6 +8,7 @@ const SECTION_OF_STEP: Record<string, number> = {
   "birth-date": 0,
   "birth-month": 0,
   safety: 0,
+  skin: 0,
   height: 0,
   weight: 0,
   waist: 0,

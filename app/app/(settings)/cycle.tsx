@@ -111,15 +111,13 @@ export default function CycleScreen() {
                 subtitle="Train offers a lighter session on your first 3 days"
               />
             ) : null}
-            {log.enabled ? (
-              <ListRow
-                title="Log period"
-                subtitle={last ? `Last: ${shortDate(last.start)}` : "Nothing logged yet"}
-                onPress={() => {
-                  setIsLogging(true);
-                }}
-              />
-            ) : null}
+            <ListRow
+              title="Log period"
+              subtitle={last ? `Last: ${shortDate(last.start)}` : "Nothing logged yet"}
+              onPress={() => {
+                setIsLogging(true);
+              }}
+            />
           </ListSection>
 
           <View style={styles.lock}>

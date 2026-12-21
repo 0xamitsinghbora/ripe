@@ -8,6 +8,7 @@ import HomeFirstDay from "@/components/home/HomeFirstDay";
 import HomeHeader from "@/components/home/HomeHeader";
 import HomeMealPlanCard, { useNextPlanMeal } from "@/components/home/HomeMealPlanCard";
 import HomeMiniCards from "@/components/home/HomeMiniCards";
+import HomeQuickLog from "@/components/home/HomeQuickLog";
 import HomeRecentlyLogged from "@/components/home/HomeRecentlyLogged";
 import HomeWorkoutCard from "@/components/home/HomeWorkoutCard";
 import { useTabScreenBottomInset } from "@/components/tabs/constants";
@@ -138,10 +139,14 @@ export default function HomeScreen() {
           <HomeDailySummary totalMacros={dayMacros} date={selectedDate} isFirstDay={isFirstDay} isLate={isLate} />
 
           {isFirstDay ? (
-            <HomeFirstDay />
+            <>
+              <HomeFirstDay />
+              {isToday ? <HomeQuickLog /> : null}
+            </>
           ) : (
             <>
               <HomeMiniCards date={selectedDate} isToday={isToday} />
+              {isToday ? <HomeQuickLog /> : null}
               {isLate ? <HomeBreakfastCard now={now} /> : null}
               {isToday && !isLate && next ? <HomeMealPlanCard next={next} /> : null}
               {isToday && !isLate ? <HomeWorkoutCard /> : null}
