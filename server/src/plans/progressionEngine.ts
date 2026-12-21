@@ -52,7 +52,7 @@ export function evaluateDoubleProgression(input: {
   const completedSessions = [...input.sessions]
     .map((s) => ({
       dateMs: s.dateMs,
-      sets: s.sets.filter((st) => st.completed !== false && st.reps > 0),
+      sets: s.sets.filter((st) => st.completed !== false && st.reps > 0 && st.type !== "warmup"),
     }))
     .filter((s) => s.sets.length > 0)
     .sort((a, b) => b.dateMs - a.dateMs);
@@ -174,7 +174,9 @@ export function evaluateDeloadTrigger(input: {
   for (const session of input.recentSessions) {
     const inWindow = session.dateMs >= cutoff;
     for (const ex of session.exercises) {
-      const completed = ex.sets.filter((s) => s.completed !== false && s.weightKg > 0 && s.reps > 0);
+      const completed = ex.sets.filter(
+        (s) => s.completed !== false && s.weightKg > 0 && s.reps > 0 && s.type !== "warmup",
+      );
       if (completed.length === 0) continue;
       if (inWindow) {
         for (const s of completed) {

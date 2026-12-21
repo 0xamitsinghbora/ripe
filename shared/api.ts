@@ -740,6 +740,7 @@ export type WorkoutProgressionSet = {
   reps: number;
   rpe?: number;
   completed?: boolean;
+  type?: "normal" | "working" | "warmup" | "dropset" | "failure";
 };
 
 export type WorkoutProgressionAction = "increase_weight" | "increase_reps" | "hold" | "trim_load";

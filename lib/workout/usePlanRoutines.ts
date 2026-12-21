@@ -49,7 +49,15 @@ export default function usePlanRoutines() {
           return match
             ? [{
                 dateMs: s.startTime,
-                sets: match.sets.map((st) => ({ weightKg: st.weight, reps: st.reps, rpe: st.rpe, completed: st.completed })),
+                sets: match.sets
+                  .filter((st) => st.type !== "warmup")
+                  .map((st) => ({
+                    weightKg: st.weight,
+                    reps: st.reps,
+                    rpe: st.rpe,
+                    completed: st.completed,
+                    type: st.type,
+                  })),
               }]
             : [];
         });
@@ -71,7 +79,15 @@ export default function usePlanRoutines() {
         dateMs: s.startTime,
         exercises: s.exercises.map((e) => ({
           exerciseName: e.exerciseName,
-          sets: e.sets.map((st) => ({ weightKg: st.weight, reps: st.reps, rpe: st.rpe, completed: st.completed })),
+          sets: e.sets
+            .filter((st) => st.type !== "warmup")
+            .map((st) => ({
+              weightKg: st.weight,
+              reps: st.reps,
+              rpe: st.rpe,
+              completed: st.completed,
+              type: st.type,
+            })),
         })),
       })),
     };
