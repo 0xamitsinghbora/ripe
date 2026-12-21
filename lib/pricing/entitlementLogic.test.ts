@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { StorageLike } from "../storage/migrations";
-import { computeEffectiveEntitlement, writeCachedEntitlement } from "./entitlementLogic";
+import { computeEffectiveEntitlement, readLocalAiUsage, recordLocalAiScan, writeCachedEntitlement } from "./entitlementLogic";
 
 function memoryStore(): StorageLike {
   const map = new Map<string, string | number | boolean>();
@@ -52,4 +52,20 @@ void test("expired cached paid entitlement resets quota to free-tier limits", ()
   assert.equal(expiredIn.isPaid, false);
   assert.equal(expiredIn.quota.tier, "tier3_free");
   assert.notEqual(expiredIn.quota.limit, 10);
+});
+
+void test("local AI usage day key uses local calendar date instead of UTC midnight", () => {
+  const store = memoryStore();
+  // 2026-12-21 at 00:30 local time (still Dec 20 in UTC for IST)
+  const early = new Date(2026, 11, 21, 0, 30, 0).getTime();
+  recordLocalAiScan(store, early);
+  const usage = readLocalAiUsage(store, early);
+  assert.equal(usage.dayKey, "2026-12-21");
+  assert.equal(usage.dayCount, 1);
+
+  // Next local day 00:30 resets count cleanly
+  const nextDay = new Date(2026, 11, 22, 0, 30, 0).getTime();
+  const nextUsage = readLocalAiUsage(store, nextDay);
+  assert.equal(nextUsage.dayKey, "2026-12-22");
+  assert.equal(nextUsage.dayCount, 0);
 });

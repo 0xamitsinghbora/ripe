@@ -31,8 +31,22 @@ const TIER3_HABIT_WINDOW_DAYS = TIER_QUOTAS.tier3HabitWindowDays;
 const TIER3_REGIONS = new Set(TIER3_COUNTRIES);
 const ACTIVE_SUB_STATUSES = ["active", "trialing", "grace"];
 
+const REGION_UTC_OFFSET_MINUTES: Readonly<Record<string, number>> = {
+  IN: 330,
+  LK: 330,
+  PK: 300,
+  BD: 360,
+  NP: 345,
+};
+
 function utcDayKey(now = new Date()): string {
   return now.toISOString().slice(0, 10);
+}
+
+/** Local calendar day key for per-user daily quotas (derived from server-side region to prevent client spoof resets). */
+export function quotaDayKey(region: string, now = new Date()): string {
+  const offsetMin = REGION_UTC_OFFSET_MINUTES[region.trim().toUpperCase()] ?? 0;
+  return new Date(now.getTime() + offsetMin * 60_000).toISOString().slice(0, 10);
 }
 
 export function isTier3Region(region: string): boolean {
@@ -58,7 +72,7 @@ export async function recordQuotaTombstone(params: {
 }): Promise<void> {
   const { db, valkey, secret, user } = params;
   const now = params.now ?? new Date();
-  const today = utcDayKey(now);
+  const today = quotaDayKey(user.region, now);
   const emailHash = hashEmailForTombstone(secret, user.email);
 
   const lifetimeUsed = await readDurableQuota(db, `quota:lifetime:${user.id}`);
@@ -96,11 +110,11 @@ export async function restoreQuotaFromTombstone(params: {
   secret: string;
   userId: string;
   email: string;
+  region?: string;
   now?: Date;
 }): Promise<void> {
-  const { db, valkey, secret, userId, email } = params;
+  const { db, valkey, secret, userId, email, region } = params;
   const now = params.now ?? new Date();
-  const today = utcDayKey(now);
   const emailHash = hashEmailForTombstone(secret, email);
 
   const rows = await db
@@ -110,6 +124,7 @@ export async function restoreQuotaFromTombstone(params: {
     .limit(1);
   const tombstone = rows.at(0);
   if (!tombstone) return;
+  const today = quotaDayKey(region ?? "", now);
 
   if (tombstone.lifetimeUsed > 0) {
     const key = `quota:lifetime:${userId}`;
@@ -341,7 +356,7 @@ export async function getQuotaSnapshot(params: {
   const entitlement = params.entitlement ?? (await getUserEntitlement(db, valkey, user.id));
 
   if (entitlement.isPaid) {
-    const key = `quota:paid:${user.id}:${utcDayKey(now)}`;
+    const key = `quota:paid:${user.id}:${quotaDayKey(user.region, now)}`;
     const used = await readDailyCounter(db, valkey, key);
     return {
       tier: "paid",
@@ -355,7 +370,7 @@ export async function getQuotaSnapshot(params: {
   if (isTier3Region(user.region)) {
     const ageDays = Math.floor((now.getTime() - user.createdAt.getTime()) / 86_400_000);
     const limit = ageDays < TIER3_HABIT_WINDOW_DAYS ? TIER3_DAILY_FREE_LIMIT : 0;
-    const key = `quota:tier3:${user.id}:${utcDayKey(now)}`;
+    const key = `quota:tier3:${user.id}:${quotaDayKey(user.region, now)}`;
     const used = limit > 0 ? await readDailyCounter(db, valkey, key) : 0;
     return {
       tier: "tier3_free",
@@ -394,7 +409,7 @@ export async function checkAndConsumeAiQuota(params: {
   const entitlement = await getUserEntitlement(db, valkey, user.id);
 
   if (entitlement.isPaid) {
-    const key = `quota:paid:${user.id}:${utcDayKey(now)}`;
+    const key = `quota:paid:${user.id}:${quotaDayKey(user.region, now)}`;
     const used = await incrementDailyCounter(db, valkey, key, user.id);
     if (used > PAID_DAILY_AI_LIMIT) {
       throw new ApiError("rate_limited", "Daily AI limit reached (10/day). Resets tomorrow.");
@@ -419,7 +434,7 @@ export async function checkAndConsumeAiQuota(params: {
         "Your 14-day free AI trial has ended. Upgrade to continue using AI logging.",
       );
     }
-    const key = `quota:tier3:${user.id}:${utcDayKey(now)}`;
+    const key = `quota:tier3:${user.id}:${quotaDayKey(user.region, now)}`;
     const used = await incrementDailyCounter(db, valkey, key, user.id);
     if (used > TIER3_DAILY_FREE_LIMIT) {
       throw new ApiError(

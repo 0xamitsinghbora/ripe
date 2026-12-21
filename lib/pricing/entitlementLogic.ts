@@ -29,8 +29,12 @@ export type EffectiveEntitlementState = {
   isSynced: boolean;
 };
 
-function utcDayKey(nowMs: number): string {
-  return new Date(nowMs).toISOString().slice(0, 10);
+function localDayKey(nowMs: number): string {
+  const d = new Date(nowMs);
+  const year = String(d.getFullYear());
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 export function readCachedEntitlement(
@@ -70,7 +74,7 @@ export function readLocalAiUsage(
   store: StorageLike,
   nowMs = Date.now(),
 ): LocalAiUsageState {
-  const today = utcDayKey(nowMs);
+  const today = localDayKey(nowMs);
   const raw = store.getString(LOCAL_AI_USAGE_KEY);
   if (raw) {
     try {
@@ -105,7 +109,7 @@ export function recordLocalAiScan(
   const current = readLocalAiUsage(store, nowMs);
   const next: LocalAiUsageState = {
     ...current,
-    dayKey: utcDayKey(nowMs),
+    dayKey: localDayKey(nowMs),
     dayCount: current.dayCount + 1,
     lifetimeCount: current.lifetimeCount + 1,
   };
