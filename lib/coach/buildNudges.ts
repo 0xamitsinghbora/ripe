@@ -1,6 +1,6 @@
 import type { Href } from "expo-router";
 
-export type CoachNudgeKind = "prep" | "meal" | "log" | "protein" | "water" | "weigh";
+export type CoachNudgeKind = "prep" | "meal" | "log" | "protein" | "water" | "weigh" | "period";
 
 export type CoachNudge = {
   /** Stable for the day, so a dismissed one stays dismissed. */
@@ -24,6 +24,12 @@ export type NudgeFacts = {
   water: { ml: number; targetMl: number; text: string; targetText: string };
   /** Last weigh-in, ms; undefined if never. */
   weighedAt?: number;
+  /** When onboarding/phase started, ms; avoids nagging for a weigh-in on Day 1. */
+  startedAt?: number;
+  /** Active period day (1-3) when period tracking is on. */
+  periodDay?: number;
+  /** True during period/PMS water window when "Hide weight jumps" is on. */
+  hidesWeighIn?: boolean;
   now: number;
 };
 
@@ -87,7 +93,17 @@ export function buildCoachNudges(f: NudgeFacts): CoachNudge[] {
       action: { label: "Log water", href: "/app/(tabs)" as Href },
     });
   }
-  if (f.weighedAt === undefined || f.now - f.weighedAt > WEEK_MS) {
+  if (f.periodDay !== undefined && f.periodDay >= 1 && f.periodDay <= 3) {
+    nudges.push({
+      id: "period",
+      kind: "period",
+      title: `Period · Day ${f.periodDay}`,
+      body: "Stay hydrated and take it gently. Train has a lighter session ready if you want it.",
+      action: { label: "Cycle", href: "/app/(settings)/cycle" as Href },
+    });
+  }
+  const lastWeightAt = f.weighedAt ?? f.startedAt;
+  if (!f.hidesWeighIn && (lastWeightAt === undefined || f.now - lastWeightAt > WEEK_MS)) {
     nudges.push({
       id: "weigh",
       kind: "weigh",

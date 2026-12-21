@@ -1,3 +1,5 @@
+import { cyclePhase } from "@/lib/body/cycle";
+import { useCycleLog } from "@/lib/body/cycleStore";
 import { useMealPlan, useMealsOfDay, usePlanDay, useProfile } from "@/lib/db/hooks";
 import { formatPrepTask, prepTasksForEvening } from "@/lib/mealPlan/prep";
 import { dayKey, nextPlanMealIndex, planDayFor } from "@/lib/mealPlan/planDay";
@@ -32,6 +34,7 @@ export default function useCoachNudges(): { nudges: CoachNudge[]; dismiss: (id: 
   const plan = useMealPlan();
   const planLog = usePlanDay(key);
   const foodName = useFoodName();
+  const cycle = useCycleLog();
   const [stored, setDismissed] = useStoredJson<Dismissed>(DISMISSED_KEY, NONE_DISMISSED);
   const dismissed = stored.day === key ? stored.ids : NONE_DISMISSED.ids;
 
@@ -50,6 +53,14 @@ export default function useCoachNudges(): { nudges: CoachNudge[]; dismiss: (id: 
   const waterText = formatFluidParts(water.totalMl, water.system);
   const waterTarget = formatFluidParts(water.targetMl, water.system);
 
+  const phase = cycle.enabled ? cyclePhase(cycle.periods, now, data?.menopauseStage) : undefined;
+  const periodDay = phase && phase.day <= 3 ? phase.day : undefined;
+  const hidesWeighIn =
+    cycle.enabled &&
+    cycle.hidesWaterDays !== false &&
+    phase !== undefined &&
+    (phase.day <= 3 || (phase.daysLeft >= 0 && phase.daysLeft <= 5));
+
   const all = buildCoachNudges(
     {
       hour: new Date(now).getHours(),
@@ -64,6 +75,9 @@ export default function useCoachNudges(): { nudges: CoachNudge[]; dismiss: (id: 
         targetText: `${waterTarget.value} ${waterTarget.unit}`,
       },
       weighedAt: data?.weighedAt,
+      startedAt: data?.phaseStartedAt,
+      periodDay,
+      hidesWeighIn,
       now,
     },
   );

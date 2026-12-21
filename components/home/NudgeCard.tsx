@@ -1,4 +1,5 @@
 import {
+  CalendarHeartIcon,
   DropletIcon,
   DrumstickIcon,
   ListChecksIcon,
@@ -28,6 +29,7 @@ const NUDGE_META: Record<CoachNudgeKind, { icon: LucideIcon; family: FamilyKey |
   protein: { icon: DrumstickIcon, family: "protein" },
   water: { icon: DropletIcon, family: "water" },
   weigh: { icon: ScaleIcon, family: "train" },
+  period: { icon: CalendarHeartIcon, family: "protein" },
 };
 
 /** One note from the coach: what it is, what to do, and a way to dismiss it. */
