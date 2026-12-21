@@ -348,11 +348,15 @@ async function writeMeals(): Promise<void> {
     Object.entries(readJson<Record<string, number>>(WRITTEN_KEY, {})),
   );
   const since = Date.now() - BACKFILL_DAYS * DAY_MS;
-  // getAllMeals leaves deleted meals out: anything written but missing is gone.
-  const meals = getAllMeals().filter((m) => m.createdAt >= since);
+  // getAllMeals leaves deleted meals out: check against ALL live meals so records
+  // older than BACKFILL_DAYS aren't accidentally deleted from Health Connect on Day 31+.
+  const allMeals = getAllMeals();
+  const allLiveIds = new Set(
+    allMeals.filter((m) => m.status === "done" && m.totalMacros).map((m) => m.id),
+  );
   const live = new Map(
-    meals.flatMap((m) =>
-      m.status === "done" && m.totalMacros
+    allMeals.flatMap((m) =>
+      m.createdAt >= since && m.status === "done" && m.totalMacros
         ? [[m.id, { ...m, totalMacros: m.totalMacros }] as const]
         : [],
     ),
@@ -361,7 +365,7 @@ async function writeMeals(): Promise<void> {
   const changed = [...live.values()].filter(
     (m) => written.get(m.id) !== m.updatedAt,
   );
-  const removed = [...written.keys()].filter((id) => !live.has(id));
+  const removed = [...written.keys()].filter((id) => !allLiveIds.has(id));
 
   if (changed.length > 0) {
     await api.insertRecords(

@@ -1,3 +1,4 @@
+import { Redirect } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { LockIcon, Trash2Icon } from "lucide-react-native";
@@ -58,6 +59,10 @@ export default function CycleScreen() {
   const [editing, setEditing] = useState<PeriodEntry | undefined>(undefined);
   const [isDeleting, setIsDeleting] = useState(false);
   const shownCycleDays = cycleLength(log.periods, stage, log.usualCycleDays);
+
+  if (data && data.sex !== "female") {
+    return <Redirect href="/app/(tabs)" />;
+  }
 
   const phase = log.enabled ? cyclePhase(log.periods, now, stage) : undefined;
   const concern = log.enabled ? cycleConcern(log.periods, now, stage) : undefined;

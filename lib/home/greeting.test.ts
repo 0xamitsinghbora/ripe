@@ -4,16 +4,16 @@ import { greetingFor, isGoodDay, isLateNight } from "./greeting";
 
 const at = (hour: number, minute = 0) => greetingFor(new Date(2026, 11, 1, hour, minute));
 
-test("greetingFor: changes at noon, 5 PM, 9 PM and 4 AM", () => {
-  assert.equal(at(0), "Good night");
+test("greetingFor: changes at noon, 5 PM and 4 AM (warm evening greeting at night)", () => {
+  assert.equal(at(0), "Good evening");
   assert.equal(at(4), "Good morning");
   assert.equal(at(11, 59), "Good morning");
   assert.equal(at(12), "Good afternoon");
   assert.equal(at(16, 59), "Good afternoon");
   assert.equal(at(17), "Good evening");
   assert.equal(at(20, 59), "Good evening");
-  assert.equal(at(21), "Good night");
-  assert.equal(at(23), "Good night");
+  assert.equal(at(21), "Good evening");
+  assert.equal(at(23), "Good evening");
 });
 
 test("isLateNight: 9 PM to 4 AM", () => {
