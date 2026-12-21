@@ -4,12 +4,14 @@ import { ProUpgradeBanner } from "@/components/pricing/ProUpgradeBanner";
 import SkinConcernPicker from "@/components/skin/SkinConcernPicker";
 import SkinRoutineCard from "@/components/skin/SkinRoutineCard";
 import Button from "@/components/ui/Button";
+import Chip from "@/components/ui/Chip";
 import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { useEntitlementState } from "@/lib/pricing/entitlementStore";
 import useSkin from "@/lib/skin/useSkin";
 import { space } from "@/lib/ui/tokens";
+import { SKIN_CONCERN_COPY } from "@/shared/skin/skinFood";
 
 /**
  * Skin settings (Ripe Pro): edit concerns (refreshes the active meal plan when
@@ -49,18 +51,55 @@ export default function SkinScreen() {
           </Surface>
         ) : (
           <View style={styles.stack}>
-            <View style={styles.section}>
-              <Text variant="subhead" tone="textSecondary">
-                Pick any that apply. Changes update your meal plan from the next refresh.
-              </Text>
-              <SkinConcernPicker
-                value={hasAnswer ? concerns : undefined}
-                onChange={(next) => {
-                  saveConcerns(next);
-                  if (next.length === 0) setIsEditing(false);
-                }}
-              />
-            </View>
+            {isEditing ? (
+              <View style={styles.section}>
+                <View style={styles.summaryRow}>
+                  <Text variant="subhead" tone="textSecondary" style={styles.flex}>
+                    Pick any that apply. Changes update your meal plan from the next refresh.
+                  </Text>
+                  {concerns.length > 0 ? (
+                    <Chip
+                      compact
+                      label="Done"
+                      selected
+                      accessibilityRole="button"
+                      onPress={() => {
+                        setIsEditing(false);
+                      }}
+                    />
+                  ) : null}
+                </View>
+                <SkinConcernPicker
+                  value={hasAnswer ? concerns : undefined}
+                  onChange={(next) => {
+                    saveConcerns(next);
+                    if (next.length === 0) setIsEditing(false);
+                  }}
+                />
+              </View>
+            ) : (
+              <Surface padding="md" style={styles.summaryCard}>
+                <View style={styles.summaryRow}>
+                  <View style={styles.summaryCopy}>
+                    <Text variant="caption" weight="700" tone="textSecondary">
+                      YOUR FOCUS
+                    </Text>
+                    <Text variant="subhead" weight="600">
+                      {concerns.map((c) => SKIN_CONCERN_COPY[c].label).join(" · ")}
+                    </Text>
+                  </View>
+                  <Chip
+                    compact
+                    label="Edit"
+                    accessibilityRole="button"
+                    accessibilityLabel="Edit skin concerns"
+                    onPress={() => {
+                      setIsEditing(true);
+                    }}
+                  />
+                </View>
+              </Surface>
+            )}
 
             {concerns.length > 0 ? (
               <>
@@ -90,8 +129,12 @@ export default function SkinScreen() {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: space.xl },
+  stack: { gap: space.lg },
   section: { gap: space.md },
+  summaryCard: { gap: space.xs },
+  summaryRow: { flexDirection: "row", alignItems: "center", gap: space.md },
+  summaryCopy: { flex: 1, minWidth: 0, gap: 2 },
+  flex: { flex: 1, minWidth: 0 },
   emptyCard: { gap: space.md },
   reasonsCard: { gap: space.sm },
   reasonsList: { gap: space.xs },
