@@ -9,6 +9,7 @@ import { readJson, storage, writeJson } from "@/lib/storage/mmkv";
 import generateId from "@/lib/db/id";
 import { dayKey } from "@/lib/mealPlan/planDay";
 import { ML_PER_FL_OZ } from "@/lib/units/conversions";
+import { computeHydrationTarget, type HydrationTargetOptions } from "./hydrationTarget";
 
 import type { MeasurementSystem } from "@/shared/domain";
 
@@ -56,9 +57,9 @@ export function getHydrationPresets(system: MeasurementSystem): HydrationPreset[
 export function getHydrationTarget(
   weightKg?: number,
   sex?: "male" | "female",
+  options?: HydrationTargetOptions,
 ): number {
-  const base = !weightKg || weightKg <= 0 ? (sex === "female" ? 2000 : 2500) : weightKg * 35;
-  return Math.round((base * 1.15) / 50) * 50;
+  return computeHydrationTarget(weightKg, sex, options);
 }
 
 /**

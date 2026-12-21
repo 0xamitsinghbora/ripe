@@ -1,8 +1,10 @@
-import { format } from "date-fns";
 import { useProfile } from "@/lib/db/hooks";
+import { dayKey } from "@/lib/mealPlan/planDay";
 import { type DailyHydrationLog, getHydrationTarget, hydrationLogKey } from "@/lib/nutrition/hydration";
+import { dayOf } from "@/lib/progress/streaks";
 import { useStoredJson } from "@/lib/storage/mmkv";
 import useMeasurementSystem from "@/lib/units/useMeasurementSystem";
+import { dayRollover, maternityOf } from "@/shared/domain";
 
 /**
  * A day's water against the target, live: a glass logged on the + screen
@@ -10,11 +12,16 @@ import useMeasurementSystem from "@/lib/units/useMeasurementSystem";
  */
 export default function useDayWater(date: Date) {
   const profile = useProfile();
+  const data = profile.data;
   const system = useMeasurementSystem();
   // Always the profile's target. The log's own `targetMl` is saved without
   // the profile (2.5 L), so reading it made the target jump from 2.6 L to
   // 2.5 L on the first glass.
-  const targetMl = getHydrationTarget(profile.data?.weight, profile.data?.sex);
-  const [log] = useStoredJson<DailyHydrationLog | null>(hydrationLogKey(format(date, "yyyy-MM-dd")), null);
+  const targetMl = getHydrationTarget(data?.weight, data?.sex, {
+    country: data?.country,
+    maternity: maternityOf(data),
+  });
+  const wakingDay = dayKey(new Date(dayOf(date.getTime(), dayRollover(data))));
+  const [log] = useStoredJson<DailyHydrationLog | null>(hydrationLogKey(wakingDay), null);
   return { totalMl: log?.totalMl ?? 0, targetMl, system };
 }
