@@ -4,6 +4,7 @@ import { useCycleLog } from "@/lib/body/cycleStore";
 import { useProfile, useRecentDaysMeals, useWeighIns } from "@/lib/db/hooks";
 import { MOMENTS_KEY, NO_MOMENTS, type MomentsSeen } from "@/lib/db/repositories/momentsRepository";
 import { useStoredJson } from "@/lib/storage/mmkv";
+import { hasLifestyleConditions, maternityOf } from "@/shared/domain";
 import { detectPlateau, type Plateau } from "./plateau";
 import { useVisitTime } from "./useProgress";
 
@@ -19,16 +20,26 @@ export default function usePlateau(): { plateau: Plateau | null; periodNear: boo
   const cycle = useCycleLog();
   const until = Math.max(now, weighIns.at(-1)?.at ?? 0);
   const loggedDays = meals.filter((day) => calculateDayTotals(day).macros.calories > 0).length;
+  const waterDay = (at: number) => isWaterDay(at, cycle.periods, data?.menopauseStage);
   return {
-    plateau: detectPlateau({ weighIns, now: until, goal: data?.goal, loggedDays }),
-    periodNear: isWaterDay(until, cycle.periods, data?.menopauseStage),
+    plateau: detectPlateau({
+      weighIns,
+      now: until,
+      goal: data?.goal,
+      loggedDays,
+      phaseStartedAt: data?.phaseStartedAt,
+      goalReachedAt: data?.goalReachedAt,
+      isMaternity: Boolean(maternityOf(data)),
+      hasLifestyleCondition: Boolean(data && hasLifestyleConditions(data)),
+      isWaterDay: waterDay,
+    }),
+    periodNear: waterDay(until),
     now: until,
   };
 }
 
-/** "Eat 100 kcal less" picked during this plateau, or undefined. */
-export function usePlateauTrim(now: number) {
+/** "Eat 100 kcal less" picked by the user, kept available to undo until they restore it. */
+export function usePlateauTrim(_now?: number) {
   const [seen] = useStoredJson<MomentsSeen>(MOMENTS_KEY, NO_MOMENTS);
-  const trim = seen.plateauTrim;
-  return trim && now - trim.at < WINDOW_DAYS * 86_400_000 ? trim : undefined;
+  return seen.plateauTrim;
 }

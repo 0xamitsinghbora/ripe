@@ -1,4 +1,6 @@
 import { maternityOf, type ProfileData } from "../domain";
+import { getAge } from "../math";
+import computeBmr from "./computeBmr";
 
 type Params = {
   goal: ProfileData["goal"];
@@ -27,6 +29,23 @@ export function calorieFloor(sex: ProfileData["sex"]): number {
  */
 export function dayFloor(data: Pick<ProfileData, "sex" | "maternity"> | undefined, target: number): number {
   return maternityOf(data) ? target : calorieFloor(data?.sex ?? "female");
+}
+
+/**
+ * Full safety floor for a user's daily calorie target (matching
+ * `computeCalorieTargetWithMeta`): maternity holds `target` unchanged,
+ * teens < 18 stay at >= 1.15 × BMR, and adults stay at >= max(calorieFloor, BMR).
+ */
+export function safetyCalorieFloor(
+  data: Pick<ProfileData, "sex" | "maternity" | "weight" | "height" | "birthDate">,
+  target: number,
+  now = Date.now(),
+): number {
+  if (maternityOf(data)) return target;
+  const age = getAge(new Date(data.birthDate), new Date(now));
+  const bmr = computeBmr({ sex: data.sex, weight: data.weight, height: data.height, age });
+  const minDynamic = bmr * (age < 18 ? 1.15 : 1);
+  return Math.max(calorieFloor(data.sex), Math.ceil(minDynamic));
 }
 
 export function computeCalorieTargetWithMeta({
