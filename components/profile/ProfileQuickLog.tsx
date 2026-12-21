@@ -11,13 +11,14 @@ import Text from "@/components/ui/Text";
 import LogWeightModal from "@/components/weight/LogWeightModal";
 import { canLogPeriod, cycleValue } from "@/lib/body/cycle";
 import { useCycleLog } from "@/lib/body/cycleStore";
+import { formatSavedWaist, savedWaist } from "@/lib/body/startMeasurements";
 import { useWeighIns } from "@/lib/db/hooks";
 import { useProgressPhotos } from "@/lib/db/repositories/progressPhotoRepository";
 import { photoSummary } from "@/lib/progress/photoSummary";
 import { photosOfGroup } from "@/lib/progress/progressPhotos";
 import { space, type FamilyKey } from "@/lib/ui/tokens";
 import useLargeText from "@/lib/ui/useLargeText";
-import { formatMeasurement, formatWeight } from "@/lib/units/localization";
+import { formatWeight } from "@/lib/units/localization";
 import type { ProfileData } from "@/shared/domain";
 
 type CardProps = {
@@ -67,8 +68,9 @@ export default function ProfileQuickLog({ data, now }: { data: ProfileData; now:
   const weightDetail = formatWeight(lastKg, data.measurementSystem);
   const showPeriod = canLogPeriod(data);
   const periodDetail = cycle.enabled ? cycleValue(cycle, now, data.menopauseStage) : "Log start";
+  const waist = savedWaist(data);
   const waistDetail =
-    data.waist === undefined ? "Add tape" : formatMeasurement(data.waist, data.measurementSystem);
+    waist === undefined ? "Add tape" : formatSavedWaist(waist, data.measurementSystem);
   const bodyDetail = photoSummary(
     photosOfGroup(photos, "body").map((p) => p.takenAt),
     now,

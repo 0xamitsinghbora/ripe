@@ -15,7 +15,8 @@ import useCheckIn from "@/lib/nutrition/useCheckIn";
 import { bmiLabel, calculateBmi } from "@/lib/units/healthStandards";
 import { ACTIVITY_COPY, DAILY_MOVEMENT_COPY } from "@/components/onboarding/activityOptions";
 import { EXPERIENCE_COPY } from "@/components/workout/workoutOptions";
-import { formatHeight, formatMeasurement } from "@/lib/units/localization";
+import { formatHeight } from "@/lib/units/localization";
+import { formatSavedWaist, savedWaist } from "@/lib/body/startMeasurements";
 import getAge from "@/lib/utils/getAge";
 import { space } from "@/lib/ui/tokens";
 import { useRouter } from "expo-router";
@@ -34,6 +35,7 @@ export default function AboutYouScreen() {
 
   const bmi = calculateBmi(trendWeight ?? data.weight, data.height * 100);
   const bmiCategory = bmiLabel(bmi);
+  const waist = savedWaist(data);
 
   return (
     <ScreenMain edges={[]}>
@@ -59,10 +61,10 @@ export default function AboutYouScreen() {
               value={formatHeight(data.height, data.measurementSystem)}
               selectableValue
             />
-            {data.waist ? (
+            {waist ? (
               <ListRow
                 title="Waist"
-                value={formatMeasurement(data.waist, data.measurementSystem)}
+                value={formatSavedWaist(waist, data.measurementSystem)}
                 selectableValue
               />
             ) : null}

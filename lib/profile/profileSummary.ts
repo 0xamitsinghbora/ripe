@@ -2,7 +2,8 @@ import { differenceInCalendarDays } from "date-fns";
 import type { MeasurementSystem, Profile, ProfileData } from "@/shared/domain";
 import { round1 } from "@/shared/math";
 import { getArrival } from "@/shared/nutrition/planTime";
-import { formatMeasurement, formatWeight } from "@/lib/units/localization";
+import { formatSavedWaist, savedWaist } from "@/lib/body/startMeasurements";
+import { formatWeight } from "@/lib/units/localization";
 
 /** Less than this is a scale's noise, kg. */
 const NO_CHANGE_KG = 0.1;
@@ -53,9 +54,10 @@ export function goalSummary(data: ProfileData, now: number): string {
 /** "77.0 kg · waist 83 cm". */
 export function bodySummary(data: ProfileData, trendKg: number | undefined): string {
   const weight = formatWeight(trendKg ?? data.weight, data.measurementSystem, true);
-  return data.waist === undefined
+  const waist = savedWaist(data);
+  return waist === undefined
     ? weight
-    : `${weight} · waist ${formatMeasurement(data.waist, data.measurementSystem)}`;
+    : `${weight} · waist ${formatSavedWaist(waist, data.measurementSystem)}`;
 }
 
 /** "−3.4 kg since 1 Dec". */

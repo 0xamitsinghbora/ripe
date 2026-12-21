@@ -9,7 +9,7 @@ import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenM
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { signed, TAPE_LABELS, tapeChange, waistPill, type TapeKey } from "@/lib/body/measurements";
-import { startMeasurements } from "@/lib/body/startMeasurements";
+import { savedWaist, startMeasurements, type WaistSource } from "@/lib/body/startMeasurements";
 import { useProfile } from "@/lib/db/hooks";
 import { radius, space } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
@@ -23,11 +23,34 @@ const OTHERS: TapeKey[] = ["neck", "hip"];
 const NO_ENTRIES: TapeEntry[] = [];
 const dayMonth = (at: number) => formatLocalDate(at, { day: "numeric", month: "short" });
 
-function WaistCard({ data, entries, waist }: { data: ProfileData; entries: readonly TapeEntry[]; waist: number }) {
+const WAIST_BADGE: Record<WaistSource, string | undefined> = {
+  tape: undefined,
+  jeans: "jeans est.",
+  estimate: "est.",
+};
+
+const WAIST_CAPTION: Record<WaistSource, string> = {
+  tape: "Your line starts the next time you measure.",
+  jeans: "From your jeans size in setup. A tape makes your plan more accurate.",
+  estimate: "A guess from your height and weight. A tape makes your plan more accurate.",
+};
+
+function WaistCard({
+  data,
+  entries,
+  waist,
+  source,
+}: {
+  data: ProfileData;
+  entries: readonly TapeEntry[];
+  waist: number;
+  source: WaistSource;
+}) {
   const { tint, ink } = useColorFamily("fiber");
   const system = data.measurementSystem;
   const pill = waistPill(entries, system);
   const unit = system === "imperial" ? "in" : "cm";
+  const badge = WAIST_BADGE[source];
   return (
     <Surface style={styles.waist}>
       <View style={styles.waistHead}>
@@ -39,9 +62,9 @@ function WaistCard({ data, entries, waist }: { data: ProfileData; entries: reado
             <Text variant="title1" weight="800" numeric>
               {formatMeasurement(waist, system)}
             </Text>
-            {data.waist === undefined ? (
+            {badge ? (
               <Text variant="caption" tone="textTertiary">
-                est.
+                {badge}
               </Text>
             ) : null}
           </View>
@@ -66,9 +89,7 @@ function WaistCard({ data, entries, waist }: { data: ProfileData; entries: reado
         />
       ) : (
         <Text variant="subhead" tone="textSecondary">
-          {data.waist === undefined
-            ? "A guess from your height and weight. A tape makes your plan more accurate."
-            : "Your line starts the next time you measure."}
+          {WAIST_CAPTION[source]}
         </Text>
       )}
     </Surface>
@@ -82,13 +103,14 @@ export default function MeasurementsScreen() {
   const [isAdding, setIsAdding] = useState(false);
   if (!data) return null;
   const values = startMeasurements(data);
+  const waistSource: WaistSource = savedWaist(data)?.source ?? "estimate";
   const system = data.measurementSystem;
 
   return (
     <ScreenMain edges={[]}>
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
         <View style={styles.stack}>
-          <WaistCard data={data} entries={measurements} waist={values.waist} />
+          <WaistCard data={data} entries={measurements} waist={values.waist} source={waistSource} />
           <ListSection>
             {OTHERS.map((key) => {
               const change = tapeChange(measurements, key, system);
