@@ -104,15 +104,23 @@ export function spreadExtraCalories(input: {
   floor: number;
   existing?: readonly DayAdjustment[];
   pause?: PlanPause;
+  weekendBanking?: boolean;
 }): DayAdjustment[] {
   let left = Math.round(input.extraKcal);
   const out: DayAdjustment[] = [];
   for (let i = 1; i <= MAX_TRIM_DAYS && left > 0; i++) {
     const day = addDays(input.day, i);
     if (isPaused(input.pause, day)) continue;
-    const current = dayCalorieTarget({ base: input.base, day, adjustments: input.existing ?? [], floor: input.floor });
+    const current = dayCalorieTarget({
+      base: input.base,
+      day,
+      adjustments: input.existing ?? [],
+      floor: input.floor,
+      weekendBanking: input.weekendBanking,
+    });
     const room = Math.max(0, current - input.floor);
-    const trim = Math.min(left, MAX_TRIM_PER_DAY, Math.round(input.base * MAX_TRIM_SHARE), room);
+    const maxShare = Math.round(current * MAX_TRIM_SHARE);
+    const trim = Math.min(left, MAX_TRIM_PER_DAY, maxShare, room);
     if (trim <= 0) continue;
     out.push({ id: input.id, day, kcal: -trim, reason: "craving_trim" });
     left -= trim;

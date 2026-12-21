@@ -101,4 +101,24 @@ describe("weekend banking", () => {
     assert.equal(on(friday, 1600), 1600);
     assert.equal(on(saturday, 1600), 1600);
   });
+
+  it("accounts for weekendBanking inside spreadExtraCalories", () => {
+    const thursday = addDays(friday, -1);
+    // Base 1750, floor 1600 -> Friday holds 150 (1600 = floor, 0 room!), Saturday gets +750 (2500).
+    const trims = spreadExtraCalories({
+      id: "wk",
+      extraKcal: 300,
+      day: thursday,
+      base: 1750,
+      floor: 1600,
+      weekendBanking: true,
+    });
+    assert.deepEqual(
+      trims.map((t) => [t.day, t.kcal]),
+      [
+        [saturday, -150],
+        [sunday, -150],
+      ],
+    );
+  });
 });
