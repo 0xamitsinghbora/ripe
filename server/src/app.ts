@@ -336,6 +336,7 @@ const ProgressionSetSchema = z.object({
   reps: z.number().int().min(0).max(500),
   rpe: z.number().min(1).max(10).optional(),
   completed: z.boolean().optional(),
+  type: z.enum(["normal", "working", "warmup", "dropset", "failure"]).optional(),
 });
 
 const WorkoutProgressionSchema = z.object({
