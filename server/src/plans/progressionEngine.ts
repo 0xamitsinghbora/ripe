@@ -45,6 +45,8 @@ function roundToIncrement(kg: number, step: number): number {
 export function evaluateDoubleProgression(input: {
   compound: boolean;
   primary: readonly Muscle[];
+  equipment?: string;
+  unit?: "kg" | "lbs";
   targetRepRange: string;
   sessions: readonly ProgressionSessionInput[];
 }): DoubleProgressionRecommendation {
@@ -72,7 +74,22 @@ export function evaluateDoubleProgression(input: {
   const latestWeight = Math.max(...latest.sets.map((s) => s.weightKg));
   const avgReps = Math.round(latest.sets.reduce((sum, s) => sum + s.reps, 0) / latest.sets.length);
   const isLowerCompound = input.compound && input.primary.some((m) => LOWER_BODY_MUSCLES.has(m));
-  const weightStep = input.compound ? (isLowerCompound ? 5 : 2.5) : 1.5;
+  const isDumbbell = input.equipment?.toLowerCase().includes("dumbbell") === true;
+  const isLbs = input.unit === "lbs";
+  const weightStep = isLbs
+    ? Math.round((isLowerCompound ? 10 : 5) * 0.45359237 * 100) / 100
+    : input.compound
+      ? isLowerCompound
+        ? 5
+        : 2.5
+      : isDumbbell && latestWeight < 10
+        ? 1
+        : 2.5;
+  const roundStep = isLbs
+    ? 5 * 0.45359237
+    : input.compound || !(isDumbbell && latestWeight < 10)
+      ? 2.5
+      : 1;
 
   const sessionStats = (sets: readonly WorkoutProgressionSet[]) => {
     const rpes = sets.map((s) => s.rpe ?? 8);
@@ -99,13 +116,26 @@ export function evaluateDoubleProgression(input: {
         reason: `Hit ${rMax}+ bodyweight reps at RPE ≤ 8.5 across 2 sessions: aim for ${nextReps} reps, slow the tempo, or move to a harder variation.`,
       };
     }
-    const nextWeight = roundToIncrement(latestWeight + weightStep, input.compound ? 2.5 : 0.5);
+    if (!input.compound && latestWeight > 0 && weightStep / latestWeight > 0.25 && avgReps < 25) {
+      const nextReps = Math.max(rMax, avgReps) + 2;
+      return {
+        action: "increase_reps",
+        nextTargetWeightKg: latestWeight,
+        nextTargetReps: nextReps,
+        deltaKg: 0,
+        reason: `Hit ${rMax}+ reps at RPE ≤ 8.5: at this light weight, add reps (aim for ${nextReps}) before stepping up ${weightStep} kg.`,
+      };
+    }
+    const nextWeight = isLbs
+      ? Math.round(((latestWeight + weightStep) / roundStep)) * Math.round(roundStep * 100) / 100
+      : roundToIncrement(latestWeight + weightStep, roundStep);
+    const deltaKg = Math.round((nextWeight - latestWeight) * 10) / 10;
     return {
       action: "increase_weight",
       nextTargetWeightKg: nextWeight,
       nextTargetReps: rMin,
-      deltaKg: Math.round((nextWeight - latestWeight) * 10) / 10,
-      reason: `Hit ${rMax}+ reps at RPE ≤ 8.5 across 2 sessions: add ${weightStep} kg and reset to ${rMin} reps.`,
+      deltaKg,
+      reason: `Hit ${rMax}+ reps at RPE ≤ 8.5 across 2 sessions: add ${deltaKg} kg and reset to ${rMin} reps.`,
     };
   }
 

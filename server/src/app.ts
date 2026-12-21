@@ -350,6 +350,7 @@ const WorkoutProgressionSchema = z.object({
         key: z.string().trim().min(1).max(160),
         compound: z.boolean(),
         primary: z.array(z.string().max(40)).max(8),
+        equipment: z.string().max(40).optional(),
         targetRepRange: z.string().trim().min(1).max(40),
         sessions: z
           .array(
@@ -364,6 +365,7 @@ const WorkoutProgressionSchema = z.object({
     .max(60)
     .optional(),
   mesocycleWeek: z.number().int().min(1).max(520).optional(),
+  unit: z.enum(["kg", "lbs"]).optional(),
   nowMs: z.number().optional(),
   recentSessions: z
     .array(
@@ -1337,6 +1339,8 @@ export function createApp(deps: AppDeps) {
       targets[ex.key] = evaluateDoubleProgression({
         compound: ex.compound,
         primary: ex.primary as Muscle[],
+        equipment: ex.equipment,
+        unit: body.unit,
         targetRepRange: ex.targetRepRange,
         sessions: ex.sessions,
       });
