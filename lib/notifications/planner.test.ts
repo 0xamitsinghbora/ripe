@@ -415,7 +415,12 @@ void test("trial: a reminder 2 days before the trial ends, at 10 AM", () => {
   assert.ok(trial);
   assert.equal(new Date(trial.at).getDate(), 7);
   assert.equal(new Date(trial.at).getHours(), 10);
+  assert.equal(trial.title, "Your free trial ends in 2 days");
   assert.equal(trial.url, "/app/(settings)/pro");
+
+  assert.equal(trialReminder(ends, now, 14)?.title, "Your 2-week free trial ends in 2 days");
+  assert.equal(trialReminder(ends, now, 7)?.title, "Your free week ends in 2 days");
+  assert.equal(trialReminder(ends, now, 30)?.title, "Your 30-day free trial ends in 2 days");
 });
 
 void test("trial: nothing once the reminder time has passed, or without a trial", () => {
