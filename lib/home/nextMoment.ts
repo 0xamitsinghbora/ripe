@@ -1,3 +1,5 @@
+import { isWaterDay } from "@/lib/body/cycle";
+import { getCycleLog } from "@/lib/body/cycleStore";
 import { getDayTargets } from "@/lib/db/repositories/dayTargetRepository";
 import { getAllMeals } from "@/lib/db/repositories/mealRepository";
 import { getShownMilestones, markMilestoneShown } from "@/lib/db/repositories/milestoneRepository";
@@ -51,7 +53,19 @@ export function nextMoment(now = Date.now()): Moment | null {
     };
   }
 
-  const pct = newMilestone({ goal: data.goal, weighIns: getWeighIns(), shown: getShownMilestones(), now });
+  const cycle = getCycleLog();
+  const waterFn =
+    data.sex === "female" && cycle.enabled && cycle.hidesWaterDays !== false && data.menopauseStage !== "menopause"
+      ? (at: number) => isWaterDay(at, cycle.periods, data.menopauseStage)
+      : undefined;
+  const pct = newMilestone({
+    goal: data.goal,
+    weighIns: getWeighIns(),
+    shown: getShownMilestones(),
+    now,
+    phaseStartedAt: data.phaseStartedAt,
+    isWaterDay: waterFn,
+  });
   return pct === null
     ? null
     : {
