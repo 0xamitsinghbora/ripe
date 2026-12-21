@@ -87,7 +87,9 @@ export default function OnboardingWaist() {
           <View style={styles.guideText}>
             <Text weight="700">Check your jeans</Text>
             <Text variant="caption" tone="textSecondary">
-              The waist number on the label, like 32.
+              {sex === "female"
+                ? "The waist number on the label, like 28."
+                : "The waist number on the label, like 32."}
             </Text>
           </View>
         </Surface>

@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerSafeArea: {
-    paddingBottom: 0,
+    paddingBottom: space.xs,
     paddingHorizontal: gutter,
   },
   headerRow: {

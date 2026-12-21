@@ -4,6 +4,7 @@ import { ONBOARDING_SECTIONS, sectionForStep } from "./sections";
 
 void test("steps map to their section in order", () => {
   assert.deepEqual(sectionForStep("sex"), { index: 0, label: "About you" });
+  assert.deepEqual(sectionForStep("skin"), { index: 0, label: "About you" });
   assert.deepEqual(sectionForStep("waist"), { index: 0, label: "About you" });
   assert.deepEqual(sectionForStep("daily-movement"), { index: 1, label: "Your week" });
   assert.deepEqual(sectionForStep("injuries"), { index: 2, label: "Training" });
