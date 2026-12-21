@@ -33,6 +33,7 @@ import { getDailyHydration, getHydrationTarget, hydrationLogKey } from "@/lib/nu
 import { getDayTargets } from "@/lib/db/repositories/dayTargetRepository";
 import { isPaused } from "@/shared/nutrition/dayTargets";
 import { type Profile, dayRollover, hasLifestyleConditions } from "@/shared/domain";
+import { resolvePricingMarket } from "@/shared/pricing/catalog";
 
 /**
  * Local notifications: meal reminders, streak and come-back nudges, the
@@ -288,6 +289,7 @@ async function doReschedule(): Promise<void> {
       ramzanMode: data?.ramzanMode,
       voice: resolveNotificationVoice(data, settings.nudgeTone),
       trialEndsAt: trialEndsAt(),
+      trialDays: resolvePricingMarket(data?.country).trialDays || undefined,
       skippedDays: skippedDaySet(now),
       usual: usualMeals(now),
       paused: isPaused(getDayTargets().pause, dayOf(now, rollover)),

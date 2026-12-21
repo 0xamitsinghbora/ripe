@@ -168,6 +168,8 @@ export type PlannerInput = {
   ramzanMode?: boolean;
   /** When a free trial ends, if the user is on one: they were promised a reminder 2 days before. */
   trialEndsAt?: number;
+  /** Length of the free trial in days (e.g. 14 on Tier-1 markets). */
+  trialDays?: number;
   /** Days the streak passes over (breaks the user came back from, pauses). */
   skippedDays?: ReadonlySet<number>;
   /** What's usually eaten at each slot, offered in its reminder. */
@@ -451,7 +453,7 @@ function applyDailyBudgetAndSpacing(
 export function planNotifications(input: PlannerInput): PlannedNotification[] {
   const { settings, meals, now } = input;
   if (input.paused) {
-    const trial = trialReminder(input.trialEndsAt, now);
+    const trial = trialReminder(input.trialEndsAt, now, input.trialDays);
     return trial ? [trial] : [];
   }
   const rollover = clampDayRolloverMinutes(input.rolloverMinutes);
@@ -691,7 +693,7 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
     maxPerDay,
   );
   // A promise, not a nudge: outside the daily cap, never muted.
-  const trial = trialReminder(input.trialEndsAt, now);
+  const trial = trialReminder(input.trialEndsAt, now, input.trialDays);
   return trial ? [...limited, trial].sort((a, b) => a.at - b.at) : limited;
 }
 
@@ -699,8 +701,19 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
 const TRIAL_REMINDER_DAYS = 2;
 const TRIAL_REMINDER_HOUR = 10;
 
+function trialLabel(trialDays: number | undefined): string {
+  if (trialDays === 7) return "free week";
+  if (trialDays === 14) return "2-week free trial";
+  if (trialDays !== undefined && trialDays > 0) return `${trialDays}-day free trial`;
+  return "free trial";
+}
+
 /** The "trial ends in 2 days" reminder, or nothing when its time has passed. */
-export function trialReminder(trialEndsAt: number | undefined, now: number): PlannedNotification | undefined {
+export function trialReminder(
+  trialEndsAt: number | undefined,
+  now: number,
+  trialDays?: number,
+): PlannedNotification | undefined {
   if (trialEndsAt === undefined || trialEndsAt <= now) return undefined;
   const day = addLocalDays(new Date(trialEndsAt).setHours(0, 0, 0, 0), -TRIAL_REMINDER_DAYS);
   const when = at(day, TRIAL_REMINDER_HOUR * 60);
@@ -709,7 +722,7 @@ export function trialReminder(trialEndsAt: number | undefined, now: number): Pla
     id: `trial:${day}`,
     kind: "trial",
     at: when,
-    title: "Your free week ends in 2 days",
+    title: `Your ${trialLabel(trialDays)} ends in 2 days`,
     body: "After that, Ripe Pro renews. To stop it, cancel any time before then in your store's subscriptions.",
     url: "/app/(settings)/pro",
   };
