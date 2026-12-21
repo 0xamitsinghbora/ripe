@@ -1,5 +1,5 @@
 import { FootprintsIcon, LightbulbIcon, PackageIcon, SmartphoneIcon, type LucideIcon } from "lucide-react-native";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import Choice from "@/components/ui/Choice";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { space, type FamilyKey } from "@/lib/ui/tokens";
@@ -44,7 +44,11 @@ export default function OnboardingDailyMovement() {
             />
           ))}
         </ChoiceList>
-        <OnboardingNote icon={LightbulbIcon}>Connect Health later and we&apos;ll use your real steps.</OnboardingNote>
+        <OnboardingNote icon={LightbulbIcon}>
+          {Platform.OS === "android"
+            ? "Connect Health Connect later and we'll use your real steps."
+            : "Connect Apple Health later and we'll use your real steps."}
+        </OnboardingNote>
       </View>
     </OnboardingStep>
   );
