@@ -9,6 +9,7 @@ import Text from "@/components/ui/Text";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import assessBody, { getCurrentLook } from "@/lib/body/assessBody";
 import { getAvatar, getTwinAsset } from "@/lib/body/avatars";
+import { realisticPreviewBodyFat } from "@/lib/body/previewBodyFat";
 import { planFields, projectFor } from "@/lib/body/goalPlan";
 import { ADULT_AGE, getGoalOptions, getRecommendedGoal, type GoalOption } from "@/lib/body/goals";
 import { MATERNITY_GOAL_NOTE } from "@/lib/body/maternityCopy";
@@ -81,10 +82,11 @@ export default function OnboardingTwinGoal() {
   const person = { ...data, sex, activityLevel, goal: data.goal ?? "maintain" };
   const allCards: GoalCard[] = options.map((option) => {
     const plan = projectFor(person, option, activityLevel, pace);
+    const targetBmi = plan.targetWeight / (height * height);
     const picture =
       plan.plan === "maintain"
         ? today
-        : getTwinAsset(sex, plan.targetBodyFat, option.muscle, plan.targetWeight / (height * height));
+        : getTwinAsset(sex, realisticPreviewBodyFat(sex, plan.targetBodyFat, targetBmi), option.muscle, targetBmi);
     return { option, plan, picture };
   });
   const cards = allCards.filter(
@@ -197,6 +199,11 @@ export default function OnboardingTwinGoal() {
             </Text>
           </View>
         </Surface>
+        {plan.plan !== "maintain" ? (
+          <Text variant="caption" tone="textTertiary" style={styles.centered}>
+            Illustrations are a general guide, not an exact outcome.
+          </Text>
+        ) : null}
         <View style={styles.options} accessibilityRole="radiogroup">
           {cards.map((card) => (
             <Chip
