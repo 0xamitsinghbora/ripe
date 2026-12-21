@@ -930,8 +930,14 @@ function entryDefault(name: string): number {
 /** Household units INDB servings come in that can be counted on a plate. */
 const COUNTABLE_UNITS = /^(chapati|roti|parantha|paratha|poori|puri|idli|dosa|vada|piece|slice|egg|biscuit|cookie|cutlet|samosa|ladoo|kachori|pakora|uttapam|sandwich|roll|tikki|bhatura|naan)$/i;
 
+/** Canonical piece weights overriding outlier INDB mini-servings (e.g. 25 g mini idli). */
+const CANONICAL_PIECE_GRAMS: Record<string, number> = {
+  "indb:ASC144": 40,
+};
+
 /** Grams of one piece of a food, where INDB serves it by a countable unit. */
 function countableServing(food: IndiaFood): number | undefined {
+  if (food.id in CANONICAL_PIECE_GRAMS) return CANONICAL_PIECE_GRAMS[food.id];
   return food.servingUnit && food.servingGrams && COUNTABLE_UNITS.test(food.servingUnit) ? food.servingGrams : undefined;
 }
 
