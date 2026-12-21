@@ -7,7 +7,7 @@ appId: com.ripe.app
 - runFlow: ../subflows/onboarding/plan.yaml
 - tapOn: "Start with .*"
 - extendedWaitUntil:
-    visible: "A nudge at the times you eat"
+    visible: "Gentle meal nudges"
     timeout: 10000
 - tapOn: "Not now"
 - extendedWaitUntil:

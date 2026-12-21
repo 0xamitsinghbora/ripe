@@ -32,7 +32,7 @@ export default function DietEmpty({ calories, onMake }: { calories: number; onMa
           ))}
         </View>
         <Text variant="title2" weight="800">
-          {`A week of meals that hit ${formatInteger(calories)} kcal, from food you already like`}
+          {`A week of meals for ${formatInteger(calories)} kcal from food you enjoy`}
         </Text>
         <Text tone="textSecondary">Takes a minute. You can swap any meal.</Text>
         <Button size="lg" onPress={onMake}>

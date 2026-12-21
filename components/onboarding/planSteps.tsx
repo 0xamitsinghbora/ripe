@@ -8,7 +8,7 @@ import { isAdult, needsBirthMonth } from "@/lib/body/birthYear";
 import OnboardingDailyMovement from "./steps/basics/OnboardingDailyMovement";
 import OnboardingEventDate, { NoEventDateButton } from "./steps/basics/OnboardingEventDate";
 import OnboardingHeight from "./steps/basics/OnboardingHeight";
-import OnboardingInjuries, { NoInjuriesButton } from "./steps/basics/OnboardingInjuries";
+import OnboardingInjuries from "./steps/basics/OnboardingInjuries";
 import OnboardingWeight from "./steps/basics/OnboardingWeight";
 import OnboardingLook from "./steps/basics/OnboardingLook";
 import OnboardingMotivation from "./steps/basics/OnboardingMotivation";
@@ -163,7 +163,6 @@ export const planSteps: OnboardingStepType[] = [
     skip: () => false,
     showHeader: true,
     scrollView: true,
-    above: <NoInjuriesButton />,
   },
   {
     screen: <OnboardingLook key="look" />,

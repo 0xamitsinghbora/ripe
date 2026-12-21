@@ -156,6 +156,8 @@ const styles = StyleSheet.create({
   input: {
     fontFamily: fontFamilyFor("display", 800),
     fontSize: typeScale.hero.fontSize,
+    lineHeight: Math.round(typeScale.hero.fontSize * 1.1),
+    height: Math.round(typeScale.hero.fontSize * 1.15),
     letterSpacing: typeScale.hero.letterSpacing,
     fontVariant: ["tabular-nums"],
     textAlign: "right",

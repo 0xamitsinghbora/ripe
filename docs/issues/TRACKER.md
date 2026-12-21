@@ -7,7 +7,7 @@ Central tracker for all E2E and QA issues. Each issue has its own detailed file 
 - **Last updated:** 2026-12-21
 - **Source run:** Fresh release APK v1.2.1 (`assembleRelease`) on physical Android device `irobpz7tjj4dtkw4` (Android 13, `1080×2400`, dark mode) against local server `http://192.168.1.32:8000` (Postgres, Valkey, RustFS S3 healthy, `everyonePro: true`).
 - **Crashes:** 0 `ReactNativeJS:E` / `AndroidRuntime:E` errors across both full male and female first-time user runs.
-- **Open issues:** **2** (`P0`: 0, `P1`: 0, `P2`: 2)
+- **Open issues:** **1** (`P0`: 0, `P1`: 0, `P2`: 1)
 
 ### Test Personas
 - **Male:** 28 y/o (`1998`), `165 cm`, `82 kg`, waist `34 in`, `3 or 4 times a week`, `Mostly sitting`, `10 to 24 push-ups`, shape `Soft`, goal `Slim` (`75 kg`, `Steady`), `Non-veg`, `All of India`, `Balanced ₹7,500/mo`. Logged `"2 boiled eggs and 1 bowl poha"`.
@@ -29,7 +29,6 @@ Central tracker for all E2E and QA issues. Each issue has its own detailed file 
 
 | ID | Priority | Status | Persona | Issue |
 | --- | --- | --- | --- | --- |
-| [ISSUE-0029](./issue-0029.md) | P2 | `open` | Both | Minor visual polish, alignment, and clipping items |
 | [ISSUE-0030](./issue-0030.md) | P2 | `open` | Both (Backend / App) | `GET /health` takes 316–423 ms on local LAN and is polled repeatedly |
 
 ---

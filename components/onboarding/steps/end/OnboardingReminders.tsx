@@ -79,7 +79,7 @@ export default function OnboardingReminders() {
   const settings = useNotificationSettings();
   return (
     <OnboardingStep
-      title="A nudge at the times you eat"
+      title="Gentle meal nudges"
       description="Only if you haven't logged yet, and never more than 3 a day."
     >
       <View style={styles.container}>

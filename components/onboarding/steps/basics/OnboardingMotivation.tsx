@@ -24,9 +24,9 @@ const MOTIVATION_COPY: Record<
   family: { label: "My family", desc: "Keep up with the people I love", family: "water", icon: UsersIcon },
   confidence: { label: "Confidence", desc: "Like what I see in the mirror", family: "protein", icon: StarIcon },
   strength: { label: "To get strong", desc: "Lift more, move better", family: "train", icon: DumbbellIcon },
-  skin: { label: "Clearer skin", desc: "Food and a simple routine", family: "neutral", icon: DropletsIcon },
+  skin: { label: "Clearer skin", desc: "Food and a simple routine", family: "water", icon: DropletsIcon },
   event: { label: "A big day", desc: "A wedding, a trip, an event", family: "carbs", icon: CalendarIcon },
-  prove: { label: "To prove something", desc: "Mostly to myself", family: "neutral", icon: FlagIcon },
+  prove: { label: "To prove something", desc: "Mostly to myself", family: "fat", icon: FlagIcon },
 };
 
 /** Why they're doing this, as many reasons as apply. Reminders quote them back when they slip. */
@@ -34,7 +34,7 @@ export default function OnboardingMotivation() {
   const { data, setData } = useOnboardingContext();
 
   return (
-    <OnboardingStep title="Why are you really doing this?" description="Pick all that apply. On hard days we'll remind you.">
+    <OnboardingStep title="What brings you here?" description="Pick all that apply. On hard days we'll remind you.">
       <ChoiceList multi>
         {MOTIVATIONS.map((m) => (
           <Choice

@@ -56,8 +56,9 @@ export default function HomeQuickLog() {
         ) : null}
         <Chip
           compact
-          label="Body photo"
+          label="Body"
           accessibilityRole="button"
+          accessibilityLabel="Body photo"
           icon={<CameraIcon size={15} strokeWidth={2} color={iconColor} />}
           onPress={() => {
             router.push("/app/(home)/photos");
@@ -66,8 +67,9 @@ export default function HomeQuickLog() {
         {showFacePhoto ? (
           <Chip
             compact
-            label="Face photo"
+            label="Face"
             accessibilityRole="button"
+            accessibilityLabel="Face photo"
             icon={<ScanFaceIcon size={15} strokeWidth={2} color={iconColor} />}
             onPress={() => {
               router.push({ pathname: "/app/(home)/photos", params: { pose: "face" } });
