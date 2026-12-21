@@ -113,6 +113,33 @@ export function recordLocalAiScan(
   return next;
 }
 
+function computeFreeQuota(
+  store: StorageLike,
+  countryCode: string,
+  nowMs: number,
+): MeResponse["quota"] {
+  const usage = readLocalAiUsage(store, nowMs);
+  if (isTier3Country(countryCode)) {
+    const ageDays = Math.floor((nowMs - usage.installedAt) / 86_400_000);
+    const limit =
+      ageDays < TIER_QUOTAS.tier3HabitWindowDays ? TIER_QUOTAS.tier3DailyFreeLimit : 0;
+    return {
+      tier: "tier3_free",
+      used: usage.dayCount,
+      limit,
+      remaining: Math.max(0, limit - usage.dayCount),
+      window: "daily",
+    };
+  }
+  return {
+    tier: "tier1_free",
+    used: usage.lifetimeCount,
+    limit: TIER_QUOTAS.tier1LifetimeFreeLimit,
+    remaining: Math.max(0, TIER_QUOTAS.tier1LifetimeFreeLimit - usage.lifetimeCount),
+    window: "lifetime",
+  };
+}
+
 export function computeEffectiveEntitlement(params: {
   store: StorageLike;
   countryCode: string;
@@ -131,30 +158,8 @@ export function computeEffectiveEntitlement(params: {
       source: isPaid ? cached.entitlement.source : null,
       status: isPaid ? cached.entitlement.status : expired ? "expired" : "free",
       expiresAt: cached.entitlement.expiresAt,
-      quota: cached.quota,
+      quota: expired ? computeFreeQuota(params.store, params.countryCode, nowMs) : cached.quota,
       isSynced: true,
-    };
-  }
-
-  const usage = readLocalAiUsage(params.store, nowMs);
-  if (isTier3Country(params.countryCode)) {
-    const ageDays = Math.floor((nowMs - usage.installedAt) / 86_400_000);
-    const limit =
-      ageDays < TIER_QUOTAS.tier3HabitWindowDays ? TIER_QUOTAS.tier3DailyFreeLimit : 0;
-    return {
-      isPaid: false,
-      plan: null,
-      source: null,
-      status: "free",
-      expiresAt: null,
-      quota: {
-        tier: "tier3_free",
-        used: usage.dayCount,
-        limit,
-        remaining: Math.max(0, limit - usage.dayCount),
-        window: "daily",
-      },
-      isSynced: false,
     };
   }
 
@@ -164,13 +169,7 @@ export function computeEffectiveEntitlement(params: {
     source: null,
     status: "free",
     expiresAt: null,
-    quota: {
-      tier: "tier1_free",
-      used: usage.lifetimeCount,
-      limit: TIER_QUOTAS.tier1LifetimeFreeLimit,
-      remaining: Math.max(0, TIER_QUOTAS.tier1LifetimeFreeLimit - usage.lifetimeCount),
-      window: "lifetime",
-    },
+    quota: computeFreeQuota(params.store, params.countryCode, nowMs),
     isSynced: false,
   };
 }
