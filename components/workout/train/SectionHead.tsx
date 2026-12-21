@@ -30,5 +30,5 @@ export default function SectionHead({ title, action }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.xs },
-  link: { textDecorationLine: "underline" },
+  link: {},
 });

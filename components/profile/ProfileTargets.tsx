@@ -70,7 +70,7 @@ export default function ProfileTargets({ targets }: { targets: Targets }) {
 const styles = StyleSheet.create({
   card: { gap: space.md },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
-  change: { textDecorationLine: "underline" },
+  change: {},
   columns: { flexDirection: "row", gap: space.xs },
   column: { flex: 1, minWidth: 0, gap: 2 },
   // Large text: two by two.

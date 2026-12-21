@@ -33,7 +33,7 @@ export default function PlanInfoSheet() {
   return (
     <BottomSheet
       Trigger={
-        <Button accessibilityLabel="How this plan works" variant="base" size="base" style={styles.trigger} hitSlop={100}>
+        <Button accessibilityLabel="How this plan works" variant="base" size="base" hitSlop={12}>
           <CircleQuestionMarkIcon size={20} color={color("textSecondary")} />
         </Button>
       }
@@ -61,10 +61,6 @@ export default function PlanInfoSheet() {
 }
 
 const styles = StyleSheet.create({
-  trigger: {
-    position: "absolute",
-    right: 0,
-  },
   list: {
     gap: space.sm,
   },
