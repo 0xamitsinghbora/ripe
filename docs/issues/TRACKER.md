@@ -8,7 +8,7 @@ Central tracker for all E2E and QA issues. Each issue has its own detailed file 
 - **Source run:** Fresh release APK v1.2.1 (`assembleRelease`) on physical Android device `irobpz7tjj4dtkw4` (Redmi Note 11 Pro+ / `21091116UI`, Android 13, `1080×2400`, dark mode) against local server `http://192.168.1.32:8000` (Postgres, Valkey, RustFS S3 healthy, `everyonePro: true`), combined with live 21-day API simulations and codebase audits.
 - **Branch:** `fix/e2e-onboarding-blockers` (`ea80ea0` fixes the `RULER_LABEL_HALF` / `RULER_LABEL_FADE` release crash and `OnboardingSkin` `"None"` trap).
 - **Crashes (post-fix `ea80ea0`):** 0 `ReactNativeJS:E` / `ReactHost` / `AndroidRuntime:E` errors across both full male and female fresh-install runs.
-- **Open issues:** **17** (`P0`: 1, `P1`: 12, `P2`: 4)
+- **Open issues:** **16** (`P0`: 1, `P1`: 11, `P2`: 4)
 
 ### Test Personas
 - **Male:** Arjun, 28 y/o (`1998`), `165 cm`, `82 kg`, waist `91 → 94 cm`, `3 or 4 times a week`, `Mostly sitting`, `10 to 24 push-ups`, shape `Soft`, goal `Slim` (`70 kg`, `Steady`), `Non-veg`, `All of India`, `Balanced ₹7,500/mo`. Logged `"2 boiled eggs and 1 bowl poha"` (`413 kcal`), `+250 ml` water, generated 7-day meal plan (`1,966 kcal`).
@@ -26,7 +26,6 @@ Central tracker for all E2E and QA issues. Each issue has its own detailed file 
 
 | ID | Priority | Status | Persona | Issue |
 | --- | --- | --- | --- | --- |
-| [ISSUE-0047](./issue-0047.md) | P1 | `open` | Both | Coming-back `"usual"` fill breaks weekly report & pollutes adaptive TDEE |
 | [ISSUE-0048](./issue-0048.md) | P1 | `open` | Both (India free tier) | India free AI quota resets at UTC midnight (5:30 AM IST) instead of local day |
 | [ISSUE-0049](./issue-0049.md) | P1 | `open` | Both | Shopping list ticks never reset for Week 2 or Week 3 on the same plan |
 | [ISSUE-0050](./issue-0050.md) | P1 | `open` | Both (Tier-1) | `trialReminder` hardcodes `"Your free week ends in 2 days"` on 14-day trials |

@@ -71,7 +71,7 @@ export default function useCheckIn(): CheckInRecalibrateResponse {
             ...(waterFn?.(w.at) ? { isWaterDay: true } : {}),
           })),
         meals: meals
-          .filter((m) => m.createdAt >= mealCutoff)
+          .filter((m) => m.createdAt >= mealCutoff && !m.estimated)
           .map((m) => ({
             status: m.status,
             createdAt: m.createdAt,

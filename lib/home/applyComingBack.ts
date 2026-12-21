@@ -35,9 +35,12 @@ export function fillMissedDays(choice: "usual" | "empty", now = Date.now()): num
     if (!source || source.mealItems.length === 0) continue;
     const items = source.mealItems.map(({ id: _id, mealId: _mealId, ...item }) => item);
     for (const day of days) {
+      const start = wakingDayStart(day, rollover);
+      const clockAt = day + SLOT_MINUTES[usual.mealType] * 60_000;
+      const offsetAfterWake = Math.max(30, SLOT_MINUTES[usual.mealType] - 6 * 60) * 60_000;
       logEstimatedMeal({
-        // Clock time on that day, kept after the day's start for a late rollover.
-        createdAt: Math.max(day + SLOT_MINUTES[usual.mealType] * 60_000, wakingDayStart(day, rollover) + 30 * 60_000),
+        // Keep distinct slot times after the waking day starts for late-rollover shift workers.
+        createdAt: clockAt >= start ? clockAt : start + offsetAfterWake,
         name: usual.name,
         mealType: usual.mealType,
         items,

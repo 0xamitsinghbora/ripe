@@ -802,6 +802,7 @@ export type ProductCheckResponse = {
 export type CheckInRecalibrateMealInput = {
   status: string;
   createdAt: number;
+  estimated?: boolean;
   totalMacros?: { calories: number; protein: number };
   totalMicros?: { fiber?: number };
 };

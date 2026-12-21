@@ -36,7 +36,7 @@ const CALORIE_TOLERANCE = 0.1;
 const PROTEIN_SHARE = 0.9;
 
 type ReportInput = {
-  meals: Pick<Meal, "status" | "createdAt" | "totalMacros">[];
+  meals: Pick<Meal, "status" | "createdAt" | "totalMacros" | "estimated">[];
   targets: Pick<Targets, "calories" | "protein">;
   /** Weigh-ins in kg. */
   weighIns: { at: number; kg: number }[];
@@ -69,7 +69,7 @@ function dailyTotals(
   const windowStart = wakingDayStart(startDay, rolloverMinutes);
   const windowEnd = wakingDayStart(endDay, rolloverMinutes);
   for (const meal of meals) {
-    if (!isLogged(meal) || meal.createdAt < windowStart || meal.createdAt >= windowEnd) continue;
+    if (!isLogged(meal) || meal.estimated === true || meal.createdAt < windowStart || meal.createdAt >= windowEnd) continue;
     const day = dayOf(meal.createdAt, rolloverMinutes);
     const total = days.get(day) ?? { kcal: 0, protein: 0 };
     total.kcal += meal.totalMacros?.calories ?? 0;

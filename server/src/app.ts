@@ -500,6 +500,7 @@ const CheckInRecalibrateSchema = z.object({
       z.object({
         status: z.string().max(30),
         createdAt: z.number(),
+        estimated: z.boolean().optional(),
         totalMacros: z
           .object({
             calories: z.number().nonnegative().max(20000),
@@ -1410,7 +1411,7 @@ export function createApp(deps: AppDeps) {
     const rollover = dayRollover(data);
     const days = new Map<number, number>();
     for (const meal of meals) {
-      if (meal.status !== "done" || !meal.totalMacros) continue;
+      if (meal.status !== "done" || meal.estimated === true || !meal.totalMacros) continue;
       const day = dayOf(meal.createdAt, rollover);
       days.set(day, (days.get(day) ?? 0) + meal.totalMacros.calories);
     }
