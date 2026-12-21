@@ -90,6 +90,59 @@ describe("server moat endpoints", () => {
     assert.equal(bench.nextTargetReps, 8);
   });
 
+  test("POST /v1/workouts/progression matches dumbbell increments and adds reps on very light isolations", async () => {
+    const app = makeTestApp();
+    const now = Date.now();
+    const res = await app.request("/v1/workouts/progression", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mesocycleWeek: 2,
+        unit: "kg",
+        nowMs: now,
+        exercises: [
+          {
+            key: "dumbbell lateral raise::12-15",
+            compound: false,
+            primary: ["shoulders"],
+            equipment: "dumbbell",
+            targetRepRange: "12-15",
+            sessions: [
+              { dateMs: now - 4 * DAY, sets: [{ weightKg: 2, reps: 15, rpe: 8, completed: true }] },
+              { dateMs: now - DAY, sets: [{ weightKg: 2, reps: 15, rpe: 8, completed: true }] },
+            ],
+          },
+          {
+            key: "dumbbell lateral raise::10-12",
+            compound: false,
+            primary: ["shoulders"],
+            equipment: "dumbbell",
+            targetRepRange: "10-12",
+            sessions: [
+              { dateMs: now - 4 * DAY, sets: [{ weightKg: 6, reps: 12, rpe: 8, completed: true }] },
+              { dateMs: now - DAY, sets: [{ weightKg: 6, reps: 12, rpe: 8, completed: true }] },
+            ],
+          },
+        ],
+        recentSessions: [],
+      }),
+    });
+    assert.equal(res.status, 200);
+    const json = (await res.json()) as {
+      targets: Partial<Record<string, { action: string; nextTargetWeightKg: number; nextTargetReps: number }>>;
+    };
+    const light = json.targets["dumbbell lateral raise::12-15"];
+    assert.ok(light);
+    assert.equal(light.action, "increase_reps");
+    assert.equal(light.nextTargetWeightKg, 2);
+    assert.equal(light.nextTargetReps, 17);
+    const mid = json.targets["dumbbell lateral raise::10-12"];
+    assert.ok(mid);
+    assert.equal(mid.action, "increase_weight");
+    assert.equal(mid.nextTargetWeightKg, 7);
+    assert.equal(mid.nextTargetReps, 10);
+  });
+
   test("POST /v1/workouts/progression ignores warmup sets in double progression and deload", async () => {
     const app = makeTestApp();
     const now = Date.now();

@@ -767,9 +767,11 @@ export type WorkoutProgressionRequest = {
     key: string;
     compound: boolean;
     primary: string[];
+    equipment?: string;
     targetRepRange: string;
     sessions: { dateMs: number; sets: WorkoutProgressionSet[] }[];
   }[];
+  unit?: WeightUnit;
   mesocycleWeek?: number;
   nowMs?: number;
   recentSessions?: {

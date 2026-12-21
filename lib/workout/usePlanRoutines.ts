@@ -4,6 +4,7 @@ import { useProfile, useWorkoutPlan } from "@/lib/db/hooks";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import { EXERCISE_LIBRARY } from "@/shared/planning/exerciseLibrary";
 import type { DeloadEvaluation, DoubleProgressionRecommendation, WorkoutProgressionRequest } from "@/shared/api";
+import useWeightUnit from "@/lib/units/useWeightUnit";
 import { PLAN_ROUTINE_PREFIX, planToday } from "./planToday";
 import { dayRoutine, targetKey } from "./dayRoutine";
 import { capToDumbbells } from "./dumbbellCap";
@@ -25,6 +26,7 @@ const WEEK_MS = 7 * 86_400_000;
 export default function usePlanRoutines() {
   const plan = useWorkoutPlan();
   const { workoutHistory } = useWorkoutSession();
+  const unit = useWeightUnit();
 
   const mesocycleWeek = useMemo(() => {
     if (plan?.createdAt && Number.isFinite(plan.createdAt)) {
@@ -67,6 +69,7 @@ export default function usePlanRoutines() {
           key,
           compound: lib?.compound ?? true,
           primary: lib?.primary ?? ["chest"],
+          equipment: lib?.equipment[0],
           targetRepRange: ex.reps,
           sessions,
         });
@@ -74,6 +77,7 @@ export default function usePlanRoutines() {
     }
     return {
       exercises,
+      unit,
       mesocycleWeek,
       recentSessions: workoutHistory.slice(0, 12).map((s) => ({
         dateMs: s.startTime,
@@ -95,7 +99,7 @@ export default function usePlanRoutines() {
         }),
       })),
     };
-  }, [mesocycleWeek, plan?.days, workoutHistory]);
+  }, [mesocycleWeek, plan?.days, unit, workoutHistory]);
 
   const [serverEval, setServerEval] = useState<{
     deload: DeloadEvaluation;
