@@ -19,7 +19,7 @@ import { formatPlanTime } from "@/lib/nutrition/planTime";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { formatWeight } from "@/lib/units/localization";
-import { maternityOf } from "@/shared/domain";
+import { hasLifestyleConditions, maternityOf } from "@/shared/domain";
 import { clamp } from "@/shared/math";
 import { PACE_LABELS } from "../../activityOptions";
 import OnboardingStep from "../../OnboardingStep";
@@ -78,7 +78,10 @@ export default function OnboardingTwinGoal() {
   const today = pickedLook
     ? getAvatar(sex, pickedLook, "never").source
     : getTwinAsset(sex, body.bodyFat, body.muscle, bmi);
-  const [pace, setPace] = useState<Pace>(data.pace ?? "standard");
+  const isLifestyleManaged = hasLifestyleConditions(data);
+  const availablePaces: readonly Pace[] = isLifestyleManaged ? ["slow", "standard"] : PACES;
+  const [rawPace, setPace] = useState<Pace>(data.pace ?? "standard");
+  const pace: Pace = availablePaces.includes(rawPace) ? rawPace : "standard";
   const person = { ...data, sex, activityLevel, goal: data.goal ?? "maintain" };
   const allCards: GoalCard[] = options.map((option) => {
     const plan = projectFor(person, option, activityLevel, pace);
@@ -238,14 +241,15 @@ export default function OnboardingTwinGoal() {
             </Text>
             <SegmentedControl
               size="md"
-              options={PACES.map((p) => PACE_LABELS[p])}
+              options={availablePaces.map((p) => PACE_LABELS[p])}
               selectedOption={PACE_LABELS[pace]}
               onChange={(picked) => {
-                setPace(PACES.find((p) => PACE_LABELS[p] === picked) ?? "standard");
+                setPace(availablePaces.find((p) => PACE_LABELS[p] === picked) ?? "standard");
               }}
             />
             <Text variant="caption" tone="textSecondary" style={styles.centered}>
               {(isGainOnly ? GAIN_PACE_COPY : LOSE_PACE_COPY)[pace]}
+              {isLifestyleManaged ? " Steady pace keeps hormones and energy supported." : ""}
             </Text>
           </View>
         )}

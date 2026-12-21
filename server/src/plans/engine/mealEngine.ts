@@ -1087,6 +1087,10 @@ function scoreFood(
   }
   const milkPenalty = milkSoftPenaltyFor(ctx.req, food.name);
   if (milkPenalty > 0) score -= milkPenalty;
+  // Avoid high-caffeine drinks (e.g. filter coffee) in afternoon/evening snacks for PCOS/skin profiles.
+  if (prefersLowGi(ctx.req) && ctx.req.mealsPerDay >= 4 && slotIndex >= 2 && foodNutrients(food).caffeine >= 30) {
+    score -= 4;
+  }
   return score + qualityScore(food, spec.role, ctx.req.goal, meal, day, ctx.targets, hasMicroFocus(ctx.req), ctx.week?.shortfallMicros, rampedFiberPlentyRatio(adaptationStateForWeek(ctx.req.adaptationWeek ?? 4)), skinFocusMicroKeys(ctx.req)) - limitPenalty(food, day, ctx);
 }
 
