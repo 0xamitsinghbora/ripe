@@ -117,7 +117,7 @@ import macrosToKcal from "../../../../shared/nutrition/macrosToKcal";
 import { hash32, mulberry32, pickTopK, stableStringify, weightedPick, type Rng } from "../../../../shared/planning/random";
 
 /** Bump whenever the output for the same input changes on purpose. */
-export const MEAL_ENGINE_VERSION = 23;
+export const MEAL_ENGINE_VERSION = 24;
 /**
  * Mixed into the random seeds. Kept apart from the version so a change that
  * only touches some plans (v15: Indian budgets and repeats) doesn't reshuffle
@@ -1336,8 +1336,59 @@ type DraftMeal = {
  * Fills an archetype's roles, or returns null when a required role has no
  * food (or, without `allowRepeats`, only foods already eaten today).
  */
+const STANDALONE_ONE_POT = /\b(?:khichdi|curd rice|dahi poha)\b/i;
+const CHAAT_DISH = /\bchaat\b/i;
+const CURRY_OR_GRAVY = /\b(?:sambar|rasam|curry|jhol|rajma|chole|kadhi|korma|gravy|masala)\b/i;
+const NOT_CURRY_GRAVY = /\b(?:khichdi|poha|upma|oats|roti|paratha|thepla|chilla|dosa|idli|rice|paneer tikka|soy nuts)\b/i;
+const SABZI_DISH = /\b(?:sabzi|saag)\b/i;
+const BREAKFAST_TIFFIN_OR_SIDE = /\b(?:idli|dosa|upma|thepla|poha|dhokla|shakarkandi|sweet potato|kanji)\b/i;
+
+const isStandaloneOnePot = (f: FoodTemplate) => STANDALONE_ONE_POT.test(f.name);
+const isChaat = (f: FoodTemplate) => CHAAT_DISH.test(f.name);
+const isCurryOrGravy = (f: FoodTemplate) => CURRY_OR_GRAVY.test(f.name) && !NOT_CURRY_GRAVY.test(f.name);
+const isSabzi = (f: FoodTemplate) => SABZI_DISH.test(`${f.name} ${f.label}`);
+const isBreakfastTiffinOrSide = (f: FoodTemplate) => BREAKFAST_TIFFIN_OR_SIDE.test(f.name);
+
+function hasDisjointRegions(a: FoodTemplate, b: FoodTemplate): boolean {
+  const bRegions = b.regions;
+  if (!a.regions?.length || !bRegions?.length) return false;
+  return !a.regions.some((r) => bRegions.includes(r));
+}
+
 /**
- * Whether a food can join a meal's other foods: sweet and savory foods never share a meal.
+ * Culinary pairing rules: prevent jarring combinations like fish curry with
+ * south Indian sambar/idli/thepla, one-pot khichdi or curd rice with heavy
+ * curries, or chaat alongside cooked curries/sabzi/one-pot rice.
+ */
+export function areFoodsCompatible(a: FoodTemplate, b: FoodTemplate): boolean {
+  if (a === b) return false;
+  const check = (x: FoodTemplate, y: FoodTemplate): boolean => {
+    if (isStandaloneOnePot(x) && (y.isFishOrSeafood || y.isMeat || isCurryOrGravy(y) || isChaat(y) || isSabzi(y))) {
+      return false;
+    }
+    if (
+      isChaat(x) &&
+      (y.isFishOrSeafood || y.isMeat || isStandaloneOnePot(y) || isCurryOrGravy(y) || isSabzi(y) || isBreakfastTiffinOrSide(y))
+    ) {
+      return false;
+    }
+    if (x.isFishOrSeafood && (isStandaloneOnePot(y) || isChaat(y) || isBreakfastTiffinOrSide(y))) {
+      return false;
+    }
+    if (isCurryOrGravy(x) && isCurryOrGravy(y) && hasDisjointRegions(x, y)) {
+      return false;
+    }
+    if (x.isFishOrSeafood && isCurryOrGravy(y) && /\b(?:sambar|rasam|kadhi|rajma|chole)\b/i.test(y.name)) {
+      return false;
+    }
+    return true;
+  };
+  return check(a, b) && check(b, a);
+}
+
+/**
+ * Whether a food can join a meal's other foods: sweet and savory foods never
+ * share a meal, and dishes must pass culinary compatibility checks.
  */
 function fitsWith(
   food: FoodTemplate,
@@ -1347,7 +1398,7 @@ function fitsWith(
   if (sharesIngredient(food, others)) return false;
   return others.every(
     (o) =>
-      o !== food &&
+      areFoodsCompatible(food, o) &&
       !(taste !== "neutral" && tasteOf(o) !== "neutral" && tasteOf(o) !== taste)
   );
 }

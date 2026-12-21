@@ -169,8 +169,8 @@ const BUDGET_EXAMPLES: Record<
 > = {
   all: {
     budget: "Dal, rice, roti, eggs, soya chunks and seasonal sabzi.",
-    moderate: "Adds chicken, paneer, curd, rajma, chana and fruit.",
-    premium: "Adds fish, ghee, almonds, walnuts and more paneer and chicken.",
+    moderate: "Adds chicken, fish curry, paneer, curd, rajma, chana and fruit.",
+    premium: "Adds fish fillets, ghee, almonds, walnuts and more paneer and chicken.",
   },
   egg: {
     budget: "Dal, rice, roti, eggs, soya chunks and seasonal sabzi.",

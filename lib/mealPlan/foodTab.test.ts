@@ -32,7 +32,7 @@ const planWith = (weekday: number, foods: string[]) => {
 test("nextPrepCard: tonight, a later evening, or nothing", () => {
   assert.deepEqual(nextPrepCard(planWith(5, ["Rajma Masala (Red Kidney Beans)"]), thursday), {
     title: "Prep tonight",
-    detail: "Soak Rajma Masala",
+    detail: "Soak Rajma Masala for lunch",
   });
   assert.equal(nextPrepCard(planWith(0, ["Rajma Masala (Red Kidney Beans)"]), thursday).title, "Prep on Saturday");
   assert.deepEqual(nextPrepCard(planWith(5, ["Banana"]), thursday), { title: "Prep ahead", detail: "Nothing to soak this week" });
