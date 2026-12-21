@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Button from "@/components/ui/Button";
 import Text from "@/components/ui/Text";
+import { space } from "@/lib/ui/tokens";
 import { LEGAL_TITLES, type LegalPage } from "@/shared/legal";
 import LegalModal from "./LegalModal";
 
@@ -18,17 +19,23 @@ export default function LegalLinks({ lead, pages }: Props) {
         </Text>
       ) : null}
       <View style={styles.links}>
-        {pages.map((name) => (
-          <Button
-            key={name}
-            variant="text"
-            size="sm"
-            onPress={() => {
-              setPage(name);
-            }}
-          >
-            {LEGAL_TITLES[name]}
-          </Button>
+        {pages.map((name, i) => (
+          <Fragment key={name}>
+            {i > 0 ? (
+              <Text variant="caption" tone="textTertiary" accessibilityElementsHidden importantForAccessibility="no">
+                ·
+              </Text>
+            ) : null}
+            <Button
+              variant="text"
+              size="sm"
+              onPress={() => {
+                setPage(name);
+              }}
+            >
+              {LEGAL_TITLES[name]}
+            </Button>
+          </Fragment>
         ))}
       </View>
       <LegalModal page={page} onChange={setPage} />
@@ -38,5 +45,5 @@ export default function LegalLinks({ lead, pages }: Props) {
 
 const styles = StyleSheet.create({
   lead: { textAlign: "center" },
-  links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
+  links: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: space.sm },
 });
