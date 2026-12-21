@@ -36,8 +36,16 @@ export default function Stepper({
   const canDown = value > min;
   const canUp = value < max;
 
-  const button = (Glyph: LucideIcon, enabled: boolean, onPress: () => void) => (
-    <PressableScale feedback="selection" hitSlop={4} disabled={!enabled} onPress={onPress} style={styles.button}>
+  const button = (Glyph: LucideIcon, enabled: boolean, onPress: () => void, actionLabel: string) => (
+    <PressableScale
+      feedback="selection"
+      hitSlop={4}
+      disabled={!enabled}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={actionLabel}
+      style={styles.button}
+    >
       <Glyph size={18} strokeWidth={2.25} color={color(enabled ? "text" : "textTertiary")} />
     </PressableScale>
   );
@@ -55,13 +63,13 @@ export default function Stepper({
       }}
       style={[styles.pill, { backgroundColor: color("fill") }]}
     >
-      {button(MinusIcon, canDown, onDecrement)}
+      {button(MinusIcon, canDown, onDecrement, `Decrease ${accessibilityLabel}`)}
       {label === undefined ? null : (
         <Text variant="subhead" weight="700" numeric style={styles.value}>
           {label}
         </Text>
       )}
-      {button(PlusIcon, canUp, onIncrement)}
+      {button(PlusIcon, canUp, onIncrement, `Increase ${accessibilityLabel}`)}
     </View>
   );
 }
