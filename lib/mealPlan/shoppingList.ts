@@ -2,7 +2,7 @@ import { addDays, startOfDay } from "date-fns";
 import type { HouseholdSettings, PantryStaple, ProfileData } from "@/shared/domain";
 import type { DietPlan, DietPlanMealFood, FoodAisle } from "@/shared/plans";
 import { FOOD_GROCERIES, type FoodGrocery } from "@/shared/plans/foodGroceries";
-import { householdScale, isSharedPotFood, sharedBaseDiet } from "@/shared/plans/household";
+import { householdScale, isSharedPotFood, sharedBaseDiets } from "@/shared/plans/household";
 import { isPantryGrocery } from "@/shared/plans/pantry";
 import { findPlanFoodByName } from "@/shared/plans/regionalDatabases";
 import { planDayFor } from "./planDay";
@@ -41,7 +41,9 @@ export function buildShoppingList(
   const totals = new Map<string, ShoppingItem>();
   const start = startOfDay(from);
   const partner = household?.settings?.enabled ? household.settings.partner : undefined;
-  const sharedDiet = partner ? sharedBaseDiet(household?.userDiet ?? plan.dietaryPreference, partner.dietaryPreference) : undefined;
+  const sharedDiets = partner
+    ? sharedBaseDiets(household?.userDiet ?? plan.dietaryPreference, partner.dietaryPreference)
+    : undefined;
   const sharedAllergies = partner
     ? [...new Set([...(household?.userAllergies ?? plan.allergies ?? []), ...(partner.allergies ?? [])])].filter((a) => a !== "none")
     : [];
@@ -51,7 +53,7 @@ export function buildShoppingList(
     for (const meal of planDayFor(plan, addDays(start, i)).meals) {
       for (const food of meal.foods) {
         if (food.grams <= 0) continue;
-        const mult = sharedDiet && !isSharedPotFood(food.name, sharedDiet, sharedAllergies) ? 1 : scale;
+        const mult = sharedDiets && !isSharedPotFood(food.name, sharedDiets, sharedAllergies) ? 1 : scale;
         const scaledGrams = food.grams * mult;
         const groceries = groceriesOf(food.name);
         const parts: FoodGrocery[] = groceries

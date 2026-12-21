@@ -8,7 +8,7 @@ Central tracker for all E2E and QA issues. Each issue has its own detailed file 
 - **Source run:** Fresh release APK v1.2.1 (`assembleRelease`) on physical Android device `irobpz7tjj4dtkw4` (Redmi Note 11 Pro+ / `21091116UI`, Android 13, `1080×2400`, dark mode) against local server `http://192.168.1.32:8000` (Postgres, Valkey, RustFS S3 healthy, `everyonePro: true`), combined with live 21-day API simulations and codebase audits.
 - **Branch:** `fix/e2e-onboarding-blockers` (`ea80ea0` fixes the `RULER_LABEL_HALF` / `RULER_LABEL_FADE` release crash and `OnboardingSkin` `"None"` trap).
 - **Crashes (post-fix `ea80ea0`):** 0 `ReactNativeJS:E` / `ReactHost` / `AndroidRuntime:E` errors across both full male and female fresh-install runs.
-- **Open issues:** **27** (`P0`: 6, `P1`: 17, `P2`: 4)
+- **Open issues:** **26** (`P0`: 5, `P1`: 17, `P2`: 4)
 
 ### Test Personas
 - **Male:** Arjun, 28 y/o (`1998`), `165 cm`, `82 kg`, waist `91 → 94 cm`, `3 or 4 times a week`, `Mostly sitting`, `10 to 24 push-ups`, shape `Soft`, goal `Slim` (`70 kg`, `Steady`), `Non-veg`, `All of India`, `Balanced ₹7,500/mo`. Logged `"2 boiled eggs and 1 bowl poha"` (`413 kcal`), `+250 ml` water, generated 7-day meal plan (`1,966 kcal`).
@@ -21,7 +21,6 @@ Central tracker for all E2E and QA issues. Each issue has its own detailed file 
 | ID | Priority | Status | Persona | Issue |
 | --- | --- | --- | --- | --- |
 | [ISSUE-0035](./issue-0035.md) | P0 | `in_progress` | Both (India free tier) | `india-recipes.json` missing (needs `recipes:prebuild` w/ `GEMINI_API_KEY`); enrichment quota leak fixed |
-| [ISSUE-0037](./issue-0037.md) | P0 | `open` | Both (Vegan + Jain) | Household shared-pot diet picks `"vegan"` over `"jain"` |
 | [ISSUE-0038](./issue-0038.md) | P0 | `open` | Both | Double-counted `"eaten"` plan meals & Undo never reverts food memory |
 | [ISSUE-0039](./issue-0039.md) | P0 | `open` | Both | `PlateauCards` bypasses safety calorie floors & permanently overwrites targets |
 | [ISSUE-0040](./issue-0040.md) | P0 | `open` | Both | Cached entitlement expiry leaves `quota` reporting Paid limits (10/day) |

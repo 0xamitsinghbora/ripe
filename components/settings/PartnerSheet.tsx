@@ -8,7 +8,7 @@ import TextInput from "@/components/ui/TextInput";
 import { getDietaryPreferenceLabel } from "@/lib/mealPlan/labels";
 import { space } from "@/lib/ui/tokens";
 import type { HouseholdPartner, ProfileData } from "@/shared/domain";
-import { decodeHouseholdInvite, sharedBaseDiet } from "@/shared/plans/household";
+import { decodeHouseholdInvite, sharedBaseDiets } from "@/shared/plans/household";
 import { formatNumber } from "@/shared/math";
 
 type Diet = NonNullable<ProfileData["dietaryPreference"]>;
@@ -80,7 +80,9 @@ function PartnerForm({ partner, myDiet, onSave }: Omit<Props, "visible" | "onClo
             ))}
           </View>
           <Text variant="caption" tone="textSecondary">
-            {`You'll share a ${getDietaryPreferenceLabel(sharedBaseDiet(myDiet, diet)).toLowerCase()} dish; extras are cooked for one.`}
+            {`You'll share a ${sharedBaseDiets(myDiet, diet)
+              .map((d) => getDietaryPreferenceLabel(d).toLowerCase())
+              .join(" + ")} dish; extras are cooked for one.`}
           </Text>
         </View>
         <View style={styles.group}>

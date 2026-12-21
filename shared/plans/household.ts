@@ -21,6 +21,9 @@ function normDiet(d: DietaryPreference | undefined): DietaryPreference {
   return d in DIET_STRICTNESS ? d : "none";
 }
 
+const JAIN_EXCLUDED_NAME = /\b(onions?|pyaz|garlic|lahsun|potato(?:es)?|aloo|carrots?|gajar|ginger|adrak|beetroot|radish|mooli|turnip|sweet potato|shakarkandi)\b/i;
+const NON_VEGAN_NAME = /\b(milk|curd|dahi|yogh?urt|paneer|cheese|ghee|butter|lassi|chaas|buttermilk|whey|cream|honey|eggs?|chicken|mutton|lamb|beef|pork|fish|prawns?|shrimp|tuna|salmon)\b/i;
+
 /** Strictest shared dietary base that both household members can eat from one pot. */
 export function sharedBaseDiet(
   dietA: DietaryPreference | undefined,
@@ -28,8 +31,23 @@ export function sharedBaseDiet(
 ): DietaryPreference {
   const a = normDiet(dietA);
   const b = normDiet(dietB);
-  // If one is Jain and the other Vegan, strictly vegetarian-vegan is the base, but for single pot pick stricter:
   return DIET_STRICTNESS[a] >= DIET_STRICTNESS[b] ? a : b;
+}
+
+/**
+ * Full shared-pot dietary constraints. Most pairs collapse to one diet,
+ * while Vegan + Jain requires BOTH (plant-based AND no root veg / alliums).
+ */
+export function sharedBaseDiets(
+  dietA: DietaryPreference | undefined,
+  dietB: DietaryPreference | undefined
+): DietaryPreference[] {
+  const a = normDiet(dietA);
+  const b = normDiet(dietB);
+  if ((a === "vegan" && b === "jain") || (a === "jain" && b === "vegan")) {
+    return ["vegan", "jain"];
+  }
+  return [sharedBaseDiet(a, b)];
 }
 
 /** Combined calorie scaling factor for shared-pot dishes: 1 for self + partner ratio clamped reasonably. */
@@ -43,12 +61,18 @@ export function householdScale(userKcal: number, partnerKcal?: number): { total:
 /** Whether a planned food fits into the household's shared cooking pot. */
 export function isSharedPotFood(
   foodName: string,
-  baseDiet: DietaryPreference,
+  baseDiet: DietaryPreference | readonly DietaryPreference[],
   combinedAllergies: readonly string[]
 ): boolean {
+  const diets: readonly DietaryPreference[] = typeof baseDiet === "string" ? [baseDiet] : baseDiet;
   const tmpl = findPlanFoodByName(foodName);
-  if (!tmpl) return true;
-  return isFoodAllowed(tmpl, baseDiet, [...combinedAllergies]);
+  if (!tmpl) {
+    if (diets.includes("jain") && JAIN_EXCLUDED_NAME.test(foodName)) return false;
+    if (diets.includes("vegan") && NON_VEGAN_NAME.test(foodName)) return false;
+    return true;
+  }
+  const allergies = [...combinedAllergies];
+  return diets.every((diet) => isFoodAllowed(tmpl, diet, allergies));
 }
 
 type CookBriefMeal = {
@@ -61,6 +85,7 @@ type CookBriefMeal = {
 type HouseholdCookBrief = {
   partnerName: string;
   baseDiet: DietaryPreference;
+  baseDiets: DietaryPreference[];
   totalScale: number;
   meals: CookBriefMeal[];
 };
@@ -73,7 +98,8 @@ export function buildHouseholdCookBrief(
   userKcal: number,
   partner: HouseholdPartner
 ): HouseholdCookBrief {
-  const baseDiet = sharedBaseDiet(userDiet, partner.dietaryPreference);
+  const baseDiets = sharedBaseDiets(userDiet, partner.dietaryPreference);
+  const baseDiet = baseDiets[0] ?? "none";
   const combinedAllergies = [...new Set([...(userAllergies ?? []), ...(partner.allergies ?? [])])].filter(
     (a) => a !== "none"
   );
@@ -82,12 +108,13 @@ export function buildHouseholdCookBrief(
   return {
     partnerName: partner.name.trim() || "Partner",
     baseDiet,
+    baseDiets,
     totalScale: total,
     meals: meals.map((meal) => {
       const sharedFoods: { name: string; combinedGrams: number }[] = [];
       const separateFoods: { name: string; grams: number }[] = [];
       for (const food of meal.foods) {
-        if (isSharedPotFood(food.name, baseDiet, combinedAllergies)) {
+        if (isSharedPotFood(food.name, baseDiets, combinedAllergies)) {
           sharedFoods.push({ name: food.name, combinedGrams: Math.round(food.grams * total) });
         } else {
           separateFoods.push({ name: food.name, grams: Math.round(food.grams) });
@@ -105,7 +132,8 @@ export function buildHouseholdCookBrief(
 
 /** Formats the household cook brief into a clean, shareable WhatsApp/clipboard note. */
 export function formatHouseholdCookText(brief: HouseholdCookBrief): string {
-  const header = `Kitchen brief (For 2 with ${brief.partnerName} · ${brief.baseDiet} shared base)`;
+  const label = brief.baseDiets.length > 1 ? brief.baseDiets.join(" + ") : brief.baseDiet;
+  const header = `Kitchen brief (For 2 with ${brief.partnerName} · ${label} shared base)`;
   const lines = brief.meals.map((m) => {
     const shared = m.sharedFoods.map((f) => `${f.name} (${f.combinedGrams} g)`).join(" + ");
     const sep = m.separateFoods.length
