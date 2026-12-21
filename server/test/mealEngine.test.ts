@@ -22,6 +22,7 @@ import { TOLERANCE,
   expandAvoidTerms,
   fiberBand,
   applyWeekendBankingTargets,
+  areFoodsCompatible,
   generateRulesMealPlan,
   isAvoided,
   isStaple,
@@ -1418,5 +1419,28 @@ describe("skipping breakfast", () => {
 
   test("leaving it off keeps today's plans exactly", () => {
     assert.deepEqual(plan(indian({ mealsPerDay: 3 })), plan(indian({ mealsPerDay: 3, skipBreakfast: false })));
+  });
+});
+
+describe("culinary pairing compatibility", () => {
+  const foods = new Map(getFoodDatabaseForCulinary("indian").database.map((f) => [f.name, f]));
+  const get = (name: string) => {
+    const f = foods.get(name);
+    assert.ok(f, `missing food ${name}`);
+    return f;
+  };
+
+  test("blocks jarring cross-region curries, one-pot clashes, and chaat with sabzi/rice", () => {
+    assert.equal(areFoodsCompatible(get("Macher Jhol (Bengali Fish Curry)"), get("Sambar (Toor Dal & Vegetables)")), false);
+    assert.equal(areFoodsCompatible(get("Macher Jhol (Bengali Fish Curry)"), get("Masala Vegetable Oats Khichdi")), false);
+    assert.equal(areFoodsCompatible(get("Tawa Rohu / Surmai Fish Fillet"), get("Steamed Idli")), false);
+    assert.equal(areFoodsCompatible(get("Sprouted Moong Chaat with Lemon"), get("Curd Rice (Thayir Sadam)")), false);
+    assert.equal(areFoodsCompatible(get("Sprouted Moong Chaat with Lemon"), get("Sautéed Palak (Spinach Saag)")), false);
+  });
+
+  test("allows natural Indian pairings", () => {
+    assert.equal(areFoodsCompatible(get("Macher Jhol (Bengali Fish Curry)"), get("Steamed White Rice (Sona Masoori)")), true);
+    assert.equal(areFoodsCompatible(get("Masala Vegetable Oats Khichdi"), get("Hung Curd (Low-Fat Chakka)")), true);
+    assert.equal(areFoodsCompatible(get("Sprouted Moong Chaat with Lemon"), get("Kachumber Salad (Cucumber & Tomato with Lemon)")), true);
   });
 });

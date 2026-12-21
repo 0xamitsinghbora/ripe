@@ -24,7 +24,8 @@ export function nextPrepCard(
   const evening = weekPrep(plan, today).at(0);
   if (!evening) return { title: "Prep ahead", detail: "Nothing to soak this week" };
   const [task, ...others] = evening.tasks;
-  const label = formatPrepTask(task.kind, foodName(task.food).replace(/\s*\(.*?\)/g, ""));
+  const baseLabel = formatPrepTask(task.kind, foodName(task.food).replace(/\s*\(.*?\)/g, ""));
+  const label = task.mealType ? `${baseLabel} for ${task.mealType}` : baseLabel;
   return {
     title: differenceInCalendarDays(evening.date, today) === 0 ? "Prep tonight" : `Prep on ${format(evening.date, "EEEE")}`,
     detail: others.length > 0 ? `${label}, and ${others.length} more` : label,
