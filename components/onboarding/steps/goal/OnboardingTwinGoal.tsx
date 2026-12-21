@@ -14,6 +14,7 @@ import { planFields, projectFor } from "@/lib/body/goalPlan";
 import { ADULT_AGE, getGoalOptions, getRecommendedGoal, type GoalOption } from "@/lib/body/goals";
 import { MATERNITY_GOAL_NOTE } from "@/lib/body/maternityCopy";
 import { getMinBodyFat, PACES, UNDERWEIGHT_BMI, type Pace } from "@/lib/nutrition/bodyProjection";
+import { plannedWorkouts } from "@/lib/nutrition/buildNutritionInputs";
 import { goalBreakdown } from "@/lib/nutrition/goalDisplay";
 import { formatPlanTime } from "@/lib/nutrition/planTime";
 import { space } from "@/lib/ui/tokens";
@@ -32,17 +33,34 @@ const GOAL_LABELS: Record<GoalOption["key"], string> = {
   ultra_lean: "Very lean",
 };
 
-const GAIN_PACE_COPY: Record<Pace, string> = {
-  slow: "A small extra in calories. Slower, but easiest to keep up.",
-  standard: "A moderate extra in calories and 3 to 5 workouts a week.",
-  fast: "The most that still builds lean muscle, and 6 or more workouts a week.",
-};
+const WORKOUT_PACE_PHRASE = {
+  "0-2": "up to 2 workouts a week",
+  "3-5": "3 to 5 workouts a week",
+  "6+": "6 or more workouts a week",
+} as const;
 
-const LOSE_PACE_COPY: Record<Pace, string> = {
-  slow: "A small calorie cut. Slower, but easiest to keep up.",
-  standard: "A moderate calorie cut and 3 to 5 workouts a week.",
-  fast: "The biggest safe calorie cut, and 6 or more workouts a week.",
-};
+function paceDescription(
+  pace: Pace,
+  isGainOnly: boolean,
+  activityLevel: NonNullable<OnboardingTwinGoalActivity>,
+): string {
+  const workouts = WORKOUT_PACE_PHRASE[plannedWorkouts({ activityLevel, pace })];
+  if (pace === "slow") {
+    return isGainOnly
+      ? "A small extra in calories. Slower, but easiest to keep up."
+      : "A small calorie cut. Slower, but easiest to keep up.";
+  }
+  if (pace === "standard") {
+    return isGainOnly
+      ? `A moderate extra in calories and ${workouts}.`
+      : `A moderate calorie cut and ${workouts}.`;
+  }
+  return isGainOnly
+    ? `The most that still builds lean muscle, and ${workouts}.`
+    : `The biggest safe calorie cut, and ${workouts}.`;
+}
+
+type OnboardingTwinGoalActivity = Parameters<typeof plannedWorkouts>[0]["activityLevel"];
 
 /** Same picture and nearly the same weight: not a choice anyone could make. */
 const SAME_WEIGHT_KG = 1;
@@ -248,7 +266,7 @@ export default function OnboardingTwinGoal() {
               }}
             />
             <Text variant="caption" tone="textSecondary" style={styles.centered}>
-              {(isGainOnly ? GAIN_PACE_COPY : LOSE_PACE_COPY)[pace]}
+              {paceDescription(pace, isGainOnly, activityLevel)}
               {isLifestyleManaged ? " Steady pace keeps hormones and energy supported." : ""}
             </Text>
           </View>

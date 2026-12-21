@@ -35,10 +35,11 @@ type Answers = {
 
 function startAnswers(data: ProfileData | undefined): Answers {
   const kit = activeWorkoutKit(data);
+  const defaultMinutes = kit.sessionMinutes ?? (data?.weeklyWorkouts === "0-2" ? 45 : undefined);
   return {
     goal: planGoalOf(data),
     weekdays: trainingDaysOf(data),
-    minutes: nearestLength(kit.sessionMinutes),
+    minutes: nearestLength(defaultMinutes),
     equipment: normalizeEquipment(kit.equipment),
     maxDumbbellKg: data?.maxDumbbellKg,
     injuries: data?.injuries ?? [],
