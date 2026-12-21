@@ -54,6 +54,7 @@ export default function useCravingSlot(params: { day?: string; index?: string })
       floor: dayFloor(data, targets.calories),
       existing: adjustments,
       pause,
+      weekendBanking: data?.weekendBanking === true,
     });
   };
 

@@ -28,6 +28,7 @@ export function realThingOffer(input: {
   floor: number;
   existing?: readonly DayAdjustment[];
   pause?: PlanPause;
+  weekendBanking?: boolean;
 }): RealThingOffer {
   const extra = Math.max(0, Math.round(input.usualCalories - input.plannedCalories));
   // Under 100 kcal is noise in a day's eating: no trims, no fuss.
@@ -41,6 +42,7 @@ export function realThingOffer(input: {
     floor: input.floor,
     existing: input.existing,
     pause: input.pause,
+    weekendBanking: input.weekendBanking,
   });
   if (trims.length === 0) return { extra, trims, note: "Enjoy it. We won't cut your next days." };
   if (trims.length === 1) return { extra, trims, note: `We'll trim tomorrow by ${-trims[0].kcal}.` };
