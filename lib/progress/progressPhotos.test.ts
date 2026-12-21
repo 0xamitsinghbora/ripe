@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { compareCaption, comparePair, photoDue, photosOfPose, weightForPhoto, type ProgressPhoto } from "./progressPhotos";
+import {
+  compareCaption,
+  comparePair,
+  isPhotoPose,
+  photoDue,
+  photosOfGroup,
+  photosOfPose,
+  weightForPhoto,
+  type ProgressPhoto,
+} from "./progressPhotos";
 
 const DAY = 86_400_000;
 const photo = (id: string, day: number, pose: ProgressPhoto["pose"] = "front", weightKg?: number): ProgressPhoto => ({
@@ -38,6 +47,26 @@ describe("progress photos", () => {
     assert.equal(photoDue([], 0), true);
     assert.equal(photoDue(photos, 43 * DAY), false);
     assert.equal(photoDue(photos, 44 * DAY), true);
+  });
+
+  it("supports face photos and groups body vs face photos", () => {
+    const withFace = [...photos, photo("f1", 2, "face"), photo("f2", 20, "face")];
+    assert.deepEqual(
+      photosOfPose(withFace, "face").map((p) => p.id),
+      ["f1", "f2"],
+    );
+    assert.deepEqual(
+      photosOfGroup(withFace, "face").map((p) => p.id),
+      ["f1", "f2"],
+    );
+    assert.deepEqual(
+      photosOfGroup(withFace, "body").map((p) => p.id),
+      ["c", "a", "s", "b"],
+    );
+    assert.equal(isPhotoPose("face"), true);
+    assert.equal(isPhotoPose("front"), true);
+    assert.equal(isPhotoPose("other"), false);
+    assert.equal(isPhotoPose(undefined), false);
   });
 });
 

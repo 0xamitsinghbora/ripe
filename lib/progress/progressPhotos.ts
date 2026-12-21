@@ -1,8 +1,13 @@
 import { weightInUnit } from "@/lib/units/conversions";
 import type { WeightUnit } from "@/shared/domain";
 
-export const PHOTO_POSES = ["front", "side", "back"] as const;
+export const PHOTO_POSES = ["front", "side", "back", "face"] as const;
 export type PhotoPose = (typeof PHOTO_POSES)[number];
+export const BODY_POSES = ["front", "side", "back"] as const;
+
+export function isPhotoPose(value: string | undefined): value is PhotoPose {
+  return value !== undefined && (PHOTO_POSES as readonly string[]).includes(value);
+}
 
 /** A progress photo. Kept on this phone only: never uploaded or synced. */
 export type ProgressPhoto = {
@@ -22,6 +27,11 @@ const DAY_MS = 86_400_000;
 /** One pose's photos, oldest first. */
 export function photosOfPose(photos: readonly ProgressPhoto[], pose: PhotoPose): ProgressPhoto[] {
   return photos.filter((p) => p.pose === pose).sort((a, b) => a.takenAt - b.takenAt);
+}
+
+/** Photos split into body (front/side/back) or face/skin. */
+export function photosOfGroup(photos: readonly ProgressPhoto[], group: "body" | "face"): ProgressPhoto[] {
+  return photos.filter((p) => (group === "face" ? p.pose === "face" : p.pose !== "face"));
 }
 
 /**
