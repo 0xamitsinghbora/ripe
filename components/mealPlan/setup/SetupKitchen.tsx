@@ -22,7 +22,7 @@ export default function SetupKitchen({ setup }: { setup: PlanSetup }) {
   const partner = data?.household?.enabled ? data.household.partner : undefined;
 
   return (
-    <OnboardingStep title="Your kitchen" description="Recipes fit the time and tools you have.">
+    <OnboardingStep title="Your kitchen" description="Recipes fit your cooking time, appliances, and pantry.">
       <CookingPicker
         value={answers}
         hasFridge={answers.appliances.includes("fridge")}
