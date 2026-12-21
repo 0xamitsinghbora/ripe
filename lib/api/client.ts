@@ -322,9 +322,19 @@ export function reportFood(report: FoodReportRequest): Promise<void> {
   return request("/v1/foods/reports", { body: report });
 }
 
-/** Server status: the minimum app version still allowed to run. */
-export function getHealth(): Promise<HealthResponse> {
-  return request("/health");
+const HEALTH_CACHE_MS = 15_000;
+let cachedHealth: { value: HealthResponse; at: number } | null = null;
+
+/** Server status: the minimum app version still allowed to run. Coalesced and briefly cached. */
+export async function getHealth(): Promise<HealthResponse> {
+  if (cachedHealth && Date.now() - cachedHealth.at < HEALTH_CACHE_MS) {
+    return cachedHealth.value;
+  }
+  return coalesceInFlight(storage, "health", async () => {
+    const value = await request<HealthResponse>("/health");
+    cachedHealth = { value, at: Date.now() };
+    return value;
+  });
 }
 
 export function analyzeLabel(label: string, personal?: PersonalContext): Promise<MealAnalysis> {
