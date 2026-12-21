@@ -88,8 +88,8 @@ const WAIST_MIN_AGE = 18;
  * Relative Fat Mass (Woolcott & Bergman, 2018) from a trouser size: needs only
  * height and waist, and tells fat from muscle where BMI can't.
  */
-function trouserBodyFat(sex: ProfileData["sex"], height: number, size: number): number {
-  const waist = inToM(size + TROUSER_EXTRA_IN);
+function trouserBodyFat(sex: ProfileData["sex"], height: number, size: number, measured?: boolean): number {
+  const waist = inToM(measured ? size : size + TROUSER_EXTRA_IN);
   return 64 - (20 * height) / waist + (sex === "female" ? 12 : 0);
 }
 
@@ -201,7 +201,7 @@ export default function assessBody(data: BodyFacts): BodyAssessment {
     trouser === undefined
       ? undefined
       : trained +
-        (trouserBodyFat(sex, height, trouser) - trained) *
+        (trouserBodyFat(sex, height, trouser, data.trouser?.measured) - trained) *
           (isNewLifter ? WAIST_WEIGHT.untrained : WAIST_WEIGHT.lifter);
   const measured = navyBodyFat({ sex, height, weight, age, neck: data.neck, waist: data.waist, hip: data.hip });
   // Weight changed since the tape came out: most of the change is fat.

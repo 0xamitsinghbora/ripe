@@ -501,8 +501,8 @@ export type ProfileData = {
   healthConsentAt?: number;
   /** Weight when the tape was last used. */
   tapeWeight?: number;
-  /** Trouser waist size in inches, as the user remembers it, and their weight then. */
-  trouser?: { size: number; weight: number };
+  /** Trouser waist size in inches, as the user remembers it, and their weight then. `measured: true` omits the vanity offset. */
+  trouser?: { size: number; weight: number; measured?: boolean };
   /** The picture the user said looks most like them, and their weight then. */
   look?: {
     key: "ultra_lean" | "lean" | "fit" | "average" | "obese" | "severely_obese";

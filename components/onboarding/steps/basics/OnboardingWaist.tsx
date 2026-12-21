@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Path } from "react-native-svg";
@@ -13,7 +13,7 @@ import { getCurrentTrouser, neutralTrouserSize } from "@/lib/body/assessBody";
 import { getAvatar } from "@/lib/body/avatars";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
-import { inToCm } from "@/lib/units/conversions";
+import { cmToIn, inToCm } from "@/lib/units/conversions";
 import { clamp } from "@/shared/math";
 import { useAdvance } from "../../OnboardingAdvance";
 import OnboardingStep from "../../OnboardingStep";
@@ -51,20 +51,17 @@ export default function OnboardingWaist() {
   const minCm = Math.round(inToCm(min));
   const maxCm = Math.round(inToCm(max));
 
-  // Once, on first arrival: save the starting size unless they already
-  // skipped it earlier.
-  const savedOnArrival = useRef(false);
-  useEffect(() => {
-    if (savedOnArrival.current) return;
-    savedOnArrival.current = true;
-    if (picked.waist) return;
+  const save = (size: number, measured = false) => {
     markPicked("waist");
-    if (isInRange) return;
-    setData((prev) => ({ ...prev, trouser: { size: start, weight: prev.weight } }));
-  }, [isInRange, start, setData, picked.waist, markPicked]);
+    setData((prev) => ({
+      ...prev,
+      trouser: { size: clamp(size, min, max), weight: prev.weight, ...(measured ? { measured: true } : {}) },
+    }));
+  };
 
-  const save = (size: number) => {
-    setData((prev) => ({ ...prev, trouser: { size: clamp(size, min, max), weight: prev.weight } }));
+  const stepCm = (deltaCm: number) => {
+    const nextCm = clamp(shownCm + deltaCm, minCm, maxCm);
+    save(cmToIn(nextCm), true);
   };
 
   return (
@@ -95,8 +92,12 @@ export default function OnboardingWaist() {
             <Text weight="700">{sex === "female" ? "Check your waist" : "Check your jeans"}</Text>
             <Text variant="caption" tone="textSecondary">
               {sex === "female"
-                ? "The number on mid-rise jeans (like 28), or measure your natural waist. Wearing S/M/L? Skip for now."
-                : "The waist number on the label, like 32."}
+                ? isCm
+                  ? "Measure your natural waist (like 71 cm). Wearing S/M/L? Skip for now."
+                  : "The number on mid-rise jeans (like 28), or measure your natural waist. Wearing S/M/L? Skip for now."
+                : isCm
+                  ? "Measure around your waist (like 81 cm)."
+                  : "The waist number on the label, like 32."}
             </Text>
           </View>
         </Surface>
@@ -111,10 +112,12 @@ export default function OnboardingWaist() {
             max={isCm ? maxCm : max}
             accessibilityLabel={isCm ? "Waist size in centimetres" : "Waist size in inches"}
             onDecrement={() => {
-              save(shown - 1);
+              if (isCm) stepCm(-1);
+              else save(shown - 1);
             }}
             onIncrement={() => {
-              save(shown + 1);
+              if (isCm) stepCm(1);
+              else save(shown + 1);
             }}
           />
           <View style={styles.unitToggle}>
