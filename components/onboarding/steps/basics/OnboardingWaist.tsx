@@ -85,10 +85,10 @@ export default function OnboardingWaist() {
             </Svg>
           </View>
           <View style={styles.guideText}>
-            <Text weight="700">Check your jeans</Text>
+            <Text weight="700">{sex === "female" ? "Check your waist" : "Check your jeans"}</Text>
             <Text variant="caption" tone="textSecondary">
               {sex === "female"
-                ? "The waist number on the label, like 28."
+                ? "The number on mid-rise jeans (like 28), or measure your natural waist. Wearing S/M/L? Skip for now."
                 : "The waist number on the label, like 32."}
             </Text>
           </View>
