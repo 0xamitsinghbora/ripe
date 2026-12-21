@@ -241,6 +241,12 @@ const DIRECT_WHY: Record<Motivation, Record<Moment, string>> = {
     nudge1: "Every day you skip is one less before your big day.",
     nudge2: "Picture the photos. Now log your next meal.",
   },
+  skin: {
+    streak: "You picked clearer skin. Stay steady with today's meal.",
+    nudge0: "Steady food helps over time. Log what you eat today.",
+    nudge1: "One skipped day won't undo much. Get back to your plan.",
+    nudge2: "Back to steady meals today. Start with the next one.",
+  },
   prove: {
     streak: "You said you have something to prove. Prove it tonight.",
     nudge0: "You said you had something to prove. They're watching. So are you.",
@@ -293,6 +299,12 @@ const FOCUS_WHY: Record<Motivation, Record<Moment, string>> = {
     nudge0: "Your big day is still on the calendar—one quick log keeps you on pace.",
     nudge1: "Reset today with one logged meal to stay steady for your big day.",
     nudge2: "Still time before your big day—start fresh with your next meal.",
+  },
+  skin: {
+    streak: "Stay steady for your skin goal—log one meal before bed.",
+    nudge0: "Steady, balanced meals add up over time—log one meal today.",
+    nudge1: "Reset today with one simple meal from your plan.",
+    nudge2: "Ready when you are—start fresh with your next meal.",
   },
   prove: {
     streak: "Keep your promise to yourself—one quick log before midnight.",

@@ -1,0 +1,12 @@
+# Settings: Skin concerns and simple AM/PM routine.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/skin"
+      SCREEN: "screen-settings-skin"
+- extendedWaitUntil:
+    visible: "(See Ripe Pro|Add skin concerns)"
+    timeout: 15000

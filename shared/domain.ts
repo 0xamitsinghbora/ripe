@@ -336,6 +336,19 @@ export function maternityOf(data: { maternity?: MaternityStage; sex?: "male" | "
 /** Non-blocking lifestyle-managed borderline conditions. */
 export const LIFESTYLE_CONDITIONS = ["pcos", "hypothyroidism", "prediabetes"] as const;
 export type LifestyleCondition = (typeof LIFESTYLE_CONDITIONS)[number];
+
+/** Skin concerns that gently bias food choices and show a simple AM/PM routine. */
+export const SKIN_CONCERNS = ["acne", "oily", "dry", "dull", "pigmentation", "sensitive"] as const;
+export type SkinConcern = (typeof SKIN_CONCERNS)[number];
+
+/** Drops unknown values, removes duplicates, and keeps canonical order. */
+export function normalizeSkinConcerns(raw: unknown): SkinConcern[] {
+  if (!Array.isArray(raw)) return [];
+  const picked = new Set(
+    raw.filter((c): c is SkinConcern => (SKIN_CONCERNS as readonly unknown[]).includes(c)),
+  );
+  return SKIN_CONCERNS.filter((c) => picked.has(c));
+}
 /** The deepest calorie cut allowed while a lifestyle condition is managed. */
 export const LIFESTYLE_MAX_DEFICIT_RATIO = 0.2;
 /** Days of data a lifestyle condition needs before calibrating, against 14 otherwise (noisier weight). */
@@ -581,6 +594,8 @@ export type ProfileData = {
   injuries?: WorkoutInjury[];
   /** Non-blocking doctor-cleared lifestyle conditions (PCOS, controlled hypothyroidism, prediabetes). */
   lifestyleConditions?: LifestyleCondition[];
+  /** Skin concerns: food-first plan nudges and a simple product-type routine. Kept separate from medical conditions. */
+  skinConcerns?: SkinConcern[];
 };
 
 export type PhysiqueArchetypeKey =
@@ -595,7 +610,7 @@ export type PhysiqueArchetypeKey =
 export const DAILY_MOVEMENTS = ["desk", "walking", "on_feet", "manual"] as const;
 export type DailyMovement = (typeof DAILY_MOVEMENTS)[number];
 
-export const MOTIVATIONS = ["health", "family", "confidence", "strength", "event", "prove"] as const;
+export const MOTIVATIONS = ["health", "family", "confidence", "strength", "skin", "event", "prove"] as const;
 export type Motivation = (typeof MOTIVATIONS)[number];
 
 /**

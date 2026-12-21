@@ -34,6 +34,7 @@ const REASONS: Record<Motivation, string> = {
   family: "your family",
   confidence: "feeling good in the mirror",
   strength: "getting stronger",
+  skin: "clearer skin",
   event: "your big day",
   prove: "proving it to yourself",
 };

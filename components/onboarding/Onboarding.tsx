@@ -135,6 +135,7 @@ export default function Onboarding() {
       healthConsentAt: data.healthConsentAt,
       goalOption: data.goalOption,
       lifestyleConditions: data.lifestyleConditions,
+      skinConcerns: data.skinConcerns,
       maternity: maternityOf(data),
       weekendBanking: data.weekendBanking,
       pace: data.pace,

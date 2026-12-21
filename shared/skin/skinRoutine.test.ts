@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { SKIN_CONCERNS, type SkinConcern } from "../domain";
+import { skinRoutine, type SkinRoutine } from "./skinRoutine";
+
+const hasRetinoid = (r: SkinRoutine) =>
+  [...r.am, ...r.pm, ...r.notes.map((label) => ({ label, detail: "" }))].some((s) =>
+    /retinol|retinoid|tretinoin|adapalene|isotretinoin/i.test(`${s.label} ${s.detail}`),
+  );
+
+const assertInvariants = (r: SkinRoutine, label: string) => {
+  assert.ok(r.am.length >= 3 && r.am.length <= 4, `${label}: AM step count ${r.am.length}`);
+  assert.ok(r.pm.length >= 2 && r.pm.length <= 4, `${label}: PM step count ${r.pm.length}`);
+  assert.equal(r.am.at(-1)?.kind, "sunscreen", `${label}: AM must end with sunscreen`);
+  assert.match(r.am.at(-1)?.label ?? "", /SPF 30\+/i, `${label}: sunscreen must be SPF 30+`);
+  assert.ok(
+    r.pm.filter((s) => s.kind === "treatment").length <= 1,
+    `${label}: at most one PM active`,
+  );
+  assert.ok(
+    r.am.filter((s) => s.kind === "treatment").length <= 1,
+    `${label}: at most one AM active`,
+  );
+  assert.equal(hasRetinoid(r), false, `${label}: retinoids must never appear`);
+  assert.ok(
+    r.notes.some((n) => /2 weeks/i.test(n)),
+    `${label}: missing 2-week note`,
+  );
+  assert.ok(
+    r.notes.some((n) => /patch test/i.test(n)),
+    `${label}: missing patch test note`,
+  );
+};
+
+void test("empty and undefined return the base AM/PM routine", () => {
+  for (const input of [undefined, [] as SkinConcern[]]) {
+    const r = skinRoutine(input);
+    assertInvariants(r, String(input));
+    assert.deepEqual(
+      r.am.map((s) => s.kind),
+      ["cleanser", "moisturiser", "sunscreen"],
+    );
+    assert.deepEqual(
+      r.pm.map((s) => s.kind),
+      ["cleanser", "moisturiser"],
+    );
+  }
+});
+
+void test("every concern alone satisfies all invariants", () => {
+  for (const concern of SKIN_CONCERNS) {
+    assertInvariants(skinRoutine([concern]), concern);
+    assertInvariants(skinRoutine([concern], { maternity: true }), `${concern}+maternity`);
+  }
+});
+
+void test("every pair of concerns satisfies all invariants", () => {
+  for (let i = 0; i < SKIN_CONCERNS.length; i++) {
+    for (let j = i + 1; j < SKIN_CONCERNS.length; j++) {
+      const pair: SkinConcern[] = [SKIN_CONCERNS[i], SKIN_CONCERNS[j]];
+      assertInvariants(skinRoutine(pair), pair.join("+"));
+      assertInvariants(skinRoutine(pair, { maternity: true }), `${pair.join("+")}+maternity`);
+    }
+  }
+});
+
+void test("sensitive wins over all other concerns and removes every active", () => {
+  const r = skinRoutine(SKIN_CONCERNS);
+  assertInvariants(r, "all+sensitive");
+  assert.equal(
+    r.am.some((s) => s.kind === "treatment"),
+    false,
+  );
+  assert.equal(
+    r.pm.some((s) => s.kind === "treatment"),
+    false,
+  );
+  assert.match(r.am[0].label, /fragrance-free/i);
+  assert.match(r.pm[0].label, /fragrance-free/i);
+  assert.match(r.am[1].label, /fragrance-free/i);
+  assert.match(r.pm[1].label, /fragrance-free/i);
+});
+
+void test("acne + pigmentation uses one PM active: azelaic acid", () => {
+  const r = skinRoutine(["acne", "pigmentation"]);
+  assertInvariants(r, "acne+pigmentation");
+  const pmActives = r.pm.filter((s) => s.kind === "treatment");
+  assert.equal(pmActives.length, 1);
+  assert.match(pmActives[0].label, /azelaic acid/i);
+});
+
+void test("oily + dry (combination) uses gel cleanser, light moisturiser and patch note", () => {
+  const r = skinRoutine(["oily", "dry"]);
+  assertInvariants(r, "oily+dry");
+  assert.match(r.am[0].label, /gel/i);
+  assert.match(r.pm[0].label, /gel/i);
+  assert.match(r.am.find((s) => s.kind === "moisturiser")?.label ?? "", /light/i);
+  assert.ok(r.notes.some((n) => /richer cream on dry patches/i.test(n)));
+});
+
+void test("maternity swaps salicylic acid and benzoyl peroxide for azelaic acid with doctor note", () => {
+  const regular = skinRoutine(["acne"]);
+  assert.match(regular.pm.find((s) => s.kind === "treatment")?.label ?? "", /salicylic|benzoyl/i);
+
+  const mat = skinRoutine(["acne"], { maternity: true });
+  assertInvariants(mat, "acne+maternity");
+  const pmText = mat.pm.map((s) => `${s.label} ${s.detail}`).join(" ");
+  assert.doesNotMatch(pmText, /salicylic|benzoyl/i);
+  assert.match(pmText, /azelaic acid/i);
+  assert.ok(mat.notes.some((n) => /doctor.*pregnant or breastfeeding/i.test(n)));
+});

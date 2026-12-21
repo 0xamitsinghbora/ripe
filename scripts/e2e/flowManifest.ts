@@ -365,4 +365,9 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     group: "settings",
     routes: ["app/app/_layout.tsx", "app/app/(settings)/account.tsx"],
   },
+  {
+    id: "74-settings-skin",
+    group: "settings",
+    routes: ["app/app/(settings)/skin.tsx"],
+  },
 ];

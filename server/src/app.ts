@@ -38,7 +38,7 @@ import {
   type WorkoutProgressionResponse,
 } from "../../shared/api";
 import { DAY_MS, HOUR_MS, dayOf, fnv1a32, normalizeName, round1 } from "../../shared/math";
-import { dayRollover, maternityOf, CHECK_IN_HOLD_REASONS, KITCHEN_APPLIANCES, LIFESTYLE_CONDITIONS, LEARNED_UNITS, TRAINING_FOCUSES, WEIGHT_UNITS, WORKOUT_EQUIPMENT, WORKOUT_INJURIES, type Profile, type ProfileData, type WeightUnit } from "../../shared/domain";
+import { dayRollover, maternityOf, CHECK_IN_HOLD_REASONS, KITCHEN_APPLIANCES, LIFESTYLE_CONDITIONS, LEARNED_UNITS, SKIN_CONCERNS, TRAINING_FOCUSES, WEIGHT_UNITS, WORKOUT_EQUIPMENT, WORKOUT_INJURIES, type Profile, type ProfileData, type WeightUnit } from "../../shared/domain";
 import buildNutritionInputs, { isSameActivity } from "../../shared/nutrition/buildNutritionInputs";
 import { computeEnergy } from "../../shared/nutrition/computeNutritionTargets";
 import { checkInFacts, formatCheckInFallbackNarrative } from "../../shared/nutrition/checkInNarrative";
@@ -432,6 +432,7 @@ const CoachAskSchema = z.object({
       injuries: z.array(shortText(30)).max(12).optional(),
       menopauseStage: shortText(30).optional(),
       conditions: z.array(shortText(40)).max(10).optional(),
+      skinConcerns: z.array(z.enum(SKIN_CONCERNS)).max(SKIN_CONCERNS.length).optional(),
       motivations: z.array(shortText(30)).max(8).optional(),
       eventDaysLeft: z.number().int().min(1).max(3650).optional(),
       cookingMinutes: z.number().int().min(5).max(240).optional(),

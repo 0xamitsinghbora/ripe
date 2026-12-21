@@ -7,7 +7,7 @@ import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
 import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
 import { startJourney } from "@/lib/nutrition/checkpoints";
 import { adaptationState } from "@/shared/plans/adaptation";
-import type { MenopauseStage, Profile, ProfileData, TapeEntry, Targets } from "@/shared/domain";
+import { normalizeSkinConcerns, type MenopauseStage, type Profile, type ProfileData, type SkinConcern, type TapeEntry, type Targets } from "@/shared/domain";
 
 /** MMKV-backed persistence for the single local user profile. */
 
@@ -172,6 +172,14 @@ export function setMenopauseStage(stage: MenopauseStage | undefined): void {
   const data: ProfileData = { ...profile.data, menopauseStage: stage };
   const plan = computeNutritionTargets(buildNutritionInputs(data, Date.now()));
   saveProfile({ ...profile, data, ...withPlanTargets(profile, data, plan) });
+}
+
+/** Updates skin concerns without altering calorie, macro or water targets. */
+export function setSkinConcerns(concerns: readonly SkinConcern[] | undefined): void {
+  const profile = getProfile();
+  if (!profile.data) return;
+  const next = concerns === undefined ? undefined : normalizeSkinConcerns(concerns);
+  saveProfile({ ...profile, data: { ...profile.data, skinConcerns: next } });
 }
 
 /** What `setTargets`, `resetTargets` and `setHoldsTargets` change, for Undo. */

@@ -11,6 +11,8 @@ import { useFamily } from "@/lib/family/familySync";
 import { useHealthState } from "@/lib/health/healthConnect";
 import { useNotificationSettings } from "@/lib/notifications/notifications";
 import { remindersValue } from "@/lib/notifications/reminderSummary";
+import { useEntitlementState } from "@/lib/pricing/entitlementStore";
+import { skinSettingsValue } from "@/lib/skin/skinSettingsValue";
 import type { ProfileData } from "@/shared/domain";
 
 const THEME_NAMES = { system: "Match phone", light: "Light", dark: "Dark" } as const;
@@ -23,6 +25,7 @@ export default function ProfileSettingsRows({ data, now }: { data: ProfileData |
   const family = useFamily();
   const cycle = useCycleLog();
   const { preference } = useTheme();
+  const { isPaid } = useEntitlementState();
   const [isTravelOpen, setIsTravelOpen] = useState(false);
   const people = family?.members.length;
 
@@ -87,6 +90,13 @@ export default function ProfileSettingsRows({ data, now }: { data: ProfileData |
             }}
           />
         ) : null}
+        <ListRow
+          title="Skin"
+          value={isPaid ? skinSettingsValue(data?.skinConcerns) : "Pro"}
+          onPress={() => {
+            router.push("/app/(settings)/skin");
+          }}
+        />
       </ListSection>
       {/* Outside the group: a child there would get a row separator. */}
       <TravelSheet

@@ -8,7 +8,7 @@
 
 import type { Family, FamilyMemberStatus, FamilyPrepMeal, FamilyPrepMealGroup } from "./family";
 import type { BarcodeProduct } from "./barcode";
-import type { Goal, KitchenAppliance, LearnedUnit, MacroNutrients, MealAlternative, MealItemInput, Profile, ProfileData, Targets, WeeklyCheckInSummary, WorkoutEquipment, WorkoutInjury, WeightUnit } from "./domain";
+import type { Goal, KitchenAppliance, LearnedUnit, MacroNutrients, MealAlternative, MealItemInput, Profile, ProfileData, SkinConcern, Targets, WeeklyCheckInSummary, WorkoutEquipment, WorkoutInjury, WeightUnit } from "./domain";
 import type { CulinaryPreference, DietaryPreference, DietPlan, DietPlanMeal, WorkoutPlan } from "./plans";
 import type { AdaptationWeek } from "./plans/adaptation";
 import type { ProductSwap } from "./nutrition/productSwaps";
@@ -556,6 +556,8 @@ export type CoachContext = {
     injuries?: string[];
     menopauseStage?: string;
     conditions?: string[];
+    /** Skin concerns, kept separate from medical conditions. */
+    skinConcerns?: SkinConcern[];
     motivations?: string[];
     eventDaysLeft?: number;
     cookingMinutes?: number;
