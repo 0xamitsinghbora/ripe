@@ -154,5 +154,5 @@ export default function usePlanRoutines() {
     return all.map((_, k) => all[(today.index + k) % n]);
   }, [plan, deload.deloadRecommended, deload.setScale, today.index, progressionTargets]);
 
-  return { plan, routines, today, deload };
+  return { plan, routines, today, deload, progressionTargets };
 }
