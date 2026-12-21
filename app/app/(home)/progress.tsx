@@ -94,7 +94,7 @@ export default function ProgressScreen() {
             setIsLogging(true);
           }}
         >
-          {"Log today's weight"}
+          {"Log weight"}
         </ScreenFooterButton>
       </ScreenFooter>
       <LogWeightModal visible={isLogging} setVisible={setIsLogging} />
