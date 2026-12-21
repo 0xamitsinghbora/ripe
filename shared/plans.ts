@@ -186,6 +186,8 @@ export type PlanMealStatus = {
   /** The meal it was logged as, when eaten. */
   mealId?: string;
   at: number;
+  /** Food names recorded into foodMemory so Undo reverts the exact keys. */
+  foods?: string[];
 };
 
 /** One day's planned meals that were eaten or skipped, by plan meal id. */

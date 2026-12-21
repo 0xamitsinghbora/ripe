@@ -7,6 +7,7 @@ import {
   foodPreferencesFromHistory,
   memoryContext,
   withPlanOutcomes,
+  withoutPlanOutcome,
   withPortion,
   withRename,
   withToggleAutopilotStaple,
@@ -46,9 +47,20 @@ export function rememberPlanMealOutcome(
   foodNames: readonly string[],
   outcome: PlanOutcome,
   tags: readonly string[] = [],
+  at = Date.now(),
 ): void {
   if (foodNames.length === 0) return;
-  writeJson(FOOD_MEMORY_KEY, withPlanOutcomes(readMemory(), foodNames, outcome, Date.now(), tags));
+  writeJson(FOOD_MEMORY_KEY, withPlanOutcomes(readMemory(), foodNames, outcome, at, tags));
+}
+
+/** Reverts a planned meal outcome recorded by `rememberPlanMealOutcome` (e.g. on Undo). */
+export function revertPlanMealOutcome(
+  foodNames: readonly string[],
+  outcome: PlanOutcome,
+  recordedAt?: number,
+): void {
+  if (foodNames.length === 0) return;
+  writeJson(FOOD_MEMORY_KEY, withoutPlanOutcome(readMemory(), foodNames, outcome, recordedAt));
 }
 
 /** Toggles whether a food/dish is pinned as an Autopilot Staple bypassing recency cooldowns. */

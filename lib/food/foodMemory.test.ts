@@ -10,6 +10,7 @@ import {
   memoryContext,
   unitScale,
   withPlanOutcomes,
+  withoutPlanOutcome,
   withPortion,
   withRename,
   withToggleAutopilotStaple,
@@ -108,4 +109,22 @@ void test("30-day silent boredom cooldown, tag down-weighting, recency & Autopil
   // After 31 days boredom cooldown clears automatically.
   const expired = buildBanditContext(memory, day0 + 32 * DAY_MS);
   assert.equal(expired?.boredomCooldowns, undefined);
+});
+
+void test("withoutPlanOutcome reverts preference, exposure, and matching recentDishes on Undo", () => {
+  const t1 = 1_700_000_000_000;
+  const t2 = t1 + DAY_MS;
+  let memory = emptyFoodMemory();
+  memory = withPlanOutcomes(memory, ["Masala Poha"], "eaten", t1);
+  memory = withoutPlanOutcome(memory, ["Masala Poha"], "eaten", t1);
+  assert.deepEqual(memory.preferences, {});
+  assert.deepEqual(memory.exposures, {});
+  assert.deepEqual(memory.recentDishes, {});
+
+  memory = withPlanOutcomes(memory, ["Dal Tadka"], "eaten", t1);
+  memory = withPlanOutcomes(memory, ["Dal Tadka"], "eaten", t2);
+  memory = withoutPlanOutcome(memory, ["Dal Tadka"], "eaten", t2);
+  assert.equal(memory.preferences?.["dal tadka"]?.score, 0.2);
+  assert.equal(memory.exposures?.["dal tadka"], 1);
+  assert.equal(memory.recentDishes?.["dal tadka"], undefined);
 });

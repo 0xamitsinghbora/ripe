@@ -197,6 +197,49 @@ export function withPlanOutcomes(
   };
 }
 
+/** Reverts a previously recorded plan outcome (e.g. when tapping Undo on an eaten meal). */
+export function withoutPlanOutcome(
+  memory: FoodMemory,
+  foodNames: readonly string[],
+  outcome: PlanOutcome,
+  recordedAt?: number,
+): FoodMemory {
+  const delta = PLAN_OUTCOME_DELTA[outcome];
+  const nextPrefs = new Map(Object.entries(memory.preferences ?? {}));
+  const nextExposures = new Map<string, number>(Object.entries(memory.exposures ?? {}));
+  const nextRecent = new Map<string, number>(Object.entries(memory.recentDishes ?? {}));
+  const uniqueNames = [...new Set(foodNames.map(normalizeName).filter(Boolean))];
+  if (uniqueNames.length === 0) return memory;
+
+  for (const rawName of uniqueNames) {
+    const existing = nextPrefs.get(rawName);
+    if (existing) {
+      const reverted = Math.round(Math.max(-1, Math.min(1, existing.score - delta)) * 100) / 100;
+      if (reverted === 0) nextPrefs.delete(rawName);
+      else nextPrefs.set(rawName, { score: reverted, at: existing.at });
+    }
+    if (outcome === "eaten" || outcome === "swappedIn") {
+      const prevCount = nextExposures.get(rawName) ?? 0;
+      const nextCount = prevCount - 1;
+      if (nextCount <= 0) {
+        nextExposures.delete(rawName);
+        nextRecent.delete(rawName);
+      } else {
+        nextExposures.set(rawName, nextCount);
+        if (recordedAt !== undefined && nextRecent.get(rawName) === recordedAt) {
+          nextRecent.delete(rawName);
+        }
+      }
+    }
+  }
+  return {
+    ...memory,
+    preferences: Object.fromEntries(nextPrefs),
+    exposures: Object.fromEntries(nextExposures),
+    recentDishes: Object.fromEntries(nextRecent),
+  };
+}
+
 /** Toggles pinning a dish/food as an Autopilot Staple bypassing recency cooldowns. */
 export function withToggleAutopilotStaple(memory: FoodMemory, foodName: string): FoodMemory {
   const k = normalizeName(foodName);
