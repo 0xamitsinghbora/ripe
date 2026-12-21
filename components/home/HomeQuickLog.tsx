@@ -7,7 +7,10 @@ import Chip from "@/components/ui/Chip";
 import { canLogPeriod, cyclePhase } from "@/lib/body/cycle";
 import { useCycleLog } from "@/lib/body/cycleStore";
 import { useProfile } from "@/lib/db/hooks";
+import { useProgressPhotos } from "@/lib/db/repositories/progressPhotoRepository";
+import { photosOfGroup } from "@/lib/progress/progressPhotos";
 import { useVisitTime } from "@/lib/progress/useProgress";
+import { hasSkinGoal } from "@/lib/skin/hasSkinGoal";
 import { gutter, space } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
 import useColors from "@/lib/ui/useColors";
@@ -21,11 +24,13 @@ export default function HomeQuickLog() {
   const { color } = useColors();
   const periodFamily = useColorFamily("protein");
   const { data } = useProfile();
+  const photos = useProgressPhotos();
   const cycle = useCycleLog();
   const now = useVisitTime();
   const [isPeriodOpen, setIsPeriodOpen] = useState(false);
 
   const showPeriod = canLogPeriod(data);
+  const showFacePhoto = hasSkinGoal(data, photosOfGroup(photos, "face").length);
   const phase = showPeriod && cycle.enabled ? cyclePhase(cycle.periods, now, data?.menopauseStage) : undefined;
   const periodLabel = phase ? `Period · Day ${phase.day}` : "Log period";
   const iconColor = color("textSecondary");
@@ -58,15 +63,17 @@ export default function HomeQuickLog() {
             router.push("/app/(home)/photos");
           }}
         />
-        <Chip
-          compact
-          label="Face photo"
-          accessibilityRole="button"
-          icon={<ScanFaceIcon size={15} strokeWidth={2} color={iconColor} />}
-          onPress={() => {
-            router.push({ pathname: "/app/(home)/photos", params: { pose: "face" } });
-          }}
-        />
+        {showFacePhoto ? (
+          <Chip
+            compact
+            label="Face photo"
+            accessibilityRole="button"
+            icon={<ScanFaceIcon size={15} strokeWidth={2} color={iconColor} />}
+            onPress={() => {
+              router.push({ pathname: "/app/(home)/photos", params: { pose: "face" } });
+            }}
+          />
+        ) : null}
         <Chip
           compact
           label="Waist"
