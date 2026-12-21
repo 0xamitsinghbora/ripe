@@ -13,6 +13,7 @@ import { planFields, projectFor } from "@/lib/body/goalPlan";
 import { ADULT_AGE, getGoalOptions, getRecommendedGoal, type GoalOption } from "@/lib/body/goals";
 import { MATERNITY_GOAL_NOTE } from "@/lib/body/maternityCopy";
 import { getMinBodyFat, PACES, UNDERWEIGHT_BMI, type Pace } from "@/lib/nutrition/bodyProjection";
+import { goalBreakdown } from "@/lib/nutrition/goalDisplay";
 import { formatPlanTime } from "@/lib/nutrition/planTime";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -133,13 +134,26 @@ export default function OnboardingTwinGoal() {
     cards.some((c) => c.plan.plan === "gain") &&
     cards.every((c) => c.plan.plan === "gain" || c.plan.plan === "maintain");
 
-  const amount = (kg: number) => formatWeight(Math.abs(kg), data.measurementSystem);
+  const unitLabel = data.measurementSystem === "imperial" ? "lbs" : "kg";
+  const amount = (n: number) => `${Math.abs(n)} ${unitLabel}`;
   const change = (() => {
     if (plan.plan === "maintain") return "Keep your weight and your strength";
+    const { muscle, fat } = goalBreakdown({
+      startKg: weight,
+      targetWeightKg: plan.targetWeight,
+      muscleKg: plan.muscleKg,
+      fatKg: plan.fatKg,
+      system: data.measurementSystem,
+    });
     const parts: string[] = [];
-    if (plan.fatKg <= -0.5) parts.push(`lose ${amount(plan.fatKg)} fat`);
-    if (plan.muscleKg >= 0.5) parts.push(`build ${amount(plan.muscleKg)} muscle`);
-    if (plan.fatKg >= 0.5) parts.push(`gain ${amount(plan.fatKg)} fat`);
+    if (fat < 0) parts.push(`lose ${amount(fat)} fat`);
+    if (muscle > 0) parts.push(`build ${amount(muscle)} muscle`);
+    if (fat > 0) parts.push(`gain ${amount(fat)} fat`);
+    if (parts.length === 0) {
+      return plan.muscleKg > 0 && plan.fatKg < 0
+        ? "Less fat, more muscle"
+        : "Keep your weight and your strength";
+    }
     const text = parts.join(", ");
     return text.charAt(0).toUpperCase() + text.slice(1);
   })();

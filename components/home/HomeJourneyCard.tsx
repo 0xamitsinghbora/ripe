@@ -3,11 +3,14 @@ import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { useProfile } from "@/lib/db/hooks";
 import { getJourneyAhead, getJourneyPace, getJourneyView } from "@/lib/nutrition/checkpoints";
+import { formatShownAmount, shownDecimalGap } from "@/lib/nutrition/goalDisplay";
+import { shortMonthLabel } from "@/lib/profile/profileSummary";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { formatWeight } from "@/lib/units/localization";
 import { formatLocalDate } from "@/lib/units/temporal";
 import { DAY_MS, WEEK_MS } from "@/shared/math";
+import { getArrival } from "@/shared/nutrition/planTime";
 import { ReactNode, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -36,8 +39,10 @@ type Props = {
 type Stop = {
   key: string;
   weight: number;
-  /** Second line under the weight: "Today", the next checkpoint's date, "Goal". */
+  /** Second line under the weight: "Today", the next checkpoint's date, or the goal month. */
   sub?: string;
+  /** True for the stop whose delta is named in the header, so both use 1-decimal precision. */
+  isHeaderTarget?: boolean;
   kind: "now" | "next" | "later" | "goal";
 };
 
@@ -60,10 +65,11 @@ export default function HomeJourneyCard({ accessory }: Props) {
       : `${formatWeight(left.amount, system, true)} left`;
   const ahead = getJourneyAhead(data, now);
   const { dueAt } = getJourneyPace(data, next, now);
-  // What to do, and by when: "Lose 4.3 kg by Feb 13" (the next checkpoint's date on the path).
+  const headerGap = shownDecimalGap(data.weight, next.weight, system);
+  // What to do, and by when: "Lose 1.5 kg by Feb 22" (matching the 1-decimal dots below).
   const headerText =
     dueAt !== undefined && left.kind === "kg"
-      ? `${next.weight < data.weight ? "Lose" : "Gain"} ${formatWeight(left.amount, system, true)} by ${formatLocalDate(dueAt, { month: "short", day: "numeric" })}`
+      ? `${next.weight < data.weight ? "Lose" : "Gain"} ${formatShownAmount(headerGap, system)} by ${formatLocalDate(dueAt, { month: "short", day: "numeric" })}`
       : leftText;
   /** When a checkpoint is due: the phases before its own, then its week in that phase. */
   const dueOf = (c: (typeof ahead)[number]) => {
@@ -78,25 +84,41 @@ export default function HomeJourneyCard({ accessory }: Props) {
 
   // A stop that shows the same weight as the one after it (a stretch holding
   // weight) folds into the later one: every dot on the path says something new.
+  // Always keep `ahead[0]` so the dot referenced by the header stays visible.
   const shown = (kg: number) => formatWeight(kg, system);
-  const kept = ahead.filter((c, i) => i === ahead.length - 1 || shown(c.weight) !== shown(ahead[i + 1].weight));
+  const kept = ahead.filter(
+    (c, i) => i === 0 || i === ahead.length - 1 || shown(c.weight) !== shown(ahead[i + 1].weight),
+  );
+  const arrival = getArrival(data);
   const stops: Stop[] = [
     { key: "now", weight: data.weight, sub: "Today", kind: "now" },
     ...kept.map((c, i): Stop => {
       const isGoal = i === kept.length - 1;
-      // Every checkpoint says when; the goal says what it is.
+      const isHeaderTarget = left.kind === "kg" && c === ahead[0];
       const due = c === ahead[0] ? dueAt : dueOf(c);
+      const goalDue = arrival ?? due;
       return {
         key: `${c.step}-${c.phaseWeek}`,
         weight: c.weight,
-        sub: isGoal ? "Goal" : due !== undefined ? shortDate(due) : undefined,
+        sub: isGoal
+          ? goalDue !== undefined && goalDue > now
+            ? shortMonthLabel(goalDue, now)
+            : "Goal"
+          : due !== undefined
+            ? shortDate(due)
+            : undefined,
+        isHeaderTarget,
         kind: isGoal ? "goal" : i === 0 ? "next" : "later",
       };
     }),
   ];
   // A long plan keeps the dots but labels only today, the next one and the goal.
   const labelAll = stops.length <= LABEL_ALL_MAX;
-  const a11y = stops.map((s) => [shown(s.weight), s.sub].filter(Boolean).join(" ")).join(", ");
+  const weightOf = (stop: Stop) =>
+    stop.kind === "now" || stop.isHeaderTarget ? formatWeight(stop.weight, system, true) : shown(stop.weight);
+  const a11y = stops
+    .map((s) => [weightOf(s), s.kind === "goal" && s.sub !== "Goal" ? "Goal" : undefined, s.sub].filter(Boolean).join(" "))
+    .join(", ");
 
   return (
     <Surface padding="md" style={styles.card}>
@@ -157,7 +179,7 @@ export default function HomeJourneyCard({ accessory }: Props) {
                           stop.kind === "next" ? color("accent") : stop.kind === "goal" ? color("accent") : accent ? color("text") : color("textSecondary"),
                       }}
                     >
-                      {stop.kind === "now" ? formatWeight(stop.weight, system, true) : shown(stop.weight)}
+                      {weightOf(stop)}
                     </Text>
                     {stop.sub ? (
                       <Text variant="caption" tone="textTertiary" numeric numberOfLines={1} style={styles.center}>
