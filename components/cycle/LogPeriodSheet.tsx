@@ -7,44 +7,50 @@ import ModalSheet from "@/components/ui/ModalSheet";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
-import { CYCLE_SYMPTOMS, dayKeyOf, FLOWS, type CycleSymptom, type Flow } from "@/lib/body/cycle";
+import { CYCLE_SYMPTOMS, dayKeyOf, FLOWS, type CycleSymptom, type Flow, type PeriodEntry } from "@/lib/body/cycle";
 import { deletePeriod, logPeriod, setCycleTracking, useCycleLog } from "@/lib/body/cycleStore";
 import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
 import { formatLocalDate } from "@/lib/units/temporal";
 import { FLOW_LABELS, SYMPTOM_LABELS } from "./cycleCopy";
 
-/** Default quick chips vs expanded lookback so new users can log a recent earlier cycle. */
+/** Default quick chips vs expanded 90-day lookback for PCOS / irregular cycles. */
 const DAYS_BACK = 7;
-const EXPANDED_DAYS_BACK = 30;
+const EXPANDED_DAYS_BACK = 90;
 
 const dayLabel = (date: Date, i: number) =>
   i === 0 ? "Today" : i === 1 ? "Yesterday" : formatLocalDate(date, { weekday: "short", day: "numeric" });
 
-function LogPeriodForm({ onClose }: { onClose: () => void }) {
+function LogPeriodForm({ initial, onClose }: { initial?: PeriodEntry; onClose: () => void }) {
   const cycle = useCycleLog();
-  const [showEarlier, setShowEarlier] = useState(false);
   const [days] = useState(() => {
     const today = new Date();
     return Array.from({ length: EXPANDED_DAYS_BACK }, (_, i) => addDays(today, -i));
   });
+  const initialIndex = initial ? days.findIndex((d) => dayKeyOf(d) === initial.start) : -1;
+  const [showEarlier, setShowEarlier] = useState(initialIndex >= DAYS_BACK);
   const shownDays = showEarlier ? days : days.slice(0, DAYS_BACK);
-  const [start, setStart] = useState(dayKeyOf(days[0]));
-  const [flow, setFlow] = useState<Flow>("medium");
-  const [symptoms, setSymptoms] = useState<CycleSymptom[]>([]);
+  const [start, setStart] = useState(initial?.start ?? dayKeyOf(days[0]));
+  const [flow, setFlow] = useState<Flow>(initial?.flow ?? "medium");
+  const [symptoms, setSymptoms] = useState<CycleSymptom[]>(initial?.symptoms ?? []);
 
   const save = () => {
     const wasEnabled = cycle.enabled;
+    const previous = cycle.periods.find((p) => p.start === start);
+    const movedFrom = initial && initial.start !== start ? initial : undefined;
     if (!wasEnabled) setCycleTracking(true);
+    if (movedFrom) deletePeriod(movedFrom.start);
     logPeriod({ start, flow, ...(symptoms.length > 0 ? { symptoms } : {}) });
     haptic.success();
     onClose();
     Toast.show({
-      text: "Period saved",
+      text: initial ? "Period updated" : "Period saved",
       action: {
         label: "Undo",
         onPress: () => {
-          deletePeriod(start);
+          if (previous) logPeriod(previous);
+          else deletePeriod(start);
+          if (movedFrom) logPeriod(movedFrom);
           if (!wasEnabled) setCycleTracking(false);
         },
       },
@@ -54,7 +60,7 @@ function LogPeriodForm({ onClose }: { onClose: () => void }) {
   return (
     <>
       <Text variant="title2" accessibilityRole="header">
-        Log period
+        {initial ? "Edit period" : "Log period"}
       </Text>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text variant="caption" weight="700">
@@ -121,7 +127,15 @@ function LogPeriodForm({ onClose }: { onClose: () => void }) {
   );
 }
 
-export default function LogPeriodSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export default function LogPeriodSheet({
+  visible,
+  initial,
+  onClose,
+}: {
+  visible: boolean;
+  initial?: PeriodEntry;
+  onClose: () => void;
+}) {
   // Fresh form on each open, kept mounted while it slides away.
   const [opened, setOpened] = useState(0);
   const [wasVisible, setWasVisible] = useState(visible);
@@ -131,7 +145,7 @@ export default function LogPeriodSheet({ visible, onClose }: { visible: boolean;
   }
   return (
     <ModalSheet visible={visible} onClose={onClose}>
-      <LogPeriodForm key={opened} onClose={onClose} />
+      <LogPeriodForm key={opened} initial={initial} onClose={onClose} />
     </ModalSheet>
   );
 }

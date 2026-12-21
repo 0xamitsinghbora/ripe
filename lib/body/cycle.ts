@@ -26,6 +26,8 @@ export type CycleLog = {
   hidesWaterDays?: boolean;
   /** Off: Train doesn't offer a lighter workout on days 1-3. On unless turned off. */
   offersLighterWorkouts?: boolean;
+  /** User-entered typical cycle length (21–90 days), used before ≥2 cycles are logged. */
+  usualCycleDays?: number;
   /** Oldest first. */
   periods: PeriodEntry[];
 };
@@ -62,8 +64,12 @@ function starts(periods: readonly PeriodEntry[]): Date[] {
   return periods.map((p) => parseISO(p.start)).sort((a, b) => a.getTime() - b.getTime());
 }
 
-/** The usual cycle in days: the median of recent believable gaps, else 28. */
-export function cycleLength(periods: readonly PeriodEntry[], stage?: MenopauseStage): number {
+/** The usual cycle in days: the median of recent believable gaps, else user-entered / 28. */
+export function cycleLength(
+  periods: readonly PeriodEntry[],
+  stage?: MenopauseStage,
+  fallbackDays?: number,
+): number {
   const maxGap = stage === "perimenopause" ? MAX_PERIMENOPAUSE_CYCLE : MAX_CYCLE;
   const s = starts(periods);
   const gaps = s
@@ -71,7 +77,11 @@ export function cycleLength(periods: readonly PeriodEntry[], stage?: MenopauseSt
     .map((d, i) => differenceInCalendarDays(d, s[i]))
     .filter((g) => g >= MIN_CYCLE && g <= maxGap)
     .slice(-RECENT_CYCLES);
-  if (gaps.length === 0) return USUAL_CYCLE;
+  if (gaps.length === 0) {
+    return fallbackDays !== undefined && fallbackDays >= MIN_CYCLE && fallbackDays <= MAX_PERIMENOPAUSE_CYCLE
+      ? Math.round(fallbackDays)
+      : USUAL_CYCLE;
+  }
   return Math.round(median(gaps));
 }
 

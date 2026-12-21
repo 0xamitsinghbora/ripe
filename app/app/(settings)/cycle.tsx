@@ -11,11 +11,12 @@ import ListSection from "@/components/ui/ListSection";
 import PressableScale from "@/components/ui/PressableScale";
 import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
 import SegmentedControl from "@/components/ui/SegmentedControl";
+import Stepper from "@/components/ui/Stepper";
 import Surface from "@/components/ui/Surface";
 import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
-import { cycleConcern, cyclePhase, type PeriodEntry } from "@/lib/body/cycle";
+import { cycleConcern, cycleLength, cyclePhase, type PeriodEntry } from "@/lib/body/cycle";
 import {
   deleteCycleData,
   deletePeriod,
@@ -23,6 +24,7 @@ import {
   setCycleTracking,
   setHidesWaterDays,
   setOffersLighterWorkouts,
+  setUsualCycleDays,
   useCycleLog,
 } from "@/lib/body/cycleStore";
 import { useProfile } from "@/lib/db/hooks";
@@ -53,7 +55,9 @@ export default function CycleScreen() {
   const log = useCycleLog();
   const [now] = useState(() => Date.now());
   const [isLogging, setIsLogging] = useState(false);
+  const [editing, setEditing] = useState<PeriodEntry | undefined>(undefined);
   const [isDeleting, setIsDeleting] = useState(false);
+  const shownCycleDays = cycleLength(log.periods, stage, log.usualCycleDays);
 
   const phase = log.enabled ? cyclePhase(log.periods, now, stage) : undefined;
   const concern = log.enabled ? cycleConcern(log.periods, now, stage) : undefined;
@@ -125,9 +129,31 @@ export default function CycleScreen() {
               title="Log period"
               subtitle={last ? `Last: ${shortDate(last.start)}` : "Nothing logged yet"}
               onPress={() => {
+                setEditing(undefined);
                 setIsLogging(true);
               }}
             />
+            {log.enabled && stage !== "menopause" ? (
+              <ListRow
+                title="Usual cycle length"
+                subtitle="Used until 2 cycles are logged"
+                trailing={
+                  <Stepper
+                    value={shownCycleDays}
+                    label={`${shownCycleDays}d`}
+                    min={21}
+                    max={90}
+                    accessibilityLabel="Usual cycle length in days"
+                    onDecrement={() => {
+                      setUsualCycleDays(Math.max(21, shownCycleDays - 1));
+                    }}
+                    onIncrement={() => {
+                      setUsualCycleDays(Math.min(90, shownCycleDays + 1));
+                    }}
+                  />
+                }
+              />
+            ) : null}
           </ListSection>
 
           <View style={styles.lock}>
@@ -168,6 +194,10 @@ export default function CycleScreen() {
                       ...(p.flow ? [FLOW_LABELS[p.flow]] : []),
                       ...(p.symptoms ?? []).map((s) => SYMPTOM_LABELS[s]),
                     ].join(" · ")}
+                    onPress={() => {
+                      setEditing(p);
+                      setIsLogging(true);
+                    }}
                     trailing={
                       <PressableScale
                         accessibilityRole="button"
@@ -202,8 +232,10 @@ export default function CycleScreen() {
 
       <LogPeriodSheet
         visible={isLogging}
+        initial={editing}
         onClose={() => {
           setIsLogging(false);
+          setEditing(undefined);
         }}
       />
       <AlertDialog
