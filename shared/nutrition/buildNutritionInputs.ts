@@ -67,16 +67,14 @@ function getWorkouts(data: Pick<ProfileData, "activityLevel" | "pace">): Workout
 }
 
 /**
- * How often the workout plan should train: the exercise answer, raised by the
- * effort at most one step. "All in" from "Not at all" is three to five days,
- * not a six-day split, and someone already training six days keeps them
- * whatever the effort.
+ * How often the workout plan should train: respects the user's exercise
+ * frequency on slow/steady paces, and raises it by one step only on "fast".
+ * Someone already training six days keeps them whatever the effort.
  */
 export function plannedWorkouts(data: Pick<ProfileData, "activityLevel" | "pace">): Workouts {
   const fromActivity = WORKOUT_RANK.indexOf(WORKOUTS[data.activityLevel]);
-  const fromPace = WORKOUT_RANK.indexOf(PACE_WORKOUTS[data.pace ?? "standard"]);
-  const rank = Math.max(fromActivity, Math.min(fromPace, fromActivity + 1));
-  return WORKOUT_RANK[Math.min(rank, WORKOUT_RANK.length - 1)];
+  const rank = data.pace === "fast" ? Math.min(fromActivity + 1, WORKOUT_RANK.length - 1) : fromActivity;
+  return WORKOUT_RANK[rank];
 }
 
 /**
