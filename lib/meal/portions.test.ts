@@ -32,7 +32,15 @@ describe("portions", () => {
   });
 
   it("offers kitchen measures for what is weighed or poured", () => {
-    assert.deepEqual(handyMeasures("Dal tadka").map((m) => m.key), ["katori", "palm", "tbsp"]);
+    assert.deepEqual(handyMeasures("Dal tadka").map((m) => [m.key, m.amount]), [
+      ["katori", "about 150 g"],
+      ["palm", "about 100 g"],
+      ["tbsp", "about 15 g"],
+    ]);
+    assert.deepEqual(handyMeasures("Poha").map((m) => [m.key, m.amount]), [
+      ["katori", "about 150 g"],
+      ["tbsp", "about 15 g"],
+    ]);
     assert.deepEqual(handyMeasures("Milk").map((m) => [m.key, m.grams]), [["glass", 258], ["katori", 155], ["tbsp", 15]]);
     assert.deepEqual(handyMeasures("Roti"), []);
   });
