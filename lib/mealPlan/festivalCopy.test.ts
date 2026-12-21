@@ -16,6 +16,7 @@ const copyOn = (today: number, days: number[], base = 2100) =>
 test("festivalCopy: says when it is and what moves", () => {
   const copy = copyOn(new Date(2027, 9, 24).getTime(), feast);
   assert.equal(copy.when, "Diwali is on Thursday");
+  assert.equal(copy.title, "Make room for it?");
   assert.equal(
     copy.body,
     "100 less on the 4 days before, so Thursday and Friday have 200 extra each. Your month stays on track.",

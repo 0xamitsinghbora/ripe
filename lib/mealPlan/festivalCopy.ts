@@ -31,5 +31,5 @@ export function festivalCopy(input: {
   const from = before.length === 1 ? "the day before" : `the ${before.length} days before`;
   const names = feast.map((a) => weekday.format(a.day)).join(" and ");
   const extra = feast.length === 1 ? `${names} has ${more} extra` : `${names} have ${more} extra each`;
-  return { when, title: "We've made room for it", body: `${less} less on ${from}, so ${extra}. Your month stays on track.` };
+  return { when, title: "Make room for it?", body: `${less} less on ${from}, so ${extra}. Your month stays on track.` };
 }

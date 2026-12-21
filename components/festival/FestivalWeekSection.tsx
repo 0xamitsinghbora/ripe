@@ -46,7 +46,12 @@ export default function FestivalWeekSection() {
           <Text variant="caption" tone="textSecondary">
             This week, per day
           </Text>
-          <BarWeek title="Calories a day around the festival" days={bars} highlightIndex={days.indexOf(week.days[0])} />
+          <BarWeek
+            title="Calories a day around the festival"
+            days={bars}
+            highlightIndex={days.indexOf(week.days[0])}
+            target={targets.calories}
+          />
         </Surface>
       ) : null}
       <View style={styles.section}>
@@ -58,7 +63,7 @@ export default function FestivalWeekSection() {
             <Chip
               key={food.name}
               label={food.name}
-              meta={`${food.macros.calories} ${food.amount}`}
+              meta={`${food.macros.calories} kcal · ${food.amount}`}
               accessibilityRole="button"
               accessibilityLabel={`Log ${food.name}, ${food.macros.calories} kcal ${food.amount}`}
               onPress={() => {

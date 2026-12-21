@@ -44,7 +44,7 @@ export default function DietTabScreen() {
   if (isMaking) {
     body = <DietPlanMaking />;
   } else if (plan) {
-    body = <DietPlanView plan={plan} screenTitle notice={<FestivalWeekSection />} />;
+    body = <DietPlanView plan={plan} screenTitle />;
   } else {
     body = (
       <DietEmpty
@@ -67,9 +67,9 @@ export default function DietTabScreen() {
       >
         {plan || isMaking ? null : <Title size="screen">Food</Title>}
         <PlanGenerationErrorBanner kind="meal" />
-        {plan && !isMaking ? null : <FestivalWeekSection />}
         <FamilyCookCard />
         {body}
+        {isMaking ? null : <FestivalWeekSection />}
         {isMaking ? null : <HomeRecentlyLogged meals={loggedToday} title="Eaten today" />}
       </ScrollView>
     </SafeArea>
