@@ -57,7 +57,7 @@ test("planMealMeta", () => {
 test("planDayBreakdown", () => {
   assert.equal(
     planDayBreakdown({ loggedKcal: 922, leftKcal: 1159, totalKcal: 2081, targetKcal: 2081 }),
-    "922 logged · 1,159 left · Target 2,081 kcal",
+    "922 logged · 1,159 left in plan · Target 2,081 kcal",
   );
   assert.equal(
     planDayBreakdown({ loggedKcal: 0, leftKcal: 2081, totalKcal: 2081, targetKcal: 2081 }),
@@ -65,6 +65,6 @@ test("planDayBreakdown", () => {
   );
   assert.equal(
     planDayBreakdown({ loggedKcal: 0, leftKcal: 1500, totalKcal: 1500, targetKcal: 2081, hasSkipped: true }),
-    "1,500 left · Target 2,081 kcal",
+    "1,500 left in plan · Target 2,081 kcal",
   );
 });
