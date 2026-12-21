@@ -100,6 +100,17 @@ void test("a weigh-in older than a week is due", () => {
   assert.ok(ids.includes("weigh"));
 });
 
+void test("weigh-in prompt is suppressed right after onboarding and during period water days", () => {
+  const dayOne = buildCoachNudges(facts({ weighedAt: undefined, startedAt: Date.UTC(2026, 11, 13) })).map((n) => n.id);
+  assert.equal(dayOne.includes("weigh"), false);
+
+  const onPeriod = buildCoachNudges(
+    facts({ weighedAt: Date.UTC(2026, 11, 1), periodDay: 1, hidesWeighIn: true }),
+  );
+  assert.equal(onPeriod.some((n) => n.id === "weigh"), false);
+  assert.equal(onPeriod.some((n) => n.id === "period" && n.title === "Period · Day 1"), true);
+});
+
 void test("clearSkin coach suggestion appears only for acne, oily or dull skin", () => {
   for (const concern of ["acne", "oily", "dull"] as const) {
     const p = coachPersona({ ...base, skinConcerns: [concern] });
