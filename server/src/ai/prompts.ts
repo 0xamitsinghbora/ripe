@@ -1,6 +1,7 @@
 import type { CoachAskRequest, CoachContext } from "../../../shared/api";
 import type { ProductFacts, ProductVerdict, VerdictProfile } from "../../../shared/nutrition/productVerdict";
-import { KITCHEN_APPLIANCES, WORKOUT_INJURIES, type KitchenAppliance, type WeightUnit } from "../../../shared/domain";
+import { KITCHEN_APPLIANCES, normalizeSkinConcerns, WORKOUT_INJURIES, type KitchenAppliance, type LifestyleCondition, type WeightUnit } from "../../../shared/domain";
+import { shouldMentionPcosForAcne, SKIN_COACH_RULES, SKIN_DERM_LINE } from "../../../shared/skin/skinSafety";
 import { ALLERGENS, isDefaultKitchen, type KitchenToken, type RecipeDiet } from "../plans/recipes/recipeKey";
 
 /**
@@ -574,6 +575,22 @@ function buildCoachVoiceDirectives(
     lines.push(`- Injuries/limitations (${profile.injuries.join(", ")}): Never suggest movements that load or aggravate those areas.`);
   }
 
+  const skinConcerns = normalizeSkinConcerns(profile.skinConcerns);
+  if (skinConcerns.length > 0) {
+    lines.push(`- Skin concerns (${skinConcerns.join(", ")}): Give food-first, honest guidance and simple product-type tips only. ${SKIN_DERM_LINE}`);
+    if (
+      shouldMentionPcosForAcne({
+        skinConcerns,
+        sex: profile.sex,
+        lifestyleConditions: profile.conditions?.filter((c): c is LifestyleCondition => c === "pcos" || c === "hypothyroidism" || c === "prediabetes"),
+      })
+    ) {
+      lines.push(
+        "- Once only (never as a diagnosis): you may gently note that adult acne alongside irregular periods is worth raising with a doctor."
+      );
+    }
+  }
+
   const logistics: string[] = [];
   if (profile.travel?.active) {
     logistics.push(`currently travelling (${profile.travel.foodSetup ?? "on the road"})`);
@@ -609,6 +626,7 @@ Rules:
 - Prefer concrete actions tied to their plan or logs: which planned meal to adjust or add to, what to swap, what to prep tonight, or how their current water/food intake supports their goal. Don't just repeat the plan back.
 - Respect their diet, allergies, dislikes and fasting. Never suggest an allergen.
 - Personal health, wellness, and body-care goals (including skin or hair health like "glass skin", glow, energy, digestion, hydration, recovery, sleep, stress, or daily habits) ARE on-topic: answer with practical guidance across nutrition, hydration, sleep, and gentle daily habits (e.g. basic skincare/sunscreen for skin goals), grounded in their context (like water intake or diet) when helpful.
+- Skin safety rules: ${SKIN_COACH_RULES.join(" ")} ${SKIN_DERM_LINE}
 - If they are ill, travelling or need a break, say they can pause their plan in Ripe ("Pause my plan", in You): targets go to maintenance, reminders stop and their streak is kept. Never claim you paused it yourself.
 - Off-topic questions unrelated to health, nutrition, fitness, wellness, habits, or the app (such as politics, public figures, news, coding, or general trivia): say briefly that you coach on nutrition, fitness, and personal wellness.
 

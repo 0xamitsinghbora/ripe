@@ -99,3 +99,23 @@ void test("a weigh-in older than a week is due", () => {
   const ids = buildCoachNudges(facts({ weighedAt: Date.UTC(2026, 11, 1) })).map((n) => n.id);
   assert.ok(ids.includes("weigh"));
 });
+
+void test("clearSkin coach suggestion appears only for acne, oily or dull skin", () => {
+  for (const concern of ["acne", "oily", "dull"] as const) {
+    const p = coachPersona({ ...base, skinConcerns: [concern] });
+    assert.ok(
+      p.suggestions.some((s) => s.id === "clearSkin" && s.label === "What can I eat this week for clearer skin?"),
+      `Expected clearSkin suggestion for ${concern}`,
+    );
+  }
+  for (const concern of ["dry", "pigmentation", "sensitive"] as const) {
+    const p = coachPersona({ ...base, skinConcerns: [concern] });
+    assert.equal(
+      p.suggestions.some((s) => s.id === "clearSkin"),
+      false,
+      `Did not expect clearSkin suggestion for ${concern}`,
+    );
+  }
+  assert.equal(coachPersona({ ...base, skinConcerns: [] }).suggestions.some((s) => s.id === "clearSkin"), false);
+  assert.equal(coachPersona({ ...base }).suggestions.some((s) => s.id === "clearSkin"), false);
+});

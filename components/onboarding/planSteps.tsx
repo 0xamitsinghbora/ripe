@@ -14,6 +14,7 @@ import OnboardingLook from "./steps/basics/OnboardingLook";
 import OnboardingMotivation from "./steps/basics/OnboardingMotivation";
 import OnboardingPushups from "./steps/basics/OnboardingPushups";
 import OnboardingSafety from "./steps/basics/OnboardingSafety";
+import OnboardingSkin, { SkipSkinButton } from "./steps/basics/OnboardingSkin";
 import OnboardingSex from "./steps/basics/OnboardingSex";
 import OnboardingWaist, { SkipWaistButton } from "./steps/basics/OnboardingWaist";
 import OnboardingCreatingPlan from "./steps/end/OnboardingCreatingPlan";
@@ -101,6 +102,14 @@ export const planSteps: OnboardingStepType[] = [
     // "None of these" moves on by itself; conditions are ticked, then Continue.
     showHeader: true,
     scrollView: true,
+  },
+  {
+    screen: <OnboardingSkin key="skin" />,
+    completed: () => true,
+    skip: ({ data }) => !(data.motivations ?? []).includes("skin"),
+    showHeader: true,
+    scrollView: true,
+    above: <SkipSkinButton />,
   },
   {
     screen: <OnboardingHeight key="height" />,

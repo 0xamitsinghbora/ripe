@@ -109,6 +109,9 @@ export default function usePaywall({ reason, feature, checkoutStatus }: PaywallP
     if (feature === "coach") {
       return "You've used your free questions to the coach.";
     }
+    if (feature === "skin") {
+      return "Skin-aware meal plans and routines are part of Ripe Pro.";
+    }
     if (reason === "quota") {
       return offering.isTier3
         ? "You've used today's free AI scan."

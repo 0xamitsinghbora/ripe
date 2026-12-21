@@ -25,6 +25,7 @@ import {
   LIFESTYLE_CONDITIONS,
   MEAL_COOKS,
   MENOPAUSE_STAGES,
+  normalizeSkinConcerns,
   PANTRY_STAPLES,
   PRICED_STAPLES,
   type CityTier,
@@ -38,8 +39,10 @@ import {
   type MenopauseStage,
   type PantryStaple,
   type PricedStaple,
+  type SkinConcern,
   type StaplePrices,
 } from "../../../../shared/domain";
+import { isLiquidMilkFood, skinFoodFocus, type SkinMicro } from "../../../../shared/skin/skinFood";
 import { cookSpec, foodMinutes, mealMinutes } from "../../../../shared/plans/cookTime";
 import { canCook, kitchenRestricts } from "../../../../shared/plans/kitchen";
 import { foodMatchesPantry } from "../../../../shared/plans/pantry";
@@ -190,6 +193,8 @@ type NormalizedMealRequest = {
   staplePrices?: StaplePrices;
   /** Non-blocking doctor-cleared lifestyle conditions. */
   lifestyleConditions?: LifestyleCondition[];
+  /** Skin concerns: food-first nudges (low-GI, liquid milk soft penalty, micronutrient focus). */
+  skinConcerns?: SkinConcern[];
   /** Weekend Banking opt-in: up to 150 kcal off Mon-Fri, all of it given back on Saturday. */
   weekendBanking?: true;
   /** Ramzan schedule (Sehri / Iftar / optional Post-Taraweeh Snack). */
@@ -281,6 +286,7 @@ export function normalizeMealRequest(request: MealPlanRequest, now?: number): No
         .filter((c) => c !== "pcos" || sex === "female")
         .sort()
     : undefined;
+  const skinConcerns = normalizeSkinConcerns(request.profile?.skinConcerns);
   const weekendBanking =
     (request.weekendBanking === true || request.profile?.weekendBanking === true) &&
     days === 7 &&
@@ -340,6 +346,7 @@ export function normalizeMealRequest(request: MealPlanRequest, now?: number): No
     ...(cityTier ? { cityTier } : {}),
     ...(staplePrices ? { staplePrices } : {}),
     ...(lifestyleConditions && lifestyleConditions.length > 0 ? { lifestyleConditions } : {}),
+    ...(skinConcerns.length > 0 ? { skinConcerns } : {}),
     ...(weekendBanking ? { weekendBanking: true as const } : {}),
     ...(ramzanMode ? { ramzanMode: true as const } : {}),
     ...(skipBreakfast ? { skipBreakfast: true as const } : {}),
@@ -1070,14 +1077,17 @@ function scoreFood(
     const reuseBoost = week.ingredients.size >= 16 ? W.reuse * 2.5 : W.reuse;
     if (mainIngredients(food).some((k) => week.ingredients.has(k))) score += reuseBoost;
   }
-  if (ctx.req.lifestyleConditions?.length) {
+  if (prefersLowGi(ctx.req)) {
     // Prioritize higher-fiber / lower-GI staples & protein pairing; penalize refined/sugary low-fiber carbs.
+    // Shared between lifestyle conditions and skin concerns so PCOS + acne applies once.
     if (food.profile.fiber >= 4 || proteinShare >= 0.22) score += 0.6;
     if (food.macrosPer100g.carbs >= 20 && food.profile.fiber < 2 && (food.profile.sugar >= 6 || /white rice|poha|bread|rusk|namkeen/i.test(food.name))) {
       score -= 1.2;
     }
   }
-  return score + qualityScore(food, spec.role, ctx.req.goal, meal, day, ctx.targets, hasMicroFocus(ctx.req), ctx.week?.shortfallMicros, rampedFiberPlentyRatio(adaptationStateForWeek(ctx.req.adaptationWeek ?? 4))) - limitPenalty(food, day, ctx);
+  const milkPenalty = milkSoftPenaltyFor(ctx.req, food.name);
+  if (milkPenalty > 0) score -= milkPenalty;
+  return score + qualityScore(food, spec.role, ctx.req.goal, meal, day, ctx.targets, hasMicroFocus(ctx.req), ctx.week?.shortfallMicros, rampedFiberPlentyRatio(adaptationStateForWeek(ctx.req.adaptationWeek ?? 4)), skinFocusMicroKeys(ctx.req)) - limitPenalty(food, day, ctx);
 }
 
 /**
@@ -1152,6 +1162,46 @@ const MICRO_KEYS: PlanNutrientKey[] = [
   "vitA", "vitD", "vitE", "vitK", "vitC", "thiamin", "riboflavin", "niacin", "pantothenic", "b6", "folate", "b12", "choline",
   "calcium", "iron", "magnesium", "phosphorus", "potassium", "zinc", "copper", "manganese", "selenium",
 ];
+/** Combined low-GI preference so PCOS + acne applies the bonus/penalty once. */
+export function prefersLowGi(
+  req: Pick<NormalizedMealRequest, "lifestyleConditions" | "skinConcerns">,
+): boolean {
+  return Boolean(req.lifestyleConditions?.length) || skinFoodFocus(req.skinConcerns).lowGi;
+}
+
+const MILK_PENALTY_EXEMPT_DIETS = new Set<DietaryPreference>(["vegetarian", "vegan", "jain"]);
+
+/**
+ * Small score nudge against liquid milk only when acne is chosen and the user
+ * isn't relying on dairy as a core vegetarian/vegan/Jain protein source.
+ */
+export function milkSoftPenaltyFor(
+  req: Pick<NormalizedMealRequest, "diet" | "skinConcerns">,
+  foodName: string,
+): number {
+  if (MILK_PENALTY_EXEMPT_DIETS.has(req.diet)) return 0;
+  if (!skinFoodFocus(req.skinConcerns).milkSoftPenalty) return 0;
+  return isLiquidMilkFood(foodName) ? 0.5 : 0;
+}
+
+const SKIN_MICRO_KEYS: Record<SkinMicro, readonly PlanNutrientKey[]> = {
+  zinc: ["zinc"],
+  omega3: ["ala", "epa", "dha"],
+  vitaminC: ["vitC"],
+  vitaminA: ["vitA"],
+  vitaminE: ["vitE"],
+};
+
+function skinFocusMicroKeys(req: Pick<NormalizedMealRequest, "skinConcerns">): ReadonlySet<PlanNutrientKey> | undefined {
+  const micros = skinFoodFocus(req.skinConcerns).boostMicros;
+  if (micros.length === 0) return undefined;
+  const out = new Set<PlanNutrientKey>();
+  for (const m of micros) {
+    for (const key of SKIN_MICRO_KEYS[m]) out.add(key);
+  }
+  return out;
+}
+
 /** A serving that gives this share of a nutrient's daily target is a good source of it. */
 const GOOD_SOURCE = 0.15;
 /** Common shortfall nutrients for Indian vegetarian/Jain/vegan/eggetarian diets. */
@@ -1160,8 +1210,8 @@ const INDIAN_VEG_FOCUS_MICROS = new Set<PlanNutrientKey>(["iron", "b12", "calciu
 const FOCUS_MICRO_WEIGHT = 2;
 const hasVegMicroFocus = (req: Pick<NormalizedMealRequest, "diet">) =>
   INDIAN_VEG_FOCUS_DIETS.has(req.diet);
-const hasMicroFocus = (req: Pick<NormalizedMealRequest, "diet" | "person">) =>
-  hasVegMicroFocus(req) || req.person?.menopauseStage !== undefined;
+const hasMicroFocus = (req: Pick<NormalizedMealRequest, "diet" | "person" | "skinConcerns">) =>
+  hasVegMicroFocus(req) || req.person?.menopauseStage !== undefined || (skinFocusMicroKeys(req)?.size ?? 0) > 0;
 
 function coverageOf(
   foods: readonly FoodTemplate[],
@@ -1200,7 +1250,8 @@ function microGapsFilled(
   day: DayCoverage,
   targets: NutrientTargets,
   focus = false,
-  weeklyShortfalls?: ReadonlySet<PlanNutrientKey>
+  weeklyShortfalls?: ReadonlySet<PlanNutrientKey>,
+  skinMicros?: ReadonlySet<PlanNutrientKey>,
 ): number {
   const per100 = foodNutrients(food);
   let count = 0;
@@ -1208,8 +1259,11 @@ function microGapsFilled(
     const min = targets[key]?.min;
     if (!min || day.nutrients[key] >= min) continue;
     if ((per100[key] * food.defaultGrams) / 100 >= min * GOOD_SOURCE) {
-      count += (focus && INDIAN_VEG_FOCUS_MICROS.has(key)) || weeklyShortfalls?.has(key) ? FOCUS_MICRO_WEIGHT : 1;
+      count += (focus && INDIAN_VEG_FOCUS_MICROS.has(key)) || weeklyShortfalls?.has(key) || skinMicros?.has(key) ? FOCUS_MICRO_WEIGHT : 1;
     }
+  }
+  if (skinMicros?.has("ala") && food.profile.richIn.includes("omega3")) {
+    count += FOCUS_MICRO_WEIGHT;
   }
   return count;
 }
@@ -1225,7 +1279,8 @@ function qualityScore(
   targets: NutrientTargets,
   focus = false,
   weeklyShortfalls?: ReadonlySet<PlanNutrientKey>,
-  fiberPlenty = FIBER_PLENTY
+  fiberPlenty = FIBER_PLENTY,
+  skinMicros?: ReadonlySet<PlanNutrientKey>,
 ): number {
   const W = SCORE_WEIGHTS;
   const p = food.profile;
@@ -1251,7 +1306,7 @@ function qualityScore(
 
   if (!day.probiotic && p.gut.includes("probiotic")) score += W.probiotic;
   if (day.prebioticScore < PREBIOTIC_TARGET_SCORE && p.gut.includes("prebiotic")) score += W.prebiotic;
-  score += W.micros * Math.min(focus || (weeklyShortfalls?.size ?? 0) > 0 ? 6 : 4, microGapsFilled(food, day, targets, focus, weeklyShortfalls));
+  score += W.micros * Math.min(focus || (weeklyShortfalls?.size ?? 0) > 0 || (skinMicros?.size ?? 0) > 0 ? 6 : 4, microGapsFilled(food, day, targets, focus, weeklyShortfalls, skinMicros));
   return score;
 }
 
@@ -2052,13 +2107,14 @@ function shortfallOf(
   n: PlanNutrients,
   targets: NutrientTargets,
   focus = false,
-  prebioticMinG = PREBIOTIC_MIN_G
+  prebioticMinG = PREBIOTIC_MIN_G,
+  skinMicros?: ReadonlySet<PlanNutrientKey>,
 ): number {
   let total = 0;
   for (const key of SHORTFALL_KEYS) {
     const min = targets[key]?.min;
     if (!min) continue;
-    const w = focus && INDIAN_VEG_FOCUS_MICROS.has(key) ? FOCUS_MICRO_WEIGHT : 1;
+    const w = (focus && INDIAN_VEG_FOCUS_MICROS.has(key)) || skinMicros?.has(key) ? FOCUS_MICRO_WEIGHT : 1;
     total += w * Math.max(0, 1 - n[key] / min);
   }
   // The established prebiotics (inulin, FOS, GOS), by the gram.
@@ -2238,7 +2294,7 @@ function evaluate(chosen: DraftMeal[], missing: MealType[], req: NormalizedMealR
     violations: [...rules, ...macros],
     ruleBreaks: rules.length,
     error,
-    shortfall: shortfallOf(nutrients, nutrientTargetsFor(req), hasMicroFocus(req), rampedPrebioticMinG(PREBIOTIC_MIN_G, state)),
+    shortfall: shortfallOf(nutrients, nutrientTargetsFor(req), hasMicroFocus(req), rampedPrebioticMinG(PREBIOTIC_MIN_G, state), skinFocusMicroKeys(req)),
     overBudget: req.dailyBudget === undefined ? 0 : Math.max(0, dayCost(meals, req) - req.dailyBudget * (1 + TOLERANCE.budget)),
     macroMisses: macros.filter((v) => !v.startsWith("day costs ")).length,
   };

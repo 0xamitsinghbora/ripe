@@ -102,6 +102,7 @@ export default function useCoachContext(): CoachContext {
           injuries: data.injuries?.slice(0, 10),
           menopauseStage: data.menopauseStage,
           conditions: [maternityOf(data), ...(data.lifestyleConditions ?? [])].filter((c) => c !== undefined).slice(0, 10),
+          skinConcerns: data.skinConcerns?.length ? data.skinConcerns : undefined,
           motivations: motivations.length > 0 ? motivations : undefined,
           cookingMinutes,
           mealCooks,

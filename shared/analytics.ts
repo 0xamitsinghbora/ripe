@@ -1,4 +1,4 @@
-import type { Profile, WeightUnit } from "./domain";
+import type { Profile, SkinConcern, WeightUnit } from "./domain";
 import type { SkuId } from "./pricing/catalog";
 
 export type AnalyticsPrimitive = string | number | boolean | null;
@@ -133,6 +133,10 @@ export type AnalyticsEventMap = {
   coach_asked: {
     status: "answered" | "auth_required" | "quota_gated" | "error";
     error_code?: string;
+  };
+  skin_concerns_set: {
+    count: number;
+    concerns: SkinConcern[];
   };
 
   // Health Connect

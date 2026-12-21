@@ -16,6 +16,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="goal" options={{ title: "Change goal" }} />
       <Stack.Screen name="targets" options={{ title: "Daily targets" }} />
       <Stack.Screen name="cycle" options={{ title: "Cycle" }} />
+      <Stack.Screen name="skin" options={{ title: "Skin" }} />
       <Stack.Screen name="generateMacroTargets" options={{ headerShown: false }} />
       <Stack.Screen name="health" options={{ title: Platform.OS === "ios" ? "Apple Health" : "Health Connect" }} />
       <Stack.Screen name="family" options={{ title: "Family" }} />

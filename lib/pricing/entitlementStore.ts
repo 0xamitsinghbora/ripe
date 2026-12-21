@@ -4,6 +4,7 @@ import { AUTH_SESSION_KEY, readAuthSession } from "@/lib/auth/sessionStore";
 import { useProfile } from "@/lib/db/hooks";
 import { storage, subscribeToKey } from "@/lib/storage/mmkv";
 import type { MeResponse } from "@/shared/api";
+import { TIER_QUOTAS } from "@/shared/pricing/catalog";
 import {
   ENTITLEMENT_CACHE_KEY,
   LOCAL_AI_USAGE_KEY,
@@ -36,7 +37,30 @@ export function recordLocalAiScan(nowMs = Date.now()) {
 
 export async function refreshEntitlementFromServer(): Promise<MeResponse | null> {
   const session = readAuthSession(storage);
-  if (!session?.token) return null;
+  if (!session?.token) {
+    const health = await api.getHealth();
+    if (health.everyonePro) {
+      writeCachedEntitlement(storage, {
+        entitlement: {
+          isPaid: true,
+          plan: null,
+          source: "promo",
+          status: "active",
+          expiresAt: null,
+        },
+        quota: {
+          tier: "paid",
+          used: 0,
+          limit: TIER_QUOTAS.paidDailyAiLimit,
+          remaining: TIER_QUOTAS.paidDailyAiLimit,
+          window: "daily",
+        },
+      });
+    } else if (readCachedEntitlement(storage)?.entitlement.source === "promo") {
+      clearCachedEntitlement(storage);
+    }
+    return null;
+  }
   const me = await api.getMe();
   writeCachedEntitlement(storage, { entitlement: me.entitlement, quota: me.quota });
   return me;

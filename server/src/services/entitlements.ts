@@ -165,6 +165,10 @@ export function setEveryonePro(on: boolean): void {
   isEveryonePro = on;
 }
 
+export function getEveryonePro(): boolean {
+  return isEveryonePro;
+}
+
 export async function getUserEntitlement(
   db: Db,
   valkey: ValkeyClient | null | undefined,

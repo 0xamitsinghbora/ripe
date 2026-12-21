@@ -20,7 +20,7 @@ Ripe is a food and training app run by ${company.name}, ${company.address} ("Rip
 **What you tell us**
 
 - About you: year of birth (and month, if we need it to check that you are 18), sex, height, weight, waist, hip and neck measurements or trouser size, body shape, goal, country and region.
-- Health: conditions you choose to share (for example PCOS, thyroid, prediabetes, pregnancy or breastfeeding), menopause stage, injuries and allergies. You can leave these out.
+- Health: conditions you choose to share (for example PCOS, thyroid, prediabetes, pregnancy or breastfeeding), menopause stage, skin concerns, injuries and allergies. You can leave these out.
 - Food and training: diet, dislikes, fasting, cooking time, household, equipment, meals, water, workouts and weigh-ins.
 
 **Your account**
@@ -68,7 +68,7 @@ We don't make decisions about you that have legal or similarly serious effects w
 
 ## AI features
 
-Photos, meal descriptions, recipes and coach questions are sent to Google's Gemini service to get an answer. For the coach, we also send what it needs to answer you: your age, sex, height, weight, goal, targets, diet, allergies, injuries, conditions you shared, today's meals and water, and today's plan. We don't send your email address.
+Photos, meal descriptions, recipes and coach questions are sent to Google's Gemini service to get an answer. For the coach, we also send what it needs to answer you: your age, sex, height, weight, goal, targets, diet, allergies, injuries, conditions and skin concerns you shared, today's meals and water, and today's plan. We don't send your email address.
 
 We use Gemini on paid terms, under which Google does not use this content to train its models.
 

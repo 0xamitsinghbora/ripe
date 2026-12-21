@@ -130,6 +130,7 @@ const SUGGESTIONS = {
   travel: "What's an easy meal swap while I'm travelling?",
   messTiffin: "How do I upgrade my mess or tiffin meal today?",
   steadyEnergy: "What keeps my energy and blood sugar steady today?",
+  clearSkin: "What can I eat this week for clearer skin?",
   recoveryBone: "How can I support recovery and bone strength today?",
   stepsDay: "How do I pair today's steps with my meals?",
   workoutFuel: "What should I eat around training today?",
@@ -154,6 +155,9 @@ function buildSuggestions(data: ProfileData, hour: number | undefined): CoachSug
   }
   if (data.lifestyleConditions?.length) {
     pushUnique("steadyEnergy", SUGGESTIONS.steadyEnergy);
+  }
+  if (data.skinConcerns?.some((c) => c === "acne" || c === "oily" || c === "dull")) {
+    pushUnique("clearSkin", SUGGESTIONS.clearSkin);
   }
   if (data.menopauseStage) {
     pushUnique("recoveryBone", SUGGESTIONS.recoveryBone);
