@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { CalendarHeartIcon, CameraIcon, RulerIcon, ScaleIcon, ScanFaceIcon, type LucideIcon } from "lucide-react-native";
+import { CalendarHeartIcon, CameraIcon, RulerIcon, ScaleIcon, ScanFaceIcon, TrendingUpIcon, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import TapeSheet from "@/components/body/TapeSheet";
@@ -16,6 +16,7 @@ import { useWeighIns } from "@/lib/db/hooks";
 import { useProgressPhotos } from "@/lib/db/repositories/progressPhotoRepository";
 import { photoSummary } from "@/lib/progress/photoSummary";
 import { photosOfGroup } from "@/lib/progress/progressPhotos";
+import { hasSkinGoal } from "@/lib/skin/hasSkinGoal";
 import { space, type FamilyKey } from "@/lib/ui/tokens";
 import useLargeText from "@/lib/ui/useLargeText";
 import { formatWeight } from "@/lib/units/localization";
@@ -75,8 +76,10 @@ export default function ProfileQuickLog({ data, now }: { data: ProfileData; now:
     photosOfGroup(photos, "body").map((p) => p.takenAt),
     now,
   );
+  const facePhotos = photosOfGroup(photos, "face");
+  const showSkin = hasSkinGoal(data, facePhotos.length);
   const faceDetail = photoSummary(
-    photosOfGroup(photos, "face").map((p) => p.takenAt),
+    facePhotos.map((p) => p.takenAt),
     now,
   );
 
@@ -128,15 +131,27 @@ export default function ProfileQuickLog({ data, now }: { data: ProfileData; now:
               router.push("/app/(home)/photos");
             }}
           />
-          <QuickLogCard
-            family="fat"
-            icon={ScanFaceIcon}
-            title="Face & skin"
-            detail={faceDetail}
-            onPress={() => {
-              router.push({ pathname: "/app/(home)/photos", params: { pose: "face" } });
-            }}
-          />
+          {showSkin ? (
+            <QuickLogCard
+              family="fat"
+              icon={ScanFaceIcon}
+              title="Face & skin"
+              detail={faceDetail}
+              onPress={() => {
+                router.push({ pathname: "/app/(home)/photos", params: { pose: "face" } });
+              }}
+            />
+          ) : (
+            <QuickLogCard
+              family="fat"
+              icon={TrendingUpIcon}
+              title="Progress"
+              detail="Charts & trend"
+              onPress={() => {
+                router.push("/app/(home)/progress");
+              }}
+            />
+          )}
         </View>
       </View>
 
