@@ -87,6 +87,7 @@ function runCommand(
   const res = spawnSync(cmd, args, {
     encoding: "utf8",
     maxBuffer: 25 * 1024 * 1024,
+    ...(process.platform === "win32" && cmd === "maestro" ? { shell: true } : {}),
     ...(env ? { env } : {}),
   });
   return {
@@ -705,7 +706,7 @@ async function main() {
         buildScreenAuditEntry({
           screenName,
           maestroPassed: flowRes.ok,
-          maestroError: flowRes.ok ? undefined : (flowRes.stderr || flowRes.stdout).trim().slice(-500),
+          maestroError: flowRes.ok ? undefined : formatMaestroError(flowRes.stderr, flowRes.stdout),
           screenshotPath,
           capturedShot,
           hierarchy,

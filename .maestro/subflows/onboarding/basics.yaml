@@ -19,8 +19,12 @@ appId: com.ripe.app
     visible: "How tall are you?"
     timeout: 10000
 - tapOn: "Continue"
-# Weight: the field focuses itself with the typical weight selected.
-- tapOn: "Type your weight"
+# Weight: the field focuses itself with the typical weight selected; tapping its center puts the caret between digits on Android.
+- extendedWaitUntil:
+    visible: "Your weight today"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 1000
 - eraseText: 6
 - inputText: "68"
 - tapOn: "Continue"
