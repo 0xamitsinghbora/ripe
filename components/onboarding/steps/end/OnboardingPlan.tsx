@@ -2,7 +2,8 @@ import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import Surface from "@/components/ui/Surface";
 import FilledImage from "@/components/body/FilledImage";
 import Text from "@/components/ui/Text";
-import { type ProfileData } from "@/shared/domain";
+import { hasLifestyleConditions, normalizeSkinConcerns, type ProfileData } from "@/shared/domain";
+import { SKIN_CONCERN_COPY } from "@/shared/skin/skinFood";
 import { findGoalBoost, planFields, projectGoal } from "@/lib/body/goalPlan";
 import Button from "@/components/ui/Button";
 import { plannedWorkouts } from "@/lib/nutrition/buildNutritionInputs";
@@ -19,7 +20,7 @@ import { formatLocalDate } from "@/lib/units/temporal";
 import { formatNumber, WEEK_MS } from "@/shared/math";
 import { createContext, useContext, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { DumbbellIcon, FlagIcon, StarIcon } from "lucide-react-native";
+import { DropletsIcon, DumbbellIcon, FlagIcon, HeartPulseIcon, StarIcon } from "lucide-react-native";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { PlanFact, WorkingRow } from "./PlanRows";
 import PlanInfoSheet from "./PlanInfoSheet";
@@ -117,6 +118,9 @@ export default function OnboardingPlan() {
   const netToGo = goalWeight === undefined ? 0 : shownWholeDelta(data.weight, goalWeight, data.measurementSystem);
   const goalPicture = bodyPictures(person).goal;
   const planTime = formatPlanTime(totalWeeks, spread, isWeighed);
+  const skinConcerns = normalizeSkinConcerns(data.skinConcerns);
+  const isPcos = data.lifestyleConditions?.includes("pcos") ?? false;
+  const showLifestylePlanNote = hasLifestyleConditions(data);
 
   return (
     <View style={styles.container}>
@@ -179,6 +183,22 @@ export default function OnboardingPlan() {
             title={WORKOUTS_LABEL[plannedWorkouts({ activityLevel: person.activityLevel, pace: data.pace })]}
             detail="At home or in the gym"
           />
+          {showLifestylePlanNote ? (
+            <PlanFact
+              family="water"
+              icon={HeartPulseIcon}
+              title={isPcos ? "PCOS-friendly balance" : "Steady metabolic balance"}
+              detail="Steady pace, higher fibre, healthy fats, fewer refined carbs"
+            />
+          ) : null}
+          {skinConcerns.length > 0 ? (
+            <PlanFact
+              family="protein"
+              icon={DropletsIcon}
+              title={`Skin focus: ${skinConcerns.map((c) => SKIN_CONCERN_COPY[c].label).join(" · ")}`}
+              detail="Lower-GI meals, zinc & omega-3, simple routine in You → Skin"
+            />
+          ) : null}
         </Surface>
         {targetDetail.adaptation.isRamping &&
         (targetDetail.proteinRamping ||
