@@ -1,18 +1,18 @@
 /**
- * Offline cache-warmer for common packaged product swaps using the Gemini Batch API
- * (50% cheaper than interactive calls) so repeat scans hit `lookup_cache` with $0 live AI cost.
+ * Offline cache-warmer for common packaged product swaps using standard
+ * real-time Gemini calls (no paid-only Batch API) so repeat scans hit
+ * `lookup_cache` with $0 live AI cost.
  *
  *   npm --prefix server run cache:warm -- --dry-run
  *   npm --prefix server run cache:warm -- --live
  */
 import { parseArgs } from "node:util";
-import { GoogleGenAI, JobState } from "@google/genai";
 import type { ProductSwapsRequest } from "../../../shared/api";
 import { fnv1a32, normalizeName } from "../../../shared/math";
+import { createGemini } from "../../src/ai/gemini";
 import { DEFAULT_MODEL } from "../../src/ai/model";
 import { productSwapsPrompt } from "../../src/ai/prompts";
 import { PRODUCT_SWAPS_SCHEMA } from "../../src/ai/schemas";
-import parseModelJson from "../../src/ai/parseModelJson";
 import { openDb } from "../../src/db/client";
 import { productVerdict } from "../../src/nutrition/productVerdict";
 import { createLookupCache } from "../../src/services/cache";
@@ -73,7 +73,7 @@ async function main() {
     for (const item of COMMON_PRODUCTS) {
       console.log(`${cacheKeyFor(item)} -> ${item.product.name}`);
     }
-    console.log(`Dry run complete (${COMMON_PRODUCTS.length} product swap keys). Pass --live with GEMINI_API_KEY + DATABASE_URL to warm via Batch API.`);
+    console.log(`Dry run complete (${COMMON_PRODUCTS.length} product swap keys). Pass --live with GEMINI_API_KEY + DATABASE_URL to warm.`);
     return;
   }
 
@@ -83,54 +83,36 @@ async function main() {
 
   const { db, close } = await openDb(dbUrl);
   const cache = createLookupCache(db);
-  const genai = new GoogleGenAI({ apiKey });
+  const ai = createGemini({ apiKey, model });
 
   try {
-    const missing: { key: string; prompt: string }[] = [];
+    let written = 0;
+    let total = 0;
     for (const item of COMMON_PRODUCTS) {
       const key = cacheKeyFor(item);
       const hit = await cache.get(key, 30 * 24 * 60 * 60 * 1000);
       if (hit) continue;
+      total++;
       const verdict = productVerdict(item.product, item.profile);
-      missing.push({ key, prompt: productSwapsPrompt(item.product, verdict, item.profile) });
-    }
-    if (missing.length === 0) {
-      console.log("All common product swap keys are already cached.");
-      return;
-    }
-
-    const job = await genai.batches.create({
-      model,
-      src: missing.map((m) => ({
-        contents: [{ role: "user", parts: [{ text: m.prompt }] }],
-        config: { temperature: 0, responseMimeType: "application/json", responseJsonSchema: PRODUCT_SWAPS_SCHEMA },
-      })),
-      config: { displayName: "ripe-warm-swaps" },
-    });
-    if (!job.name) throw new Error("Batch creation returned no job name");
-
-    let current = job;
-    while (
-      current.state === JobState.JOB_STATE_PENDING ||
-      current.state === JobState.JOB_STATE_RUNNING ||
-      current.state === JobState.JOB_STATE_QUEUED
-    ) {
-      await new Promise((r) => setTimeout(r, 5_000));
-      current = await genai.batches.get({ name: current.name! });
-    }
-
-    const responses = current.dest?.inlinedResponses ?? [];
-    let written = 0;
-    for (let i = 0; i < Math.min(missing.length, responses.length); i++) {
-      const text = responses[i]?.response?.text;
-      if (!text) continue;
-      const parsed = parseModelJson(text) as { swaps?: unknown[] };
-      if (Array.isArray(parsed.swaps) && parsed.swaps.length > 0) {
-        await cache.set(missing[i].key, parsed.swaps.slice(0, 3));
-        written++;
+      const prompt = productSwapsPrompt(item.product, verdict, item.profile);
+      try {
+        const parsed = (await ai.json(prompt, {
+          temperature: 0,
+          schema: PRODUCT_SWAPS_SCHEMA,
+        })) as { swaps?: unknown[] };
+        if (Array.isArray(parsed.swaps) && parsed.swaps.length > 0) {
+          await cache.set(key, parsed.swaps.slice(0, 3));
+          written++;
+        }
+      } catch (err) {
+        console.error(`Failed to warm ${item.product.name}:`, err instanceof Error ? err.message : String(err));
       }
     }
-    console.log(`Warmed ${written}/${missing.length} product swap entries via Gemini Batch API.`);
+    console.log(
+      total === 0
+        ? "All common product swap keys are already cached."
+        : `Warmed ${written}/${total} product swap entries.`,
+    );
   } finally {
     await close();
   }
