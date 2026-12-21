@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useCycleLog } from "@/lib/body/cycleStore";
+import { useProfile } from "@/lib/db/hooks";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
 import { dayRoutine } from "./dayRoutine";
 import { gentlerSession, periodDayOf } from "./periodDay";
@@ -19,6 +20,7 @@ export default function useRoutineById(id: string | undefined, lighter = false):
   const { plan, routines: planned, deload, progressionTargets } = usePlanRoutines();
   const starter = useStarterRoutine();
   const cycle = useCycleLog();
+  const profileData = useProfile().data;
 
   return useMemo<Found>(() => {
     if (id === STARTER_ROUTINE_ID) return { routine: starter, source: { kind: "starter" } };
@@ -26,7 +28,7 @@ export default function useRoutineById(id: string | undefined, lighter = false):
     if (fromPlan) {
       const source = { kind: "plan", dayIndex: fromPlan.dayIndex } as const;
       const day = plan?.days[fromPlan.dayIndex];
-      const period = lighter ? periodDayOf(Date.now(), cycle) : null;
+      const period = lighter ? periodDayOf(Date.now(), cycle, profileData) : null;
       // The plan day's own id, so finishing it counts as that day.
       const applyDeload = (sets: number) =>
         deload.deloadRecommended ? Math.max(1, Math.round(sets * deload.setScale)) : sets;
@@ -40,5 +42,5 @@ export default function useRoutineById(id: string | undefined, lighter = false):
     }
     const own = saved.find((r) => r.id === id);
     return own ? { routine: own, source: { kind: "saved" } } : { routine: undefined, source: { kind: "missing" } };
-  }, [id, lighter, starter, planned, plan, deload.deloadRecommended, deload.setScale, progressionTargets, cycle, saved]);
+  }, [id, lighter, starter, planned, plan, deload.deloadRecommended, deload.setScale, progressionTargets, cycle, profileData, saved]);
 }
