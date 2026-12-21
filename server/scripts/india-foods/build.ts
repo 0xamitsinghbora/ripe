@@ -430,6 +430,53 @@ function removeFryingOil(code: string, name: string, n: FdcRawNutrients): number
   return factor;
 }
 
+// --- Soaking water for dry rice flakes (poha) --------------------------------------
+
+/**
+ * Water per gram of dry rice flakes (A011), matching INDB's own sibling grain
+ * breakfast recipes (BFP040-BFP043: 100 ml water per 40 g dry grain).
+ */
+const SOAKING_WATER_RATIO = 2.5;
+const RICE_FLAKES_CODE = "A011";
+const SOAKING_LIQUID_CODES = new Set(["K505", "L001", "L002", "L520"]);
+const POHA_NAME = /\bpoha\b/i;
+
+/**
+ * Restores missing soaking water in cooked poha recipes made from dry rice
+ * flakes (INDB BFP044 omits all water, giving 295 kcal/100 g and a 55 g bowl).
+ * Returns the factor nutrients scale by (oldWeight / newWeight), or null.
+ */
+function addSoakingWater(code: string, name: string, n: FdcRawNutrients): number | null {
+  if (!POHA_NAME.test(name)) return null;
+  const ingredients = ingredientsByRecipe.get(code) ?? [];
+  let flakes = 0;
+  let liquid = 0;
+  let totalFat = 0;
+  for (const ing of ingredients) {
+    const grams = (num(ing.amount) ?? 0) * (UNIT_GRAMS[ing.unit] ?? 0);
+    if (ing.food_code === RICE_FLAKES_CODE) flakes += grams;
+    if (SOAKING_LIQUID_CODES.has(ing.food_code)) liquid += grams;
+    totalFat += (ingredientFat(ing.food_code) * grams) / 100;
+  }
+  if (flakes <= 0) return null;
+  const added = SOAKING_WATER_RATIO * flakes - liquid;
+  if (added <= 0) return null;
+
+  const fatPer100 = n.totalLipidFat ?? 0;
+  // INDB's cooked weight, from its fat balance (same basis as removeFryingOil).
+  const weight = fatPer100 > 0 ? (100 * totalFat) / fatPer100 : 0;
+  if (weight <= 0) return null;
+
+  const newWeight = weight + added;
+  const factor = weight / newWeight;
+  for (const k of Object.keys(n) as (keyof FdcRawNutrients)[]) {
+    const v = n[k];
+    if (v === undefined) continue;
+    n[k] = round(v * factor);
+  }
+  return factor;
+}
+
 const indbFoods: IndiaFood[] = readCsv("indb_indb.csv").map((r) => {
   const g = (k: string) => num(r[k]);
   const scaled = (k: string, factor: number) => {
@@ -491,10 +538,12 @@ const indbFoods: IndiaFood[] = readCsv("indb_indb.csv").map((r) => {
       ...aminos,
   });
   const shrink = removeFryingOil(r.food_code, name, nutrients);
+  const hydration = shrink === null ? addSoakingWater(r.food_code, name, nutrients) : null;
+  const weightFactor = (shrink ?? 1) * (hydration ?? 1);
 
   const kcal = g("energy_kcal") ?? 0;
   const servingKcal = g("unit_serving_energy_kcal") ?? 0;
-  const servingGrams = kcal > 0 && servingKcal > 0 ? Math.round((servingKcal / kcal) * 100 / (shrink ?? 1)) : undefined;
+  const servingGrams = kcal > 0 && servingKcal > 0 ? Math.round((servingKcal / kcal) * 100 / weightFactor) : undefined;
 
   return {
     id: `indb:${r.food_code}`,
@@ -504,6 +553,7 @@ const indbFoods: IndiaFood[] = readCsv("indb_indb.csv").map((r) => {
     ...(r.servings_unit && servingGrams ? { servingUnit: r.servings_unit, servingGrams } : {}),
     aminoCoverage: Math.round(coverage * 100) / 100,
     ...(shrink !== null ? { fryingOilAdjusted: true as const } : {}),
+    ...(hydration !== null ? { soakingWaterAdjusted: true as const } : {}),
     nutrients,
   };
 });
@@ -524,8 +574,10 @@ writeFileSync(OUT, JSON.stringify(db));
 
 const withAminos = indbFoods.filter((f) => f.nutrients.leucine !== undefined).length;
 const fried = indbFoods.filter((f) => f.fryingOilAdjusted).length;
+const hydrated = indbFoods.filter((f) => f.soakingWaterAdjusted).length;
 console.log(
   `india-foods: ${String(indbFoods.length)} INDB recipes (${String(withAminos)} with amino acids, ` +
-    `${String(fried)} deep-fried with frying oil corrected), ` +
+    `${String(fried)} deep-fried with frying oil corrected, ` +
+    `${String(hydrated)} poha recipes with soaking water restored), ` +
     `${String(ifctFoods.length)} IFCT foods -> ${OUT}`
 );
