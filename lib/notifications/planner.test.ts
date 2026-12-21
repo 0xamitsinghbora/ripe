@@ -116,11 +116,21 @@ void test("settings switch kinds off", () => {
   assert.deepEqual(all, []);
 });
 
-void test("until the first weigh-ins, the plan asks sooner to lock in the date", () => {
+void test("until the first weigh-ins, the plan asks sooner to build the Week 2/3 baseline", () => {
   const n = plan({ meals: [meal(0, 9)], planUpdatedAt: now, isCalibrating: true }).find((x) => x.kind === "plan");
   assert.ok(n);
-  assert.equal(n.title, "Lock in your goal date");
+  assert.equal(n.title, "Build your baseline");
+  assert.match(n.body, /Week 2 check-in/);
   assert.ok(n.at - now <= 2 * DAY + DAY / 2);
+
+  const pcos = plan({
+    meals: [meal(0, 9)],
+    planUpdatedAt: now,
+    isCalibrating: true,
+    hasLifestyleCondition: true,
+  }).find((x) => x.kind === "plan");
+  assert.ok(pcos);
+  assert.match(pcos.body, /Week 3 check-in/);
 });
 
 void test("a voice swaps nudges for tough-love copy by sex and reason", () => {

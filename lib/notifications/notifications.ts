@@ -32,7 +32,7 @@ import { skippedDaySet } from "@/lib/plans/pauseActions";
 import { getDailyHydration, getHydrationTarget, hydrationLogKey } from "@/lib/nutrition/hydration";
 import { getDayTargets } from "@/lib/db/repositories/dayTargetRepository";
 import { isPaused } from "@/shared/nutrition/dayTargets";
-import { type Profile, dayRollover } from "@/shared/domain";
+import { type Profile, dayRollover, hasLifestyleConditions } from "@/shared/domain";
 
 /**
  * Local notifications: meal reminders, streak and come-back nudges, the
@@ -280,6 +280,7 @@ async function doReschedule(): Promise<void> {
       phaseStartedAt: data?.phaseStartedAt,
       wantsTape: !!data && !profile.hasDeclinedTape && (readLastCheckInRecalibration()?.wantsTape ?? false),
       isCalibrating: !!data && data.weighedAt === undefined,
+      hasLifestyleCondition: Boolean(data && hasLifestyleConditions(data)),
       prep: planPrep(data?.dietaryPreference, rollover),
       weekly: weekToSunday(profile.targets, rollover),
       rolloverMinutes: rollover,

@@ -141,6 +141,8 @@ export type PlannerInput = {
   wantsTape: boolean;
   /** The weight is still the remembered one: weigh-ins would fix the goal date. */
   isCalibrating?: boolean;
+  /** PCOS, prediabetes, or hypothyroidism extends cold-start calibration to 3 weeks (21 days). */
+  hasLifestyleCondition?: boolean;
   /**
    * Who they are, why they started, and the chosen tone. When `tone` is
    * `"direct"`, streak and come-back nudges use tough-love copy; `"balanced"`
@@ -619,13 +621,14 @@ export function planNotifications(input: PlannerInput): PlannedNotification[] {
     // The wake-up morning of the day it's due, or the moment it's due if that's later.
     // Once overdue, the Home card carries it: no notification.
     const calibrating = input.isCalibrating === true;
+    const calibrationWeeks = input.hasLifestyleCondition ? 3 : 2;
     const due = input.planUpdatedAt + (calibrating ? CALIBRATION_DAYS : PLAN_CHECK_IN_DAYS) * DAY;
     add({
       kind: "plan",
       at: Math.max(wakingAt(dayOf(due, rollover), morningHour * 60, rollover), due),
-      title: calibrating ? "Lock in your goal date" : "Your weekly check-in is ready",
+      title: calibrating ? "Build your baseline" : "Your weekly check-in is ready",
       body: calibrating
-        ? "Weigh in today. A few weigh-ins turn your estimate into a real date."
+        ? `Weigh in today. Early weigh-ins build the baseline for your Week ${calibrationWeeks} check-in.`
         : "Weigh in and your plan updates itself.",
       url: "/app",
     });
