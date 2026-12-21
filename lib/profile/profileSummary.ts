@@ -74,7 +74,7 @@ export function changeSummary(
   nowKg: number | undefined,
   system: MeasurementSystem | undefined,
 ): string {
-  if (!first || nowKg === undefined) return "Log your weight to start the line";
+  if (!first || nowKg === undefined) return "Log another weigh-in to start the line";
   const change = round1(nowKg - first.kg);
   const since = shortDay.format(first.at);
   if (Math.abs(change) < NO_CHANGE_KG) return `No change since ${since}`;

@@ -336,7 +336,7 @@ export default function OnboardingPlan() {
         )}
         <Text variant="caption" tone="textSecondary" style={styles.centered}>
           {arrival !== undefined && !isWeighed
-            ? "This is an estimate. Weigh in 3 times this week and we'll lock in your real date."
+            ? "This is an estimate. Weigh in weekly and we'll lock in your real date."
             : "It adjusts every week from what you actually eat and weigh."}
         </Text>
       </View>

@@ -54,5 +54,5 @@ void test("body and progress rows", () => {
   const first = { at: new Date(2026, 11, 1).getTime(), kg: 80.4 };
   assert.equal(changeSummary(first, 77, "metric"), "−3.4 kg since 1 Dec");
   assert.equal(changeSummary(first, 80.42, "metric"), "No change since 1 Dec");
-  assert.equal(changeSummary(undefined, 77, "metric"), "Log your weight to start the line");
+  assert.equal(changeSummary(undefined, 77, "metric"), "Log another weigh-in to start the line");
 });
