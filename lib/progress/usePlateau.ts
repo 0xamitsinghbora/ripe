@@ -20,7 +20,10 @@ export default function usePlateau(): { plateau: Plateau | null; periodNear: boo
   const cycle = useCycleLog();
   const until = Math.max(now, weighIns.at(-1)?.at ?? 0);
   const loggedDays = meals.filter((day) => calculateDayTotals(day).macros.calories > 0).length;
-  const waterDay = (at: number) => isWaterDay(at, cycle.periods, data?.menopauseStage);
+  const waterDay =
+    data?.sex === "female" && cycle.enabled && cycle.hidesWaterDays !== false && data.menopauseStage !== "menopause"
+      ? (at: number) => isWaterDay(at, cycle.periods, data.menopauseStage)
+      : undefined;
   return {
     plateau: detectPlateau({
       weighIns,
@@ -33,7 +36,7 @@ export default function usePlateau(): { plateau: Plateau | null; periodNear: boo
       hasLifestyleCondition: Boolean(data && hasLifestyleConditions(data)),
       isWaterDay: waterDay,
     }),
-    periodNear: waterDay(until),
+    periodNear: waterDay ? waterDay(until) : false,
     now: until,
   };
 }

@@ -25,6 +25,9 @@ describe("period days", () => {
     assert.equal(periodDayOf(at("2025-03-10"), { ...log, enabled: false }), null);
     assert.equal(periodDayOf(at("2025-03-10"), { ...log, offersLighterWorkouts: false }), null);
     assert.equal(periodDayOf(at("2025-03-10"), { enabled: true, periods: [] }), null);
+    assert.equal(periodDayOf(at("2025-03-10"), log, { sex: "male" }), null);
+    assert.equal(periodDayOf(at("2025-03-10"), log, { sex: "female", menopauseStage: "menopause" }), null);
+    assert.ok(periodDayOf(at("2025-03-10"), log, { sex: "female", menopauseStage: "perimenopause" }));
   });
 
   it("makes the session lighter and drops jumping", () => {

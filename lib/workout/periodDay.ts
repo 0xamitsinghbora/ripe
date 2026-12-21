@@ -1,13 +1,19 @@
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { CycleLog, PeriodEntry } from "@/lib/body/cycle";
+import type { MenopauseStage } from "@/shared/domain";
 import { EXERCISE_LIBRARY } from "@/shared/planning/exerciseLibrary";
 import type { WorkoutDay } from "@/shared/plans";
 
 /** The first days of a period, when a lighter session is offered. */
 const GENTLE_DAYS = 3;
 
-/** Today's period entry when `at` is in its first days; only with the period log on. */
-export function periodDayOf(at: number, log: CycleLog): PeriodEntry | null {
+/** Today's period entry when `at` is in its first days; only with the period log on for cycling users. */
+export function periodDayOf(
+  at: number,
+  log: CycleLog,
+  profile?: { sex?: string; menopauseStage?: MenopauseStage },
+): PeriodEntry | null {
+  if (profile && (profile.sex !== "female" || profile.menopauseStage === "menopause")) return null;
   if (!log.enabled || log.offersLighterWorkouts === false) return null;
   const day = new Date(at);
   for (const p of log.periods) {

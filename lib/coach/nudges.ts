@@ -53,9 +53,11 @@ export default function useCoachNudges(): { nudges: CoachNudge[]; dismiss: (id: 
   const waterText = formatFluidParts(water.totalMl, water.system);
   const waterTarget = formatFluidParts(water.targetMl, water.system);
 
-  const phase = cycle.enabled ? cyclePhase(cycle.periods, now, data?.menopauseStage) : undefined;
+  const isCycling = data?.sex === "female" && data.menopauseStage !== "menopause";
+  const phase = isCycling && cycle.enabled ? cyclePhase(cycle.periods, now, data.menopauseStage) : undefined;
   const periodDay = phase && phase.day <= 3 ? phase.day : undefined;
   const hidesWeighIn =
+    isCycling &&
     cycle.enabled &&
     cycle.hidesWaterDays !== false &&
     phase !== undefined &&
@@ -77,6 +79,7 @@ export default function useCoachNudges(): { nudges: CoachNudge[]; dismiss: (id: 
       weighedAt: data?.weighedAt,
       startedAt: data?.phaseStartedAt,
       periodDay,
+      offersLighterWorkouts: cycle.offersLighterWorkouts !== false,
       hidesWeighIn,
       now,
     },

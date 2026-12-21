@@ -52,7 +52,7 @@ export default function WorkoutScreen() {
   const stepsOnly = data ? isStepsOnly(data) : false;
   const isMaking = usePlanGeneration("workout").status === "running" && !stepsOnly;
   const week = useTrainWeek(now, stepsOnly);
-  const period = periodDayOf(now, useCycleLog());
+  const period = periodDayOf(now, useCycleLog(), data);
   const painAlerts = useMemo(() => getRecentWorkoutPainAlerts(workoutHistory, 2), [workoutHistory]);
 
   // Workouts said offline wait here until they can be read.

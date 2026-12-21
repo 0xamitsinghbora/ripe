@@ -28,6 +28,8 @@ export type NudgeFacts = {
   startedAt?: number;
   /** Active period day (1-3) when period tracking is on. */
   periodDay?: number;
+  /** Whether the user allows lighter period workout suggestions (default true). */
+  offersLighterWorkouts?: boolean;
   /** True during period/PMS water window when "Hide weight jumps" is on. */
   hidesWeighIn?: boolean;
   now: number;
@@ -98,7 +100,10 @@ export function buildCoachNudges(f: NudgeFacts): CoachNudge[] {
       id: "period",
       kind: "period",
       title: `Period · Day ${f.periodDay}`,
-      body: "Stay hydrated and take it gently. Train has a lighter session ready if you want it.",
+      body:
+        f.offersLighterWorkouts === false
+          ? "Stay hydrated and take it gently today."
+          : "Stay hydrated and take it gently. Train has a lighter session ready if you want it.",
       action: { label: "Cycle", href: "/app/(settings)/cycle" as Href },
     });
   }
