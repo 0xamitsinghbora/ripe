@@ -23,12 +23,12 @@ type Props = {
 
 const WIDTH = 48;
 const HEIGHT = 28;
-const THUMB = 22;
+const THUMB = 20;
 const INSET = (HEIGHT - THUMB) / 2;
 
 /** 48 × 28: ink when on, grey when off. */
 export default function Switch({ value, onValueChange, disabled, haptics = true, accessibilityLabel, testID }: Props) {
-  const { color } = useColors();
+  const { color, scheme } = useColors();
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(value ? 1 : 0);
 
@@ -38,9 +38,9 @@ export default function Switch({ value, onValueChange, disabled, haptics = true,
   }, [value, reduceMotion, progress]);
 
   const off = color("switchOff");
-  const on = color("accent");
-  // In dark mode "on" is near-white, so a white thumb would vanish on it.
-  const thumbOn = color("onAccent");
+  const on = scheme === "dark" ? color("accent", 0.85) : color("accent");
+  // In dark mode "on" is near-white, so use a softer graphite thumb instead of pitch black.
+  const thumbOn = scheme === "dark" ? color("surfaceRaised") : color("onAccent");
   const thumbOff = color("white");
   const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(progress.get(), [0, 1], [off, on]) }));
   const thumb = useAnimatedStyle(() => ({

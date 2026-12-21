@@ -25,8 +25,8 @@ const KINDS = [
 ] as const;
 
 const PREVIEWS = [
-  { title: "Time to log lunch", body: "A quick photo keeps today on track.", when: "now" },
-  { title: "Time for a glass of water", body: "Add it in one tap on Today.", when: "2h ago" },
+  { title: "Time for a glass of water", body: "Add it in one tap on Today.", when: "now" },
+  { title: "Time to log lunch", body: "A quick photo keeps today on track.", when: "2h ago" },
 ] as const;
 
 /** A lock screen is dark in either theme, so its colours don't follow the app's. */
@@ -48,7 +48,7 @@ function LockScreen() {
       accessibilityLabel={`Example reminders: ${PREVIEWS.map((p) => `${p.title} ${p.body}`).join(" ")}`}
     >
       <Text variant="title1" weight="600" numeric color={LOCK.clock} style={styles.clock}>
-        1:00
+        3:30
       </Text>
       {PREVIEWS.map((preview) => (
         <View key={preview.title} style={[styles.notification, continuousCurve, { backgroundColor: LOCK.card }]}>
