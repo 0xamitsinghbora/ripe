@@ -15,10 +15,10 @@ import Title from "@/components/ui/Title";
 import { useAllMeals, usePlanDay, useProfile } from "@/lib/db/hooks";
 import { clearPlanMeal } from "@/lib/db/repositories/planLogRepository";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
-import { planMealStatus, todayPortions } from "@/lib/mealPlan/dayPortions";
-import { weekDates } from "@/lib/mealPlan/foodTab";
-import { dayKey, dietOfDay, planDayRefFor, planMealKey } from "@/lib/mealPlan/planDay";
-import { proteinGapNote } from "@/lib/mealPlan/proteinGap";
+import { mealsLoggedOnDay, reconcilePlanDay, todayPortions } from "@/lib/mealPlan/dayPortions";
+import { planDayBreakdown, weekDates } from "@/lib/mealPlan/foodTab";
+import { dayKey, dietOfDay, planDayRefFor, planMealCoverage, planMealKey, type PlanMealCoverageEntry } from "@/lib/mealPlan/planDay";
+import { planTargetGapNote, proteinGapNote } from "@/lib/mealPlan/proteinGap";
 import useFastingMode from "@/lib/mealPlan/useFastingMode";
 import usePlanDayNutrition from "@/lib/mealPlan/usePlanDayNutrition";
 import { disableTravelMode } from "@/lib/travel/travelMode";
@@ -61,13 +61,19 @@ export default function DietPlanView({ plan, screenTitle, notice }: Props) {
 
   const { day, targetMacros } = usePlanDayNutrition(plan, shown, planDayRefFor(plan, shown));
   const log = usePlanDay(dayKey(shown));
-  const statusOf = (key: string) => planMealStatus(log, key, meals);
+  const loggedToday = isToday ? mealsLoggedOnDay(meals, today) : [];
+  const coverage = isToday
+    ? planMealCoverage(day.meals, log, loggedToday)
+    : new Map<string, PlanMealCoverageEntry<(typeof meals)[number]>>();
 
   const keys = day.meals.map((meal, index) => planMealKey(meal, index));
   const targetKcal = Math.round(macrosToKcal(targetMacros));
   const rebalanced = isToday
     ? todayPortions({ meals: day.meals, log, logged: meals, targets: targetMacros, today })
     : { meals: day.meals, scale: 1 };
+  const summary = reconcilePlanDay({ isToday, meals: rebalanced.meals, coverage, loggedToday, targetKcal });
+  const hasSkipped = [...coverage.values()].some((entry) => entry.status === "skipped");
+  const breakdown = planDayBreakdown({ ...summary, hasSkipped });
 
   const travel = profile.data?.travel?.active === true ? profile.data.travel : undefined;
   const overBudget = plan.budgetAnalysis?.overBudget;
@@ -80,8 +86,15 @@ export default function DietPlanView({ plan, screenTitle, notice }: Props) {
     overBudget
       ? `This plan costs about ${formatCurrency(overBudget.dailyCost * DAYS_PER_MONTH)} a month, more than your ${formatCurrency(overBudget.dailyBudget * DAYS_PER_MONTH)}. It's the cheapest way we found to reach your protein and calories.`
       : undefined,
+    planTargetGapNote({
+      totalKcal: summary.totalKcal,
+      targetKcal,
+      carbs: loggedToday.length === 0 ? day.totalMacros.carbs : undefined,
+      targetCarbs: loggedToday.length === 0 ? targetMacros.carbs : undefined,
+      rebalanced: isToday && rebalanced.scale !== 1,
+    }),
     proteinGapNote({
-      have: day.totalMacros.protein,
+      have: summary.proteinG,
       target: targetMacros.protein,
       mealCount: day.meals.length,
       diet: dietOfDay(plan, day.kind),
@@ -167,11 +180,16 @@ export default function DietPlanView({ plan, screenTitle, notice }: Props) {
       />
 
       <View style={styles.heading}>
-        <Text variant="title2" weight="800" accessibilityRole="header" style={styles.grow} numeric>
-          {`${dayName} · ${formatInteger(day.totalCalories)} kcal`}
-        </Text>
+        <View style={styles.headingRow}>
+          <Text variant="title2" weight="800" accessibilityRole="header" style={styles.grow} numeric>
+            {`${dayName} · ${formatInteger(summary.totalKcal)} kcal`}
+          </Text>
+          <Text variant="caption" tone="textSecondary" numeric>
+            {`Protein ${summary.proteinG} g`}
+          </Text>
+        </View>
         <Text variant="caption" tone="textSecondary" numeric>
-          {`Protein ${Math.round(day.totalMacros.protein)} g`}
+          {breakdown}
         </Text>
       </View>
       {dayKind ? (
@@ -193,12 +211,19 @@ export default function DietPlanView({ plan, screenTitle, notice }: Props) {
       <ListSection>
         {rebalanced.meals.map((meal, index) => {
           const key = keys[index];
+          const entry = coverage.get(key);
+          const isSelfLogged = entry?.status === "eaten" && entry.source === "logged";
+          const loggedMeal = isSelfLogged ? entry.meal : undefined;
+          const rowStatus = entry?.status === "skipped" ? "skipped" : isSelfLogged ? "logged" : entry?.status;
           return (
             <DietMealRow
               key={key}
               meal={meal}
               index={index}
-              status={statusOf(key)}
+              status={rowStatus}
+              loggedOverride={
+                loggedMeal ? { name: loggedMeal.name, calories: Math.round(loggedMeal.totalMacros?.calories ?? 0) } : undefined
+              }
               onEat={
                 isToday
                   ? () => {
@@ -207,7 +232,7 @@ export default function DietPlanView({ plan, screenTitle, notice }: Props) {
                   : undefined
               }
               onUndo={
-                isToday
+                isToday && !isSelfLogged
                   ? () => {
                       clearPlanMeal(key);
                       haptic.selection();
@@ -215,6 +240,10 @@ export default function DietPlanView({ plan, screenTitle, notice }: Props) {
                   : undefined
               }
               onRecipe={() => {
+                if (loggedMeal) {
+                  router.push({ pathname: "/app/(meal)/meal", params: { mealId: loggedMeal.id } });
+                  return;
+                }
                 router.push({ pathname: "/app/(mealPlan)/recipe", params: { day: String(day.ref), index: String(index) } });
               }}
               onSwap={() => {
@@ -259,6 +288,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: space.sm },
   grow: { flex: 1, minWidth: 0 },
   travel: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  heading: { flexDirection: "row", alignItems: "baseline", gap: space.sm, paddingHorizontal: space.xs, marginTop: space.xs },
+  heading: { gap: 2, paddingHorizontal: space.xs, marginTop: space.xs },
+  headingRow: { flexDirection: "row", alignItems: "baseline", gap: space.sm },
   chips: { flexDirection: "row" },
 });

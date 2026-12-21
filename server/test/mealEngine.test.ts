@@ -1277,6 +1277,21 @@ describe("seasonal produce, vegan B12 note & learned preferences", () => {
     );
     assert.equal(autoW1.plan.adaptationWeek, 1);
     assert.equal(autoW1.plan.days[0].nutrition?.fiberTarget, n1.fiberTarget);
+
+    // Week 1 must not starve calories or carbs just to stay under the tighter ramp fibre ceiling (ISSUE-0003).
+    const highCarbW1 = generateRulesMealPlan(
+      {
+        ...baseReq,
+        days: 7,
+        month: 12,
+        targetCalories: 2081,
+        targetMacros: { protein: 100, carbs: 297, fat: 55 },
+        profile: { goal: "lose", sex: "male", weight: 82 } as ProfileData,
+        adaptationWeek: 1,
+      },
+      counterDeps(),
+    );
+    assert.deepEqual(highCarbW1.violations, []);
   });
 
   test("dining_out travel mode generates full days of meals instead of empty days", () => {

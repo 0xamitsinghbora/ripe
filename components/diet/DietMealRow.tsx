@@ -16,16 +16,20 @@ import useColors from "@/lib/ui/useColors";
 import { dayRollover } from "@/shared/domain";
 import type { DietPlanMeal, PlanMealStatus } from "@/shared/plans";
 
+export type DietMealRowStatus = PlanMealStatus["status"] | "logged";
+
 type Props = {
   meal: DietPlanMeal;
   index: number;
-  status?: PlanMealStatus["status"];
+  status?: DietMealRowStatus;
+  /** Shown instead of the planned meal name/kcal when covered by a self-logged meal. */
+  loggedOverride?: { name?: string; calories: number };
   /** Marks it eaten; absent on a day other than today, which can't be marked. */
   onEat?: () => void;
   /** Takes the mark back off (and the meal out of the log, if eaten). Only for today. */
   onUndo?: () => void;
   onSwap: () => void;
-  /** Opens how to cook it. */
+  /** Opens how to cook it, or the logged meal when covered by a self-logged entry. */
   onRecipe: () => void;
 };
 
@@ -37,7 +41,7 @@ const COOK_BY_LABELS: Record<string, string> = {
 };
 
 /** FD-07: one planned meal. Tap to see how to cook it; swap it, or tick it once eaten. */
-export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap, onRecipe }: Props) {
+export default function DietMealRow({ meal, index, status, loggedOverride, onEat, onUndo, onSwap, onRecipe }: Props) {
   const { color } = useColors();
   const foodName = useFoodName();
   const { data } = useProfile();
@@ -50,14 +54,21 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
       : meal.minutes
         ? `${Math.max(meal.minutes.total, meal.minutes.active)} min`
         : undefined;
-  const isEaten = status === "eaten";
-  const meta = planMealMeta(slot, meal, status ? (isEaten ? "eaten" : "skipped") : timing);
+  const isLogged = status === "logged";
+  const isEaten = status === "eaten" || isLogged;
+  const displayName = isLogged && loggedOverride?.name ? loggedOverride.name : meal.name;
+  const displayCalories = isLogged && loggedOverride ? loggedOverride.calories : meal.totalCalories;
+  const statusLabel = isLogged ? "logged" : status === "eaten" ? "eaten" : status === "skipped" ? "skipped" : undefined;
+  const meta = planMealMeta(slot, { totalCalories: displayCalories }, statusLabel ?? timing);
   const cookExtra = status
     ? ""
     : (meal.cookExtra ?? [])
         .map((x) => `Cook ${formatAmount(x.name, x.grams)} extra ${foodName(x.name)} for tomorrow's lunch`)
         .join(" · ");
-  const onCheck = status ? onUndo : onEat;
+  const onCheck = isLogged ? undefined : status ? onUndo : onEat;
+  const rowLabel = isLogged
+    ? `View logged meal: ${displayName}, ${meta}`
+    : `${isDiningOut ? "Ordering guide" : "How to cook"}: ${displayName}, ${meta}`;
 
   return (
     <View style={styles.row}>
@@ -66,7 +77,7 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
         feedback="selection"
         scaleTo={0.99}
         accessibilityRole="button"
-        accessibilityLabel={`${isDiningOut ? "Ordering guide" : "How to cook"}: ${meal.name}, ${meta}`}
+        accessibilityLabel={rowLabel}
         style={styles.body}
       >
         <IconTile {...mealSlot(meal.mealType)} />
@@ -75,7 +86,7 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
             {meta}
           </Text>
           <Text weight="600" tone={status ? "textSecondary" : "text"} numberOfLines={2}>
-            {meal.name}
+            {displayName}
           </Text>
           {cookExtra ? (
             <Text variant="caption" tone="textSecondary">
@@ -100,7 +111,9 @@ export default function DietMealRow({ meal, index, status, onEat, onUndo, onSwap
           disabled={!onCheck}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: isEaten, disabled: !onCheck }}
-          accessibilityLabel={status ? `Undo ${meal.name}` : `Mark ${meal.name} as eaten`}
+          accessibilityLabel={
+            isLogged ? `${displayName}, already logged` : status ? `Undo ${meal.name}` : `Mark ${meal.name} as eaten`
+          }
           onPress={onCheck}
           style={styles.action}
         >
