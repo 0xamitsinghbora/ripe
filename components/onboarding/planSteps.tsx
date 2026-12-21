@@ -14,7 +14,7 @@ import OnboardingLook from "./steps/basics/OnboardingLook";
 import OnboardingMotivation from "./steps/basics/OnboardingMotivation";
 import OnboardingPushups from "./steps/basics/OnboardingPushups";
 import OnboardingSafety from "./steps/basics/OnboardingSafety";
-import OnboardingSkin, { SkipSkinButton } from "./steps/basics/OnboardingSkin";
+import OnboardingSkin from "./steps/basics/OnboardingSkin";
 import OnboardingSex from "./steps/basics/OnboardingSex";
 import OnboardingWaist, { SkipWaistButton } from "./steps/basics/OnboardingWaist";
 import OnboardingCreatingPlan from "./steps/end/OnboardingCreatingPlan";
@@ -105,11 +105,10 @@ export const planSteps: OnboardingStepType[] = [
   },
   {
     screen: <OnboardingSkin key="skin" />,
-    completed: () => true,
+    completed: ({ data }) => (data.skinConcerns?.length ?? 0) > 0,
     skip: ({ data }) => !(data.motivations ?? []).includes("skin"),
     showHeader: true,
     scrollView: true,
-    above: <SkipSkinButton />,
   },
   {
     screen: <OnboardingHeight key="height" />,

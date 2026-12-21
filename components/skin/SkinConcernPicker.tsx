@@ -20,7 +20,6 @@ export default function SkinConcernPicker({ value, onChange, onNone }: Props) {
   return (
     <View style={styles.list}>
       <Choice
-        multi
         title="None"
         selected={value !== undefined && selected.length === 0}
         onPress={() => {
