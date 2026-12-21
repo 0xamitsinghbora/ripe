@@ -14,18 +14,21 @@ import { space } from "@/lib/ui/tokens";
 import { formatLocalDate } from "@/lib/units/temporal";
 import { FLOW_LABELS, SYMPTOM_LABELS } from "./cycleCopy";
 
-/** Days back a period can be logged from here: a week covers a late entry. */
+/** Default quick chips vs expanded lookback so new users can log a recent earlier cycle. */
 const DAYS_BACK = 7;
+const EXPANDED_DAYS_BACK = 30;
 
 const dayLabel = (date: Date, i: number) =>
   i === 0 ? "Today" : i === 1 ? "Yesterday" : formatLocalDate(date, { weekday: "short", day: "numeric" });
 
 function LogPeriodForm({ onClose }: { onClose: () => void }) {
   const cycle = useCycleLog();
+  const [showEarlier, setShowEarlier] = useState(false);
   const [days] = useState(() => {
     const today = new Date();
-    return Array.from({ length: DAYS_BACK }, (_, i) => addDays(today, -i));
+    return Array.from({ length: EXPANDED_DAYS_BACK }, (_, i) => addDays(today, -i));
   });
+  const shownDays = showEarlier ? days : days.slice(0, DAYS_BACK);
   const [start, setStart] = useState(dayKeyOf(days[0]));
   const [flow, setFlow] = useState<Flow>("medium");
   const [symptoms, setSymptoms] = useState<CycleSymptom[]>([]);
@@ -58,7 +61,7 @@ function LogPeriodForm({ onClose }: { onClose: () => void }) {
           It started
         </Text>
         <View style={styles.chips} accessibilityRole="radiogroup">
-          {days.map((date, i) => {
+          {shownDays.map((date, i) => {
             const key = dayKeyOf(date);
             return (
               <Chip
@@ -72,6 +75,15 @@ function LogPeriodForm({ onClose }: { onClose: () => void }) {
               />
             );
           })}
+          {!showEarlier ? (
+            <Chip
+              label="Earlier"
+              accessibilityRole="button"
+              onPress={() => {
+                setShowEarlier(true);
+              }}
+            />
+          ) : null}
         </View>
         <Text variant="caption" weight="700">
           Flow

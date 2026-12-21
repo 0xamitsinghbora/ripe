@@ -8,7 +8,7 @@ const GENTLE_DAYS = 3;
 
 /** Today's period entry when `at` is in its first days; only with the period log on. */
 export function periodDayOf(at: number, log: CycleLog): PeriodEntry | null {
-  if (!log.enabled) return null;
+  if (!log.enabled || log.offersLighterWorkouts === false) return null;
   const day = new Date(at);
   for (const p of log.periods) {
     const offset = differenceInCalendarDays(day, parseISO(p.start));
