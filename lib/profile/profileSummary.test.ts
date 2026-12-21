@@ -46,6 +46,8 @@ void test("the goal says the weight, the month and the pace", () => {
 
 void test("body and progress rows", () => {
   assert.equal(bodySummary({ ...data, waist: 83 }, 76.6), "76.6 kg · waist 83 cm");
+  assert.equal(bodySummary({ ...data, trouser: { size: 34, weight: 77 } }, 76.6), "76.6 kg · waist 86 cm (jeans)");
+  assert.equal(bodySummary({ ...data, waist: 83, trouser: { size: 34, weight: 77 } }, 76.6), "76.6 kg · waist 83 cm");
   assert.equal(bodySummary(data, undefined), "77 kg");
   const first = { at: new Date(2026, 11, 1).getTime(), kg: 80.4 };
   assert.equal(changeSummary(first, 77, "metric"), "−3.4 kg since 1 Dec");

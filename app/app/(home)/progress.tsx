@@ -13,12 +13,12 @@ import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenM
 import LogWeightModal from "@/components/weight/LogWeightModal";
 import { cycleValue } from "@/lib/body/cycle";
 import { useCycleLog } from "@/lib/body/cycleStore";
+import { formatSavedWaist, savedWaist } from "@/lib/body/startMeasurements";
 import { useProfile } from "@/lib/db/hooks";
 import { useProgressPhotos } from "@/lib/db/repositories/progressPhotoRepository";
 import { photoSummary } from "@/lib/progress/photoSummary";
 import { photosOfGroup } from "@/lib/progress/progressPhotos";
 import { useVisitTime } from "@/lib/progress/useProgress";
-import { formatMeasurement } from "@/lib/units/localization";
 
 /** TD-20: the weight line, the way to the goal, and everything else that moves. */
 export default function ProgressScreen() {
@@ -29,6 +29,7 @@ export default function ProgressScreen() {
   const photos = useProgressPhotos();
   const cycle = useCycleLog();
   const [isLogging, setIsLogging] = useState(false);
+  const waist = data ? savedWaist(data) : undefined;
 
   return (
     <ScreenMain edges={[]}>
@@ -42,7 +43,7 @@ export default function ProgressScreen() {
           <ListSection>
             <ListRow
               title="Measurements"
-              value={data?.waist === undefined ? "Add tape" : formatMeasurement(data.waist, data.measurementSystem)}
+              value={waist === undefined ? "Add tape" : formatSavedWaist(waist, data?.measurementSystem)}
               onPress={() => {
                 router.push("/app/(settings)/tape");
               }}
