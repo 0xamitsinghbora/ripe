@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import Chip from "@/components/ui/Chip";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
+import { classifyCapture } from "@/lib/capture/classifyCapture";
 import { coachPersona } from "@/lib/coach/persona";
 import { useProfile } from "@/lib/db/hooks";
 import { minTouch, radius, space } from "@/lib/ui/tokens";
@@ -24,7 +25,9 @@ export default function CaptureAskCoach({ text, disabled, onAsk }: Props) {
   const { color } = useColors();
   const { data } = useProfile();
   const typed = text.trim();
+  const isQuestion = typed.length > 0 && classifyCapture(typed).kind === "question";
   const questions = typed ? [] : coachPersona(data, { now: new Date() }).suggestions.slice(0, 3);
+  if (typed && !isQuestion) return null;
   return (
     <View style={[styles.wrap, { backgroundColor: color("bg") }]}>
       <PressableScale

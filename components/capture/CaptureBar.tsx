@@ -153,16 +153,18 @@ export default function CaptureBar({ hints, training, focused, onFocusChange }: 
             onSubmitEditing={() => void submit()}
             style={[styles.input, { color: color("text") }]}
           />
-          {isLarge ? (
-            iconButton(showsWays ? XIcon : PlusIcon, showsWays ? "Hide other ways to log" : "Other ways to log", () => {
-              setShowsWays(!showsWays);
-            })
-          ) : (
-            <>
-              {iconButton(CameraIcon, "Snap a meal", snap)}
-              {iconButton(MicIcon, "Say it", say)}
-            </>
-          )}
+          {empty ? (
+            isLarge ? (
+              iconButton(showsWays ? XIcon : PlusIcon, showsWays ? "Hide other ways to log" : "Other ways to log", () => {
+                setShowsWays(!showsWays);
+              })
+            ) : (
+              <>
+                {iconButton(CameraIcon, "Snap a meal", snap)}
+                {iconButton(MicIcon, "Say it", say)}
+              </>
+            )
+          ) : null}
           <PressableScale
             feedback="light"
             disabled={empty || sending}
