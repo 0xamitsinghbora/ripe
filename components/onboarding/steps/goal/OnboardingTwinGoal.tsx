@@ -9,7 +9,7 @@ import Text from "@/components/ui/Text";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import assessBody, { getCurrentLook } from "@/lib/body/assessBody";
 import { getAvatar, getTwinAsset } from "@/lib/body/avatars";
-import { realisticPreviewBodyFat } from "@/lib/body/previewBodyFat";
+import { realisticPreviewBodyFat, realisticPreviewMuscle } from "@/lib/body/previewBodyFat";
 import { planFields, projectFor } from "@/lib/body/goalPlan";
 import { ADULT_AGE, getGoalOptions, getRecommendedGoal, type GoalOption } from "@/lib/body/goals";
 import { MATERNITY_GOAL_NOTE } from "@/lib/body/maternityCopy";
@@ -107,7 +107,12 @@ export default function OnboardingTwinGoal() {
     const picture =
       plan.plan === "maintain"
         ? today
-        : getTwinAsset(sex, realisticPreviewBodyFat(sex, plan.targetBodyFat, targetBmi), option.muscle, targetBmi);
+        : getTwinAsset(
+            sex,
+            realisticPreviewBodyFat(sex, plan.targetBodyFat, targetBmi),
+            realisticPreviewMuscle(sex, option.muscle, targetBmi),
+            targetBmi,
+          );
     return { option, plan, picture };
   });
   const cards = allCards.filter(
