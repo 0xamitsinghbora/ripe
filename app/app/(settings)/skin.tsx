@@ -27,28 +27,31 @@ export default function SkinScreen() {
   return (
     <ScreenMain edges={[]}>
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right", "bottom"] }}>
-        {!isPaid ? (
-          <ProUpgradeBanner
-            feature="skin"
-            reason="pro"
-            message="Skin-aware meal plans and routines are part of Ripe Pro."
-          />
-        ) : showEmptyPrompt ? (
-          <Surface style={styles.emptyCard}>
-            <Text variant="headline" weight="700">
-              Add skin concerns
-            </Text>
-            <Text variant="subhead" tone="textSecondary">
-              Food can help a little. Pick any concerns to nudge your meal plan and see a simple AM/PM routine.
-            </Text>
-            <Button
-              onPress={() => {
-                setIsEditing(true);
-              }}
-            >
-              Add skin concerns
-            </Button>
-          </Surface>
+        {showEmptyPrompt ? (
+          <View style={styles.stack}>
+            <Surface style={styles.emptyCard}>
+              <Text variant="headline" weight="700">
+                Add skin concerns
+              </Text>
+              <Text variant="subhead" tone="textSecondary">
+                Food can help a little. Pick any concerns to nudge your meal plan{isPaid ? " and see a simple AM/PM routine." : "."}
+              </Text>
+              <Button
+                onPress={() => {
+                  setIsEditing(true);
+                }}
+              >
+                Add skin concerns
+              </Button>
+            </Surface>
+            {!isPaid ? (
+              <ProUpgradeBanner
+                feature="skin"
+                reason="pro"
+                message="Personalized AM/PM skin routines are part of Ripe Pro."
+              />
+            ) : null}
+          </View>
         ) : (
           <View style={styles.stack}>
             {isEditing ? (
@@ -103,7 +106,15 @@ export default function SkinScreen() {
 
             {concerns.length > 0 ? (
               <>
-                <SkinRoutineCard routine={routine} />
+                {isPaid ? (
+                  <SkinRoutineCard routine={routine} />
+                ) : (
+                  <ProUpgradeBanner
+                    feature="skin"
+                    reason="pro"
+                    message="Personalized AM/PM skin routines are part of Ripe Pro. You can always view or edit your concerns here."
+                  />
+                )}
 
                 {focus.reasons.length > 0 ? (
                   <Surface style={styles.reasonsCard}>

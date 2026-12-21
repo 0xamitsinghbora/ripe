@@ -8,7 +8,7 @@ import { recalibrateBody } from "@/lib/api/client";
 import { withEarlier } from "@/lib/body/measurements";
 import { startMeasurements } from "@/lib/body/startMeasurements";
 import { useProfile } from "@/lib/db/hooks";
-import { addMeasurement, applyPlanUpdate } from "@/lib/db/repositories/profileRepository";
+import { addMeasurement, applyPlanUpdate, updateProfileData } from "@/lib/db/repositories/profileRepository";
 import { planProfile } from "@/lib/nutrition/customTargets";
 import type { ProfileData } from "@/shared/domain";
 
@@ -16,25 +16,31 @@ type Props = { visible: boolean; onClose: () => void; data: ProfileData };
 
 function TapeForm({ data, onClose }: { data: ProfileData; onClose: () => void }) {
   const profile = useProfile();
+  const isFemale = data.sex === "female";
   const [start] = useState(() => startMeasurements(data));
   const [values, setValues] = useState(start);
-  // Saving wheels nobody turned would pass a guess off as a measurement.
-  const [isTouched, setIsTouched] = useState(data.waist !== undefined);
+  // Require all needed tape sites to be actually measured (not guessed defaults on legacy profiles).
+  const [touchedSites, setTouchedSites] = useState<Set<"neck" | "waist" | "hip">>(() => {
+    const set = new Set<"neck" | "waist" | "hip">();
+    if (data.neck !== undefined) set.add("neck");
+    if (data.waist !== undefined) set.add("waist");
+    if (data.hip !== undefined) set.add("hip");
+    return set;
+  });
+  const isComplete =
+    touchedSites.has("neck") && touchedSites.has("waist") && (!isFemale || touchedSites.has("hip"));
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState(false);
 
   const save = () => {
-    if (isSaving) return;
+    if (isSaving || !isComplete) return;
     setIsSaving(true);
-    setError(false);
     const now = Date.now();
     const measured = { ...data, ...values, tapeWeight: data.weight };
+    const earlier = profile.measurements?.length
+      ? undefined
+      : withEarlier(undefined, data, data.phaseStartedAt ?? now).at(0);
     recalibrateBody({ mode: "tape", profile: planProfile(profile), data: measured, now })
       .then((res) => {
-        // Numbers from before times were kept: the plan's start is the best date for them.
-        const earlier = profile.measurements?.length
-          ? undefined
-          : withEarlier(undefined, data, data.phaseStartedAt ?? now).at(0);
         applyPlanUpdate(res);
         if (earlier) addMeasurement(earlier);
         addMeasurement({ at: now, ...values });
@@ -42,7 +48,12 @@ function TapeForm({ data, onClose }: { data: ProfileData; onClose: () => void })
         Toast.show({ text: "Measurements saved", variant: "success" });
       })
       .catch(() => {
-        setError(true);
+        // Save locally offline so measurements are never lost; plan recalibrates when online.
+        updateProfileData(measured);
+        if (earlier) addMeasurement(earlier);
+        addMeasurement({ at: now, ...values });
+        onClose();
+        Toast.show({ text: "Measurements saved offline", variant: "success" });
       })
       .finally(() => {
         setIsSaving(false);
@@ -57,19 +68,14 @@ function TapeForm({ data, onClose }: { data: ProfileData; onClose: () => void })
       <TapeFields
         values={start}
         isMetric={data.measurementSystem !== "imperial"}
-        isFemale={data.sex === "female"}
-        isEstimate={!isTouched}
+        isFemale={isFemale}
+        isEstimate={!isComplete}
         onChange={(key, cm) => {
           setValues((prev) => ({ ...prev, [key]: cm }));
-          setIsTouched(true);
+          setTouchedSites((prev) => new Set(prev).add(key));
         }}
       />
-      {error ? (
-        <Text variant="subhead" tone="danger" accessibilityLiveRegion="polite">
-          {"Couldn't update your plan. Check your connection and try again."}
-        </Text>
-      ) : null}
-      <Button size="lg" disabled={!isTouched || isSaving} onPress={save}>
+      <Button size="lg" disabled={!isComplete || isSaving} onPress={save}>
         {isSaving ? "Saving…" : "Save"}
       </Button>
     </>
