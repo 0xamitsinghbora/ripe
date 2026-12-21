@@ -23,6 +23,15 @@ describe("dayRoutine", () => {
     assert.equal(own.exerciseId, "custom-my-own-move");
     assert.equal(own.nextWeightKg, undefined);
   });
+
+  it("passes nextReps without forcing nextWeightKg for bodyweight progression", () => {
+    const routine = dayRoutine(day, "plan-day-0", (s) => s, {
+      [targetKey("My own move", "10")]: { nextTargetWeightKg: 0, nextTargetReps: 12 },
+    });
+    const own = routine.exercises[1];
+    assert.equal(own.nextWeightKg, undefined);
+    assert.equal(own.nextReps, 12);
+  });
 });
 
 it("drops the day number from a plan day's title", () => {

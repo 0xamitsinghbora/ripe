@@ -38,9 +38,8 @@ function template(
     targetSets: setsFor(ex.sets),
     targetReps: ex.reps,
     restTimerSeconds: ex.restSeconds,
-    ...(next && next.nextTargetWeightKg > 0
-      ? { nextWeightKg: next.nextTargetWeightKg, nextReps: next.nextTargetReps }
-      : {}),
+    ...(next && next.nextTargetWeightKg > 0 ? { nextWeightKg: next.nextTargetWeightKg } : {}),
+    ...(next && next.nextTargetReps > 0 ? { nextReps: next.nextTargetReps } : {}),
     // ex.notes is a coaching cue, not the lifter's note: copied in, it is saved
     // with the session and read back as a pain alert or "last session note".
   };
