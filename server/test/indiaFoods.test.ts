@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { loadIndiaStore } from "../src/food/india/indiaStore";
 import { nameVariants, tokens } from "../src/food/india/names";
+import parseDescription from "../src/food/meal/parseDescription";
 
 const store = await loadIndiaStore(path.join(import.meta.dirname, "..", "data", "food"));
 
@@ -97,6 +98,57 @@ describe("indian food matching", () => {
     // INDB counts the whole frying pan (738 kcal, 78 g fat per 100 g); a poori is about 300 kcal.
     assert.ok((poori.nutrients.energy ?? 0) > 250 && (poori.nutrients.energy ?? 0) < 380, String(poori.nutrients.energy));
     assert.ok((poori.nutrients.totalLipidFat ?? 0) < 25);
+  });
+
+  test("soaked poha recipes restore missing soaking water (not dry flakes)", () => {
+    const poha = store.get("indb:BFP044");
+    assert.ok(poha?.soakingWaterAdjusted);
+    // INDB omits all water for 40 g dry rice flakes (295 kcal, 14.1 g fat, 55 g bowl);
+    // hydrated to match sibling recipes (BFP040-043) it is ~150-160 kcal/100 g and ~104 g/bowl.
+    assert.ok((poha.nutrients.energy ?? 0) > 100 && (poha.nutrients.energy ?? 0) < 175, String(poha.nutrients.energy));
+    assert.ok((poha.nutrients.totalLipidFat ?? 0) < 9, String(poha.nutrients.totalLipidFat));
+    assert.ok((poha.servingGrams ?? 0) >= 95 && (poha.servingGrams ?? 0) <= 130, String(poha.servingGrams));
+
+    const vegPoha = store.get("indb:BFP045");
+    assert.ok(vegPoha?.soakingWaterAdjusted);
+    assert.ok((vegPoha.nutrients.energy ?? 0) > 100 && (vegPoha.nutrients.energy ?? 0) < 175, String(vegPoha.nutrients.energy));
+
+    // Dry snacks and deep-fried cutlets must not be hydrated.
+    assert.equal(store.get("indb:ASC477")?.soakingWaterAdjusted, undefined);
+    assert.equal(store.get("indb:ASC367")?.soakingWaterAdjusted, undefined);
+    assert.equal(store.get("indb:ASC052")?.soakingWaterAdjusted, undefined);
+
+    // A bowl of fluffy cooked poha weighs ~160 g, not 250 g (generic liquid bowl).
+    const parsed = parseDescription("1 bowl poha");
+    assert.equal(parsed.items[0]?.grams, 160);
+  });
+
+  test("common cooked staple dishes stay within sane kcal/100 g bounds", () => {
+    const bounds: Record<string, [number, number]> = {
+      rice: [90, 160],
+      "jeera rice": [100, 180],
+      khichdi: [45, 160],
+      dal: [45, 150],
+      "moong dal": [40, 150],
+      rajma: [80, 180],
+      chole: [80, 190],
+      sambar: [50, 130],
+      idli: [100, 180],
+      poha: [100, 175],
+      "vegetable poha": [100, 175],
+      "sprouted moong poha": [90, 160],
+      biryani: [120, 220],
+      oats: [50, 140],
+      roti: [180, 320],
+    };
+    for (const [query, [min, max]] of Object.entries(bounds)) {
+      const id = resolve(query);
+      assert.ok(id, `"${query}" did not resolve`);
+      const food = store.get(id);
+      assert.ok(food, `"${query}" resolved to missing id ${id}`);
+      const kcal = food.nutrients.energy ?? 0;
+      assert.ok(kcal >= min && kcal <= max, `${query} (${id}): ${kcal} kcal/100g outside [${min}, ${max}]`);
+    }
   });
 
   test("recipes carry amino acids worked out from IFCT", () => {

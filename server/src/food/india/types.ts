@@ -36,6 +36,11 @@ export type IndiaFood = {
    * where the build replaced it with the oil the food absorbs (see build.ts).
    */
   fryingOilAdjusted?: true;
+  /**
+   * INDB poha recipes omit soaking water for dry rice flakes (A011). Set
+   * where the build restored the soaking water (see build.ts).
+   */
+  soakingWaterAdjusted?: true;
   /** Per 100 g edible portion, every amount in grams (as `FdcRawNutrients`). */
   nutrients: FdcRawNutrients;
 };

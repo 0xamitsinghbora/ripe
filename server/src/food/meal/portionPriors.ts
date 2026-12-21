@@ -187,6 +187,8 @@ const MEASURE_OVERRIDES: Record<string, number> = {
   "slice:tomato": 20,
   "slice:cake": 80,
   "slice:watermelon": 286,
+  // Cooked poha is fluffy (~0.64 g/ml in a 250 ml bowl); matches meal-plan defaultGrams.
+  "bowl:poha": 160,
 };
 
 /** Multipliers applied when the user says small/medium/large. */
