@@ -12,6 +12,8 @@ type Props = {
   unit: string;
   /** "Weight" or "Reps", for screen readers. */
   label: string;
+  /** Optional subtle caption under the value (e.g. "Per dumbbell"). */
+  hint?: string;
   decimals?: boolean;
   onChange: (value: number) => void;
   onStep: (direction: 1 | -1) => void;
@@ -20,7 +22,7 @@ type Props = {
 const VALUE_SIZE = 32;
 
 /** One big number of a set: tap it to type, or use − and +. */
-export default function ValueBox({ value, unit, label, decimals = false, onChange, onStep }: Props) {
+export default function ValueBox({ value, unit, label, hint, decimals = false, onChange, onStep }: Props) {
   const { color, scheme } = useColors();
   // The text as typed ("12." on the way to 12.5); null shows the saved value.
   const [typed, setTyped] = useState<string | null>(null);
@@ -76,6 +78,11 @@ export default function ValueBox({ value, unit, label, decimals = false, onChang
           {unit}
         </Text>
       </View>
+      {hint ? (
+        <Text variant="caption" tone="textTertiary" style={styles.hint}>
+          {hint}
+        </Text>
+      ) : null}
       <View style={styles.buttons}>
         {button(-1)}
         {button(1)}
@@ -97,5 +104,6 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   buttons: { flexDirection: "row", gap: space.sm },
+  hint: { marginTop: -space.xs },
   button: { width: 44, height: 44, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
 });

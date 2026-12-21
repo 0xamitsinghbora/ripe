@@ -8,7 +8,7 @@ import useWeightUnit from "@/lib/units/useWeightUnit";
 import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
-import { isBodyweight, isTimed, steppedWeight } from "@/lib/workout/loads";
+import { isBodyweight, isTimed, steppedWeight, weightHint } from "@/lib/workout/loads";
 import { setText } from "@/lib/workout/sessionLog";
 import type { WorkoutSessionExercise, WorkoutSet } from "@/lib/workout/sessionTypes";
 import TimedSet from "./TimedSet";
@@ -50,6 +50,7 @@ export default function CurrentSet({ exercise, set, label, withWeight, onDone }:
             <ValueBox
               label="Weight"
               unit={unit}
+              hint={weightHint(exercise)}
               decimals
               value={weightInUnit(set.weight, unit)}
               onChange={(value) => {
