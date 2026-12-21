@@ -296,8 +296,16 @@ export async function analyzePhoto(
   return request(endpoint, { form, timeoutMs: apiConfig.uploadTimeoutMs });
 }
 
-export function analyzeText(description: string, personal?: PersonalContext): Promise<MealAnalysis> {
-  const body = { description, personal };
+export function analyzeText(
+  description: string,
+  personal?: PersonalContext,
+  options?: { allowModel?: boolean }
+): Promise<MealAnalysis> {
+  const body = {
+    description,
+    personal,
+    ...(options?.allowModel === false ? { allowModel: false } : {}),
+  };
   return withClientCache({
     store: storage,
     bucketKey: API_CACHE_BUCKETS.text,

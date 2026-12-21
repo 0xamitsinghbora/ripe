@@ -97,6 +97,23 @@ describe("meal analysis", () => {
     await server.close();
   });
 
+  test("analyze/text with allowModel: false never calls the AI model", async () => {
+    let aiCalls = 0;
+    const server = await makeServer({
+      json() {
+        aiCalls++;
+        return Promise.resolve({ isFood: false, items: [] });
+      },
+    });
+    const res = await server.call("POST", "/v1/analyze/text", {
+      body: { description: "zzqx frobnicated wibble", allowModel: false },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(aiCalls, 0);
+    assert.deepEqual(res.json.items, []);
+    await server.close();
+  });
+
   test("one loosely matching word in a sentence isn't a food", async () => {
     const server = await makeServer();
     const res = await server.call("POST", "/v1/analyze/text", { body: { description: "knee wobble yesterday" } });

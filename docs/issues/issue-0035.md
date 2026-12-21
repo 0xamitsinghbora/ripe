@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | **ID** | `ISSUE-0035` |
-| **Status** | `open` |
+| **Status** | `in_progress` (quota bug fixed; `india-recipes.json` requires `GEMINI_API_KEY` prebuild) |
 | **Priority** | **P0** |
 | **Persona** | Both (most severe for India/Tier-3 free users and Tier-1 3-scan users) |
 | **Area** | `server/src/plans/recipes/recipeLibrary.ts`, `lib/db/repositories/mealPlanRepository.ts`, `server/src/app.ts` |

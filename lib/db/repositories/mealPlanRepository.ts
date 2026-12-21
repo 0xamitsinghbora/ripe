@@ -34,7 +34,7 @@ async function enrichPlanMealWithFdc(
       if (hasMeasuredPlanNutrients(food.name)) return Promise.resolve({ items: [] as MealItemInput[] });
       const cleaned = food.name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
       const grams = Math.max(1, Math.round(food.grams));
-      return api.analyzeText(`${grams}g ${cleaned || food.name}`);
+      return api.analyzeText(`${grams}g ${cleaned || food.name}`, undefined, { allowModel: false });
     })
   );
 
