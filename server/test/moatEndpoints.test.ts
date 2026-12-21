@@ -191,6 +191,51 @@ describe("server moat endpoints", () => {
     assert.equal(squat.nextTargetWeightKg, 0);
   });
 
+  test("POST /v1/workouts/progression excludes isolation/unknown lifts from fatigue deload and includes week 6", async () => {
+    const app = makeTestApp();
+    const now = Date.now();
+    const isoRes = await app.request("/v1/workouts/progression", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mesocycleWeek: 2,
+        nowMs: now,
+        exercises: [],
+        recentSessions: [
+          {
+            dateMs: now - 3 * DAY,
+            exercises: [
+              { exerciseName: "Lateral raise", sets: [{ weightKg: 8, reps: 12, rpe: 9.5, completed: true }] },
+              { exerciseName: "Bicep curl", primaryCompound: false, sets: [{ weightKg: 10, reps: 12, rpe: 9.5, completed: true }] },
+              { exerciseName: "Calf raise", sets: [{ weightKg: 20, reps: 15, rpe: 9.5, completed: true }] },
+            ],
+          },
+          {
+            dateMs: now - DAY,
+            exercises: [
+              { exerciseName: "Lateral raise", sets: [{ weightKg: 8, reps: 12, rpe: 9.5, completed: true }] },
+              { exerciseName: "Bicep curl", primaryCompound: false, sets: [{ weightKg: 10, reps: 12, rpe: 9.5, completed: true }] },
+              { exerciseName: "Calf raise", sets: [{ weightKg: 20, reps: 15, rpe: 9.5, completed: true }] },
+            ],
+          },
+        ],
+      }),
+    });
+    assert.equal(isoRes.status, 200);
+    const isoJson = (await isoRes.json()) as { deload: { deloadRecommended: boolean; stagnantPrimaryLifts: number } };
+    assert.equal(isoJson.deload.deloadRecommended, false);
+    assert.equal(isoJson.deload.stagnantPrimaryLifts, 0);
+
+    const w6Res = await app.request("/v1/workouts/progression", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mesocycleWeek: 6, nowMs: now, exercises: [], recentSessions: [] }),
+    });
+    assert.equal(w6Res.status, 200);
+    const w6Json = (await w6Res.json()) as { deload: { deloadRecommended: boolean } };
+    assert.equal(w6Json.deload.deloadRecommended, true);
+  });
+
   test("POST /v1/products/check evaluates Nutri-Score verdict and skips AI when includeAiSwaps is false", async () => {
     let aiCalls = 0;
     const app = makeTestApp({

@@ -77,18 +77,22 @@ export default function usePlanRoutines() {
       mesocycleWeek,
       recentSessions: workoutHistory.slice(0, 12).map((s) => ({
         dateMs: s.startTime,
-        exercises: s.exercises.map((e) => ({
-          exerciseName: e.exerciseName,
-          sets: e.sets
-            .filter((st) => st.type !== "warmup")
-            .map((st) => ({
-              weightKg: st.weight,
-              reps: st.reps,
-              rpe: st.rpe,
-              completed: st.completed,
-              type: st.type,
-            })),
-        })),
+        exercises: s.exercises.map((e) => {
+          const lib = EXERCISE_LIBRARY.find((ex) => ex.name.toLowerCase() === e.exerciseName.toLowerCase());
+          return {
+            exerciseName: e.exerciseName,
+            primaryCompound: lib?.compound === true,
+            sets: e.sets
+              .filter((st) => st.type !== "warmup")
+              .map((st) => ({
+                weightKg: st.weight,
+                reps: st.reps,
+                rpe: st.rpe,
+                completed: st.completed,
+                type: st.type,
+              })),
+          };
+        }),
       })),
     };
   }, [mesocycleWeek, plan?.days, workoutHistory]);
