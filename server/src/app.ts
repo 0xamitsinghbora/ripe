@@ -840,12 +840,31 @@ export function createApp(deps: AppDeps) {
   registerFamilyRoutes(app, { auth, db });
   registerLegalRoutes(app);
 
-  // Checks the database too, so an uptime monitor sees a broken one.
+  // Checks the database too (cached briefly so frequent polls don't wait on a
+  // round-trip every time), so an uptime monitor sees a broken one.
   // `minAppVersion` tells old builds to update (lib/updates/minVersion.ts).
+  let healthOkUntil = 0;
+  let healthInFlight: Promise<boolean> | null = null;
+  const checkDbHealth = async (): Promise<boolean> => {
+    const now = Date.now();
+    if (now < healthOkUntil) return true;
+    if (healthInFlight) return healthInFlight;
+    healthInFlight = (async () => {
+      try {
+        await db.select({ key: lookupCache.key }).from(lookupCache).limit(1);
+        healthOkUntil = Date.now() + 5_000;
+        return true;
+      } catch {
+        healthOkUntil = 0;
+        return false;
+      } finally {
+        healthInFlight = null;
+      }
+    })();
+    return healthInFlight;
+  };
   app.get("/health", async (c) => {
-    try {
-      await db.select({ key: lookupCache.key }).from(lookupCache).limit(1);
-    } catch {
+    if (!(await checkDbHealth())) {
       return c.json({ status: "db_unavailable" }, 503);
     }
     return c.json({
