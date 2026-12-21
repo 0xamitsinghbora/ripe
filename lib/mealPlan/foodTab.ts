@@ -67,13 +67,14 @@ export function planDayBreakdown(summary: {
   hasSkipped?: boolean;
 }): string {
   const target = summary.targetKcal > 0 ? `Target ${formatInteger(summary.targetKcal)} kcal` : undefined;
+  const remaining = `${formatInteger(summary.leftKcal)} left in plan`;
   if (summary.loggedKcal > 0) {
-    return [`${formatInteger(summary.loggedKcal)} logged`, `${formatInteger(summary.leftKcal)} left`, target]
+    return [`${formatInteger(summary.loggedKcal)} logged`, remaining, target]
       .filter((part): part is string => part !== undefined)
       .join(" · ");
   }
   if (summary.hasSkipped) {
-    return [`${formatInteger(summary.leftKcal)} left`, target]
+    return [remaining, target]
       .filter((part): part is string => part !== undefined)
       .join(" · ");
   }
