@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { gutter, space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 import Button from "../ui/Button";
 import { ScreenFooter } from "../ui/screen/ScreenFooter";
 import SafeArea from "../ui/SafeArea";
@@ -37,6 +38,7 @@ export default function OnboardingSectionLayout({
   footer,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const { color } = useColors();
   return (
     <View style={styles.container}>
       <SafeArea edges={[]}>{children}</SafeArea>
@@ -44,7 +46,13 @@ export default function OnboardingSectionLayout({
           doesn't hide the button that moves on. The footer's bottom inset is
           under the keyboard then, so it's taken back. */}
       <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }}>
-        <ScreenFooter shadow={false} style={styles.footer}>
+        <ScreenFooter
+          shadow={false}
+          style={StyleSheet.flatten([
+            styles.footer,
+            { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color("border") },
+          ])}
+        >
           {footer ?? (
             <>
               {above}

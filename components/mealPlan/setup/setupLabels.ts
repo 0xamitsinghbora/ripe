@@ -6,7 +6,7 @@ export const PATTERN_LABELS: Record<MealPattern, string> = {
   "3": "3 meals",
   "4": "3 meals and a snack",
   "5": "5 small meals",
-  fasting: "Fasting",
+  fasting: "Ramzan fasting",
 };
 
 /** Diets as short as the segments need. */

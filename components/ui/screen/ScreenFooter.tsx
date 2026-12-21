@@ -17,10 +17,16 @@ export function ScreenFooter({
   shadow?: boolean;
   style?: ViewStyle;
 }) {
+  const { color } = useColors();
   return (
     <SafeArea
       edges={["bottom", "left", "right"]}
-      style={[styles.container, !shadow && styles.noShadow, style]}
+      style={[
+        styles.container,
+        shadow && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color("border") },
+        !shadow && styles.noShadow,
+        style,
+      ]}
     >
       {children}
     </SafeArea>
