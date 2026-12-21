@@ -36,16 +36,22 @@ export function newMilestone(input: {
   weighIns: readonly { at: number; kg: number }[];
   shown: readonly number[];
   now: number;
+  phaseStartedAt?: number;
+  isWaterDay?: (at: number) => boolean;
 }): MilestonePct | null {
-  const last = input.weighIns.at(-1);
-  const before = input.weighIns.at(-2);
-  const first = input.weighIns.at(0);
+  const usable = input.weighIns
+    .filter((w) => (input.phaseStartedAt === undefined || w.at >= input.phaseStartedAt) && !input.isWaterDay?.(w.at))
+    .sort((a, b) => a.at - b.at);
+  const last = usable.at(-1);
+  const before = usable.at(-2);
+  const first = usable.at(0);
   if (!last || !before || !first || input.now - last.at > DAY_MS) return null;
+  const startKg = trendWeightAt(usable, Math.min(before.at, first.at + 6 * DAY_MS)) ?? first.kg;
   return milestoneReached({
     goal: input.goal,
-    startKg: first.kg,
-    previousTrendKg: trendWeightAt(input.weighIns, before.at) ?? before.kg,
-    newTrendKg: trendWeightAt(input.weighIns, last.at) ?? last.kg,
+    startKg,
+    previousTrendKg: trendWeightAt(usable, before.at) ?? before.kg,
+    newTrendKg: trendWeightAt(usable, last.at) ?? last.kg,
     shown: input.shown,
   });
 }

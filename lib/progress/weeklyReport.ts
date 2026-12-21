@@ -1,6 +1,7 @@
 import type { Meal, Targets } from "@/shared/domain";
 import { round1 } from "@/shared/math";
 import { addLocalDays, dayOf, isLogged, wakingDayStart } from "./streaks";
+import { trendWeightAt } from "./trendWeight";
 
 /**
  * One week of progress, summarised: how often the user logged, how close they
@@ -50,6 +51,8 @@ type ReportInput = {
   now: number;
   /** Days left out of `daysElapsed`: a break the user came back from, or a paused plan. */
   skippedDays?: ReadonlySet<number>;
+  /** Filters water-retention weigh-ins (e.g. period days) from `weightChangeKg`. */
+  isWaterDay?: (at: number) => boolean;
 };
 
 /** Local midnight of the first waking day of the week containing `ms`. */
@@ -92,9 +95,20 @@ export function getWeeklyReport(input: ReportInput): WeeklyReport {
   const sum = (pick: (d: { kcal: number; protein: number }) => number) =>
     logged.reduce((acc, d) => acc + pick(d), 0);
 
-  const weighIns = input.weighIns
+  const usableWeighIns = input.isWaterDay
+    ? input.weighIns.filter((w) => !input.isWaterDay?.(w.at))
+    : input.weighIns;
+  const weighIns = usableWeighIns
     .filter((w) => w.at >= windowStart && w.at < windowEnd)
     .sort((a, b) => a.at - b.at);
+  const prevTrend = trendWeightAt(usableWeighIns, windowStart - 1);
+  const thisTrend = trendWeightAt(usableWeighIns, windowEnd - 1);
+  const weightChangeKg =
+    prevTrend !== undefined && thisTrend !== undefined
+      ? round1(thisTrend - prevTrend)
+      : weighIns.length >= 2
+        ? round1(weighIns[weighIns.length - 1].kg - weighIns[0].kg)
+        : undefined;
 
   let daysElapsed = 0;
   for (let i = 0; i < 7; i++) {
@@ -121,10 +135,7 @@ export function getWeeklyReport(input: ReportInput): WeeklyReport {
       (d) => targetCalories > 0 && Math.abs(d.kcal - targetCalories) <= targetCalories * CALORIE_TOLERANCE,
     ).length,
     daysOnProtein: logged.filter((d) => targetProtein > 0 && d.protein >= targetProtein * PROTEIN_SHARE).length,
-    weightChangeKg:
-      weighIns.length >= 2
-        ? round1(weighIns[weighIns.length - 1].kg - weighIns[0].kg)
-        : undefined,
+    weightChangeKg,
     workoutDays,
     previousDaysLogged: dailyTotals(input.meals, addLocalDays(start, -7), start, rollover).size,
   };

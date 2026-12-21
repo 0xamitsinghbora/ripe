@@ -37,3 +37,24 @@ void test("getWeeklyReport excludes estimated coming-back meals from daysLogged 
   assert.equal(report.avgCalories, 1900);
   assert.equal(report.avgProtein, 115);
 });
+
+void test("getWeeklyReport computes weightChangeKg from water-filtered trend weights", () => {
+  const monday = new Date(2026, 11, 7, 0, 0, 0, 0).getTime();
+  const report = getWeeklyReport({
+    weekOf: monday,
+    weekStartsOn: 1,
+    now: monday + 6 * DAY + 12 * 3_600_000,
+    targets: { calories: 2000, protein: 120 },
+    workoutTimes: [],
+    meals: [],
+    isWaterDay: (at) => at === monday + 6 * DAY + 8 * 3_600_000,
+    weighIns: [
+      { at: monday - 3 * DAY, kg: 70.0 },
+      { at: monday - 1 * DAY, kg: 70.0 },
+      { at: monday + 1 * DAY + 8 * 3_600_000, kg: 69.5 },
+      { at: monday + 4 * DAY + 8 * 3_600_000, kg: 69.3 },
+      { at: monday + 6 * DAY + 8 * 3_600_000, kg: 71.5 }, // water spike excluded
+    ],
+  });
+  assert.equal(report.weightChangeKg, -0.6);
+});

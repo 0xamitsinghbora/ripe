@@ -53,6 +53,28 @@ describe("newMilestone", () => {
     assert.equal(newMilestone({ goal: "lose", weighIns: path, shown: [], now: 40 * DAY }), null);
     assert.equal(newMilestone({ goal: "lose", weighIns: path.slice(0, 1), shown: [], now: 0 }), null);
   });
+
+  it("scopes to phaseStartedAt and ignores water days so Day 1 spikes don't trigger false milestones", () => {
+    const spiked = [
+      { at: 0, kg: 82 }, // period water spike on Day 1
+      { at: 1 * DAY, kg: 80 },
+      { at: 2 * DAY, kg: 80 },
+      { at: 14 * DAY, kg: 77.6 },
+      { at: 15 * DAY, kg: 77.6 },
+    ];
+    // Raw Day 1 = 82 would make 77.6 look like 5.37% lost; filtered start trend = 80 -> 3.0% lost.
+    assert.equal(
+      newMilestone({
+        goal: "lose",
+        weighIns: spiked,
+        shown: [],
+        now: 15 * DAY,
+        phaseStartedAt: 0,
+        isWaterDay: (at) => at === 0,
+      }),
+      null,
+    );
+  });
 });
 
 describe("milestonePlace", () => {

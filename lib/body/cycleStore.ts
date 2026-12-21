@@ -4,6 +4,8 @@ import { EMPTY_CYCLE_LOG, withPeriod, withoutPeriod, type CycleLog, type PeriodE
 /** Local-only period log: it never leaves the phone. */
 const store = createJsonStore<CycleLog>("cycle_log", EMPTY_CYCLE_LOG);
 
+export const getCycleLog = store.get;
+
 export function useCycleLog(): CycleLog {
   return useStoredJson(store.key, EMPTY_CYCLE_LOG)[0];
 }
