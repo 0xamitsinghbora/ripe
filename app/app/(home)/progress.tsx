@@ -19,6 +19,7 @@ import { useProgressPhotos } from "@/lib/db/repositories/progressPhotoRepository
 import { photoSummary } from "@/lib/progress/photoSummary";
 import { photosOfGroup } from "@/lib/progress/progressPhotos";
 import { useVisitTime } from "@/lib/progress/useProgress";
+import { hasSkinGoal } from "@/lib/skin/hasSkinGoal";
 
 /** TD-20: the weight line, the way to the goal, and everything else that moves. */
 export default function ProgressScreen() {
@@ -58,16 +59,18 @@ export default function ProgressScreen() {
                 router.push("/app/(home)/photos");
               }}
             />
-            <ListRow
-              title="Face & skin photos"
-              subtitle={photoSummary(
-                photosOfGroup(photos, "face").map((p) => p.takenAt),
-                now,
-              )}
-              onPress={() => {
-                router.push({ pathname: "/app/(home)/photos", params: { pose: "face" } });
-              }}
-            />
+            {hasSkinGoal(data, photosOfGroup(photos, "face").length) ? (
+              <ListRow
+                title="Face & skin photos"
+                subtitle={photoSummary(
+                  photosOfGroup(photos, "face").map((p) => p.takenAt),
+                  now,
+                )}
+                onPress={() => {
+                  router.push({ pathname: "/app/(home)/photos", params: { pose: "face" } });
+                }}
+              />
+            ) : null}
             {data?.sex === "female" ? (
               <ListRow
                 title="Period & cycle"

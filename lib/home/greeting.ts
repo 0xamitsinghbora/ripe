@@ -4,12 +4,11 @@ export function isLateNight(date: Date): boolean {
   return hour >= 21 || hour < 4;
 }
 
-/** "Good morning" before noon, "Good afternoon" before 5 PM, "Good evening", then "Good night" from 9 PM. */
+/** "Good morning" before noon, "Good afternoon" before 5 PM, "Good evening" after. */
 export function greetingFor(date: Date): string {
-  if (isLateNight(date)) return "Good night";
   const hour = date.getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
+  if (hour >= 4 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
   return "Good evening";
 }
 
