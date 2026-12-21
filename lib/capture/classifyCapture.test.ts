@@ -37,6 +37,15 @@ const cases: [string, Capture][] = [
   ["2 glass pani", { kind: "water", ml: 500 }],
   ["watermelon 200 g", { kind: "meal", text: "watermelon 200 g" }],
   ["water 90000", { kind: "meal", text: "water 90000" }],
+  // Period
+  ["period", { kind: "period" }],
+  ["log period", { kind: "period" }],
+  ["my period started", { kind: "period" }],
+  ["got my period today", { kind: "period" }],
+  ["on my period", { kind: "period" }],
+  ["period started", { kind: "period" }],
+  ["is my period late?", { kind: "question", text: "is my period late?" }],
+  ["peri peri chicken", { kind: "meal", text: "peri peri chicken" }],
   // Sets
   ["bench 3 × 8 at 50 kg", { kind: "set", text: "bench 3 × 8 at 50 kg" }],
   ["squat 5x5 80kg", { kind: "set", text: "squat 5x5 80kg" }],

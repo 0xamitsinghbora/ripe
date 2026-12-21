@@ -8,7 +8,7 @@ import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
 import { CYCLE_SYMPTOMS, dayKeyOf, FLOWS, type CycleSymptom, type Flow } from "@/lib/body/cycle";
-import { deletePeriod, logPeriod } from "@/lib/body/cycleStore";
+import { deletePeriod, logPeriod, setCycleTracking, useCycleLog } from "@/lib/body/cycleStore";
 import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
 import { formatLocalDate } from "@/lib/units/temporal";
@@ -21,6 +21,7 @@ const dayLabel = (date: Date, i: number) =>
   i === 0 ? "Today" : i === 1 ? "Yesterday" : formatLocalDate(date, { weekday: "short", day: "numeric" });
 
 function LogPeriodForm({ onClose }: { onClose: () => void }) {
+  const cycle = useCycleLog();
   const [days] = useState(() => {
     const today = new Date();
     return Array.from({ length: DAYS_BACK }, (_, i) => addDays(today, -i));
@@ -30,6 +31,8 @@ function LogPeriodForm({ onClose }: { onClose: () => void }) {
   const [symptoms, setSymptoms] = useState<CycleSymptom[]>([]);
 
   const save = () => {
+    const wasEnabled = cycle.enabled;
+    if (!wasEnabled) setCycleTracking(true);
     logPeriod({ start, flow, ...(symptoms.length > 0 ? { symptoms } : {}) });
     haptic.success();
     onClose();
@@ -39,6 +42,7 @@ function LogPeriodForm({ onClose }: { onClose: () => void }) {
         label: "Undo",
         onPress: () => {
           deletePeriod(start);
+          if (!wasEnabled) setCycleTracking(false);
         },
       },
     });
@@ -106,9 +110,16 @@ function LogPeriodForm({ onClose }: { onClose: () => void }) {
 }
 
 export default function LogPeriodSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  // Fresh form on each open, kept mounted while it slides away.
+  const [opened, setOpened] = useState(0);
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setOpened(opened + 1);
+  }
   return (
     <ModalSheet visible={visible} onClose={onClose}>
-      <LogPeriodForm onClose={onClose} />
+      <LogPeriodForm key={opened} onClose={onClose} />
     </ModalSheet>
   );
 }

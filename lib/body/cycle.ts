@@ -138,6 +138,11 @@ export function cycleWaterNote(phase: CyclePhase, unit: WeightUnit): string | un
   return undefined;
 }
 
+/** True when quick period logging applies to this profile. */
+export function canLogPeriod(data?: { sex?: string; menopauseStage?: MenopauseStage }): boolean {
+  return data?.sex === "female" && data.menopauseStage !== "menopause";
+}
+
 /** The short value for a settings row: "Day 24", "On", "Off". */
 export function cycleValue(log: CycleLog, now: number, stage?: MenopauseStage): string {
   if (stage === "menopause") return "Menopause";

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import { ArrowUpIcon, CameraIcon, MicIcon, PlusIcon, XIcon, type LucideIcon } from "lucide-react-native";
 import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
+import LogPeriodSheet from "@/components/cycle/LogPeriodSheet";
 import Button from "@/components/ui/Button";
 import PressableScale from "@/components/ui/PressableScale";
 import { onCaptureRequest } from "@/lib/capture/captureBus";
@@ -37,7 +38,12 @@ export default function CaptureBar({ hints, training, focused, onFocusChange }: 
   const { color, scheme } = useColors();
   const router = useRouter();
   const [text, setText] = useState("");
-  const { send, sending, logSuggestion, askCoach } = useCaptureSend();
+  const [periodOpen, setPeriodOpen] = useState(false);
+  const { send, sending, logSuggestion, askCoach } = useCaptureSend({
+    onOpenPeriod: () => {
+      setPeriodOpen(true);
+    },
+  });
   const inputRef = useRef<TextInput>(null);
   const [voice, setVoice] = useState<"closed" | "open" | "closing">("closed");
   const isLarge = useLargeText();
@@ -188,6 +194,12 @@ export default function CaptureBar({ hints, training, focused, onFocusChange }: 
           }}
         />
       )}
+      <LogPeriodSheet
+        visible={periodOpen}
+        onClose={() => {
+          setPeriodOpen(false);
+        }}
+      />
     </View>
   );
 }
