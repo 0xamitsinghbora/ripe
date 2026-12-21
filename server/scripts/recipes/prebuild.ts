@@ -17,28 +17,24 @@
  * batch still running is picked up from data/recipes/pending-*.json on the
  * next run. Needs GEMINI_API_KEY (server/.env).
  */
-import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { Worker } from "node:worker_threads";
 import { GoogleGenAI, JobState, type BatchJob, type InlinedResponse } from "@google/genai";
-import type { MealPlanRequest } from "../../../shared/api";
-import { CULINARY_PREFERENCES, type CulinaryPreference, type DietaryPreference, type DietPlanMeal } from "../../../shared/plans";
+import { CULINARY_PREFERENCES, type CulinaryPreference, type DietaryPreference } from "../../../shared/plans";
 import { createGemini } from "../../src/ai/gemini";
 import { DEFAULT_MODEL } from "../../src/ai/model";
 import parseModelJson from "../../src/ai/parseModelJson";
 import { mealRecipePrompt } from "../../src/ai/prompts";
-import { generateRulesMealPlan, suggestRulesMealSwaps } from "../../src/plans/engine/mealEngine";
 import {
-  baseRecipeKey,
   DEFAULT_RECIPE_KITCHEN,
-  recipeDiet,
-  recipeFoods,
   type RecipeDiet,
-  type RecipeFood,
 } from "../../src/plans/recipes/recipeKey";
 import { RECIPE_LIBRARY_FILE, type RecipeLibraryFile } from "../../src/plans/recipes/recipeLibrary";
 import { normalizeRecipeReply, type CachedRecipe } from "../../src/plans/recipes/scaleRecipe";
+import type { CollectedMeal, CollectJob } from "./collectWorker";
 
 const { values: args } = parseArgs({
   options: {
@@ -64,7 +60,7 @@ const GOALS = ["lose", "maintain", "gain"] as const;
 const BUDGETS = ["budget", "moderate", "premium"];
 const CALORIES = [1400, 1800, 2200, 2600, 3200];
 
-type Meal = { key: string; name: string; mealType?: DietPlanMeal["mealType"]; foods: RecipeFood[]; diet: RecipeDiet; seen: number };
+type Meal = CollectedMeal;
 
 const CUISINE_ARG = args.cuisines
   .split(",")
@@ -72,20 +68,15 @@ const CUISINE_ARG = args.cuisines
   .filter((s): s is CulinaryPreference => (CULINARY_PREFERENCES as readonly string[]).includes(s));
 const SELECTED_CUISINES: CulinaryPreference[] = CUISINE_ARG.length > 0 ? CUISINE_ARG : ["indian"];
 
-function collectMeals(): Meal[] {
-  const meals = new Map<string, Meal>();
-  const deps = { newId: randomUUID, now: Date.now };
-  const add = (meal: DietPlanMeal, diet: DietaryPreference) => {
-    const foods = recipeFoods(meal.foods);
-    if (foods.length === 0) return;
-    const recipeDietGroup = recipeDiet(diet);
-    const key = baseRecipeKey(recipeDietGroup, DEFAULT_RECIPE_KITCHEN, foods);
-    const known = meals.get(key);
-    if (known) known.seen++;
-    else meals.set(key, { key, name: meal.name, mealType: meal.mealType, foods, diet: recipeDietGroup, seen: 1 });
-  };
+const MEAL_CACHE_FILE = path.join(
+  OUT_DIR,
+  `pending-meals-${SELECTED_CUISINES.join("_")}-v${Number(args.variants)}.json`,
+);
+const WORKER_URL = new URL("./collectWorker.ts", import.meta.url);
 
+function buildCollectJobs(): CollectJob[] {
   const variants = Number(args.variants);
+  const jobs: CollectJob[] = [];
   for (const cuisine of SELECTED_CUISINES)
     for (const diet of DIETS)
       for (const goal of GOALS)
@@ -93,37 +84,65 @@ function collectMeals(): Meal[] {
           for (const monthlyBudget of BUDGETS)
             for (const targetCalories of CALORIES)
               for (let variant = 0; variant < variants; variant++) {
-                const request: MealPlanRequest = {
-                  locale: cuisine === "indian"
-                    ? { countryCode: "IN", currencySymbol: "₹", isIndianRegion: true }
-                    : { countryCode: "US", currencySymbol: "$", isIndianRegion: false },
-                  dietaryPreference: diet,
-                  culinaryPreference: cuisine,
-                  allergies: [],
-                  monthlyBudget,
-                  mealsPerDay,
-                  targetCalories,
-                  profile: { goal } as MealPlanRequest["profile"],
-                  variant,
-                };
-              // A plan's vegetarian day, made to differ from the main one.
-              const days: [MealPlanRequest, DietaryPreference][] = [[request, diet]];
-              if (diet === "none" || diet === "eggetarian")
-                days.push([{ ...request, dietaryPreference: "vegetarian", mainDiet: diet }, "vegetarian"]);
-              for (const [dayRequest, dayDiet] of days) {
-                const { plan } = generateRulesMealPlan(dayRequest, deps);
-                for (const [weekday, day] of plan.days.entries()) {
-                  for (const [slotIndex, meal] of day.meals.entries()) {
-                    add(meal, dayDiet);
-                    // Swaps only for the default plan's Monday: they are what people tap most after it.
-                    if (variant > 0 || weekday !== 1) continue;
-                    const { targetCalories: _t, variant: _v, mainDiet: _m, days: _d, ...base } = dayRequest;
-                    for (const swap of suggestRulesMealSwaps({ ...base, meal, slotIndex, mealsPerDay, weekday }, deps)) add(swap, dayDiet);
-                  }
-                }
+                jobs.push({ cuisine, diet, goal, mealsPerDay, monthlyBudget, targetCalories, variant });
               }
-            }
-  return [...meals.values()].sort((a, b) => b.seen - a.seen || (a.key < b.key ? -1 : 1));
+  return jobs;
+}
+
+function runWorkerChunk(jobs: CollectJob[]): Promise<Meal[]> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(WORKER_URL, { workerData: jobs, execArgv: process.execArgv });
+    worker.once("message", (msg: Meal[]) => {
+      resolve(msg);
+    });
+    worker.once("error", reject);
+    worker.once("exit", (code) => {
+      if (code !== 0) reject(new Error(`collectWorker exited with code ${code}`));
+    });
+  });
+}
+
+async function collectMeals(): Promise<Meal[]> {
+  if (existsSync(MEAL_CACHE_FILE)) {
+    const cached = JSON.parse(readFileSync(MEAL_CACHE_FILE, "utf8")) as Meal[];
+    console.log(`  loaded ${cached.length} cached meals from ${path.basename(MEAL_CACHE_FILE)}`);
+    return cached;
+  }
+
+  const jobs = buildCollectJobs();
+  const workerCount = Math.max(1, Math.min(10, os.availableParallelism() - 2, jobs.length));
+  const chunkSize = Math.ceil(jobs.length / (workerCount * 4));
+  const chunks: CollectJob[][] = [];
+  for (let i = 0; i < jobs.length; i += chunkSize) {
+    chunks.push(jobs.slice(i, i + chunkSize));
+  }
+  console.log(`  collecting ${jobs.length} plan jobs across ${workerCount} workers (${chunks.length} chunks)...`);
+
+  const merged = new Map<string, Meal>();
+  let next = 0;
+  let done = 0;
+  const runNext = async () => {
+    while (next < chunks.length) {
+      const idx = next++;
+      const partial = await runWorkerChunk(chunks[idx]);
+      for (const m of partial) {
+        const known = merged.get(m.key);
+        if (known) known.seen += m.seen;
+        else merged.set(m.key, { ...m });
+      }
+      done++;
+      if (done % 4 === 0 || done === chunks.length) {
+        console.log(`  collected ${done}/${chunks.length} chunks (${merged.size} unique meals so far)`);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: workerCount }, () => runNext()));
+
+  const result = [...merged.values()].sort((a, b) => b.seen - a.seen || (a.key < b.key ? -1 : 1));
+  mkdirSync(OUT_DIR, { recursive: true });
+  writeFileSync(`${MEAL_CACHE_FILE}.tmp`, JSON.stringify(result));
+  renameSync(`${MEAL_CACHE_FILE}.tmp`, MEAL_CACHE_FILE);
+  return result;
 }
 
 // --- The library file ---------------------------------------------------------
@@ -262,7 +281,7 @@ const ask = (phase: string, jobs: Job[]) => (args.live ? runLive(jobs) : runBatc
 // --- Run ------------------------------------------------------------------------
 
 const started = Date.now();
-const meals = collectMeals().slice(0, limit);
+const meals = (await collectMeals()).slice(0, limit);
 const library = readLibrary();
 const missing = meals.filter((m) => !(m.key in library.recipes));
 const byDiet = new Map<RecipeDiet, number>();
