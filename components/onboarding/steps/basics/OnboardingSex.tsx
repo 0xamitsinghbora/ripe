@@ -4,6 +4,7 @@ import FilledImage from "@/components/body/FilledImage";
 import PictureCard from "@/components/body/PictureCard";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { getAvatar } from "@/lib/body/avatars";
+import { applySexSelection } from "@/lib/onboarding/sexSwitch";
 import { space } from "@/lib/ui/tokens";
 import { useAdvanceAfterPick } from "../../OnboardingAdvance";
 import OnboardingNote from "../../OnboardingNote";
@@ -29,7 +30,7 @@ export default function OnboardingSex() {
               size="lg"
               selected={data.sex === key}
               onPress={() => {
-                setData((prev) => ({ ...prev, sex: key }));
+                setData((prev) => applySexSelection(prev, key));
                 advance();
               }}
             >
