@@ -179,7 +179,7 @@ export function evaluateDeloadTrigger(input: {
     }[];
   }[];
 }): DeloadEvaluation {
-  if (input.mesocycleWeek !== undefined && input.mesocycleWeek >= 5 && input.mesocycleWeek % 6 >= 5) {
+  if (input.mesocycleWeek !== undefined && input.mesocycleWeek >= 5 && ((input.mesocycleWeek - 1) % 6) + 1 >= 5) {
     return {
       deloadRecommended: true,
       setScale: 0.6,
@@ -206,7 +206,7 @@ export function evaluateDeloadTrigger(input: {
           if (typeof s.rpe === "number" && Number.isFinite(s.rpe)) sevenDayRpes.push(s.rpe);
         }
       }
-      if (ex.primaryCompound !== false) {
+      if (ex.primaryCompound === true) {
         const topE1rm = Math.max(...completed.map((s) => s.weightKg * (1 + s.reps / 30)));
         const list = byLift.get(ex.exerciseName.toLowerCase()) ?? [];
         list.push({ dateMs: session.dateMs, topE1rm });
