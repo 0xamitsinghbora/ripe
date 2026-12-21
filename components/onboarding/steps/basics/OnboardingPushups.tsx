@@ -16,7 +16,7 @@ export default function OnboardingPushups() {
       description={
         maternityOf(data)
           ? "Your best guess is fine. Don't test it now."
-          : "Proper ones, no rest. Not sure? Try now, we'll wait."
+          : "Full push-ups on your toes, no rest. Zero is totally fine."
       }
     >
       <PushupCounter
