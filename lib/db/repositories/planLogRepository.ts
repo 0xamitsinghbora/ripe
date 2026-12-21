@@ -1,9 +1,9 @@
 import type { DietPlanMeal, PlanDayLog, PlanMealStatus } from "@/shared/plans";
 import { dayKey } from "@/lib/mealPlan/planDay";
 import { readJson, storage, writeJson } from "../../storage/mmkv";
-import { deleteMeal, getMeal } from "./mealRepository";
+import { deleteMeal, getMeal, getMealWithItems } from "./mealRepository";
 import { logDietPlanMeal } from "./mealPlanRepository";
-import { rememberPlanMealOutcome } from "@/lib/food/personal";
+import { rememberPlanMealOutcome, revertPlanMealOutcome } from "@/lib/food/personal";
 
 /**
  * Which planned meals were eaten or skipped, one document per day under
@@ -31,17 +31,24 @@ export function markPlanMealEaten(mealKey: string, meal: DietPlanMeal, date = ne
     return existing.mealId;
   }
   const mealId = logDietPlanMeal(meal);
-  savePlanDay(key, { ...log, [mealKey]: { status: "eaten", mealId, at: Date.now() } });
-  rememberPlanMealOutcome(meal.foods.map((f) => f.name), "eaten");
+  const at = Date.now();
+  const foods = meal.foods.map((f) => f.name);
+  savePlanDay(key, { ...log, [mealKey]: { status: "eaten", mealId, at, foods } });
+  rememberPlanMealOutcome(foods, "eaten", [...(meal.flavors ?? []), ...(meal.textures ?? [])], at);
   return mealId;
 }
 
-/** Back to unmarked; an eaten meal is taken out of the log again. */
+/** Back to unmarked; an eaten meal is taken out of the log and food memory again. */
 export function clearPlanMeal(mealKey: string, date = new Date()): void {
   const key = dayKey(date);
   const log = getPlanDay(key);
-  if (!log[mealKey]) return;
-  removeLoggedMeal(log[mealKey]);
+  const entry = log[mealKey];
+  if (!entry) return;
+  if (entry.status === "eaten") {
+    const foods = entry.foods ?? (entry.mealId ? getMealWithItems(entry.mealId)?.mealItems.map((i) => i.name) ?? [] : []);
+    revertPlanMealOutcome(foods, "eaten", entry.at);
+  }
+  removeLoggedMeal(entry);
   const { [mealKey]: _removed, ...rest } = log;
   savePlanDay(key, rest);
 }
