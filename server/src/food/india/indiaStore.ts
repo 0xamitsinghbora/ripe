@@ -55,9 +55,29 @@ export type IndiaStore = {
   fdcAliasIds(): number[];
 };
 
+const MUSHROOM_NAME = /\bmushroom/i;
+const IU_PER_GRAM_VITAMIN_D = 40e6;
+
+/**
+ * Strips spurious IFCT 2017 plant/spice Vitamin D2 (ergocalciferol) artifacts
+ * (e.g. curry leaves 4,680 IU/100g, sambar 132 IU/100g, idli 34 IU/100g) while
+ * keeping real mushroom D2 and animal D3 (cholecalciferol).
+ */
+function sanitizeIndiaVitD(food: IndiaFood): IndiaFood["nutrients"] {
+  const n = food.nutrients;
+  if (!n.vitaminD2Ergocalciferol || MUSHROOM_NAME.test(food.name)) return n;
+  const d3 = n.vitaminD3Cholecalciferol ?? 0;
+  return {
+    ...n,
+    vitaminD2Ergocalciferol: 0,
+    vitaminDD2D3: d3,
+    vitaminDD2D3InternationalUnits: d3 > 0 ? d3 * IU_PER_GRAM_VITAMIN_D : 0,
+  };
+}
+
 /** A database food as a `Food`, which builds a meal item like any FDC food. */
 export function indiaFoodToFood(food: IndiaFood): Food {
-  const n = food.nutrients;
+  const n = sanitizeIndiaVitD(food);
   return {
     identity: { source: food.source, id: food.id },
     name: food.name,

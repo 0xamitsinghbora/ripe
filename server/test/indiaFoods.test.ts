@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { describe, test } from "node:test";
-import { loadIndiaStore } from "../src/food/india/indiaStore";
+import { indiaFoodToFood, loadIndiaStore } from "../src/food/india/indiaStore";
 import { nameVariants, tokens } from "../src/food/india/names";
 import parseDescription from "../src/food/meal/parseDescription";
 
@@ -98,6 +98,24 @@ describe("indian food matching", () => {
     // INDB counts the whole frying pan (738 kcal, 78 g fat per 100 g); a poori is about 300 kcal.
     assert.ok((poori.nutrients.energy ?? 0) > 250 && (poori.nutrients.energy ?? 0) < 380, String(poori.nutrients.energy));
     assert.ok((poori.nutrients.totalLipidFat ?? 0) < 25);
+  });
+
+  test("strips spurious non-mushroom IFCT vitamin D2 while keeping mushroom D2 and egg D3", () => {
+    const idli = store.get("indb:ASC144");
+    const sambar = store.get("indb:ASC167");
+    const mushroom = store.get("ifct:J004");
+    const egg = store.get("ifct:M001");
+    assert.ok(idli && sambar && mushroom && egg);
+    assert.equal(indiaFoodToFood(idli).nutrients?.vitaminDD2D3InternationalUnits, 0);
+    assert.equal(indiaFoodToFood(sambar).nutrients?.vitaminDD2D3InternationalUnits, 0);
+    assert.ok((indiaFoodToFood(mushroom).nutrients?.vitaminDD2D3InternationalUnits ?? 0) > 1000);
+    assert.ok((indiaFoodToFood(egg).nutrients?.vitaminDD2D3InternationalUnits ?? 0) > 20);
+  });
+
+  test("2 idli parses as 80 g (40 g each, matching foodUnits)", () => {
+    const parsed = parseDescription("2 idli and 1 bowl sambar");
+    assert.equal(parsed.items[0]?.name, "idli");
+    assert.equal(parsed.items[0]?.grams, 80);
   });
 
   test("soaked poha recipes restore missing soaking water (not dry flakes)", () => {

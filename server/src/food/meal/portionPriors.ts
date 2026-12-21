@@ -61,6 +61,7 @@ const ITEM_GRAMS: Record<string, number> = {
   tortilla: 45,
   roti: 45,
   chapati: 45,
+  idli: 40,
   naan: 90,
   pancake: 38,
   waffle: 35,
