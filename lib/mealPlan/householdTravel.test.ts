@@ -7,8 +7,11 @@ import {
   buildHouseholdCookBrief,
   decodeHouseholdInvite,
   encodeHouseholdInvite,
+  formatHouseholdCookText,
   householdScale,
+  isSharedPotFood,
   sharedBaseDiet,
+  sharedBaseDiets,
 } from "@/shared/plans/household";
 import { activeWorkoutKit, profileForTravel } from "@/shared/plans/travel";
 
@@ -46,6 +49,16 @@ const homeProfile = {
 void test("household picks shared vegetarian base and splits cook brief between shared pot and separate meat add-ons", () => {
   assert.equal(sharedBaseDiet("none", "vegetarian"), "vegetarian");
   assert.equal(sharedBaseDiet("vegetarian", "jain"), "jain");
+  assert.deepEqual(sharedBaseDiets("vegan", "jain"), ["vegan", "jain"]);
+  assert.equal(isSharedPotFood("Onion Garlic Sabzi", sharedBaseDiets("vegan", "jain"), []), false);
+  assert.equal(isSharedPotFood("Plain Curd", sharedBaseDiets("vegan", "jain"), []), false);
+  assert.equal(isSharedPotFood("Steamed White Rice (Sona Masoori)", sharedBaseDiets("vegan", "jain"), []), true);
+  assert.match(
+    formatHouseholdCookText(
+      buildHouseholdCookBrief([lunchMeal], "vegan", [], 2000, { name: "Diya", dietaryPreference: "jain", targetCalories: 1500 }),
+    ),
+    /vegan \+ jain/,
+  );
   assert.equal(householdScale(2000, 1500).total, 1.75);
 
   const brief = buildHouseholdCookBrief([lunchMeal], "none", [], 2000, {
