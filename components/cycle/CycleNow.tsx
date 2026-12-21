@@ -11,7 +11,7 @@ const BAR = 14;
 const TODAY = 22;
 
 /** Where today is: the day, what comes next, and one bar a day. */
-export default function CycleNow({ phase }: { phase: CyclePhase }) {
+export default function CycleNow({ phase, isPcos = false }: { phase: CyclePhase; isPcos?: boolean }) {
   const { color } = useColors();
   const { data: period } = useColorFamily("protein");
   const note = cycleWaterNote(phase, useWeightUnit());
@@ -25,6 +25,11 @@ export default function CycleNow({ phase }: { phase: CyclePhase }) {
         <Text variant="title2" weight="800" numeric>
           {cycleHeadline(phase)}
         </Text>
+        {isPcos ? (
+          <Text variant="caption" tone="textSecondary">
+            Cycles with PCOS can vary — estimates adjust as you log more periods.
+          </Text>
+        ) : null}
       </View>
       <View style={[styles.strip, { gap: days.length > 45 ? 1 : 2 }]}>
         {days.map((day) => (

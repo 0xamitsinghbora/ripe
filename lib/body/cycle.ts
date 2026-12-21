@@ -24,6 +24,8 @@ export type CycleLog = {
   enabled: boolean;
   /** Off: weigh-ins around a period count like any other. On unless turned off. */
   hidesWaterDays?: boolean;
+  /** Off: Train doesn't offer a lighter workout on days 1-3. On unless turned off. */
+  offersLighterWorkouts?: boolean;
   /** Oldest first. */
   periods: PeriodEntry[];
 };

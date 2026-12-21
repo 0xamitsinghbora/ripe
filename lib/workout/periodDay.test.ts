@@ -23,6 +23,7 @@ describe("period days", () => {
     assert.equal(periodDayOf(at("2025-03-13"), log), null);
     assert.equal(periodDayOf(at("2025-03-09"), log), null);
     assert.equal(periodDayOf(at("2025-03-10"), { ...log, enabled: false }), null);
+    assert.equal(periodDayOf(at("2025-03-10"), { ...log, offersLighterWorkouts: false }), null);
     assert.equal(periodDayOf(at("2025-03-10"), { enabled: true, periods: [] }), null);
   });
 

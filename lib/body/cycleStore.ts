@@ -16,6 +16,10 @@ export function setHidesWaterDays(hidesWaterDays: boolean): void {
   store.save({ ...store.get(), hidesWaterDays });
 }
 
+export function setOffersLighterWorkouts(offersLighterWorkouts: boolean): void {
+  store.save({ ...store.get(), offersLighterWorkouts });
+}
+
 export function logPeriod(entry: PeriodEntry): void {
   store.save(withPeriod(store.get(), entry));
 }

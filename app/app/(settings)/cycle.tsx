@@ -22,6 +22,7 @@ import {
   logPeriod,
   setCycleTracking,
   setHidesWaterDays,
+  setOffersLighterWorkouts,
   useCycleLog,
 } from "@/lib/body/cycleStore";
 import { useProfile } from "@/lib/db/hooks";
@@ -46,7 +47,9 @@ const shortDate = (key: string) => formatLocalDate(parseISO(key), { day: "numeri
  */
 export default function CycleScreen() {
   const { color } = useColors();
-  const stage = useProfile().data?.menopauseStage;
+  const { data } = useProfile();
+  const stage = data?.menopauseStage;
+  const isPcos = data?.lifestyleConditions?.includes("pcos") ?? false;
   const log = useCycleLog();
   const [now] = useState(() => Date.now());
   const [isLogging, setIsLogging] = useState(false);
@@ -73,7 +76,7 @@ export default function CycleScreen() {
     <ScreenMain edges={[]}>
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right", "bottom"] }}>
         <View style={styles.stack}>
-          {phase ? <CycleNow phase={phase} /> : null}
+          {phase ? <CycleNow phase={phase} isPcos={isPcos} /> : null}
 
           {concern ? (
             <Surface style={styles.concern} accessibilityRole="summary">
@@ -109,6 +112,13 @@ export default function CycleScreen() {
               <ListRow
                 title="Lighter workouts on period days"
                 subtitle="Train offers a lighter session on your first 3 days"
+                trailing={
+                  <Switch
+                    value={log.offersLighterWorkouts !== false}
+                    onValueChange={setOffersLighterWorkouts}
+                    accessibilityLabel="Lighter workouts on period days"
+                  />
+                }
               />
             ) : null}
             <ListRow
