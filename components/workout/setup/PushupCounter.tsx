@@ -62,10 +62,11 @@ export default function PushupCounter({ sex, value, onChange }: Props) {
           variant="hero"
           numeric
           tone={isAnswered ? "text" : "textTertiary"}
+          accessibilityLabel={isAnswered ? `${count} push-ups` : "Not selected yet"}
           style={styles.count}
           accessibilityLiveRegion="polite"
         >
-          {count}
+          {isAnswered ? count : "—"}
         </Text>
         <RoundButton
           icon={PlusIcon}
