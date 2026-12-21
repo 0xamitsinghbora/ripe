@@ -14,5 +14,22 @@ export function realisticPreviewBodyFat(
     if (targetBmi >= 27) return Math.max(targetBodyFat, 20.5);
     if (targetBmi >= 25) return Math.max(targetBodyFat, 16);
   }
+  if (sex === "female") {
+    // Keep modest-cut female previews out of the ultra-defined "lean" six-pack band.
+    if (targetBmi >= 27) return Math.max(targetBodyFat, 29);
+    if (targetBmi >= 23.5) return Math.max(targetBodyFat, 23.5);
+  }
   return targetBodyFat;
+}
+
+/** Keeps the preview muscle illustration proportional to the projected BMI and timeframe. */
+export function realisticPreviewMuscle<M extends "never" | "beginner" | "intermediate" | "advanced">(
+  sex: "male" | "female",
+  muscle: M,
+  targetBmi?: number,
+): M | "beginner" {
+  if (sex === "female" && muscle === "intermediate" && targetBmi !== undefined && targetBmi >= 23.5) {
+    return "beginner";
+  }
+  return muscle;
 }
