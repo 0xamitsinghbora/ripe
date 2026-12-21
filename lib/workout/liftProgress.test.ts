@@ -34,6 +34,12 @@ describe("liftProgress", () => {
     assert.match(liftTrendNote(of([[0, 6, 8], [2, 8, 8]]), "kg"), /^Log it a few more/);
     assert.match(liftTrendNote(of([]), "kg"), /^Log it a few more/);
     assert.equal(liftTrendNote(of([[0, 0, 18], [1, 0, 15], [2, 0, 12]]), "kg"), "Up 6 reps in 2 weeks. Steady, keep going.");
+    assert.equal(
+      liftTrendNote(of([[0, 10, 12], [1, 10, 10], [3, 10, 8]]), "kg"),
+      "Up 4 reps at 10 kg in 3 weeks. Steady, keep going.",
+    );
+    assert.match(liftTrendNote(of([[0, 10, 6], [1, 10, 8], [3, 10, 10]]), "kg"), /^A dip is normal/);
+    assert.match(liftTrendNote(of([[0, 35, 12], [1, 37.5, 9], [3, 40, 6]]), "kg"), /^Holding steady on strength/);
   });
   it("averages workouts per week from the first one", () => {
     const history = [0, 1, 2, 3].map((w) => session(w, []));

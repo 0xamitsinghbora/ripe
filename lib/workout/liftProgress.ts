@@ -58,6 +58,8 @@ export function bestPoint({ points }: Lift): LiftPoint | undefined {
 const amount = (kind: LiftKind, value: number, unit: WeightUnit) =>
   kind === "weight" ? formatLoad(value, unit) : kind === "seconds" ? `${value} sec` : value === 1 ? "1 rep" : `${value} reps`;
 
+const e1rm = (point: LiftPoint) => point.weight * (1 + point.reps / 30);
+
 /** One sentence on where a lift is going. */
 export function liftTrendNote({ kind, points }: Lift, unit: WeightUnit): string {
   const first = points.at(0);
@@ -68,6 +70,20 @@ export function liftTrendNote({ kind, points }: Lift, unit: WeightUnit): string 
   const weeks = Math.max(1, Math.round((last.at - first.at) / WEEK_MS));
   const span = weeks === 1 ? "1 week" : `${weeks} weeks`;
   const change = liftValue(kind, last) - liftValue(kind, first);
+  if (kind === "weight") {
+    if (change > 0) return `Up ${amount(kind, change, unit)} in ${span}. Steady, keep going.`;
+    if (change === 0 && last.reps !== first.reps) {
+      const repDiff = last.reps - first.reps;
+      return repDiff > 0
+        ? `Up ${amount("reps", repDiff, unit)} at ${formatLoad(last.weight, unit)} in ${span}. Steady, keep going.`
+        : "A dip is normal. Sleep and food often explain it.";
+    }
+    if (change < 0 && e1rm(last) > e1rm(first)) {
+      return `Holding steady on strength in ${span} with more reps. Keep going.`;
+    }
+    if (change < 0) return "A dip is normal. Sleep and food often explain it.";
+    return `Holding steady for ${span}. Try one more rep next time.`;
+  }
   if (change > 0) return `Up ${amount(kind, change, unit)} in ${span}. Steady, keep going.`;
   if (change < 0) return "A dip is normal. Sleep and food often explain it.";
   return `Holding steady for ${span}. Try one more rep next time.`;
