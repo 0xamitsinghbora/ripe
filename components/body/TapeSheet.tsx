@@ -58,6 +58,7 @@ function TapeForm({ data, onClose }: { data: ProfileData; onClose: () => void })
         values={start}
         isMetric={data.measurementSystem !== "imperial"}
         isFemale={data.sex === "female"}
+        isEstimate={!isTouched}
         onChange={(key, cm) => {
           setValues((prev) => ({ ...prev, [key]: cm }));
           setIsTouched(true);

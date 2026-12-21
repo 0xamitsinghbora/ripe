@@ -18,11 +18,13 @@ type Props = {
   values: Record<TapeKey, number>;
   isMetric: boolean;
   isFemale: boolean;
+  /** True before the user moves any wheel (values are starting estimates). */
+  isEstimate?: boolean;
   onChange: (key: TapeKey, cm: number) => void;
 };
 
 /** Neck, waist and hip wheels side by side, with where to measure. */
-export default function TapeFields({ values, isMetric, isFemale, onChange }: Props) {
+export default function TapeFields({ values, isMetric, isFemale, isEstimate = false, onChange }: Props) {
   const unit = isMetric ? "cm" : "in";
   const toUnit = (cm: number) => Math.round(isMetric ? cm : cmToIn(cm));
 
@@ -35,14 +37,27 @@ export default function TapeFields({ values, isMetric, isFemale, onChange }: Pro
     {
       key: "waist",
       label: "Waist",
-      hint: isFemale ? "Measure horizontally at the narrowest point" : "Measure horizontally directly over the navel",
+      hint: isFemale
+        ? "Narrowest point (more accurate than clothing size)"
+        : "Directly over the navel (more accurate than jeans size)",
     },
-    { key: "hip", label: "Hips", hint: "Measure horizontally at the widest part of the hips and buttocks" },
+    {
+      key: "hip",
+      label: "Hips",
+      hint: isFemale
+        ? "Widest part of the hips and buttocks"
+        : "Widest part of the hips (for waist-to-hip ratio)",
+    },
   ] as const;
 
   return (
     <View style={styles.container}>
       <Surface padding="lg" style={styles.wheelsCard}>
+        {isEstimate ? (
+          <Text variant="caption" tone="textTertiary" style={styles.centered}>
+            Starting from estimates — adjust any wheel to match your tape
+          </Text>
+        ) : null}
         <View style={styles.wheels}>
           {fields.map(({ key, label }) => {
             const min = toUnit(LIMITS[key].min);
@@ -101,6 +116,7 @@ const styles = StyleSheet.create({
   },
   wheelsCard: {
     paddingVertical: space.lg,
+    gap: space.sm,
   },
   wheels: {
     flexDirection: "row",
