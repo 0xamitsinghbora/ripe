@@ -89,6 +89,16 @@ export function evaluateDoubleProgression(input: {
 
   // Condition A: Two consecutive sessions >= R_max and manageable RPE (<= 8.5)
   if (s2 && s1.hitMaxAll && s1.avgRpe <= 8.5 && s2.hitMaxAll && s2.avgRpe <= 8.5) {
+    if (latestWeight === 0) {
+      const nextReps = Math.max(rMax, avgReps) + 2;
+      return {
+        action: "increase_reps",
+        nextTargetWeightKg: 0,
+        nextTargetReps: nextReps,
+        deltaKg: 0,
+        reason: `Hit ${rMax}+ bodyweight reps at RPE ≤ 8.5 across 2 sessions: aim for ${nextReps} reps, slow the tempo, or move to a harder variation.`,
+      };
+    }
     const nextWeight = roundToIncrement(latestWeight + weightStep, input.compound ? 2.5 : 0.5);
     return {
       action: "increase_weight",
@@ -105,6 +115,15 @@ export function evaluateDoubleProgression(input: {
     (s1.missedMinCount >= 2 || s1.maxedOutRpe) &&
     (s2.missedMinCount >= 2 || s2.maxedOutRpe)
   ) {
+    if (latestWeight === 0) {
+      return {
+        action: "hold",
+        nextTargetWeightKg: 0,
+        nextTargetReps: rMin,
+        deltaKg: 0,
+        reason: `Missed target rep floor or hit RPE 10 across 2 sessions: stay at ${rMin} clean reps or use an easier variation.`,
+      };
+    }
     const trimmed = roundToIncrement(latestWeight * 0.925, input.compound ? 2.5 : 1);
     const nextWeight = Math.max(0, trimmed < latestWeight ? trimmed : Math.max(0, latestWeight - weightStep));
     return {
@@ -125,8 +144,12 @@ export function evaluateDoubleProgression(input: {
       nextTargetReps: nextReps,
       deltaKg: 0,
       reason: s1.hitMaxAll
-        ? `Repeat ${rMax} reps once more at RPE ≤ 8.5 before increasing weight.`
-        : `Keep ${latestWeight} kg and aim for ${nextReps} reps per set.`,
+        ? latestWeight === 0
+          ? `Repeat ${rMax} reps once more at RPE ≤ 8.5 before progressing reps or trying a harder variation.`
+          : `Repeat ${rMax} reps once more at RPE ≤ 8.5 before increasing weight.`
+        : latestWeight === 0
+          ? `Keep bodyweight and aim for ${nextReps} reps per set.`
+          : `Keep ${latestWeight} kg and aim for ${nextReps} reps per set.`,
     };
   }
 

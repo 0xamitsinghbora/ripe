@@ -141,6 +141,56 @@ describe("server moat endpoints", () => {
     assert.equal(bench.nextTargetReps, 8);
   });
 
+  test("POST /v1/workouts/progression progresses bodyweight lifts by reps, not external kg", async () => {
+    const app = makeTestApp();
+    const now = Date.now();
+    const res = await app.request("/v1/workouts/progression", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mesocycleWeek: 2,
+        nowMs: now,
+        exercises: [
+          {
+            key: "push-ups::8-12",
+            compound: true,
+            primary: ["chest"],
+            targetRepRange: "8-12",
+            sessions: [
+              { dateMs: now - 4 * DAY, sets: [{ weightKg: 0, reps: 12, completed: true }] },
+              { dateMs: now - DAY, sets: [{ weightKg: 0, reps: 12, completed: true }] },
+            ],
+          },
+          {
+            key: "bodyweight squat::10-12",
+            compound: true,
+            primary: ["quads"],
+            targetRepRange: "10-12",
+            sessions: [
+              { dateMs: now - 4 * DAY, sets: [{ weightKg: 0, reps: 6, completed: true }, { weightKg: 0, reps: 6, completed: true }] },
+              { dateMs: now - DAY, sets: [{ weightKg: 0, reps: 6, completed: true }, { weightKg: 0, reps: 6, completed: true }] },
+            ],
+          },
+        ],
+        recentSessions: [],
+      }),
+    });
+    assert.equal(res.status, 200);
+    const json = (await res.json()) as {
+      targets: Partial<Record<string, { action: string; nextTargetWeightKg: number; nextTargetReps: number; deltaKg: number }>>;
+    };
+    const pushups = json.targets["push-ups::8-12"];
+    assert.ok(pushups);
+    assert.equal(pushups.action, "increase_reps");
+    assert.equal(pushups.nextTargetWeightKg, 0);
+    assert.equal(pushups.deltaKg, 0);
+    assert.equal(pushups.nextTargetReps, 14);
+    const squat = json.targets["bodyweight squat::10-12"];
+    assert.ok(squat);
+    assert.equal(squat.action, "hold");
+    assert.equal(squat.nextTargetWeightKg, 0);
+  });
+
   test("POST /v1/products/check evaluates Nutri-Score verdict and skips AI when includeAiSwaps is false", async () => {
     let aiCalls = 0;
     const app = makeTestApp({
