@@ -39,6 +39,10 @@ describe("cloud sync payload builder", () => {
       workout_history: JSON.stringify([{ id: "w1", title: "Push Day" }]),
       workout_routines: JSON.stringify([{ id: "r1", title: "Upper A" }]),
       weigh_ins: JSON.stringify([{ date: "2026-12-17", kg: 72.5 }]),
+      cycle_log: JSON.stringify({ enabled: true, periods: [{ start: 1000 }] }),
+      food_memory: JSON.stringify({ renames: {}, portions: { oats: { grams: 80, at: 1 } }, units: {} }),
+      "hydration_log_2026-12-17": JSON.stringify({ totalMl: 1250 }),
+      "plan_log_2026-12-17": JSON.stringify({ m1: { status: "eaten", at: 1 } }),
       first_day_of_week_preference: "monday",
     });
 
@@ -55,6 +59,10 @@ describe("cloud sync payload builder", () => {
     assert.equal(JSON.parse(freshDevice.getString("workout_history") ?? "[]")[0].id, "w1");
     assert.equal(JSON.parse(freshDevice.getString("workout_routines") ?? "[]")[0].id, "r1");
     assert.equal(JSON.parse(freshDevice.getString("weigh_ins") ?? "[]")[0].kg, 72.5);
+    assert.equal(JSON.parse(freshDevice.getString("cycle_log") ?? "{}").enabled, true);
+    assert.equal(JSON.parse(freshDevice.getString("food_memory") ?? "{}").portions.oats.grams, 80);
+    assert.equal(JSON.parse(freshDevice.getString("hydration_log_2026-12-17") ?? "{}").totalMl, 1250);
+    assert.equal(JSON.parse(freshDevice.getString("plan_log_2026-12-17") ?? "{}").m1.status, "eaten");
   });
 
   test("delta sync omits unchanged JSONB sections and uploads only modified sections", () => {
@@ -133,6 +141,11 @@ describe("cloud sync payload builder", () => {
       "api_cache:last_checkin_recalibrate": JSON.stringify({ calibrationLeft: 1 }),
       "plan_log_2026-12-17": JSON.stringify({ slot1: { status: "eaten" } }),
       "hydration_log_2026-12-17": JSON.stringify({ totalMl: 500 }),
+      day_targets: JSON.stringify({ adjustments: [{ kcal: 100 }] }),
+      skipped_days: JSON.stringify([1000]),
+      moments_seen: JSON.stringify({ goalReachedAt: 1000 }),
+      milestones_shown: JSON.stringify([25]),
+      meal_prep_ticks: JSON.stringify({ step1: true }),
       mmkv_schema_version: 1,
     });
     writeSyncOwnerUserId(store, "u_a");
@@ -148,6 +161,11 @@ describe("cloud sync payload builder", () => {
     assert.equal(store.getString("api_cache:last_checkin_recalibrate"), undefined);
     assert.equal(store.getString("plan_log_2026-12-17"), undefined);
     assert.equal(store.getString("hydration_log_2026-12-17"), undefined);
+    assert.equal(store.getString("day_targets"), undefined);
+    assert.equal(store.getString("skipped_days"), undefined);
+    assert.equal(store.getString("moments_seen"), undefined);
+    assert.equal(store.getString("milestones_shown"), undefined);
+    assert.equal(store.getString("meal_prep_ticks"), undefined);
     assert.equal(store.getNumber("mmkv_schema_version"), 1);
   });
 });
