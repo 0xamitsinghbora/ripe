@@ -179,9 +179,14 @@ function hashPersonal(personal?: PersonalContext): string {
   return fnv1a32(JSON.stringify({ containers, renames, portions, unitScale })).toString(36);
 }
 
-export function textAnalysisCacheKey(body: { description: string; personal?: PersonalContext }): string {
+export function textAnalysisCacheKey(body: {
+  description: string;
+  personal?: PersonalContext;
+  allowModel?: boolean;
+}): string {
   // t2: older entries hold foods guessed from text that wasn't food.
-  return `t2:${fnv1a32(normalizeName(body.description)).toString(36)}:${hashPersonal(body.personal)}`;
+  const suffix = body.allowModel === false ? ":det" : "";
+  return `t2:${fnv1a32(normalizeName(body.description)).toString(36)}:${hashPersonal(body.personal)}${suffix}`;
 }
 
 export function checkInNarrativeCacheKey({ summary, unit }: CheckInNarrateRequest): string {

@@ -164,7 +164,11 @@ const PersonalSchema = z
   })
   .optional();
 
-const TextSchema = z.object({ description: z.string().trim().min(1).max(2000), personal: PersonalSchema });
+const TextSchema = z.object({
+  description: z.string().trim().min(1).max(2000),
+  personal: PersonalSchema,
+  allowModel: z.boolean().optional(),
+});
 const CorrectionSchema = z.object({
   items: z
     .array(z.object({ name: z.string().min(1).max(200), grams: z.number().positive().max(5000) }))
@@ -963,11 +967,12 @@ export function createApp(deps: AppDeps) {
 
   app.post("/v1/analyze/text", async (c) => {
     await requireAuth(c);
-    const { description, personal } = await readJson(c, TextSchema);
+    const { description, personal, allowModel } = await readJson(c, TextSchema);
+    const useModel = allowModel !== false;
     return c.json<MealAnalysis>(
       await foods.analyzeText(description, personal, {
-        allowModel: true,
-        beforeModelCall: beforeAiCall(c),
+        allowModel: useModel,
+        ...(useModel ? { beforeModelCall: beforeAiCall(c) } : {}),
       }),
     );
   });

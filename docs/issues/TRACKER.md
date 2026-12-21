@@ -20,7 +20,7 @@ Central tracker for all E2E and QA issues. Each issue has its own detailed file 
 
 | ID | Priority | Status | Persona | Issue |
 | --- | --- | --- | --- | --- |
-| [ISSUE-0035](./issue-0035.md) | P0 | `open` | Both (India free tier) | `india-recipes.json` missing (0 prebuilt recipes) & background enrichment burns AI quota |
+| [ISSUE-0035](./issue-0035.md) | P0 | `in_progress` | Both (India free tier) | `india-recipes.json` missing (needs `recipes:prebuild` w/ `GEMINI_API_KEY`); enrichment quota leak fixed |
 | [ISSUE-0036](./issue-0036.md) | P0 | `open` | Both | Offline meal plan fallback violates allergies, fasting rules, and diet changes |
 | [ISSUE-0037](./issue-0037.md) | P0 | `open` | Both (Vegan + Jain) | Household shared-pot diet picks `"vegan"` over `"jain"` |
 | [ISSUE-0038](./issue-0038.md) | P0 | `open` | Both | Double-counted `"eaten"` plan meals & Undo never reverts food memory |
