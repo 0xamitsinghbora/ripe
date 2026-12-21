@@ -22,6 +22,8 @@ void test("the usual cycle is the median of believable gaps", () => {
   assert.equal(cycleLength(periods), 30);
   assert.equal(cycleLength([]), 28);
   assert.equal(cycleLength([{ start: "2026-11-01" }]), 28);
+  assert.equal(cycleLength([{ start: "2026-11-01" }], undefined, 34), 34);
+  assert.equal(cycleLength(periods, undefined, 34), 30);
   // A 60-day gap is a missed log, not a cycle.
   assert.equal(cycleLength([{ start: "2026-08-01" }, { start: "2026-09-30" }, { start: "2026-10-28" }]), 28);
   assert.equal(dayKeyOf(nextPeriodStart(periods) ?? new Date(0)), "2026-12-29");
