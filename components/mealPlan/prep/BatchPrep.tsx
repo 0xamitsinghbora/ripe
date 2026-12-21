@@ -77,8 +77,8 @@ export default function BatchPrep({ batch, ticks }: Props) {
 
 function Timeline({ timeline, batchKey, ticks }: { timeline: BatchPrepTimeline; batchKey: string; ticks: Props["ticks"] }) {
   const { color } = useColors();
-  // Each week starts with a clean list, even when the dishes are the same.
-  const week = dayKey(startOfWeek(new Date()));
+  // Each week starts with a clean list (Monday–Sunday, matching the meal plan).
+  const week = dayKey(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const steps = timeline.steps.map((step, index) => {
     const key = `batch:${week}:${batchKey}:${index}`;
     return { step, key, isDone: ticks.isDone(key) };

@@ -50,7 +50,14 @@ const SETTINGS_KEY = "notification_settings";
 const ASKED_KEY = "notification_asked";
 const CHANNEL_ID = "reminders";
 /** Only state that changes what the planner says triggers a re-plan. */
-const WATCHED_KEYS = new Set(["meals", "profile", SETTINGS_KEY, "first_day_of_week_preference"]);
+const WATCHED_KEYS = new Set([
+  "meals",
+  "profile",
+  "active_meal_plan",
+  "day_targets",
+  SETTINGS_KEY,
+  "first_day_of_week_preference",
+]);
 const DEBOUNCE_MS = 1500;
 const USUAL_MEAL_CATEGORY = "usual-meal";
 const MEAL_LOGGED_CATEGORY = "meal-logged";
@@ -374,7 +381,12 @@ function weekToSunday(targets: Profile["targets"], rollover: number) {
     now: Date.now(),
     skippedDays: skippedDaySet(),
   });
-  return { daysLogged: report.daysLogged, avgCalories: report.avgCalories, avgProtein: report.avgProtein };
+  return {
+    daysLogged: report.daysLogged,
+    daysElapsed: report.daysElapsed,
+    avgCalories: report.avgCalories,
+    avgProtein: report.avgProtein,
+  };
 }
 
 /** The active plan's prep for this evening and the next six, worded for the reminder. */
