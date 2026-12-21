@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Profile, ProfileData } from "@/shared/domain";
 import { DAY_MS } from "@/shared/math";
-import { bodySummary, changeSummary, goalSummary, monthLabel, profileSubtitle } from "./profileSummary";
+import { bodySummary, changeSummary, goalSummary, monthLabel, profileSubtitle, shortMonthLabel } from "./profileSummary";
 
 const now = new Date(2026, 11, 18, 12).getTime();
 const started = now - 17 * DAY_MS;
@@ -42,6 +42,8 @@ void test("the goal says the weight, the month and the pace", () => {
   assert.equal(goalSummary({ ...data, phases: undefined }, now), "68 kg · steady pace");
   assert.equal(goalSummary({ ...data, goal: "maintain", maintainAroundKg: 70 }, now), "Keep 70 kg");
   assert.equal(monthLabel(new Date(2026, 5, 1).getTime(), now), "June");
+  assert.equal(shortMonthLabel(new Date(2026, 5, 1).getTime(), now), "Jun");
+  assert.equal(shortMonthLabel(new Date(2027, 7, 23).getTime(), now), "Aug 2027");
 });
 
 void test("body and progress rows", () => {

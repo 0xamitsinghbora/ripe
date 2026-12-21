@@ -11,6 +11,7 @@ import { bodyPictures } from "@/lib/body/goalPicture";
 import assessBody from "@/lib/body/assessBody";
 import { addPlanTime, formatPlanTime, getPlanTimeRange, weightOnDate } from "@/lib/nutrition/planTime";
 import { getCheckpoints, getDisplayCheckpoints } from "@/lib/nutrition/checkpoints";
+import { displayedWeeklyRateKg, shownWholeDelta } from "@/lib/nutrition/goalDisplay";
 import { space } from "@/lib/ui/tokens";
 import { kgToLbs } from "@/lib/units/conversions";
 import { formatWeight } from "@/lib/units/localization";
@@ -104,15 +105,16 @@ export default function OnboardingPlan() {
   const target = Math.round(calories);
   const gap = target - maintenance;
   const weeklyRate = Math.abs(phases.at(0)?.weeklyRateKg ?? 0);
+  const shownRateKg = displayedWeeklyRateKg(weeklyRate, gap);
   const gapLabel =
-    phases.at(0)?.plan === "recomp" || weeklyRate < 0.05
+    phases.at(0)?.plan === "recomp" || shownRateKg < 0.05
       ? gap < 0
         ? "To lose fat"
         : "To build muscle"
-      : `To ${gap < 0 ? "lose" : "gain"} ${formatRate(toShown(weeklyRate))} ${unitLabel} a week`;
+      : `To ${gap < 0 ? "lose" : "gain"} about ${formatWeight(shownRateKg, data.measurementSystem, true)} a week`;
   const goalPhase = phases.at(-1);
   const goalWeight = goalPhase?.targetWeight;
-  const kgToGo = goalWeight === undefined ? 0 : Math.abs(goalWeight - data.weight);
+  const netToGo = goalWeight === undefined ? 0 : shownWholeDelta(data.weight, goalWeight, data.measurementSystem);
   const goalPicture = bodyPictures(person).goal;
   const planTime = formatPlanTime(totalWeeks, spread, isWeighed);
 
@@ -162,7 +164,9 @@ export default function OnboardingPlan() {
               icon={FlagIcon}
               title={`Reach ${formatKg(goalWeight)}`}
               detail={[
-                kgToGo >= 0.5 ? `${formatKg(kgToGo)} to ${goalWeight < data.weight ? "lose" : "gain"}` : "Less fat, more muscle",
+                Math.abs(netToGo) >= 1
+                  ? `${Math.abs(netToGo)} ${unitLabel} to ${netToGo < 0 ? "lose" : "gain"}`
+                  : "Less fat, more muscle",
                 arrival ?? planTime,
               ]
                 .filter(Boolean)
@@ -327,9 +331,6 @@ const WORKOUTS_LABEL = {
   "3-5": "3 to 5 workouts a week",
   "6+": "6 or more workouts a week",
 } as const;
-
-/** "0.5", "0.25": never "0.50". */
-const formatRate = (rate: number) => String(Math.round(rate * 20) / 20);
 
 const CHECKPOINT_DOT = 28;
 

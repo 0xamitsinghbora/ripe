@@ -15,12 +15,20 @@ const PACE_WORDS: Record<NonNullable<ProfileData["pace"]>, string> = {
 };
 
 const shortDay = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
+const shortMonth = new Intl.DateTimeFormat("en-IN", { month: "short" });
 const monthName = new Intl.DateTimeFormat("en-IN", { month: "long" });
 
 /** "April"; with the year when it isn't this one. */
 export function monthLabel(at: number, now: number): string {
   const date = new Date(at);
   const month = monthName.format(date);
+  return date.getFullYear() === new Date(now).getFullYear() ? month : `${month} ${date.getFullYear()}`;
+}
+
+/** "Aug"; with the year when it isn't this one. */
+export function shortMonthLabel(at: number, now: number): string {
+  const date = new Date(at);
+  const month = shortMonth.format(date);
   return date.getFullYear() === new Date(now).getFullYear() ? month : `${month} ${date.getFullYear()}`;
 }
 

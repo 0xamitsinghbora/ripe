@@ -6,11 +6,13 @@ import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { bodyPictures } from "@/lib/body/goalPicture";
 import { useProfile, useWeighIns } from "@/lib/db/hooks";
+import { shortMonthLabel } from "@/lib/profile/profileSummary";
 import { trendWeightAt } from "@/lib/progress/trendWeight";
 import { goalShare, weeksToGo } from "@/lib/progress/weightProgress";
 import { radius, space } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
 import { formatWeight } from "@/lib/units/localization";
+import { getArrival } from "@/shared/nutrition/planTime";
 
 /** You today and at your goal, with how far along you are between them. Opens the way there. */
 export default function GoalJourneyCard({ now }: { now: number }) {
@@ -27,8 +29,10 @@ export default function GoalJourneyCard({ now }: { now: number }) {
   const nowKg = trendWeightAt(weighIns, until) ?? data.weight;
   const percent = Math.round(goalShare(startKg, nowKg, goalKg) * 100);
   const weeks = weeksToGo(data, now);
+  const arrival = getArrival(data);
+  const eta = arrival !== undefined && arrival > now ? shortMonthLabel(arrival, now) : undefined;
   const left = weeks === undefined ? undefined : weeks <= 1 ? "about a week to go" : `about ${weeks} weeks to go`;
-  const line = [`${percent}% there`, left].filter(Boolean).join(" · ");
+  const line = [`${percent}% there`, left, eta].filter(Boolean).join(" · ");
   const pictures = bodyPictures(data);
   const from = formatWeight(startKg, data.measurementSystem);
   const to = formatWeight(goalKg, data.measurementSystem);
