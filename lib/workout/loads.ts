@@ -9,6 +9,16 @@ export function formatLoad(kg: number, unit: WeightUnit): string {
   return `${weightInUnit(kg, unit)} ${unit}`;
 }
 
+/** Subtle hint clarifying per-hand loading for bilateral dumbbell/kettlebell moves. */
+export function weightHint(exercise: { equipment: string; exerciseName?: string }): string | undefined {
+  const eq = exercise.equipment.toLowerCase();
+  const name = (exercise.exerciseName ?? "").toLowerCase();
+  if (/\b(?:goblet|pullover)\b/.test(name)) return undefined;
+  if (eq.includes("dumbbell")) return "Per dumbbell";
+  if (eq.includes("kettlebell")) return "Per kettlebell";
+  return undefined;
+}
+
 /** Sets counted in seconds (a plank), not reps. */
 export function isTimed(exercise: { exerciseName: string; exerciseId?: string; targetReps?: string }): boolean {
   if (exercise.targetReps && /\bsec/i.test(exercise.targetReps)) return true;

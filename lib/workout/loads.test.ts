@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { firstTarget, formatLoad, isBodyweight, isTimed, repsAfterSwap, setsLine, steppedWeight } from "./loads";
+import { firstTarget, formatLoad, isBodyweight, isTimed, repsAfterSwap, setsLine, steppedWeight, weightHint } from "./loads";
 
 describe("loads", () => {
   it("writes a set line", () => {
@@ -31,6 +31,12 @@ describe("loads", () => {
     let kg = 0;
     for (let i = 0; i < 9; i++) kg = steppedWeight("Barbell", kg, 1, "lbs");
     assert.equal(formatLoad(kg, "lbs"), "45 lbs");
+  });
+  it("clarifies per-hand weight for bilateral dumbbell and kettlebell moves", () => {
+    assert.equal(weightHint({ equipment: "Dumbbell", exerciseName: "Dumbbell Bench Press" }), "Per dumbbell");
+    assert.equal(weightHint({ equipment: "Kettlebell", exerciseName: "Kettlebell Press" }), "Per kettlebell");
+    assert.equal(weightHint({ equipment: "Dumbbell", exerciseName: "Goblet Squat" }), undefined);
+    assert.equal(weightHint({ equipment: "Barbell", exerciseName: "Bench Press" }), undefined);
   });
 });
 
