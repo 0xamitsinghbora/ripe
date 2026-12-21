@@ -1,6 +1,14 @@
-import { memo, useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import Animated, {
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  type SharedValue,
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { haptic } from "@/lib/ui/haptics";
+import { RULER_LABEL_WIDTH, RULER_STEP, rulerLabelOpacity } from "@/lib/ui/ruler";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { clamp } from "@/shared/math";
@@ -22,11 +30,42 @@ type Props = {
 };
 
 /** Space between two ticks. */
-const STEP = 10;
+const STEP = RULER_STEP;
 const TALL = 44;
-const LABEL_WIDTH = 60;
+const LABEL_WIDTH = RULER_LABEL_WIDTH;
 
-const Ticks = memo(function Ticks({ min, max, major, middle, majorLabel }: Pick<Props, "min" | "max" | "major" | "middle" | "majorLabel">) {
+type LabelProps = {
+  tickOffsetPx: number;
+  scrollX: SharedValue<number>;
+  viewportWidth: number;
+  label: string;
+};
+
+const TickLabel = memo(function TickLabel({ tickOffsetPx, scrollX, viewportWidth, label }: LabelProps) {
+  const fadeStyle = useAnimatedStyle(() => ({
+    opacity: rulerLabelOpacity(tickOffsetPx, scrollX.value, viewportWidth),
+  }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.labelWrap, fadeStyle]}>
+      <Text variant="caption" tone="textSecondary" numeric style={styles.label}>
+        {label}
+      </Text>
+    </Animated.View>
+  );
+});
+
+const Ticks = memo(function Ticks({
+  min,
+  max,
+  major,
+  middle,
+  majorLabel,
+  scrollX,
+  viewportWidth,
+}: Pick<Props, "min" | "max" | "major" | "middle" | "majorLabel"> & {
+  scrollX: SharedValue<number>;
+  viewportWidth: number;
+}) {
   const { color } = useColors();
   return (
     <View style={styles.ticks}>
@@ -42,9 +81,12 @@ const Ticks = memo(function Ticks({ min, max, major, middle, majorLabel }: Pick<
               ]}
             />
             {isMajor ? (
-              <Text variant="caption" tone="textSecondary" numeric style={styles.label}>
-                {majorLabel(at)}
-              </Text>
+              <TickLabel
+                tickOffsetPx={(at - min) * STEP}
+                scrollX={scrollX}
+                viewportWidth={viewportWidth}
+                label={majorLabel(at)}
+              />
             ) : null}
           </View>
         );
@@ -66,25 +108,43 @@ export default function Ruler({
   valueLabel,
 }: Props) {
   const { color } = useColors();
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<Animated.ScrollView>(null);
   const [width, setWidth] = useState(0);
   // What the ruler itself last reported: any other value came from outside, so turn to it.
   const reported = useRef<number | undefined>(undefined);
+  const scrollX = useSharedValue((value - min) * STEP);
+  const ready = useSharedValue(false);
+  const lastStep = useSharedValue(value);
 
   useEffect(() => {
     if (width === 0 || reported.current === value) return;
     reported.current = value;
-    scroller.current?.scrollTo({ x: (value - min) * STEP, animated: false });
-  }, [width, value, min]);
+    const x = (value - min) * STEP;
+    scrollX.value = x;
+    lastStep.value = value;
+    ready.value = true;
+    scroller.current?.scrollTo({ x, animated: false });
+  }, [width, value, min, scrollX, lastStep, ready]);
 
-  const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (reported.current === undefined) return;
-    const next = clamp(min + Math.round(nativeEvent.contentOffset.x / STEP), min, max);
-    if (next === reported.current) return;
-    reported.current = next;
-    haptic.selection();
-    onChange(next);
-  };
+  const commitStep = useCallback(
+    (next: number) => {
+      if (reported.current === undefined || next === reported.current) return;
+      reported.current = next;
+      haptic.selection();
+      onChange(next);
+    },
+    [onChange],
+  );
+
+  const handleScroll = useAnimatedScrollHandler((event) => {
+    const x = event.contentOffset.x;
+    scrollX.value = x;
+    if (!ready.value) return;
+    const next = Math.min(max, Math.max(min, min + Math.round(x / STEP)));
+    if (next === lastStep.value) return;
+    lastStep.value = next;
+    scheduleOnRN(commitStep, next);
+  });
 
   const nudge = (by: number) => {
     onChange(clamp(value + by, min, max));
@@ -106,7 +166,7 @@ export default function Ruler({
       style={styles.ruler}
     >
       {width > 0 ? (
-        <ScrollView
+        <Animated.ScrollView
           ref={scroller}
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -116,8 +176,16 @@ export default function Ruler({
           onScroll={handleScroll}
           contentContainerStyle={{ paddingHorizontal: (width - STEP) / 2 }}
         >
-          <Ticks min={min} max={max} major={major} middle={middle} majorLabel={majorLabel} />
-        </ScrollView>
+          <Ticks
+            min={min}
+            max={max}
+            major={major}
+            middle={middle}
+            majorLabel={majorLabel}
+            scrollX={scrollX}
+            viewportWidth={width}
+          />
+        </Animated.ScrollView>
       ) : null}
       <View pointerEvents="none" style={[styles.mark, { left: width / 2 - 1.5, backgroundColor: color("text") }]} />
     </View>
@@ -125,10 +193,11 @@ export default function Ruler({
 }
 
 const styles = StyleSheet.create({
-  ruler: { height: 88 },
+  ruler: { height: 88, overflow: "hidden" },
   ticks: { flexDirection: "row" },
   slot: { width: STEP, alignItems: "center" },
   tick: { width: 2, borderRadius: radius.full },
-  label: { position: "absolute", top: TALL + space.lg, width: LABEL_WIDTH, textAlign: "center" },
+  labelWrap: { position: "absolute", top: TALL + space.lg, width: LABEL_WIDTH },
+  label: { width: LABEL_WIDTH, textAlign: "center" },
   mark: { position: "absolute", top: 0, width: 3, height: 56, borderRadius: radius.full },
 });
