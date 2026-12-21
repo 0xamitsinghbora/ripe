@@ -52,16 +52,21 @@ export function sizeOf(name: string, grams: number, preferred: PortionSize = "me
 
 export type HandyMeasure = { key: "katori" | "glass" | "tbsp" | "palm"; name: string; amount: string; grams: number };
 
-const KATORI: HandyMeasure = { key: "katori", name: "1 katori", amount: "150 ml", grams: 150 };
+const KATORI_ML: HandyMeasure = { key: "katori", name: "1 katori", amount: "150 ml", grams: 150 };
+const KATORI_G: HandyMeasure = { key: "katori", name: "1 katori", amount: "about 150 g", grams: 150 };
 const GLASS: HandyMeasure = { key: "glass", name: "1 glass", amount: "250 ml", grams: 250 };
-const TBSP: HandyMeasure = { key: "tbsp", name: "1 tbsp", amount: "15 ml", grams: 15 };
+const TBSP_ML: HandyMeasure = { key: "tbsp", name: "1 tbsp", amount: "15 ml", grams: 15 };
+const TBSP_G: HandyMeasure = { key: "tbsp", name: "1 tbsp", amount: "about 15 g", grams: 15 };
 const PALM: HandyMeasure = { key: "palm", name: "1 palm", amount: "about 100 g", grams: 100 };
+
+const GRAIN_DISH = /\b(?:poha|upma|rice|khichdi|oats|daliya|dalia|biryani|pulao|noodles|pasta|sabudana|muesli|cereal)\b/i;
 
 /** Amounts measured with what's in the kitchen. None for foods that are counted. */
 export function handyMeasures(name: string): HandyMeasure[] {
   const unit = foodUnit(name);
   if (unit.unit === "ml") {
-    return [GLASS, KATORI, TBSP].map((m) => ({ ...m, grams: Math.round(m.grams * unit.gramsPerUnit) }));
+    return [GLASS, KATORI_ML, TBSP_ML].map((m) => ({ ...m, grams: Math.round(m.grams * unit.gramsPerUnit) }));
   }
-  return unit.unit === "g" ? [KATORI, PALM, TBSP] : [];
+  if (unit.unit !== "g") return [];
+  return GRAIN_DISH.test(name) ? [KATORI_G, TBSP_G] : [KATORI_G, PALM, TBSP_G];
 }

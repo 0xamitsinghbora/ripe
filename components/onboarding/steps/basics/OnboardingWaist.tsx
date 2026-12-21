@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Path } from "react-native-svg";
 import Button from "@/components/ui/Button";
+import SegmentedControl from "@/components/ui/SegmentedControl";
 import Stepper from "@/components/ui/Stepper";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
@@ -12,6 +13,7 @@ import { getCurrentTrouser, neutralTrouserSize } from "@/lib/body/assessBody";
 import { getAvatar } from "@/lib/body/avatars";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { inToCm } from "@/lib/units/conversions";
 import { clamp } from "@/shared/math";
 import { useAdvance } from "../../OnboardingAdvance";
 import OnboardingStep from "../../OnboardingStep";
@@ -43,6 +45,11 @@ export default function OnboardingWaist() {
   const isInRange = selected !== undefined && selected >= min && selected <= max;
   const shown = isInRange ? selected : start;
   const isSkipped = picked.waist === true && data.trouser === undefined;
+  const [unit, setUnit] = useState<"in" | "cm">(data.measurementSystem === "metric" ? "cm" : "in");
+  const isCm = unit === "cm";
+  const shownCm = Math.round(inToCm(shown));
+  const minCm = Math.round(inToCm(min));
+  const maxCm = Math.round(inToCm(max));
 
   // Once, on first arrival: save the starting size unless they already
   // skipped it earlier.
@@ -98,11 +105,11 @@ export default function OnboardingWaist() {
             Waist
           </Text>
           <Stepper
-            value={shown}
-            label={isSkipped ? "–" : String(shown)}
-            min={min}
-            max={max}
-            accessibilityLabel="Waist size in inches"
+            value={isCm ? shownCm : shown}
+            label={isSkipped ? "–" : String(isCm ? shownCm : shown)}
+            min={isCm ? minCm : min}
+            max={isCm ? maxCm : max}
+            accessibilityLabel={isCm ? "Waist size in centimetres" : "Waist size in inches"}
             onDecrement={() => {
               save(shown - 1);
             }}
@@ -110,9 +117,16 @@ export default function OnboardingWaist() {
               save(shown + 1);
             }}
           />
-          <Text variant="caption" tone="textSecondary">
-            in
-          </Text>
+          <View style={styles.unitToggle}>
+            <SegmentedControl
+              size="sm"
+              options={["in", "cm"]}
+              selectedOption={unit}
+              onChange={(next) => {
+                setUnit(next === "cm" ? "cm" : "in");
+              }}
+            />
+          </View>
         </Surface>
       </View>
     </OnboardingStep>
@@ -151,4 +165,5 @@ const styles = StyleSheet.create({
   guideText: { flex: 1, minWidth: 0, gap: space.xs, paddingHorizontal: space.lg },
   size: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingLeft: space.lg },
   sizeName: { flex: 1 },
+  unitToggle: { width: 88 },
 });
