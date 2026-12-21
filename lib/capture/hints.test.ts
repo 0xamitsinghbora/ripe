@@ -27,4 +27,10 @@ describe("capture hints", () => {
       assert.match(hintAt(set, 1), /^Ask/);
     }
   });
+
+  it("personalizes the weight example when a user weight is known", () => {
+    assert.equal(hintAt("day", 4, "62 kg"), "Log weight 62 kg");
+    assert.equal(hintAt("day", 4, "137 lbs"), "Log weight 137 lbs");
+    assert.equal(hintAt("day", 4), "Log weight 72 kg");
+  });
 });

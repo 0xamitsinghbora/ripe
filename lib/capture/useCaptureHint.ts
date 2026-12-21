@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "react-native-reanimated";
+import { useProfile } from "@/lib/db/hooks";
+import { formatWeight } from "@/lib/units/localization";
 import { hintAt, type HintSet } from "./hints";
 
 const EVERY_MS = 3500;
@@ -7,6 +9,7 @@ const EVERY_MS = 3500;
 /** The capture bar's hint, changing every few seconds. It holds still while paused or with reduced motion on. */
 export default function useCaptureHint(set: HintSet, paused: boolean): string {
   const [turn, setTurn] = useState(0);
+  const { data } = useProfile();
   const isStill = useReducedMotion() || paused;
   useEffect(() => {
     if (isStill) return;
@@ -17,5 +20,6 @@ export default function useCaptureHint(set: HintSet, paused: boolean): string {
       clearInterval(timer);
     };
   }, [isStill]);
-  return hintAt(set, turn);
+  const weightLabel = data?.weight ? formatWeight(data.weight, data.measurementSystem) : undefined;
+  return hintAt(set, turn, weightLabel);
 }
