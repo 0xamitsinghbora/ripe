@@ -1423,11 +1423,9 @@ export function createApp(deps: AppDeps) {
     }));
     const started = data?.phaseStartedAt ?? 0;
     const sincePlan = weighIns.filter((w) => w.at >= started);
-    const waterTimestamps = new Set(weighIns.filter((w) => w.isWaterDay).map((w) => w.at));
-    const isWaterDay =
-      body.cycleWaterActive || waterTimestamps.size > 0
-        ? (at: number) => waterTimestamps.has(at)
-        : undefined;
+    const waterTimestamps = new Set(sincePlan.filter((w) => w.isWaterDay).map((w) => w.at));
+    const isWaterDay = waterTimestamps.size > 0 ? (at: number) => waterTimestamps.has(at) : undefined;
+    const drySincePlan = isWaterDay ? sincePlan.filter((w) => !isWaterDay(w.at)) : sincePlan;
     const planUpdate = getPlanUpdate({
       profile,
       weighIns,
@@ -1460,7 +1458,7 @@ export function createApp(deps: AppDeps) {
       ...(insufficientCheckIn ? { insufficientCheckIn } : {}),
       askForWeight: needsWeighIn({ profile, weighIns, now }),
       wantsTape: Boolean(data && !profile.hasDeclinedTape && wouldTapeHelp(data)),
-      trendWeight: getTrendWeight(sincePlan, now, rollover),
+      trendWeight: getTrendWeight(drySincePlan, now, rollover),
       ...(burn ? { burn } : {}),
     });
   });

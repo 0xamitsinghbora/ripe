@@ -373,4 +373,51 @@ describe("server moat endpoints", () => {
     assert.equal(bodyJson.data.goal, "lose");
     assert.equal(bodyJson.data.asksLook, undefined);
   });
+
+  test("POST /v1/nutrition/recalibrate excludes water-day spikes from trendWeight so it matches planUpdate", async () => {
+    const app = makeTestApp();
+    const now = new Date(2026, 5, 30, 9).getTime();
+    const data: ProfileData = {
+      measurementSystem: "metric",
+      sex: "female",
+      birthDate: new Date(2000, 0, 1).getTime(),
+      activityLevel: "lightly_active",
+      resistanceTrainingExperience: "none",
+      height: 1.52,
+      weight: 62,
+      targetWeight: 52,
+      goal: "lose",
+      weightChangeRate: 0.5,
+      stepsDone: 1,
+      phaseStartedAt: now - 25 * DAY,
+      weighedAt: now - 25 * DAY,
+    };
+    const profile: Profile = {
+      data,
+      targets: computeNutritionTargets(buildNutritionInputs(data)),
+      hasCompletedOnboarding: true,
+      planUpdatedAt: now - 22 * DAY,
+    };
+    const weighIns = [
+      { at: now - 21 * DAY, kg: 62.0 },
+      { at: now - 14 * DAY, kg: 61.8 },
+      { at: now - 7 * DAY, kg: 61.5 },
+      { at: now - 4 * DAY, kg: 61.5 },
+      { at: now - 2 * DAY, kg: 63.3, isWaterDay: true },
+      { at: now - DAY, kg: 63.3, isWaterDay: true },
+      { at: now, kg: 63.3, isWaterDay: true },
+    ];
+    const res = await app.request("/v1/nutrition/recalibrate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profile, weighIns, meals: [], now, cycleWaterActive: true }),
+    });
+    assert.equal(res.status, 200);
+    const json = (await res.json()) as { trendWeight?: number; planUpdate?: { notice: { weight?: number } } };
+    assert.ok(json.trendWeight !== undefined);
+    assert.ok(json.trendWeight < 62.0, `expected dry trend < 62.0, got ${json.trendWeight}`);
+    if (json.planUpdate?.notice.weight !== undefined) {
+      assert.equal(json.trendWeight, json.planUpdate.notice.weight);
+    }
+  });
 });
