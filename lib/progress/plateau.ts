@@ -23,20 +23,34 @@ export function detectPlateau(input: {
   goal: string | undefined;
   /** Days in the window with food logged. */
   loggedDays: number;
+  phaseStartedAt?: number;
+  goalReachedAt?: number;
+  isMaternity?: boolean;
+  hasLifestyleCondition?: boolean;
+  isWaterDay?: (at: number) => boolean;
 }): Plateau | null {
   if (input.goal !== "lose") return null;
-  const nowTrend = trendWeightAt(input.weighIns, input.now);
+  if (input.isMaternity || input.goalReachedAt !== undefined) return null;
+  const coldStartDays = input.hasLifestyleCondition ? 21 : 14;
+  if (input.phaseStartedAt !== undefined && input.now - input.phaseStartedAt < coldStartDays * DAY_MS) {
+    return null;
+  }
+
+  const usable = input.isWaterDay
+    ? input.weighIns.filter((w) => !input.isWaterDay?.(w.at))
+    : input.weighIns;
+  const nowTrend = trendWeightAt(usable, input.now);
   if (nowTrend === undefined) return null;
 
   let days = 0;
   for (let d = MIN_DAYS; d <= MAX_DAYS; d++) {
-    const then = trendWeightAt(input.weighIns, input.now - d * DAY_MS);
+    const then = trendWeightAt(usable, input.now - d * DAY_MS);
     if (then === undefined || Math.abs(nowTrend - then) >= STILL_KG) break;
     days = d;
   }
   if (days === 0) return null;
 
-  const inWindow = input.weighIns.filter((w) => w.at > input.now - days * DAY_MS && w.at <= input.now).length;
+  const inWindow = usable.filter((w) => w.at > input.now - days * DAY_MS && w.at <= input.now).length;
   if (inWindow < MIN_WEIGH_INS || input.loggedDays < Math.ceil(days / 2)) return null;
   return { days, aroundKg: nowTrend };
 }

@@ -20,7 +20,7 @@ import { formatMeasurement } from "@/lib/units/localization";
 import { formatLocalDate } from "@/lib/units/temporal";
 import useWeightUnit from "@/lib/units/useWeightUnit";
 import { DAY_MS, formatInteger, round1 } from "@/shared/math";
-import { calorieFloor } from "@/shared/nutrition/computeCalorieTarget";
+import { safetyCalorieFloor } from "@/shared/nutrition/computeCalorieTarget";
 
 const kcal = (value: number) => formatInteger(value);
 
@@ -41,7 +41,7 @@ export default function PlateauCards() {
   const waistFrom = waists.at(0);
   const waistTo = waists.length > 1 ? waists.at(-1) : undefined;
   const length = (cm: number) => formatMeasurement(cm, data.measurementSystem);
-  const trim = trimmed ?? plateauTrim(targets.calories, calorieFloor(data.sex));
+  const trim = trimmed ?? plateauTrim(targets.calories, safetyCalorieFloor(data, targets.calories, now));
 
   const eatLess = (to: number) => {
     const { suggestedTargets, kcalShift, macroSplit, holdsTargets, targetHistory } = profile;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { safetyCalorieFloor } from "@/shared/nutrition/computeCalorieTarget";
 import { detectPlateau, plateauNote, plateauTrim } from "./plateau";
 
 const DAY = 86_400_000;
@@ -29,6 +30,22 @@ describe("detectPlateau", () => {
     assert.equal(detectPlateau({ ...base, weighIns: [] }), null);
   });
 
+  it("respects cold start, maternity, goalReachedAt, and filters water days", () => {
+    const flat = series(25, () => 76.4);
+    assert.equal(detectPlateau({ ...base, weighIns: flat, phaseStartedAt: NOW - 10 * DAY }), null);
+    assert.equal(detectPlateau({ ...base, weighIns: flat, phaseStartedAt: NOW - 18 * DAY, hasLifestyleCondition: true }), null);
+    assert.ok(detectPlateau({ ...base, weighIns: flat, phaseStartedAt: NOW - 22 * DAY, hasLifestyleCondition: true }));
+    assert.equal(detectPlateau({ ...base, weighIns: flat, isMaternity: true }), null);
+    assert.equal(detectPlateau({ ...base, weighIns: flat, goalReachedAt: NOW - 5 * DAY }), null);
+
+    // Recent water spike days excluded so steady loss underneath is not mistaken for a plateau
+    const withWater = series(25, (ago) => (ago <= 3 ? 78.2 : 76 + ago * 0.08));
+    assert.equal(
+      detectPlateau({ ...base, weighIns: withWater, isWaterDay: (at) => at >= NOW - 3 * DAY }),
+      null,
+    );
+  });
+
   it("mentions the period only when one is near", () => {
     assert.match(plateauNote(true, "kg"), /before your period/);
     assert.doesNotMatch(plateauNote(false, "kg"), /period/);
@@ -42,5 +59,14 @@ describe("plateauTrim", () => {
     assert.deepEqual(plateauTrim(2100, 1200), { from: 2100, to: 2000 });
     assert.deepEqual(plateauTrim(1250, 1200), { from: 1250, to: 1200 });
     assert.equal(plateauTrim(1200, 1200), null);
+  });
+
+  it("enforces BMR, teen 1.15x BMR, and maternity safety floors", () => {
+    const now = new Date(2026, 5, 1).getTime();
+    const tallMale = { sex: "male" as const, weight: 95, height: 1.9, birthDate: new Date(1996, 0, 1).getTime() };
+    assert.ok(safetyCalorieFloor(tallMale, 2200, now) > 1900);
+    const teenFemale = { sex: "female" as const, weight: 58, height: 1.62, birthDate: new Date(2010, 0, 1).getTime() };
+    assert.ok(safetyCalorieFloor(teenFemale, 1900, now) > 1500);
+    assert.equal(safetyCalorieFloor({ ...teenFemale, maternity: "pregnant" }, 2100, now), 2100);
   });
 });
