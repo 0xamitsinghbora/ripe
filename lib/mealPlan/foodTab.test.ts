@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DietPlan, DietPlanMeal } from "@/shared/plans";
-import { makingSteps, namesLine, nextPrepCard, planMealMeta, weekDates } from "./foodTab";
+import { makingSteps, namesLine, nextPrepCard, planDayBreakdown, planMealMeta, weekDates } from "./foodTab";
 
 const thursday = new Date(2026, 11, 17, 15);
 
@@ -52,4 +52,19 @@ test("makingSteps: only what applies", () => {
 test("planMealMeta", () => {
   assert.equal(planMealMeta("Lunch", { totalCalories: 1445 }, "15 min"), "Lunch · 1,445\u00a0kcal · 15\u00a0min");
   assert.equal(planMealMeta("Lunch", { totalCalories: 445 }), "Lunch · 445\u00a0kcal");
+});
+
+test("planDayBreakdown", () => {
+  assert.equal(
+    planDayBreakdown({ loggedKcal: 922, leftKcal: 1159, totalKcal: 2081, targetKcal: 2081 }),
+    "922 logged · 1,159 left · Target 2,081 kcal",
+  );
+  assert.equal(
+    planDayBreakdown({ loggedKcal: 0, leftKcal: 2081, totalKcal: 2081, targetKcal: 2081 }),
+    "Planned · Target 2,081 kcal",
+  );
+  assert.equal(
+    planDayBreakdown({ loggedKcal: 0, leftKcal: 1500, totalKcal: 1500, targetKcal: 2081, hasSkipped: true }),
+    "1,500 left · Target 2,081 kcal",
+  );
 });

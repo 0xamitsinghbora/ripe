@@ -51,3 +51,30 @@ export function planMealMeta(slot: string, meal: Pick<DietPlanMeal, "totalCalori
     .map((part) => part.replace(/ /g, "\u00a0"))
     .join(" · ");
 }
+
+/**
+ * Reconciling caption under the Food day heading:
+ * - With logged meals today: "922 logged · 1,159 left · Target 2,081 kcal"
+ * - With only skipped meals: "1,159 left · Target 2,081 kcal"
+ * - Nothing logged yet: "Planned · Target 2,081 kcal"
+ */
+export function planDayBreakdown(summary: {
+  loggedKcal: number;
+  leftKcal: number;
+  totalKcal: number;
+  targetKcal: number;
+  hasSkipped?: boolean;
+}): string {
+  const target = summary.targetKcal > 0 ? `Target ${formatInteger(summary.targetKcal)} kcal` : undefined;
+  if (summary.loggedKcal > 0) {
+    return [`${formatInteger(summary.loggedKcal)} logged`, `${formatInteger(summary.leftKcal)} left`, target]
+      .filter((part): part is string => part !== undefined)
+      .join(" · ");
+  }
+  if (summary.hasSkipped) {
+    return [`${formatInteger(summary.leftKcal)} left`, target]
+      .filter((part): part is string => part !== undefined)
+      .join(" · ");
+  }
+  return ["Planned", target].filter((part): part is string => part !== undefined).join(" · ");
+}

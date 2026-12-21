@@ -97,6 +97,53 @@ export function withNavratriMode(plan: DietPlan, startDate: Date, enabled: boole
   };
 }
 
+export type PlanMealCoverageEntry<M extends { id: string; mealType?: string } = { id: string; mealType?: string }> =
+  | { status: "eaten"; source: "plan" | "logged"; meal?: M }
+  | { status: "skipped" };
+
+/**
+ * Maps each planned meal key that is taken care of to its coverage entry:
+ * marked eaten (linked to a non-deleted logged meal), marked skipped, or
+ * covered by a meal the user logged themselves with the same meal type.
+ * Each self-logged meal covers at most one planned meal, in order.
+ */
+export function planMealCoverage<M extends { id: string; mealType?: string; status?: string }>(
+  meals: readonly DietPlanMeal[],
+  log: PlanDayLog,
+  logged: readonly M[],
+): Map<string, PlanMealCoverageEntry<M>> {
+  const covered = new Map<string, PlanMealCoverageEntry<M>>();
+  const live = logged.filter((m) => m.status !== "deleted");
+  const byId = new Map(live.map((m) => [m.id, m]));
+  const fromPlan = new Set(Object.values(log).flatMap((s) => (s?.status === "eaten" && s.mealId ? [s.mealId] : [])));
+  const own = live.filter((m) => !fromPlan.has(m.id));
+  meals.forEach((meal, index) => {
+    const key = planMealKey(meal, index);
+    const mark = log[key];
+    if (mark?.status === "skipped") {
+      covered.set(key, { status: "skipped" });
+      return;
+    }
+    if (mark?.status === "eaten") {
+      if (!mark.mealId) {
+        covered.set(key, { status: "eaten", source: "plan" });
+        return;
+      }
+      const matched = byId.get(mark.mealId);
+      if (matched) {
+        covered.set(key, { status: "eaten", source: "plan", meal: matched });
+        return;
+      }
+    }
+    const match = own.findIndex((m) => m.mealType !== undefined && m.mealType === meal.mealType);
+    if (match >= 0) {
+      const [matched] = own.splice(match, 1);
+      covered.set(key, { status: "eaten", source: "logged", meal: matched });
+    }
+  });
+  return covered;
+}
+
 /**
  * Keys of the day's planned meals that are taken care of: marked eaten or
  * skipped, or covered by a meal the user logged themselves with the same meal
@@ -106,24 +153,9 @@ export function withNavratriMode(plan: DietPlan, startDate: Date, enabled: boole
 export function donePlanMeals(
   meals: readonly DietPlanMeal[],
   log: PlanDayLog,
-  logged: readonly { id: string; mealType?: string }[],
+  logged: readonly { id: string; mealType?: string; status?: string }[],
 ): Set<string> {
-  const done = new Set<string>();
-  const fromPlan = new Set(Object.values(log).flatMap((s) => (s?.status === "eaten" && s.mealId ? [s.mealId] : [])));
-  const own = logged.filter((m) => !fromPlan.has(m.id));
-  meals.forEach((meal, index) => {
-    const key = planMealKey(meal, index);
-    if (log[key]) {
-      done.add(key);
-      return;
-    }
-    const match = own.findIndex((m) => m.mealType !== undefined && m.mealType === meal.mealType);
-    if (match >= 0) {
-      own.splice(match, 1);
-      done.add(key);
-    }
-  });
-  return done;
+  return new Set(planMealCoverage(meals, log, logged).keys());
 }
 
 /** Index of the first planned meal not yet taken care of (see donePlanMeals); -1 once the day is done. */

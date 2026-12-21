@@ -1951,7 +1951,8 @@ function sizeMeals(
   targets?: NutrientTargets,
   visibleFatMax?: number,
   fiberPer1000Kcal = FIBER_PER_1000_KCAL,
-  adaptationWeek: AdaptationWeek = 4
+  adaptationWeek: AdaptationWeek = 4,
+  strictRampFiber = true
 ): { meals: DraftMeal[]; error: number } {
   const meals = chosen.map((m) => ({ ...m, items: m.items.map((it) => ({ ...it })) }));
   const items = meals.flatMap((m) => m.items);
@@ -1976,7 +1977,9 @@ function sizeMeals(
       members: items.map((_, i) => i),
       target: dayTarget,
       weight: 1,
-      fiber: rampedFiberSolverBand(kcal, fiberPer1000Kcal, state),
+      fiber: strictRampFiber
+        ? rampedFiberSolverBand(kcal, fiberPer1000Kcal, state)
+        : rampedFiberBand(kcal, fiberPer1000Kcal, state),
       limits: {
         sfa: sfaLimit(kcal),
         sodium: FOOD_SODIUM_MAX_MG,
@@ -2285,19 +2288,33 @@ type DayResult = {
 function evaluate(chosen: DraftMeal[], missing: MealType[], req: NormalizedMealRequest, sweeps = SOLVER_SWEEPS): DayResult {
   const week = req.adaptationWeek ?? 4;
   const state = adaptationStateForWeek(week);
-  const { meals, error } = sizeMeals(chosen, req.targets, sweeps, nutrientTargetsFor(req), visibleFatLimit(req), baseFiberPer1000(req), week);
-  const { rules, macros, nutrients } = validateMeals(meals, req, missing);
-  return {
-    chosen,
-    meals,
-    missing,
-    violations: [...rules, ...macros],
-    ruleBreaks: rules.length,
-    error,
-    shortfall: shortfallOf(nutrients, nutrientTargetsFor(req), hasMicroFocus(req), rampedPrebioticMinG(PREBIOTIC_MIN_G, state), skinFocusMicroKeys(req)),
-    overBudget: req.dailyBudget === undefined ? 0 : Math.max(0, dayCost(meals, req) - req.dailyBudget * (1 + TOLERANCE.budget)),
-    macroMisses: macros.filter((v) => !v.startsWith("day costs ")).length,
+  const targets = nutrientTargetsFor(req);
+  const visibleFatMax = visibleFatLimit(req);
+  const fiberPer1000 = baseFiberPer1000(req);
+  const score = (strictRampFiber: boolean): DayResult => {
+    const { meals, error } = sizeMeals(chosen, req.targets, sweeps, targets, visibleFatMax, fiberPer1000, week, strictRampFiber);
+    const { rules, macros, nutrients } = validateMeals(meals, req, missing);
+    return {
+      chosen,
+      meals,
+      missing,
+      violations: [...rules, ...macros],
+      ruleBreaks: rules.length,
+      error,
+      shortfall: shortfallOf(nutrients, targets, hasMicroFocus(req), rampedPrebioticMinG(PREBIOTIC_MIN_G, state), skinFocusMicroKeys(req)),
+      overBudget: req.dailyBudget === undefined ? 0 : Math.max(0, dayCost(meals, req) - req.dailyBudget * (1 + TOLERANCE.budget)),
+      macroMisses: macros.filter((v) => !v.startsWith("day costs ")).length,
+    };
   };
+  const tight = score(true);
+  // Weeks 1–3 try a tighter fibre ceiling first to ease digestion; if that
+  // pushes calories or macros outside tolerance, fall back to the full
+  // validation fibre band so the day still hits its macro targets.
+  if (week < 4 && tight.macroMisses > 0) {
+    const relaxed = score(false);
+    if (isBetter(relaxed, tight)) return relaxed;
+  }
+  return tight;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { round1 } from "@/shared/math";
+import { formatInteger, round1 } from "@/shared/math";
 import type { DietaryPreference, PlanNutrition } from "@/shared/plans";
 
 /**
@@ -53,6 +53,42 @@ export function proteinGapNote(options: {
   }
 
   return `Planned protein is ${Math.round(options.have)} g vs your ${Math.round(options.target)} g goal (${short} g short). ${action}`;
+}
+
+/**
+ * Plain-language note when a day's total (even after rebalancing) still
+ * misses its calorie target (>7%, matching engine TOLERANCE.kcal, and >=100 kcal)
+ * or carb target (>15% and >=20 g).
+ */
+export function planTargetGapNote(options: {
+  totalKcal: number;
+  targetKcal: number;
+  carbs?: number;
+  targetCarbs?: number;
+  rebalanced?: boolean;
+}): string | undefined {
+  const { totalKcal, targetKcal, carbs, targetCarbs, rebalanced } = options;
+  if (targetKcal <= 0 || totalKcal <= 0) return undefined;
+  const kcalDiff = totalKcal - targetKcal;
+  if (Math.abs(kcalDiff) > targetKcal * 0.07 && Math.abs(kcalDiff) >= 100) {
+    const gap = Math.round(Math.abs(kcalDiff));
+    const direction = kcalDiff < 0 ? "under" : "over";
+    const verb = rebalanced ? "Today's total is" : "This plan day totals";
+    const fix =
+      kcalDiff < 0
+        ? "Swap a meal or add a snack to reach your target."
+        : "Swap a meal for a lighter option if you want to stay closer.";
+    return `${verb} ${formatInteger(Math.round(totalKcal))} kcal vs your ${formatInteger(Math.round(targetKcal))} kcal target (${formatInteger(gap)} kcal ${direction}). ${fix}`;
+  }
+  if (carbs !== undefined && targetCarbs !== undefined && targetCarbs > 0) {
+    const carbDiff = carbs - targetCarbs;
+    if (Math.abs(carbDiff) > targetCarbs * 0.15 && Math.abs(carbDiff) >= 20) {
+      const gap = Math.round(Math.abs(carbDiff));
+      const direction = carbDiff < 0 ? "short" : "over";
+      return `Planned carbs are ${Math.round(carbs)} g vs your ${Math.round(targetCarbs)} g target (${gap} g ${direction}). Swap a meal to adjust.`;
+    }
+  }
+  return undefined;
 }
 
 const PLANT_BASED_DIETS = new Set<DietaryPreference>(["vegetarian", "jain", "vegan"]);

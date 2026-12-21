@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { DietPlan, DietPlanMeal, PlanDayLog } from "@/shared/plans";
-import { planMealStatus, planTargets, portionOf, todayPortions } from "./dayPortions";
+import { mealsLoggedOnDay, planMealStatus, planTargets, portionOf, reconcilePlanDay, todayPortions } from "./dayPortions";
+import { planMealCoverage } from "./planDay";
 
 const today = new Date(2026, 11, 20, 14, 0);
 // 2,000 kcal: 150 g protein, 200 g carbs, 600 kcal of fat.
@@ -68,4 +69,45 @@ test("todayPortions: an eaten meal keeps the calories it was logged with", () =>
 
 test("portionOf: a meal with no calories counts as the whole portion", () => {
   assert.equal(portionOf({ ...meals[0], totalCalories: 0 }, meals[0]), 1);
+});
+
+test("todayPortions & reconcilePlanDay: self-logged dinner covers dinner slot and reconciles total (ISSUE-0003)", () => {
+  const dayMeals: DietPlanMeal[] = [
+    { id: "b", name: "Poha", mealType: "breakfast", foods: [{ name: "Poha", grams: 100, calories: 342, macros: { protein: 10, carbs: 60, fat: 7 } }], totalCalories: 342, totalMacros: { protein: 10, carbs: 60, fat: 7 } },
+    { id: "l", name: "Dal Chawal", mealType: "lunch", foods: [{ name: "Dal", grams: 100, calories: 403, macros: { protein: 20, carbs: 65, fat: 7 } }], totalCalories: 403, totalMacros: { protein: 20, carbs: 65, fat: 7 } },
+    { id: "s", name: "Chana", mealType: "snack", foods: [{ name: "Chana", grams: 50, calories: 127, macros: { protein: 8, carbs: 20, fat: 2 } }], totalCalories: 127, totalMacros: { protein: 8, carbs: 20, fat: 2 } },
+    { id: "d", name: "Roti Sabzi", mealType: "dinner", foods: [{ name: "Roti", grams: 100, calories: 500, macros: { protein: 20, carbs: 80, fat: 11 } }], totalCalories: 500, totalMacros: { protein: 20, carbs: 80, fat: 11 } },
+  ];
+  const maleTargets = { calories: 2081, protein: 120, carbs: 297, fat: 46 };
+  const maleLogged = [
+    {
+      id: "self-dinner",
+      name: "2 boiled eggs and 1 bowl poha",
+      mealType: "dinner" as const,
+      status: "done" as const,
+      createdAt: today.getTime(),
+      totalMacros: { calories: 922, protein: 24, carbs: 110, fat: 42 },
+    },
+  ];
+  const loggedToday = mealsLoggedOnDay(maleLogged, today);
+  const coverage = planMealCoverage(dayMeals, {}, loggedToday);
+  assert.deepEqual(coverage.get("d"), { status: "eaten", source: "logged", meal: maleLogged[0] });
+  assert.equal(coverage.has("b"), false);
+
+  const rebalanced = todayPortions({ meals: dayMeals, log: {}, logged: maleLogged, targets: maleTargets, today });
+  // Dinner is covered (kept at 922 kcal), NOT shrunk to 0.6x duplicate.
+  assert.equal(rebalanced.meals[3].totalCalories, 922);
+  // Open meals scale up to fit the remaining 2081 - 922 = 1159 kcal.
+  assert.ok(rebalanced.scale > 1);
+
+  const summary = reconcilePlanDay({
+    isToday: true,
+    meals: rebalanced.meals,
+    coverage,
+    loggedToday,
+    targetKcal: 2081,
+  });
+  assert.equal(summary.loggedKcal, 922);
+  assert.equal(summary.totalKcal, summary.loggedKcal + summary.leftKcal);
+  assert.equal(summary.leftKcal, rebalanced.meals[0].totalCalories + rebalanced.meals[1].totalCalories + rebalanced.meals[2].totalCalories);
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { microGapsForDay, proteinGap, proteinGapNote } from "./proteinGap";
+import { microGapsForDay, planTargetGapNote, proteinGap, proteinGapNote } from "./proteinGap";
 
 void test("a real protein shortfall is reported; small misses are not", () => {
   assert.equal(proteinGap(84, 101), 17);
@@ -56,4 +56,13 @@ void test("flags iron and B12 shortfalls on tight-budget vegetarian plans", () =
     nutrientTargets: { iron: { min: 29 }, b12: { min: 2.5 } },
   });
   assert.deepEqual(ok, {});
+});
+
+void test("planTargetGapNote flags meaningful calorie or carb misses only", () => {
+  assert.equal(planTargetGapNote({ totalKcal: 2000, targetKcal: 2081 }), undefined);
+  assert.equal(planTargetGapNote({ totalKcal: 1919, targetKcal: 2081 })?.includes("1,919 kcal"), true);
+  assert.equal(planTargetGapNote({ totalKcal: 1919, targetKcal: 2081 })?.includes("162 kcal under"), true);
+  assert.equal(planTargetGapNote({ totalKcal: 2050, targetKcal: 2081, carbs: 245, targetCarbs: 297 })?.includes("52 g short"), true);
+  assert.equal(planTargetGapNote({ totalKcal: 2050, targetKcal: 2081, carbs: 280, targetCarbs: 297 }), undefined);
+  assert.equal(planTargetGapNote({ totalKcal: 2000, targetKcal: 0 }), undefined);
 });
