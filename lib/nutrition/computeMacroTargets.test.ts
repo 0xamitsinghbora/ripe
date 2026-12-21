@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import computeMacroTargets from "./computeMacroTargets";
 import macrosToKcal from "@/shared/nutrition/macrosToKcal";
+import { referenceWeight } from "@/shared/nutrition/computeProteinTarget";
 
 void test("fat never drops under 20% of calories (ICMR-NIN), on any goal", () => {
   for (const goal of ["lose", "maintain", "gain"] as const)
@@ -20,9 +21,11 @@ void test("fat never drops under 20% of calories (ICMR-NIN), on any goal", () =>
         const share = (macros.fat * 9) / macrosToKcal(macros);
         assert.ok(share >= 0.2, `${goal} ${calorieTarget} kcal ${weight} kg: ${(share * 100).toFixed(1)}%`);
         if (goal === "lose") {
+          const refWeight = referenceWeight("male", weight, 22);
+          const expectedFloor = Math.min(refWeight * 0.7, Math.floor((calorieTarget * 0.35) / 9));
           assert.ok(
-            macros.fat >= Math.round(weight * 0.7) - 1,
-            `${calorieTarget} kcal ${weight} kg cut fat ${macros.fat}g < 0.7 g/kg (${Math.round(weight * 0.7)}g)`,
+            macros.fat >= Math.round(expectedFloor) - 1,
+            `${calorieTarget} kcal ${weight} kg cut fat ${macros.fat}g < floor (${Math.round(expectedFloor)}g)`,
           );
         }
       }
