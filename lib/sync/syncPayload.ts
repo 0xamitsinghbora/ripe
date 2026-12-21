@@ -31,6 +31,11 @@ const USER_LOCAL_ONLY_KEYS = [
   "hydration_quick_ml",
   "meal_recipes",
   "shopping_checked",
+  "day_targets",
+  "skipped_days",
+  "moments_seen",
+  "milestones_shown",
+  "meal_prep_ticks",
   "travel_home_meal_backup",
   "travel_home_workout_backup",
   "pricing.entitlement_cache",
@@ -123,7 +128,21 @@ function readJsonSafe(store: StorageLike, key: string): unknown {
   }
 }
 
-export function buildSyncPayload(store: StorageLike): SyncStatePayload {
+function readPrefixedJson(
+  store: StorageLike & { getAllKeys?: () => string[] },
+  prefix: string,
+): Record<string, unknown> | undefined {
+  if (typeof store.getAllKeys !== "function") return undefined;
+  const entries: Record<string, unknown> = {};
+  for (const key of store.getAllKeys()) {
+    if (!key.startsWith(prefix)) continue;
+    const value = readJsonSafe(store, key);
+    if (value !== undefined) entries[key] = value;
+  }
+  return Object.keys(entries).length > 0 ? entries : undefined;
+}
+
+export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => string[] }): SyncStatePayload {
   const profile = readJsonSafe(store, "profile");
   const meals = readJsonSafe(store, "meals");
   const mealItems = readJsonSafe(store, "meal_items");
@@ -132,6 +151,10 @@ export function buildSyncPayload(store: StorageLike): SyncStatePayload {
   const weighIns = readJsonSafe(store, "weigh_ins");
   const mealPlan = readJsonSafe(store, "active_meal_plan");
   const workoutPlan = readJsonSafe(store, "active_workout_plan");
+  const cycleLog = readJsonSafe(store, "cycle_log");
+  const foodMemory = readJsonSafe(store, "food_memory");
+  const hydrationLogs = readPrefixedJson(store, "hydration_log_");
+  const planLogs = readPrefixedJson(store, "plan_log_");
 
   const firstDay = store.getString("first_day_of_week_preference");
   const timeFormat = store.getString("time_format_preference");
@@ -150,6 +173,10 @@ export function buildSyncPayload(store: StorageLike): SyncStatePayload {
     settings: {
       ...(firstDay ? { firstDayOfWeek: firstDay } : {}),
       ...(timeFormat ? { timeFormat } : {}),
+      ...(cycleLog !== undefined ? { cycleLog } : {}),
+      ...(foodMemory !== undefined ? { foodMemory } : {}),
+      ...(hydrationLogs !== undefined ? { hydrationLogs } : {}),
+      ...(planLogs !== undefined ? { planLogs } : {}),
     },
     schemaVersion: CURRENT_MMKV_SCHEMA_VERSION,
   };
@@ -175,7 +202,9 @@ export function recordSyncedSectionHashes(store: StorageLike, synced: SyncStateP
  * Builds a minimal delta sync payload containing only sections whose content hash
  * changed since the last push or pull. Returns `hasChanges: false` when everything matches.
  */
-export function buildDeltaSyncPayload(store: StorageLike): { payload: SyncStatePayload; hasChanges: boolean } {
+export function buildDeltaSyncPayload(
+  store: StorageLike & { getAllKeys?: () => string[] },
+): { payload: SyncStatePayload; hasChanges: boolean } {
   const full = buildSyncPayload(store);
   const known = (readJsonSafe(store, SYNC_SECTION_HASHES_KEY) ?? {}) as Partial<Record<SyncSection, string>>;
   const delta: SyncStatePayload = { schemaVersion: full.schemaVersion };
@@ -223,8 +252,27 @@ export function applySyncPayload(store: StorageLike, remote: SyncStateResponse):
     store.set("active_workout_plan", JSON.stringify(remote.workoutPlan));
   }
   if (remote.settings && typeof remote.settings === "object") {
-    const s = remote.settings as { firstDayOfWeek?: string; timeFormat?: string };
+    const s = remote.settings as {
+      firstDayOfWeek?: string;
+      timeFormat?: string;
+      cycleLog?: unknown;
+      foodMemory?: unknown;
+      hydrationLogs?: Record<string, unknown>;
+      planLogs?: Record<string, unknown>;
+    };
     if (s.firstDayOfWeek) store.set("first_day_of_week_preference", s.firstDayOfWeek);
     if (s.timeFormat) store.set("time_format_preference", s.timeFormat);
+    if (s.cycleLog !== undefined) store.set("cycle_log", JSON.stringify(s.cycleLog));
+    if (s.foodMemory !== undefined) store.set("food_memory", JSON.stringify(s.foodMemory));
+    if (s.hydrationLogs && typeof s.hydrationLogs === "object") {
+      for (const [k, v] of Object.entries(s.hydrationLogs)) {
+        if (k.startsWith("hydration_log_") && v !== undefined) store.set(k, JSON.stringify(v));
+      }
+    }
+    if (s.planLogs && typeof s.planLogs === "object") {
+      for (const [k, v] of Object.entries(s.planLogs)) {
+        if (k.startsWith("plan_log_") && v !== undefined) store.set(k, JSON.stringify(v));
+      }
+    }
   }
 }
