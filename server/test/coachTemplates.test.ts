@@ -63,4 +63,22 @@ describe("tryCoachTemplate", () => {
       assert.ok(ask(question), question);
     }
   });
+
+  test("reassures on period and sodium water-weight jumps deterministically (ISSUE-0087)", () => {
+    const periodJump = tryCoachTemplate({
+      question: "My weight jumped 1.5 kg right before my period, am I gaining fat?",
+      persona: { name: "Riya", title: "Coach" },
+      context: { ...baseContext, profile: { sex: "female" } },
+    });
+    assert.ok(periodJump);
+    assert.match(periodJump, /water retention/i);
+
+    const sodiumJump = tryCoachTemplate({
+      question: "Scale jumped after a salty restaurant meal, is it fat?",
+      persona: { name: "Arjun", title: "Coach" },
+      context: baseContext,
+    });
+    assert.ok(sodiumJump);
+    assert.match(sodiumJump, /temporary water weight/i);
+  });
 });

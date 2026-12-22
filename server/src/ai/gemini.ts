@@ -167,21 +167,36 @@ export function createGemini(options: GeminiOptions): Ai {
       let text: string | undefined;
       let finishReason: FinishReason | undefined;
       try {
-        let response;
-        try {
-          response = await generate(true);
-        } catch (error) {
-          if (cachedContentName && error instanceof GeminiApiError && (error.status === 400 || error.status === 404) && systemInstruction) {
-            const digest = createHash("sha256").update(`${options.model}\n${systemInstruction}`).digest("hex");
-            cachedPrefixState.delete(digest);
-            response = await generate(true, undefined);
-          } else if (schema && error instanceof GeminiApiError && error.status === 400) {
-            // A schema the API won't take must not take the feature down with
-            // it: retry once with JSON mode alone (the prompt still gives the shape).
-            console.error("[ai] Gemini rejected the response schema; retrying without it", error.message);
-            response = await generate(false);
-          } else {
+        const generateWithFallback = async () => {
+          try {
+            return await generate(true);
+          } catch (error) {
+            if (cachedContentName && error instanceof GeminiApiError && (error.status === 400 || error.status === 404) && systemInstruction) {
+              const digest = createHash("sha256").update(`${options.model}\n${systemInstruction}`).digest("hex");
+              cachedPrefixState.delete(digest);
+              return await generate(true, undefined);
+            }
+            if (schema && error instanceof GeminiApiError && error.status === 400) {
+              // A schema the API won't take must not take the feature down with
+              // it: retry once with JSON mode alone (the prompt still gives the shape).
+              console.error("[ai] Gemini rejected the response schema; retrying without it", error.message);
+              return await generate(false);
+            }
             throw error;
+          }
+        };
+        let response;
+        const maxTransientRetries = 2;
+        for (let attempt = 0; ; attempt++) {
+          try {
+            response = await generateWithFallback();
+            break;
+          } catch (error) {
+            const transient =
+              error instanceof GeminiApiError && (error.status === 502 || error.status === 503 || error.status === 504);
+            if (!transient || attempt >= maxTransientRetries) throw error;
+            const delayMs = 250 * (attempt + 1) + Math.floor(Math.random() * 150);
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
           }
         }
         text = response.text;
