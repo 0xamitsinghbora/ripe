@@ -98,6 +98,12 @@ void test("where today is in the cycle", () => {
   assert.equal(cyclePhase(periods, at(2026, 12, 24), "menopause"), undefined);
   // A forgotten log says nothing about today.
   assert.equal(cyclePhase(periods, at(2027, 4, 1)), undefined);
+  // Single logged period honors user-entered usualCycleDays fallback (ISSUE-0065).
+  const onePeriod = [{ start: "2026-12-22" }];
+  assert.deepEqual(cyclePhase(onePeriod, at(2027, 1, 16), undefined, 35), { day: 26, length: 35, daysLeft: 10 });
+  assert.equal(dayKeyOf(nextPeriodStart(onePeriod, undefined, 35) ?? new Date(0)), "2027-01-26");
+  assert.equal(isWaterDay(at(2027, 1, 16), onePeriod, undefined, 35), false);
+  assert.equal(isWaterDay(at(2027, 1, 21), onePeriod, undefined, 35), true);
 });
 
 void test("the headline around the expected day", () => {

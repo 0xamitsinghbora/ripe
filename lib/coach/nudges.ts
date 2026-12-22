@@ -54,7 +54,7 @@ export default function useCoachNudges(): { nudges: CoachNudge[]; dismiss: (id: 
   const waterTarget = formatFluidParts(water.targetMl, water.system);
 
   const isCycling = data?.sex === "female" && data.menopauseStage !== "menopause";
-  const phase = isCycling && cycle.enabled ? cyclePhase(cycle.periods, now, data.menopauseStage) : undefined;
+  const phase = isCycling && cycle.enabled ? cyclePhase(cycle.periods, now, data.menopauseStage, cycle.usualCycleDays) : undefined;
   const periodDay = phase && phase.day <= 3 ? phase.day : undefined;
   const hidesWeighIn =
     isCycling &&

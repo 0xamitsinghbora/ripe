@@ -64,7 +64,7 @@ export default function CycleScreen() {
     return <Redirect href="/app/(tabs)" />;
   }
 
-  const phase = log.enabled ? cyclePhase(log.periods, now, stage) : undefined;
+  const phase = log.enabled ? cyclePhase(log.periods, now, stage, log.usualCycleDays) : undefined;
   const concern = log.enabled ? cycleConcern(log.periods, now, stage) : undefined;
   const last = log.periods.at(-1);
 
