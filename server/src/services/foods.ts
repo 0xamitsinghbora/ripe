@@ -1089,7 +1089,7 @@ function photoProblems(
   return problems;
 }
 
-const PROBIOTIC_FOOD_RE = /\b(curd|dahi|yogurt|yoghurt|kefir|buttermilk|chaas|lassi|kimchi|kanji|sauerkraut)\b/i;
+const PROBIOTIC_FOOD_RE = /\b(curd|dahi|yogurt|yoghurt|kefir|buttermilk|chaas|lassi|kimchi|kanji|neeragaram|sauerkraut)\b/i;
 const PREBIOTIC_FOOD_RE = /\b(dal|daal|lentil|chana|rajma|chickpea|moong|oats|oatmeal|onion|garlic|banana|barley|flax|apple|beans?)\b/i;
 
 /** Deterministic gut-health summary across resolved meal items. */
@@ -1106,7 +1106,7 @@ export function computeMealGutHealth(items: readonly MealItemInput[]): {
     const hasProbiotic = tpl ? tpl.profile.gut.includes("probiotic") : PROBIOTIC_FOOD_RE.test(name);
     const hasPrebiotic = tpl ? tpl.profile.gut.includes("prebiotic") : PREBIOTIC_FOOD_RE.test(name);
     if (hasProbiotic) {
-      probioticCfuTier = Math.max(probioticCfuTier, /\b(curd|dahi|yogurt|yoghurt|kefir|kimchi|kanji)\b/i.test(name) ? 2 : 1);
+      probioticCfuTier = Math.max(probioticCfuTier, /\b(curd|dahi|yogurt|yoghurt|kefir|kimchi|kanji|neeragaram)\b/i.test(name) ? 2 : 1);
     }
     if (hasPrebiotic && !seenPrebiotic.has(name)) {
       seenPrebiotic.add(name);

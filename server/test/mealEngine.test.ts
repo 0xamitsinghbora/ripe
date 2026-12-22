@@ -775,8 +775,8 @@ describe("nutrition beyond macros", () => {
   });
 
   test("a diet with no probiotic food at all is not held to the rule", () => {
-    // Jain rules out kanji (a root vegetable), and a dairy allergy every curd.
-    const r = request({ culinaryPreference: "indian", locale: IN, dietaryPreference: "jain", allergies: ["lactose", "dairy"] });
+    // A fasting day rules out neeragaram, Jain rules out kanji (a root vegetable), and a dairy allergy every curd.
+    const r = request({ culinaryPreference: "indian", locale: IN, dietaryPreference: "jain", allergies: ["lactose", "dairy"], fast: "fasting" });
     assert.equal(probioticPossible(normalizeMealRequest(r)), false);
     assert.ok(!planMealDay(r).violations.includes("no probiotic food"));
     assert.equal(probioticPossible(normalizeMealRequest(request({ culinaryPreference: "indian", locale: IN, dietaryPreference: "jain" }))), true);

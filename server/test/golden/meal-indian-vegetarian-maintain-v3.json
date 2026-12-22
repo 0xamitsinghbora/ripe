@@ -19,56 +19,84 @@
       "meals": [
         {
           "id": "id-2",
-          "name": "Oats Khichdi with Hung Curd",
+          "name": "Moong Dal Chilla, Dahi and Guava",
           "mealType": "breakfast",
           "foods": [
             {
-              "name": "Masala Vegetable Oats Khichdi",
-              "grams": 275,
+              "name": "Fresh Homemade Dahi (Curd)",
+              "grams": 300,
               "macros": {
-                "protein": 17.9,
-                "fat": 9.6,
-                "carbs": 93.5
+                "protein": 10.5,
+                "fat": 9,
+                "carbs": 14.1
               },
-              "calories": 532,
-              "aisle": "grain",
-              "fiber": 9.6
-            },
-            {
-              "name": "Hung Curd (Low-Fat Chakka)",
-              "grams": 190,
-              "macros": {
-                "protein": 19,
-                "fat": 2.5,
-                "carbs": 7.6
-              },
-              "calories": 129,
+              "calories": 179,
               "aisle": "dairy",
               "fiber": 0
+            },
+            {
+              "name": "Fresh Guava / Apple",
+              "grams": 105,
+              "macros": {
+                "protein": 1.6,
+                "fat": 0.4,
+                "carbs": 14.7
+              },
+              "calories": 69,
+              "aisle": "fruit",
+              "fiber": 4.2
+            },
+            {
+              "name": "Moong Dal Chilla (Jain Friendly)",
+              "grams": 240,
+              "macros": {
+                "protein": 24,
+                "fat": 7.2,
+                "carbs": 52.8
+              },
+              "calories": 372,
+              "aisle": "grain",
+              "fiber": 8.4
+            },
+            {
+              "name": "Roasted Flax & Pumpkin Seeds",
+              "grams": 5,
+              "macros": {
+                "protein": 1.2,
+                "fat": 2.1,
+                "carbs": 1.3
+              },
+              "calories": 29,
+              "aisle": "fat",
+              "fiber": 0.9
             }
           ],
-          "totalCalories": 661,
+          "totalCalories": 649,
           "totalMacros": {
-            "protein": 36.9,
-            "fat": 12.1,
-            "carbs": 101.1
+            "protein": 37.3,
+            "fat": 18.7,
+            "carbs": 82.9
           },
-          "estimatedCost": "₹63",
-          "fiber": 9.6,
+          "estimatedCost": "₹55",
+          "fiber": 13.5,
           "flavors": [
+            "sour",
+            "sweet",
             "spicy",
-            "umami",
-            "sour"
+            "fresh",
+            "nutty"
           ],
           "textures": [
+            "crunchy",
             "creamy",
-            "soft"
+            "soft",
+            "crispy"
           ],
           "minutes": {
-            "active": 15,
+            "active": 20,
             "total": 20
           },
-          "flavorFinish": "coconut-chilli podi & lime + toasted sesame & pumpkin seeds"
+          "flavorFinish": "karuveppilai-mustard tempering & lemon + toasted sesame & pumpkin seeds"
         },
         {
           "id": "id-3",
@@ -77,144 +105,131 @@
           "foods": [
             {
               "name": "Rajma Masala (Red Kidney Beans)",
-              "grams": 300,
+              "grams": 295,
               "macros": {
-                "protein": 25.5,
-                "fat": 7.5,
-                "carbs": 66
+                "protein": 25.1,
+                "fat": 7.4,
+                "carbs": 64.9
               },
-              "calories": 434,
+              "calories": 427,
               "aisle": "protein",
-              "fiber": 19.2
+              "fiber": 18.9
             },
             {
               "name": "Methi Thepla",
-              "grams": 120,
-              "macros": {
-                "protein": 8.8,
-                "fat": 7.8,
-                "carbs": 43.2
-              },
-              "calories": 278,
-              "aisle": "grain",
-              "fiber": 6.6
-            },
-            {
-              "name": "Gajar Matar Sabzi (Carrots & Peas)",
               "grams": 160,
               "macros": {
-                "protein": 4,
-                "fat": 2.4,
-                "carbs": 14.4
+                "protein": 11.7,
+                "fat": 10.4,
+                "carbs": 57.6
               },
-              "calories": 95,
-              "aisle": "veg",
-              "fiber": 5.6
+              "calories": 371,
+              "aisle": "grain",
+              "fiber": 8.8
             },
             {
-              "name": "Pure Desi Cow Ghee",
-              "grams": 5,
+              "name": "Beans Poriyal with Coconut",
+              "grams": 80,
               "macros": {
-                "protein": 0,
-                "fat": 5,
-                "carbs": 0
+                "protein": 1.6,
+                "fat": 3.4,
+                "carbs": 6.6
               },
-              "calories": 45,
-              "aisle": "fat",
-              "fiber": 0
+              "calories": 63,
+              "aisle": "veg",
+              "fiber": 2.6
             }
           ],
-          "totalCalories": 852,
+          "totalCalories": 861,
           "totalMacros": {
-            "protein": 38.3,
-            "fat": 22.7,
-            "carbs": 123.6
+            "protein": 38.4,
+            "fat": 21.2,
+            "carbs": 129.1
           },
-          "estimatedCost": "₹57",
-          "fiber": 31.4,
+          "estimatedCost": "₹53",
+          "fiber": 30.3,
           "flavors": [
             "spicy",
             "umami",
             "bitter",
-            "sweet",
-            "nutty"
+            "nutty",
+            "salty"
           ],
           "textures": [
             "soft",
             "creamy",
             "chewy",
+            "crunchy",
             "tender"
           ],
           "minutes": {
-            "active": 50,
-            "total": 50
+            "active": 55,
+            "total": 55
           },
           "flavorFinish": "mint-coriander chutney & chaat masala + toasted sesame & pumpkin seeds"
         },
         {
           "id": "id-4",
-          "name": "Palak Paneer, Kachumber & Kacha Kela Poriyal",
+          "name": "Palak Paneer, Kachumber & Roti",
           "mealType": "dinner",
           "foods": [
             {
               "name": "Palak Paneer (Spinach Cottage Cheese)",
-              "grams": 250,
+              "grams": 175,
               "macros": {
-                "protein": 30,
-                "fat": 22.5,
-                "carbs": 11.3
+                "protein": 21,
+                "fat": 15.8,
+                "carbs": 7.9
               },
-              "calories": 368,
+              "calories": 258,
               "aisle": "dairy",
-              "fiber": 4.5
+              "fiber": 3.2
             },
             {
               "name": "Kachumber Salad (Cucumber & Tomato with Lemon)",
-              "grams": 200,
+              "grams": 180,
               "macros": {
-                "protein": 2.4,
+                "protein": 2.2,
                 "fat": 0.4,
-                "carbs": 7.6
+                "carbs": 6.8
               },
-              "calories": 44,
+              "calories": 40,
               "aisle": "veg",
-              "fiber": 2.4
+              "fiber": 2.2
             },
             {
-              "name": "Raw Banana (Kacha Kela) Poriyal",
-              "grams": 265,
+              "name": "Whole Wheat Roti / Phulka",
+              "grams": 160,
               "macros": {
-                "protein": 3.7,
-                "fat": 0.5,
-                "carbs": 68.9
+                "protein": 15.2,
+                "fat": 2.4,
+                "carbs": 76.8
               },
-              "calories": 295,
+              "calories": 390,
               "aisle": "grain",
-              "fiber": 6.9
+              "fiber": 9.6
             }
           ],
-          "totalCalories": 707,
+          "totalCalories": 688,
           "totalMacros": {
-            "protein": 36.1,
-            "fat": 23.4,
-            "carbs": 87.8
+            "protein": 38.4,
+            "fat": 18.6,
+            "carbs": 91.5
           },
-          "estimatedCost": "₹99",
-          "fiber": 13.8,
+          "estimatedCost": "₹66",
+          "fiber": 15,
           "flavors": [
             "umami",
             "bitter",
             "sour",
-            "fresh",
-            "salty",
-            "spicy"
+            "fresh"
           ],
           "textures": [
-            "creamy",
             "soft",
+            "creamy",
             "crunchy",
             "juicy",
-            "tender"
+            "chewy"
           ],
           "minutes": {
             "active": 45,
@@ -223,99 +238,96 @@
           "flavorFinish": "karuveppilai-mustard tempering & lemon + toasted sesame & pumpkin seeds"
         }
       ],
-      "totalCalories": 2220,
+      "totalCalories": 2198,
       "totalMacros": {
-        "protein": 111.3,
-        "fat": 58.2,
-        "carbs": 312.5
+        "protein": 114.1,
+        "fat": 58.5,
+        "carbs": 303.5
       },
       "nutrition": {
-        "fiber": 54.8,
+        "fiber": 58.8,
         "fiberTarget": 31,
         "fiberMax": 62,
         "probiotics": [
-          "Hung Curd"
+          "Dahi"
         ],
         "prebiotics": [
-          "Oats Khichdi",
-          "Rajma",
-          "Kacha Kela Poriyal"
+          "Moong Dal Chilla",
+          "Rajma"
         ],
         "richIn": [
           "calcium",
           "potassium",
           "magnesium",
           "folate",
-          "b12",
-          "vitA",
           "vitC",
           "vitK",
           "omega3"
         ],
-        "energyDensity": 1.26,
+        "energyDensity": 1.29,
         "saltGrams": 4,
         "nutrients": {
-          "sugar": 35.9,
-          "sucrose": 14.6,
-          "glucose": 4.99,
-          "fructose": 5.12,
-          "lactose": 7.49,
-          "maltose": 0.551,
-          "galactose": 1.61,
+          "sugar": 43.9,
+          "sucrose": 7.63,
+          "glucose": 7.6,
+          "fructose": 10.1,
+          "lactose": 12,
+          "maltose": 1.48,
+          "galactose": 2.81,
           "addedSugar": 0,
-          "starch": 222,
-          "solubleFiber": 15.4,
-          "insolubleFiber": 39.4,
-          "inulin": 5.34,
-          "gos": 4.34,
-          "resistantStarch": 15.5,
-          "betaGlucan": 6.99,
-          "sfa": 22.8,
-          "mufa": 20.4,
-          "pufa": 9.13,
-          "omega6": 6.73,
-          "ala": 2.26,
-          "epa": 0.00713,
-          "dha": 0.00159,
-          "trans": 0.827,
-          "cholesterol": 114,
-          "histidine": 3.16,
-          "isoleucine": 4.77,
-          "leucine": 8.91,
-          "lysine": 7.91,
-          "methionine": 2.16,
-          "cystine": 1.38,
-          "phenylalanine": 5.53,
-          "tyrosine": 4.1,
-          "threonine": 4.15,
-          "tryptophan": 1.23,
-          "valine": 6.13,
-          "vitA": 2090,
-          "vitD": 0.73,
-          "vitE": 9.74,
-          "vitK": 750,
-          "vitC": 81.7,
-          "thiamin": 2.11,
-          "riboflavin": 1.89,
-          "niacin": 11.1,
-          "pantothenic": 5.63,
-          "b6": 2.3,
-          "folate": 1030,
-          "b12": 3.18,
-          "choline": 329,
-          "calcium": 1400,
-          "iron": 24.4,
-          "magnesium": 683,
-          "phosphorus": 2140,
-          "potassium": 4700,
-          "zinc": 15.5,
-          "copper": 2.35,
-          "manganese": 9.35,
-          "selenium": 105,
-          "iodine": 175,
-          "sodium": 367,
+          "starch": 201,
+          "solubleFiber": 13.7,
+          "insolubleFiber": 45,
+          "inulin": 6.95,
+          "gos": 5.69,
+          "resistantStarch": 9.58,
+          "betaGlucan": 0,
+          "sfa": 19.5,
+          "mufa": 21.9,
+          "pufa": 12,
+          "omega6": 8.47,
+          "ala": 3.42,
+          "epa": 0.00499,
+          "dha": 0.00111,
+          "trans": 0.58,
+          "cholesterol": 80.8,
+          "histidine": 3.22,
+          "isoleucine": 4.83,
+          "leucine": 9.06,
+          "lysine": 7.37,
+          "methionine": 2.04,
+          "cystine": 1.31,
+          "phenylalanine": 6.01,
+          "tyrosine": 3.79,
+          "threonine": 4.06,
+          "tryptophan": 1.32,
+          "valine": 6.09,
+          "vitA": 812,
+          "vitD": 0.674,
+          "vitE": 9.84,
+          "vitK": 602,
+          "vitC": 176,
+          "thiamin": 2.39,
+          "riboflavin": 1.71,
+          "niacin": 15.6,
+          "pantothenic": 5.94,
+          "b6": 2.17,
+          "folate": 1300,
+          "b12": 2.49,
+          "choline": 344,
+          "calcium": 1380,
+          "iron": 26.6,
+          "magnesium": 777,
+          "phosphorus": 2250,
+          "potassium": 4940,
+          "zinc": 16.2,
+          "copper": 2.92,
+          "manganese": 11.4,
+          "selenium": 143,
+          "iodine": 152,
+          "sodium": 294,
           "caffeine": 0,
-          "water": 1290
+          "water": 1210
         },
         "nutrientTargets": {
           "vitA": {
@@ -445,14 +457,14 @@
         },
         "aminoAcidScore": {
           "score": 1,
-          "limiting": "leucine"
+          "limiting": "sulfur"
         }
       }
     }
   ],
-  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (110g P / 308g C / 59g F) for body recomposition. Tailored for Vegetarian lifestyle with authentic Indian staples (~₹219 / day).",
+  "notes": "Metabolic Maintenance: Balanced energy and macronutrients (110g P / 308g C / 59g F) for body recomposition. Tailored for Vegetarian lifestyle with authentic Indian staples (~₹174 / day).",
   "budgetAnalysis": {
-    "estimatedMonthlyTotal": "~₹6,576 / mo",
+    "estimatedMonthlyTotal": "~₹5,216 / mo",
     "budgetTier": "Balanced / Moderate",
     "costSavingTips": [
       "Emphasize regional Indian staples for the most nutrition for your money.",
@@ -463,7 +475,7 @@
   },
   "generator": {
     "engine": "rules",
-    "version": 24,
+    "version": 25,
     "variant": 3
   }
 }
