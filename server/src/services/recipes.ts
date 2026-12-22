@@ -15,6 +15,7 @@ import type {
 } from "../../../shared/api";
 import type { MacroNutrients } from "../../../shared/domain";
 import { DAY_MS, fnv1a32, round1, titleCase } from "../../../shared/math";
+import { foodMinutes, hasOwnCookSpec, mealMinutes } from "../../../shared/plans/cookTime";
 import type { Ai } from "../ai/model";
 import {
   batchPrepPrompt,
@@ -266,7 +267,18 @@ export function createRecipeService(deps: {
           .map(([k, n]) => `${k} ${n}`)
           .join(", ")})`
       );
-      return serveRecipe(found.entry, meal.foods);
+      const served = serveRecipe(found.entry, meal.foods);
+      if (request.meal.foods.length > 0 && request.meal.foods.every((f) => hasOwnCookSpec(f.name))) {
+        const pressureCooker = request.appliances?.length
+          ? request.appliances.includes("pressure_cooker")
+          : true;
+        const expected = mealMinutes(
+          request.meal.foods.map((f) => foodMinutes({ name: f.name, category: "grain" }, pressureCooker)),
+        );
+        const prepMinutes = Math.min(served.prepMinutes, expected.total);
+        return { ...served, prepMinutes, cookMinutes: expected.total - prepMinutes };
+      }
+      return served;
     },
     async batchPrep(request, { beforeModelCall } = {}) {
       const normalized = normalizeBatchPrepRequest(request);

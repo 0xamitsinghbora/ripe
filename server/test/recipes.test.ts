@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createRecipeService, modelPer100g, normalizeBatchPrepReply, usualDish } from "../src/services/recipes";
 import { cravingRecipePrompt, importRecipeTextPrompt, mealRecipeUserPrompt } from "../src/ai/prompts";
+import { foodMinutes, mealMinutes } from "../../shared/plans/cookTime";
 import { ApiError } from "../src/http";
 import { UnsafeUrlError } from "../src/net/publicFetch";
 import { generateVerifiedSeasonalDrops } from "../scripts/recipes/seasonalDrops";
@@ -524,5 +525,35 @@ describe("free-form recipe diet prompts (ISSUE-0078)", () => {
       allergies: [],
     });
     assert.match(plan, /Add no meat, poultry, fish, seafood or eggs beyond the foods listed/i);
+  });
+});
+
+describe("recipe cook-time alignment (ISSUE-0083)", () => {
+  test("recipe() harmonizes library prep+cook minutes with mealMinutes from cookTime", async () => {
+    const cache = memoryCache();
+    const service = createRecipeService({
+      cache,
+      ai: {
+        json: () =>
+          Promise.resolve({
+            prepMinutes: 20,
+            cookMinutes: 35,
+            ingredients: [{ name: "chickpeas", quantity: 60, unit: "g", food: 1 }],
+            steps: ["Cook chole."],
+            tips: [],
+          }),
+      },
+    });
+    const foods = [
+      { name: "Chole Masala (Chickpeas Curry)", grams: 200 },
+      { name: "Steamed White Rice (Sona Masoori)", grams: 150 },
+    ];
+    const served = await service.recipe({
+      meal: { name: "Chole with Rice", foods },
+      dietaryPreference: "vegetarian",
+      allergies: [],
+    });
+    const expected = mealMinutes(foods.map((f) => foodMinutes({ name: f.name, category: "grain" }, true)));
+    assert.equal(served.prepMinutes + served.cookMinutes, expected.total);
   });
 });
