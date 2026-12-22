@@ -50,6 +50,7 @@ import { menuScanSystemPrompt, menuScanUserPrompt, readMenuScan } from "./ai/men
 import { getAdaptationStepUpdate } from "./nutrition/adaptation";
 import {
   countReadings,
+  getAdaptiveHold,
   getInsufficientCheckInSummary,
   getPlanUpdate,
   getTrendWeight,
@@ -1485,11 +1486,20 @@ export function createApp(deps: AppDeps) {
           isMeasured: data.energyFactor !== undefined && isSameActivity(data.energyFactor, data),
         }
       : undefined;
+    const adaptiveHold = planUpdate
+      ? undefined
+      : getAdaptiveHold({
+          profile,
+          weighIns,
+          now,
+          ...(isWaterDay ? { isWaterDay } : {}),
+        });
     return c.json<CheckInRecalibrateResponse>({
       calibrationLeft:
         data && data.weighedAt === undefined && !maternityOf(data)
           ? Math.max(0, MIN_READINGS - countReadings(sincePlan, now, rollover))
           : 0,
+      ...(adaptiveHold ? { adaptiveHold } : {}),
       ...(planUpdate ? { planUpdate } : {}),
       ...(adaptationUpdate ? { adaptationUpdate } : {}),
       ...(insufficientCheckIn ? { insufficientCheckIn } : {}),

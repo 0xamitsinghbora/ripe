@@ -8,7 +8,7 @@
 
 import type { Family, FamilyMemberStatus, FamilyPrepMeal, FamilyPrepMealGroup } from "./family";
 import type { BarcodeProduct } from "./barcode";
-import type { Goal, KitchenAppliance, LearnedUnit, MacroNutrients, MealAlternative, MealItemInput, Profile, ProfileData, SkinConcern, Targets, WeeklyCheckInSummary, WorkoutEquipment, WorkoutInjury, WeightUnit } from "./domain";
+import type { CheckInHoldReason, Goal, KitchenAppliance, LearnedUnit, MacroNutrients, MealAlternative, MealItemInput, Profile, ProfileData, SkinConcern, Targets, WeeklyCheckInSummary, WorkoutEquipment, WorkoutInjury, WeightUnit } from "./domain";
 import type { CulinaryPreference, DietaryPreference, DietPlan, DietPlanMeal, WorkoutPlan } from "./plans";
 import type { AdaptationWeek } from "./plans/adaptation";
 import type { ProductSwap } from "./nutrition/productSwaps";
@@ -831,6 +831,8 @@ export type CheckInRecalibrateRequest = {
 
 export type CheckInRecalibrateResponse = {
   calibrationLeft: number;
+  /** Non-null while adaptive TDEE calibration is waiting on cold start or dry-day span. */
+  adaptiveHold?: { reason: CheckInHoldReason; daysLeft?: number };
   planUpdate?: {
     data: ProfileData;
     targets: Targets;

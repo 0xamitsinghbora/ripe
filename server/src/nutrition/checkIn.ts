@@ -74,10 +74,41 @@ export function countReadings(weighIns: WeighIn[], now: number, rolloverMinutes 
 
 type TrendWeightSeries = {
   byDay: Map<number, number>;
+  /** Outlier-filtered daily average weigh-ins (kg) keyed by local day midnight. */
+  rawByDay: Map<number, number>;
   firstDay: number;
   latestDay: number;
   latestTrend: number;
 };
+
+/**
+ * Ordinary least-squares slope (kg per day) over daily weigh-ins in `[startDay, endDay]`.
+ * Eliminates EMA startup lag on steady linear fat loss/gain while remaining robust to noise.
+ */
+function regressionSlopeKgPerDay(
+  rawByDay: Map<number, number>,
+  startDay: number,
+  endDay: number,
+): number | undefined {
+  const pts: { x: number; y: number }[] = [];
+  for (const [d, kg] of rawByDay) {
+    if (d < startDay || d > endDay) continue;
+    pts.push({ x: (d - startDay) / DAY, y: kg });
+  }
+  if (pts.length < 7) return undefined;
+  const n = pts.length;
+  const meanX = pts.reduce((s, p) => s + p.x, 0) / n;
+  const meanY = pts.reduce((s, p) => s + p.y, 0) / n;
+  let num = 0;
+  let den = 0;
+  for (const p of pts) {
+    const dx = p.x - meanX;
+    num += dx * (p.y - meanY);
+    den += dx * dx;
+  }
+  if (den <= 0) return undefined;
+  return num / den;
+}
 
 /**
  * Daily EMA trend weight series (alpha = 0.12) with missing-day carry-forward
@@ -107,6 +138,7 @@ function getTrendWeightSeries(
       : rawDays.filter((d) => Math.abs(d.kg - allMedian) <= allMedian * OUTLIER_SHARE * 2.5);
 
   const byDay = new Map<number, number>();
+  const rawByDay = new Map<number, number>();
   let trend: number | undefined;
   let segmentFirstDay = 0;
   let lastValidDay: number | undefined;
@@ -116,6 +148,7 @@ function getTrendWeightSeries(
     const gap = lastValidDay === undefined ? 0 : Math.round((day - lastValidDay) / DAY);
     if (trend === undefined || gap > TREND_RESTART_DAYS) {
       byDay.clear();
+      rawByDay.clear();
       trend = median(days.slice(i, i + 3).map((d) => d.kg));
       segmentFirstDay = day;
       lastValidDay = undefined;
@@ -123,6 +156,7 @@ function getTrendWeightSeries(
     }
     if (Math.abs(kg - trend) > trend * OUTLIER_SHARE) return;
     count++;
+    rawByDay.set(day, kg);
     if (lastValidDay === undefined) {
       // Initial reading sets the seed, or nudges immediately if day 0 was noisy vs 3-day median.
       trend = TREND_SMOOTHING * kg + (1 - TREND_SMOOTHING) * trend;
@@ -144,6 +178,7 @@ function getTrendWeightSeries(
   }
   return {
     byDay,
+    rawByDay,
     firstDay: segmentFirstDay,
     latestDay: lastValidDay,
     latestTrend: trend,
@@ -287,7 +322,9 @@ export function evaluateAdaptiveTdee(params: {
   }
 
   const trendNow = series.latestTrend;
-  const weeklyRateKg = ((trendNow - trendThen) / windowDays) * 7;
+  const olsSlope = regressionSlopeKgPerDay(series.rawByDay, startDay, endDay);
+  const windowDeltaKg = olsSlope !== undefined ? olsSlope * windowDays : trendNow - trendThen;
+  const weeklyRateKg = (windowDeltaKg / windowDays) * 7;
 
   // Completed waking days in the rolling window [startDay, endDay).
   const inWindow = intake.filter((d) => d.day >= startDay && d.day < endDay);
@@ -307,7 +344,7 @@ export function evaluateAdaptiveTdee(params: {
   }
 
   const meanCValid = validLogs.reduce((sum, d) => sum + d.kcal, 0) / validLogs.length;
-  const observedTdee = meanCValid - ((trendNow - trendThen) * kcalPerKg) / windowDays;
+  const observedTdee = meanCValid - (windowDeltaKg * kcalPerKg) / windowDays;
   const rawTdee = TDEE_BETA * observedTdee + (1 - TDEE_BETA) * previousTdee;
 
   const daysSince = lastUpdate === undefined ? 7 : Math.min(7, Math.max(0, (now - lastUpdate) / DAY));
@@ -668,4 +705,38 @@ export function getInsufficientCheckInSummary(params: {
   });
   if (evaluation.status !== "insufficient_data") return undefined;
   return buildWeeklyCheckInSummary({ evaluation, data, targets });
+}
+
+/**
+ * Explains why adaptive TDEE calibration is currently waiting (cold start or
+ * dry-day span shorter than the required window) with remaining days.
+ */
+export function getAdaptiveHold(params: {
+  profile: Profile;
+  weighIns: WeighIn[];
+  now: number;
+  isWaterDay?: (at: number) => boolean;
+}): { reason: CheckInHoldReason; daysLeft?: number } | undefined {
+  const { profile, now, isWaterDay } = params;
+  const { data } = profile;
+  if (!data || data.goalReachedAt !== undefined || maternityOf(data)) return undefined;
+  const rollover = dayRollover(data);
+  const isBorderline = hasLifestyleConditions(data);
+  const coldStartDays = isBorderline ? LIFESTYLE_CALIBRATION_DAYS : COLD_START_DAYS;
+  if (data.phaseStartedAt !== undefined) {
+    const elapsedDays = (now - data.phaseStartedAt) / DAY;
+    if (elapsedDays < coldStartDays) {
+      return { reason: "cold_start", daysLeft: Math.ceil(coldStartDays - elapsedDays) };
+    }
+  }
+  const dry = params.weighIns.filter((w) => w.at >= (data.phaseStartedAt ?? 0) && !isWaterDay?.(w.at));
+  const series = getTrendWeightSeries(dry, now, rollover);
+  if (!series) return { reason: "no_recent_weight" };
+  if (countReadings(dry, now, rollover) < MIN_READINGS) return { reason: "low_weigh_ins" };
+  const requiredSpan = isWaterDay || isBorderline ? CYCLE_SPAN_DAYS : MIN_SPAN_DAYS;
+  const spanDays = Math.round((series.latestDay - series.firstDay) / DAY);
+  if (spanDays < requiredSpan) {
+    return { reason: "needs_more_span", daysLeft: requiredSpan - spanDays };
+  }
+  return undefined;
 }

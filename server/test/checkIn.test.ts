@@ -5,7 +5,7 @@ import type { Profile, ProfileData } from "../../shared/domain";
 import { simulateWeeks } from "../../shared/nutrition/bodyProjection";
 import buildNutritionInputs from "../../shared/nutrition/buildNutritionInputs";
 import { getAdaptationStepUpdate } from "../src/nutrition/adaptation";
-import { buildWeeklyCheckInSummary, countReadings, evaluateAdaptiveTdee, formatCheckInFallbackNarrative, getInsufficientCheckInSummary, getPlanUpdate, getTrendWeight, needsWeighIn, TREND_SMOOTHING } from "../src/nutrition/checkIn";
+import { buildWeeklyCheckInSummary, countReadings, evaluateAdaptiveTdee, formatCheckInFallbackNarrative, getAdaptiveHold, getInsufficientCheckInSummary, getPlanUpdate, getTrendWeight, needsWeighIn, TREND_SMOOTHING } from "../src/nutrition/checkIn";
 import { computeCalorieTargetWithMeta } from "../../shared/nutrition/computeCalorieTarget";
 import computeNutritionTargets, { computeEnergy } from "../../shared/nutrition/computeNutritionTargets";
 
@@ -596,4 +596,71 @@ test("getAdaptationStepUpdate advances targets on Week 2+ and respects custom ma
 
   const customProfile: Profile = { ...profile, macroSplit: { protein: 30, fat: 25 } };
   assert.equal(getAdaptationStepUpdate({ profile: customProfile, now: start + 7 * DAY }), undefined);
+});
+
+void test("Day 14 linear fat loss reads true rate without EMA startup lag (ISSUE-0082)", () => {
+  const start = now - 14 * DAY;
+  const arjun: ProfileData = {
+    ...base,
+    height: 1.65,
+    weight: 82,
+    targetWeight: 71,
+    weightChangeRate: 0.5,
+    phaseStartedAt: start,
+    weighedAt: start + 2 * DAY,
+  };
+  const m = computeEnergy(buildNutritionInputs(arjun)).maintenance;
+  const dailyLossKg = 0.5 / 7;
+  const dailyIntakeKcal = Math.round(m - dailyLossKg * 7700);
+  const weighIns = Array.from({ length: 15 }, (_, i) => ({
+    at: start + i * DAY,
+    kg: Math.round((82 - i * dailyLossKg) * 100) / 100,
+  }));
+  const intake = Array.from({ length: 14 }, (_, i) => ({
+    day: day(14 - i),
+    kcal: dailyIntakeKcal,
+  }));
+  const ev = evaluateAdaptiveTdee({ data: arjun, weighIns, intake, now });
+  assert.equal(ev.status, "calibrated");
+  assert.ok(ev.weeklyRateKg !== undefined && Math.abs(ev.weeklyRateKg - -0.5) < 0.08, String(ev.weeklyRateKg));
+  assert.ok(Math.abs(ev.deltaTdee) <= 25, `expected ~0 kcal delta, got ${ev.deltaTdee}`);
+});
+
+void test("getAdaptiveHold reports cold_start and masked cycle needs_more_span daysLeft (ISSUE-0082)", () => {
+  const start = now - 21 * DAY;
+  const pcos: ProfileData = {
+    ...base,
+    sex: "female",
+    height: 1.52,
+    weight: 62,
+    targetWeight: 52,
+    lifestyleConditions: ["pcos"],
+    phaseStartedAt: start,
+    weighedAt: start + 2 * DAY,
+  };
+  // Cold start on day 10 of 21.
+  const coldHold = getAdaptiveHold({
+    profile: profileOf({ ...pcos, phaseStartedAt: now - 10 * DAY }),
+    weighIns: weights(62, 0, 10),
+    now,
+  });
+  assert.ok(coldHold);
+  assert.equal(coldHold.reason, "cold_start");
+  assert.equal(coldHold.daysLeft, 11);
+
+  // Day 21 with water days on Days 0-1 and 19-21 leaves only 16 dry days (< 21).
+  const waterDays = new Set([0, 1, 19, 20, 21].map((d) => start + d * DAY));
+  const weighIns = Array.from({ length: 22 }, (_, d) => ({
+    at: start + d * DAY,
+    kg: waterDays.has(start + d * DAY) ? 63.3 : 62 - d * 0.05,
+  }));
+  const hold = getAdaptiveHold({
+    profile: profileOf(pcos),
+    weighIns,
+    now,
+    isWaterDay: (at) => waterDays.has(at),
+  });
+  assert.ok(hold);
+  assert.equal(hold.reason, "needs_more_span");
+  assert.ok((hold.daysLeft ?? 0) > 0, JSON.stringify(hold));
 });
