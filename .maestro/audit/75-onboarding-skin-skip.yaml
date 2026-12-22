@@ -1,0 +1,22 @@
+# Onboarding: Clearer skin motivation -> OnboardingSkin -> Skip button advances to Height.
+appId: com.ripe.app
+---
+- runFlow: ../subflows/onboarding/welcome.yaml
+- tapOn: "Get started"
+- tapOn: "I agree"
+- tapOn: "Female"
+- tapOn: "Clearer skin.*"
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "What year were you born?"
+    timeout: 10000
+- tapOn: "Continue"
+- tapOn: "None of these"
+- extendedWaitUntil:
+    visible: "Anything you'd like to help your skin with?"
+    timeout: 10000
+- assertVisible: "Skip"
+- tapOn: "Skip"
+- extendedWaitUntil:
+    visible: "How tall are you?"
+    timeout: 10000
