@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { StyleSheet, View } from "react-native";
 import Button from "@/components/ui/Button";
 import Surface from "@/components/ui/Surface";
@@ -43,8 +44,9 @@ export default function FestivalCard({ week }: { week: FestivalWeek }) {
   const accept = () => {
     const id = acceptFestivalOffer(week);
     haptic.success();
+    const label = week.days.length > 0 ? `Saved for ${format(week.days[0], "EEEE")}.` : "Saved for the festival.";
     Toast.show({
-      text: "Done. Enjoy the day.",
+      text: label,
       variant: "success",
       action: {
         label: "Undo",
