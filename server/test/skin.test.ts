@@ -119,10 +119,15 @@ describe("skin concerns meal engine", () => {
     assert.deepEqual(baseline.violations, []);
     assert.deepEqual(acne.violations, []);
     assert.equal(acne.plan.targetMacros?.protein, baseline.plan.targetMacros?.protein);
+    assert.equal(acne.plan.targetMacros?.carbs, baseline.plan.targetMacros?.carbs);
+    assert.equal(acne.plan.targetMacros?.fat, baseline.plan.targetMacros?.fat);
+    const baseRefined = refinedMealShare(baseline.plan);
+    const acneRefined = refinedMealShare(acne.plan);
+    const baseFiber = avgFiber(baseline.plan);
+    const acneFiber = avgFiber(acne.plan);
     assert.ok(
-      refinedMealShare(acne.plan) <= refinedMealShare(baseline.plan) ||
-        avgFiber(acne.plan) >= avgFiber(baseline.plan),
-      `refined ${refinedMealShare(acne.plan)} vs ${refinedMealShare(baseline.plan)}, fiber ${avgFiber(acne.plan)} vs ${avgFiber(baseline.plan)}`,
+      acneRefined <= baseRefined && acneFiber >= baseFiber,
+      `expected lower/equal refined (${acneRefined} vs ${baseRefined}) AND higher/equal fiber (${acneFiber} vs ${baseFiber})`,
     );
   });
 
