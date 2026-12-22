@@ -106,10 +106,10 @@ describe("indian food matching", () => {
     const mushroom = store.get("ifct:J004");
     const egg = store.get("ifct:M001");
     assert.ok(idli && sambar && mushroom && egg);
-    assert.equal(indiaFoodToFood(idli).nutrients?.vitaminDD2D3InternationalUnits, 0);
-    assert.equal(indiaFoodToFood(sambar).nutrients?.vitaminDD2D3InternationalUnits, 0);
-    assert.ok((indiaFoodToFood(mushroom).nutrients?.vitaminDD2D3InternationalUnits ?? 0) > 1000);
-    assert.ok((indiaFoodToFood(egg).nutrients?.vitaminDD2D3InternationalUnits ?? 0) > 20);
+    assert.equal(indiaFoodToFood(idli).nutrients.vitaminDD2D3InternationalUnits, 0);
+    assert.equal(indiaFoodToFood(sambar).nutrients.vitaminDD2D3InternationalUnits, 0);
+    assert.ok((indiaFoodToFood(mushroom).nutrients.vitaminDD2D3InternationalUnits ?? 0) > 1000);
+    assert.ok((indiaFoodToFood(egg).nutrients.vitaminDD2D3InternationalUnits ?? 0) > 20);
   });
 
   test("2 idli parses as 80 g (40 g each, matching foodUnits)", () => {

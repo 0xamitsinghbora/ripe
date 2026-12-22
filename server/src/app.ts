@@ -1389,7 +1389,11 @@ export function createApp(deps: AppDeps) {
       if (rawData.dailyMovement !== undefined && !DAILY_MOVEMENTS.includes(rawData.dailyMovement)) {
         return c.json({ error: { code: "bad_request", message: "profile.data.dailyMovement: Invalid option" } }, 400);
       }
-      if (rawData.birthDate === undefined || !Number.isFinite(new Date(rawData.birthDate).getTime())) {
+      const rawBirthDate: unknown = rawData.birthDate;
+      if (
+        (typeof rawBirthDate !== "string" && typeof rawBirthDate !== "number") ||
+        !Number.isFinite(new Date(rawBirthDate).getTime())
+      ) {
         return c.json({ error: { code: "bad_request", message: "profile.data.birthDate: Invalid date" } }, 400);
       }
     }
