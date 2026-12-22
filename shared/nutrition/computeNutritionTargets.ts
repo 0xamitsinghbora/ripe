@@ -100,8 +100,10 @@ function finalizeTargets(data: NutritionInputs, calorieTarget: number, age: numb
     calorieTarget,
   });
 
-  // Rounding grams can land a few kcal under the floor: top up with carbs.
-  const short = calorieFloor(data.sex) - macrosToKcal(macroTargets);
+  // Rounding grams can land a few kcal under the dynamic safety floor: top up with carbs.
+  const bmr = computeBmr({ sex: data.sex, weight: data.weight, height: data.height, age });
+  const floor = Math.max(calorieFloor(data.sex), Math.ceil(bmr * (age < 18 ? 1.15 : 1)));
+  const short = floor - macrosToKcal(macroTargets);
   const macros = short > 0 ? { ...macroTargets, carbs: macroTargets.carbs + Math.ceil(short / 4) } : macroTargets;
   return {
     calories: macrosToKcal(macros),
