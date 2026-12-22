@@ -56,7 +56,7 @@ export function nextMoment(now = Date.now()): Moment | null {
   const cycle = getCycleLog();
   const waterFn =
     data.sex === "female" && cycle.enabled && cycle.hidesWaterDays !== false && data.menopauseStage !== "menopause"
-      ? (at: number) => isWaterDay(at, cycle.periods, data.menopauseStage)
+      ? (at: number) => isWaterDay(at, cycle.periods, data.menopauseStage, cycle.usualCycleDays)
       : undefined;
   const pct = newMilestone({
     goal: data.goal,

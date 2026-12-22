@@ -86,20 +86,29 @@ export function cycleLength(
 }
 
 /** When the next period is expected, from the last one and the usual cycle. */
-export function nextPeriodStart(periods: readonly PeriodEntry[], stage?: MenopauseStage): Date | undefined {
+export function nextPeriodStart(
+  periods: readonly PeriodEntry[],
+  stage?: MenopauseStage,
+  fallbackDays?: number,
+): Date | undefined {
   if (stage === "menopause") return undefined;
   const last = starts(periods).at(-1);
-  return last ? addDays(last, cycleLength(periods, stage)) : undefined;
+  return last ? addDays(last, cycleLength(periods, stage, fallbackDays)) : undefined;
 }
 
 /**
  * Whether `at` falls in a likely water-retention window: the days around a
  * logged period, or around the next expected one.
  */
-export function isWaterDay(at: number, periods: readonly PeriodEntry[], stage?: MenopauseStage): boolean {
+export function isWaterDay(
+  at: number,
+  periods: readonly PeriodEntry[],
+  stage?: MenopauseStage,
+  fallbackDays?: number,
+): boolean {
   if (stage === "menopause") return false;
   const day = new Date(at);
-  const next = nextPeriodStart(periods, stage);
+  const next = nextPeriodStart(periods, stage, fallbackDays);
   const around = [...starts(periods), ...(next ? [next] : [])];
   return around.some((start) => {
     const offset = differenceInCalendarDays(day, start);
@@ -120,12 +129,17 @@ export type CyclePhase = {
 };
 
 /** Where today is in the cycle. Undefined with nothing logged, after menopause, or when a log is clearly missing. */
-export function cyclePhase(periods: readonly PeriodEntry[], now: number, stage?: MenopauseStage): CyclePhase | undefined {
+export function cyclePhase(
+  periods: readonly PeriodEntry[],
+  now: number,
+  stage?: MenopauseStage,
+  fallbackDays?: number,
+): CyclePhase | undefined {
   if (stage === "menopause") return undefined;
   const today = new Date(now);
   const last = starts(periods).filter((d) => differenceInCalendarDays(today, d) >= 0).at(-1);
   if (!last) return undefined;
-  const length = cycleLength(periods, stage);
+  const length = cycleLength(periods, stage, fallbackDays);
   const day = differenceInCalendarDays(today, last) + 1;
   // More than a whole cycle late says nothing about today.
   if (day > length * 2) return undefined;
@@ -159,7 +173,7 @@ export function canLogPeriod(data?: { sex?: string; menopauseStage?: MenopauseSt
 export function cycleValue(log: CycleLog, now: number, stage?: MenopauseStage): string {
   if (stage === "menopause") return "Menopause";
   if (!log.enabled) return stage === "perimenopause" ? "Perimenopause" : "Off";
-  const phase = cyclePhase(log.periods, now, stage);
+  const phase = cyclePhase(log.periods, now, stage, log.usualCycleDays);
   return phase ? `Day ${phase.day}` : "On";
 }
 

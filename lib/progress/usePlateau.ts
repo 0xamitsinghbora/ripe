@@ -22,7 +22,7 @@ export default function usePlateau(): { plateau: Plateau | null; periodNear: boo
   const loggedDays = meals.filter((day) => calculateDayTotals(day).macros.calories > 0).length;
   const waterDay =
     data?.sex === "female" && cycle.enabled && cycle.hidesWaterDays !== false && data.menopauseStage !== "menopause"
-      ? (at: number) => isWaterDay(at, cycle.periods, data.menopauseStage)
+      ? (at: number) => isWaterDay(at, cycle.periods, data.menopauseStage, cycle.usualCycleDays)
       : undefined;
   return {
     plateau: detectPlateau({

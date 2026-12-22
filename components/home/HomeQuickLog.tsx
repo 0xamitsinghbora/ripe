@@ -31,7 +31,7 @@ export default function HomeQuickLog() {
 
   const showPeriod = canLogPeriod(data);
   const showFacePhoto = hasSkinGoal(data, photosOfGroup(photos, "face").length);
-  const phase = showPeriod && cycle.enabled ? cyclePhase(cycle.periods, now, data?.menopauseStage) : undefined;
+  const phase = showPeriod && cycle.enabled ? cyclePhase(cycle.periods, now, data?.menopauseStage, cycle.usualCycleDays) : undefined;
   const periodLabel = phase ? `Period · Day ${phase.day}` : "Log period";
   const iconColor = color("textSecondary");
 

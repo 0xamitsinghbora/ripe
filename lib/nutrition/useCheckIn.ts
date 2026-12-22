@@ -52,7 +52,7 @@ export default function useCheckIn(): CheckInRecalibrateResponse {
       cycle.hidesWaterDays !== false &&
       cycle.periods.length > 0;
     const waterFn = cycleWaterActive
-      ? (at: number) => isWaterDay(at, cycle.periods, profile.data?.menopauseStage)
+      ? (at: number) => isWaterDay(at, cycle.periods, profile.data?.menopauseStage, cycle.usualCycleDays)
       : undefined;
 
     const mealCutoff = nowTs - 35 * DAY_MS;
