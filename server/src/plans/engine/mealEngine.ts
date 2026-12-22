@@ -1080,7 +1080,9 @@ function scoreFood(
   if (prefersLowGi(ctx.req)) {
     // Prioritize higher-fiber / lower-GI staples & protein pairing; penalize refined/sugary low-fiber carbs.
     // Shared between lifestyle conditions and skin concerns so PCOS + acne applies once.
-    if (food.profile.fiber >= 4 || proteinShare >= 0.22) score += 0.6;
+    // During Weeks 1–3, stop boosting extra high-fibre foods once the ramped daily target is met.
+    const wantMoreFiber = (ctx.req.adaptationWeek ?? 4) === 4 || day.fiber < day.fiberTarget;
+    if ((wantMoreFiber && food.profile.fiber >= 4) || proteinShare >= 0.22) score += 0.6;
     if (food.macrosPer100g.carbs >= 20 && food.profile.fiber < 2 && (food.profile.sugar >= 6 || /white rice|poha|bread|rusk|namkeen/i.test(food.name))) {
       score -= 1.2;
     }
@@ -1291,7 +1293,7 @@ function qualityScore(
   const fiber = W.fiber * (Math.min(p.fiber, 10) / 10);
   let score = 0;
   if (day.fiber < day.fiberTarget) score += fiber * (goal === "lose" ? 1.5 : 1);
-  else if (day.fiber > day.fiberTarget * fiberPlenty) score -= fiber;
+  else if (day.fiber > day.fiberTarget * fiberPlenty) score -= fiber * (fiberPlenty < 1.5 ? 2.5 : 1);
 
   if (goal === "lose" && VOLUME_ROLES.has(role)) score += W.volume * fullness(food);
   if (goal === "gain" && (role === "carb_base" || role === "fat_add")) score += (W.volume / 2) * (Math.min(energyDensity(food), 4) / 4);
@@ -2338,6 +2340,8 @@ type DayResult = {
   overBudget: number;
   /** Macro misses, not counting the budget: protein and calories come before cost. */
   macroMisses: number;
+  /** Grams of fibre above the Week 1–3 gentle adaptation ceiling (0 in Week 4). */
+  rampFiberExcess: number;
 };
 
 function evaluate(chosen: DraftMeal[], missing: MealType[], req: NormalizedMealRequest, sweeps = SOLVER_SWEEPS): DayResult {
@@ -2346,9 +2350,11 @@ function evaluate(chosen: DraftMeal[], missing: MealType[], req: NormalizedMealR
   const targets = nutrientTargetsFor(req);
   const visibleFatMax = visibleFatLimit(req);
   const fiberPer1000 = baseFiberPer1000(req);
+  const rampMax = state.isRamping ? rampedFiberSolverBand(kcalOf(req.targets), fiberPer1000, state).max : Infinity;
   const score = (strictRampFiber: boolean): DayResult => {
     const { meals, error } = sizeMeals(chosen, req.targets, sweeps, targets, visibleFatMax, fiberPer1000, week, strictRampFiber);
     const { rules, macros, nutrients } = validateMeals(meals, req, missing);
+    const fiber = meals.reduce((s, m) => s + m.items.reduce((ms, it) => ms + (it.food.profile.fiber * it.grams) / 100, 0), 0);
     return {
       chosen,
       meals,
@@ -2359,6 +2365,7 @@ function evaluate(chosen: DraftMeal[], missing: MealType[], req: NormalizedMealR
       shortfall: shortfallOf(nutrients, targets, hasMicroFocus(req), rampedPrebioticMinG(PREBIOTIC_MIN_G, state), skinFocusMicroKeys(req)),
       overBudget: req.dailyBudget === undefined ? 0 : Math.max(0, dayCost(meals, req) - req.dailyBudget * (1 + TOLERANCE.budget)),
       macroMisses: macros.filter((v) => !v.startsWith("day costs ")).length,
+      rampFiberExcess: state.isRamping ? Math.max(0, fiber - rampMax) : 0,
     };
   };
   const tight = score(true);
@@ -2389,12 +2396,16 @@ const BUDGET_TIE = 0.1;
 /** Shortfalls closer than this are a tie (so a solver's rounding doesn't decide). */
 const SHORTFALL_TIE = 0.01;
 
+/** Excess fibre above the ramp ceiling closer than this (g) is a tie. */
+const RAMP_FIBER_TIE = 1;
+
 /**
  * Fewer rule breaks first (a rule beats any macro), then fewer macro misses,
- * then the smaller cost over budget (protein comes before price); between
- * days that meet every limit, more of the vitamin and mineral targets met;
- * then the smaller macro error. (A day still missing its macros is judged on
- * them alone, so the repair starts from the closest.)
+ * then the smaller cost over budget (protein comes before price), then less
+ * fibre over the Week 1–3 gentle adaptation ceiling; between days that meet
+ * every limit, more of the vitamin and mineral targets met; then the smaller
+ * macro error. (A day still missing its macros is judged on them alone, so
+ * the repair starts from the closest.)
  */
 const isBetter = (a: DayResult, b: DayResult) =>
   a.ruleBreaks !== b.ruleBreaks
@@ -2404,9 +2415,11 @@ const isBetter = (a: DayResult, b: DayResult) =>
       : // Then the cheaper day, by how far over budget, so repairs can step towards it.
         Math.abs(a.overBudget - b.overBudget) > BUDGET_TIE
         ? a.overBudget < b.overBudget
-        : a.violations.length === 0 && Math.abs(a.shortfall - b.shortfall) > SHORTFALL_TIE
-        ? a.shortfall < b.shortfall
-        : a.error < b.error - 1e-12;
+        : Math.abs(a.rampFiberExcess - b.rampFiberExcess) > RAMP_FIBER_TIE
+          ? a.rampFiberExcess < b.rampFiberExcess
+          : a.violations.length === 0 && Math.abs(a.shortfall - b.shortfall) > SHORTFALL_TIE
+            ? a.shortfall < b.shortfall
+            : a.error < b.error - 1e-12;
 
 /** Swap rounds: for a day breaking a rule or missing a macro, then (once it doesn't) for its vitamins and minerals. */
 const IMPROVE_ROUNDS = 4;
