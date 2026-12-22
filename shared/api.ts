@@ -571,9 +571,19 @@ export type CoachContext = {
   targets?: { kcal: number; proteinG: number; carbsG: number; fatG: number; waterMl?: number };
   today: {
     eaten?: { kcal: number; proteinG: number; carbsG: number; fatG: number };
+    /** Effective daily target minus eaten (pre-computed so the coach never mis-subtracts). */
+    remaining?: { kcal: number; proteinG: number; carbsG: number; fatG: number };
     waterMl?: number;
     /** Names of what was logged today, newest last. */
     logged: string[];
+  };
+  /** Optional period/cycle state when tracking is enabled for female users. */
+  cycle?: {
+    day: number;
+    lengthDays: number;
+    flow?: string;
+    symptoms?: string[];
+    isWaterDay?: boolean;
   };
   /** Today's planned meals, in order. */
   plan?: { slot: string; name: string; kcal?: number; proteinG?: number; status: "eaten" | "skipped" | "ahead" }[];

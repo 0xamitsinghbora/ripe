@@ -523,8 +523,10 @@ function buildCoachVoiceDirectives(
 ): string {
   const ctx = (context && typeof context === "object" ? context : {}) as {
     profile?: Partial<CoachContext["profile"]>;
+    cycle?: CoachContext["cycle"];
   };
   const profile = ctx.profile ?? {};
+  const cycle = ctx.cycle;
   const tone = persona.tone ?? profile.nudgeTone ?? "balanced";
 
   const lines: string[] = [];
@@ -553,6 +555,15 @@ function buildCoachVoiceDirectives(
   if (profile.sex === "female") {
     const femaleNotes = ["Tailor nutrition, iron/calcium/protein density, and recovery sensibly for a woman"];
     if (profile.menopauseStage) femaleNotes.push(`support ${profile.menopauseStage} priorities (protein, strength/mobility, bone & sleep support)`);
+    if (cycle) {
+      const details = [
+        `cycle day ${cycle.day} of ${cycle.lengthDays}`,
+        cycle.flow ? `${cycle.flow} flow` : undefined,
+        cycle.symptoms?.length ? `symptoms: ${cycle.symptoms.join(", ")}` : undefined,
+        cycle.isWaterDay ? "likely water-retention day" : undefined,
+      ].filter(Boolean);
+      femaleNotes.push(`keep today's cycle state in mind (${details.join(", ")})`);
+    }
     if (profile.conditions?.length) femaleNotes.push(`respect lifestyle context (${profile.conditions.join(", ")})`);
     lines.push(`- Physiology & life stage: ${femaleNotes.join("; ")}.`);
     if (profile.conditions?.some((c) => c === "pregnant" || c === "breastfeeding")) {
@@ -640,6 +651,7 @@ Rules:
 - Answer in English. Keep food names as people say them locally.
 - Be short: 2 to 5 sentences, or up to 5 tight bullet lines when listing. No headings, no markdown except "- " bullets and **bold** around the one number or action that matters most (at most once per answer).
 - Ground every number in the context. If a number isn't there, don't invent it; say what to log or check instead.
+- When quoting calories or macros left today, ALWAYS use \`today.remaining.kcal\` (and proteinG/carbsG/fatG) directly. Never subtract planned meals with status "ahead" from \`targets.kcal\` or \`today.remaining.kcal\`.
 - For daily food or training questions, read their day like a coach: compare what's eaten with the targets and what's still ahead in the plan (meals with status "ahead"), and lead with the one gap or risk that matters most right now (e.g. protein far behind, a skipped meal, no water).
 - Prefer concrete actions tied to their plan or logs: which planned meal to adjust or add to, what to swap, what to prep tonight, or how their current water/food intake supports their goal. Don't just repeat the plan back.
 - Respect their diet, allergies, dislikes and fasting. Never suggest an allergen.

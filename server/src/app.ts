@@ -388,11 +388,18 @@ const WorkoutProgressionSchema = z.object({
 
 const shortText = (max: number) => z.string().trim().max(max);
 const coachNumber = (max: number) => z.number().min(0).max(max);
+const coachSignedNumber = (max: number) => z.number().min(-max).max(max);
 const CoachMacrosSchema = z.object({
   kcal: coachNumber(20000),
   proteinG: coachNumber(2000),
   carbsG: coachNumber(3000),
   fatG: coachNumber(1000),
+});
+const CoachSignedMacrosSchema = z.object({
+  kcal: coachSignedNumber(20000),
+  proteinG: coachSignedNumber(2000),
+  carbsG: coachSignedNumber(3000),
+  fatG: coachSignedNumber(1000),
 });
 
 /** The coach's context is written by the app; everything is bounded so a prompt stays small. */
@@ -451,9 +458,19 @@ const CoachAskSchema = z.object({
     targets: CoachMacrosSchema.extend({ waterMl: coachNumber(20000).optional() }).optional(),
     today: z.object({
       eaten: CoachMacrosSchema.optional(),
+      remaining: CoachSignedMacrosSchema.optional(),
       waterMl: coachNumber(20000).optional(),
       logged: z.array(shortText(120)).max(30),
     }),
+    cycle: z
+      .object({
+        day: z.number().int().min(1).max(180),
+        lengthDays: z.number().int().min(15).max(120),
+        flow: shortText(20).optional(),
+        symptoms: z.array(shortText(30)).max(10).optional(),
+        isWaterDay: z.boolean().optional(),
+      })
+      .optional(),
     plan: z
       .array(
         z.object({
