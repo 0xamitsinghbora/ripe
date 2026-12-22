@@ -38,7 +38,7 @@ import {
   type WorkoutProgressionResponse,
 } from "../../shared/api";
 import { DAY_MS, HOUR_MS, dayOf, fnv1a32, normalizeName, round1 } from "../../shared/math";
-import { dayRollover, maternityOf, CHECK_IN_HOLD_REASONS, KITCHEN_APPLIANCES, LIFESTYLE_CONDITIONS, LEARNED_UNITS, SKIN_CONCERNS, TRAINING_FOCUSES, WEIGHT_UNITS, WORKOUT_EQUIPMENT, WORKOUT_INJURIES, type Profile, type ProfileData, type WeightUnit } from "../../shared/domain";
+import { dayRollover, maternityOf, CHECK_IN_HOLD_REASONS, DAILY_MOVEMENTS, KITCHEN_APPLIANCES, LIFESTYLE_CONDITIONS, LEARNED_UNITS, SKIN_CONCERNS, TRAINING_FOCUSES, WEIGHT_UNITS, WORKOUT_EQUIPMENT, WORKOUT_INJURIES, type Profile, type ProfileData, type WeightUnit } from "../../shared/domain";
 import buildNutritionInputs, { isSameActivity } from "../../shared/nutrition/buildNutritionInputs";
 import { computeEnergy } from "../../shared/nutrition/computeNutritionTargets";
 import { checkInFacts, formatCheckInFallbackNarrative } from "../../shared/nutrition/checkInNarrative";
@@ -1384,6 +1384,15 @@ export function createApp(deps: AppDeps) {
   app.post("/v1/nutrition/recalibrate", async (c) => {
     await planLimit(requestIp(c));
     const body = await readJson(c, CheckInRecalibrateSchema);
+    const rawData = body.profile.data;
+    if (rawData) {
+      if (rawData.dailyMovement !== undefined && !DAILY_MOVEMENTS.includes(rawData.dailyMovement)) {
+        return c.json({ error: { code: "bad_request", message: "profile.data.dailyMovement: Invalid option" } }, 400);
+      }
+      if (rawData.birthDate === undefined || !Number.isFinite(new Date(rawData.birthDate).getTime())) {
+        return c.json({ error: { code: "bad_request", message: "profile.data.birthDate: Invalid date" } }, 400);
+      }
+    }
     const now = body.now ?? Date.now();
     const { profile, lastLogAt } = body;
     let weighIns = body.weighIns ?? [];

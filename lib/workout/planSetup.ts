@@ -75,12 +75,17 @@ export function nearestLength(minutes: number | undefined): number {
 
 const areas = (injuries: readonly WorkoutInjury[]) => injuries.map((i) => INJURY_AREAS[i].toLowerCase());
 
+/** Default session length shared by the Train empty card and the setup sheet. */
+export function defaultSessionMinutes(data: Partial<Pick<Setup, "workoutSessionMinutes" | "weeklyWorkouts">> | undefined): number {
+  return data?.workoutSessionMinutes ?? (data?.weeklyWorkouts === "0-2" ? 45 : DEFAULT_WORKOUT_SESSION_MINUTES);
+}
+
 /** "3 days, 45 minutes, built around your knees and lower back." */
 export function planPitch(data: Partial<Setup> | undefined): string {
   const days = trainingDaysOf(data).length;
   const injuries = data?.injuries ?? [];
   const built = injuries.length > 0 ? `around your ${listNames(areas(injuries))}` : "for your level";
-  return `${days === 1 ? "1 day" : `${days} days`}, ${nearestLength(data?.workoutSessionMinutes)} minutes, built ${built}.`;
+  return `${days === 1 ? "1 day" : `${days} days`}, ${nearestLength(defaultSessionMinutes(data))} minutes, built ${built}.`;
 }
 
 const ITEM_NAMES: Record<Exclude<WorkoutEquipment, "bodyweight">, string> = {

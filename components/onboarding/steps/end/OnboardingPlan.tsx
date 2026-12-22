@@ -219,7 +219,14 @@ export default function OnboardingPlan() {
           <Surface style={styles.card}>
             <Text variant="headline">Want to get there faster?</Text>
             <Text variant="subhead" tone="textSecondary">
-              {`This is already the biggest calorie cut that's safe for you. Moving more is what speeds it up: if you ${ACTIVITY_COPY[boost.level].habit}, you'll get there in ${formatPlanTime(boost.weeks, spread, isWeighed) ?? ""}${boostNow !== undefined ? ` instead of ${boostNow}` : ""}.`}
+              {(() => {
+                const boosted = formatPlanTime(boost.weeks, spread, isWeighed) ?? "";
+                const timePhrase =
+                  boostNow !== undefined && boostNow !== boosted
+                    ? `${boosted} instead of ${boostNow}`
+                    : boosted;
+                return `This is already the biggest calorie cut that's safe for you. Moving more is what speeds it up: if you ${ACTIVITY_COPY[boost.level].habit}, you'll get there in ${timePhrase}.`;
+              })()}
             </Text>
             <Button
               variant="secondary"
