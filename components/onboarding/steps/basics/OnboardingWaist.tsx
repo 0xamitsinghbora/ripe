@@ -9,7 +9,7 @@ import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { PICTURE_ASPECT } from "@/components/body/FilledImage";
 import { useOnboardingContext } from "@/context/OnboardingContext";
-import { getCurrentTrouser, neutralTrouserSize } from "@/lib/body/assessBody";
+import { getCurrentTrouser, neutralTrouserSize } from "@/shared/body/assessBody";
 import { getAvatar } from "@/lib/body/avatars";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";

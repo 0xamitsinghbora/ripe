@@ -1,4 +1,4 @@
-import type { StorageLike } from "@/lib/storage/migrations";
+import type { StorageLike } from "@/lib/storage/types";
 
 const POSTHOG_STORAGE_PREFIX = "posthog:";
 export const ANALYTICS_OPT_OUT_KEY = "analytics.opt_out";

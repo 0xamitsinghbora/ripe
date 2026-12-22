@@ -1,4 +1,4 @@
-import getAge from "@/lib/utils/getAge";
+import { getAge } from "@/shared/math";
 
 /** Ripe is for adults only: under-18s would need parental consent (DPDP). */
 export const MIN_AGE = 18;

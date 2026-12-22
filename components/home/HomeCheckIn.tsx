@@ -19,7 +19,7 @@ import {
   hasAskedForNotifications,
   markAskedForNotifications,
 } from "@/lib/notifications/notifications";
-import { formatCheckInFallbackNarrative, heldCheckInTitle } from "@/lib/nutrition/checkIn";
+import { formatCheckInFallbackNarrative, heldCheckInTitle } from "@/shared/nutrition/checkInNarrative";
 import { PLAN_PHASE_LABELS } from "@/lib/nutrition/planPhaseLabels";
 import useCheckIn from "@/lib/nutrition/useCheckIn";
 import useDayWater from "@/lib/nutrition/useDayWater";

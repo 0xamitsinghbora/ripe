@@ -50,18 +50,6 @@ export const popIn = new Keyframe({
   .reduceMotion(ReduceMotion.System);
 
 /**
- * Rare, earned moments only (workout finished, goal reached): a small
- * overshoot for delight. Too much for anything seen daily.
- */
-export const celebrateIn = new Keyframe({
-  0: { opacity: 0, transform: [{ scale: 0.7 }] },
-  60: { opacity: 1, transform: [{ scale: 1.05 }], easing: easing.out },
-  100: { opacity: 1, transform: [{ scale: 1 }], easing: easing.inOut },
-})
-  .duration(450)
-  .reduceMotion(ReduceMotion.System);
-
-/**
  * How long a fling on a picker wheel or ruler glides. Android's "normal"
  * (0.985) stopped a hard swipe after ~5 rows or a few kg, so a jump like
  * 1998 -> 1975 or 70 -> 95 kg took many swipes. Slow drags snap

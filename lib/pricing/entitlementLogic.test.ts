@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { StorageLike } from "../storage/migrations";
+import type { StorageLike } from "../storage/types";
 import { computeEffectiveEntitlement, readLocalAiUsage, recordLocalAiScan, writeCachedEntitlement } from "./entitlementLogic";
 
 function memoryStore(): StorageLike {

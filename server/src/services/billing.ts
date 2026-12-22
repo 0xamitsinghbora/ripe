@@ -1,5 +1,7 @@
+import { DAY_MS } from "../../../shared/math";
 import {
   PRO_ENTITLEMENT_ID,
+  SKU_IDS,
   findMarketPlanBySku,
   getPaywallOffering,
   getSkuDurationDays,
@@ -285,7 +287,7 @@ export async function syncRevenueCatEntitlement(params: {
   const proEntitlement = payload.subscriber?.entitlements?.[PRO_ENTITLEMENT_ID];
   if (!proEntitlement) return "revenuecat_api";
 
-  const productId = proEntitlement.product_identifier ?? "healthos_pro_annual_14dtrial_v1";
+  const productId = proEntitlement.product_identifier ?? SKU_IDS.proAnnualTrial14d;
   const subMeta = payload.subscriber?.subscriptions?.[productId];
   const expiresAt = proEntitlement.expires_date ? new Date(proEntitlement.expires_date) : null;
   const now = Date.now();
@@ -322,7 +324,7 @@ export function buildOfferingForCountry(countryCode?: string | null) {
 }
 
 export function resolveFallbackExpiry(productId: string, now = Date.now()): Date {
-  return new Date(now + getSkuDurationDays(productId) * 86_400_000);
+  return new Date(now + getSkuDurationDays(productId) * DAY_MS);
 }
 
 /**

@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createApp } from "../src/app";
+import type { RipeAuth } from "../src/auth/auth";
 import { createHmacAttestationVerifier } from "../src/auth/attestation";
 import type { Db } from "../src/db/client";
 import type { LookupCache } from "../src/services/cache";
@@ -20,8 +21,13 @@ function makeAttestedApp(secret: string, valkey?: ValkeyClient | null) {
     get: () => Promise.resolve(null),
     set: () => Promise.resolve(),
   };
+  const auth = {
+    api: { getSession: () => Promise.resolve(null) },
+    handler: () => new Response("Not found", { status: 404 }),
+  } as unknown as RipeAuth;
   return createApp({
     db,
+    auth,
     valkey,
     ai: { json: () => Promise.reject(new Error("offline")) },
     foods: { resolveCatalogFood: () => null } as unknown as FoodService,

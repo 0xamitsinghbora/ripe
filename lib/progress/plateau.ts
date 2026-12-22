@@ -1,7 +1,7 @@
+import { DAY_MS } from "@/shared/math";
 import type { WeightUnit } from "@/shared/domain";
 import { trendWeightAt } from "./trendWeight";
 
-const DAY_MS = 86_400_000;
 /** Shortest stall reported, and the window it's measured over. */
 const MIN_DAYS = 10;
 const MAX_DAYS = 14;

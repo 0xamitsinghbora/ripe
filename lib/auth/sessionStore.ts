@@ -1,4 +1,4 @@
-import type { StorageLike } from "../storage/migrations";
+import type { StorageLike } from "../storage/types";
 
 export const AUTH_SESSION_KEY = "auth_session";
 export const AUTH_TOKEN_SECRET_KEY = "ripe.auth_token";

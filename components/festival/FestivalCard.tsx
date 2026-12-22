@@ -5,36 +5,26 @@ import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
 import { useProfile } from "@/lib/db/hooks";
-import {
-  DAY_TARGETS_KEY,
-  EMPTY_DAY_TARGETS,
-  removeDayAdjustments,
-  type DayTargetsState,
-} from "@/lib/db/repositories/dayTargetRepository";
-import { ANSWERED_FESTIVALS_KEY, KEPT_FESTIVALS_KEY } from "@/lib/db/repositories/festivalRepository";
+import { useDayTargets, removeDayAdjustments } from "@/lib/db/repositories/dayTargetRepository";
+import { useAnsweredFestivals, useKeptFestivals } from "@/lib/db/repositories/festivalRepository";
 import { festivalCopy } from "@/lib/mealPlan/festivalCopy";
 import {
   acceptFestivalOffer,
   declineFestivalOffer,
   festivalWeek,
-  type FestivalWeek,
 } from "@/lib/mealPlan/festivalWeek";
 import { useVisitTime } from "@/lib/progress/useProgress";
-import { useStoredJson } from "@/lib/storage/mmkv";
 import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
-import { FESTIVALS, type Festival } from "@/shared/nutrition/festivals";
-
-const ALL_FESTIVALS: Festival[] = [...FESTIVALS];
-const NONE: string[] = [];
+import type { FestivalWeek } from "@/lib/mealPlan/festivalWeek";
 
 /** The festival week now. Changes with an answer, the targets and the festivals kept. */
 export function useFestivalWeek(): FestivalWeek | null {
   const now = useVisitTime();
   const profile = useProfile();
-  const [dayTargets] = useStoredJson<DayTargetsState>(DAY_TARGETS_KEY, EMPTY_DAY_TARGETS);
-  const [kept] = useStoredJson<Festival[]>(KEPT_FESTIVALS_KEY, ALL_FESTIVALS);
-  const [answered] = useStoredJson<string[]>(ANSWERED_FESTIVALS_KEY, NONE);
+  const dayTargets = useDayTargets();
+  const kept = useKeptFestivals();
+  const answered = useAnsweredFestivals();
   return festivalWeek(now, { profile, dayTargets, kept, answered });
 }
 

@@ -2,16 +2,13 @@ import { StyleSheet, View } from "react-native";
 import Chip from "@/components/ui/Chip";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import { KEPT_FESTIVALS_KEY, setKeptFestivals } from "@/lib/db/repositories/festivalRepository";
-import { useStoredJson } from "@/lib/storage/mmkv";
+import { setKeptFestivals, useKeptFestivals } from "@/lib/db/repositories/festivalRepository";
 import { space } from "@/lib/ui/tokens";
-import { FESTIVAL_NAMES, FESTIVALS, type Festival } from "@/shared/nutrition/festivals";
-
-const ALL: Festival[] = [...FESTIVALS];
+import { FESTIVAL_NAMES, FESTIVALS } from "@/shared/nutrition/festivals";
 
 /** Which festivals the plan makes room for. All of them until some are turned off. */
 export default function FestivalPicker() {
-  const [kept] = useStoredJson<Festival[]>(KEPT_FESTIVALS_KEY, ALL);
+  const kept = useKeptFestivals();
   return (
     <Surface padding="lg" style={styles.card}>
       <View>

@@ -867,8 +867,6 @@ export type BodyRecalibrateResponse = {
 
 // --- Pricing, Billing & Storefront Config -----------------------------------
 
-export type BillingProvider = "revenuecat" | "stripe" | "razorpay";
-
 export type BillingConfigResponse = {
   offering: import("./pricing/catalog").PaywallOffering;
   providers: {

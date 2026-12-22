@@ -1,5 +1,5 @@
 import type { ActivityLevel, DailyMovement } from "@/shared/domain";
-import type { Pace } from "@/lib/nutrition/bodyProjection";
+import type { Pace } from "@/shared/nutrition/bodyProjection";
 
 /** Each activity level's name, its meaning, and how it finishes "if you …". */
 export const ACTIVITY_COPY: Record<ActivityLevel, { label: string; desc: string; habit: string }> = {

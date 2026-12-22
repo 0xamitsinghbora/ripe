@@ -1,5 +1,5 @@
-import buildNutritionInputs from "./buildNutritionInputs";
-import { computeEnergy } from "./computeNutritionTargets";
+import buildNutritionInputs from "@/shared/nutrition/buildNutritionInputs";
+import { computeEnergy } from "@/shared/nutrition/computeNutritionTargets";
 import { maternityOf, type ProfileData } from "@/shared/domain";
 import { getAge } from "@/shared/math";
 

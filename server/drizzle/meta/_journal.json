@@ -5,29 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1797432826759,
-      "tag": "0000_overjoyed_serpent_society",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1797519705393,
-      "tag": "0001_needy_landau",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797544914577,
-      "tag": "0002_oval_tombstone",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797613760889,
-      "tag": "0003_family",
+      "when": 1797953920991,
+      "tag": "0000_init",
       "breakpoints": true
     }
   ]

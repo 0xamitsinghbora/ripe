@@ -2,8 +2,8 @@ import { type Meal, type Profile, dayRollover } from "@/shared/domain";
 import { dayOf } from "@/lib/progress/streaks";
 import { DAY_MS, round1 } from "@/shared/math";
 import { adaptationState, type AdaptationWeek } from "@/shared/plans/adaptation";
-import buildNutritionInputs from "./buildNutritionInputs";
-import { computeNutritionTargetsDetail, type NutritionTargetsDetail } from "./computeNutritionTargets";
+import buildNutritionInputs from "@/shared/nutrition/buildNutritionInputs";
+import { computeNutritionTargetsDetail, type NutritionTargetsDetail } from "@/shared/nutrition/computeNutritionTargets";
 
 const RECENT_WINDOW_DAYS = 14;
 const MIN_COMPLETE_DAY_KCAL = 800;

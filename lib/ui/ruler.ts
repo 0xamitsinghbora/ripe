@@ -15,8 +15,8 @@ export function rulerLabelOpacity(
   tickOffsetPx: number,
   scrollX: number,
   viewportWidth: number,
-  labelHalfWidth = 30,
-  fadeDistance = 12,
+  labelHalfWidth = RULER_LABEL_HALF,
+  fadeDistance = RULER_LABEL_FADE,
 ): number {
   "worklet";
   if (viewportWidth <= 0) return 0;

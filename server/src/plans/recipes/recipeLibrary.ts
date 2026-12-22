@@ -25,7 +25,6 @@ export type RecipeLibrary = {
 };
 
 export const RECIPE_LIBRARY_FILE = "india-recipes.json";
-export const RECIPE_LIBRARY_GZ_FILE = `${RECIPE_LIBRARY_FILE}.gz`;
 
 export function recipeLibrary(file?: Pick<RecipeLibraryFile, "recipes">): RecipeLibrary {
   const recipes = new Map(Object.entries(file?.recipes ?? {}));

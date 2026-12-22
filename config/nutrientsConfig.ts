@@ -155,9 +155,3 @@ export const nutrientsData: NutrientCategory[] = [
     ],
   },
 ];
-
-export function getTargets(category: string, metricId: string): [number, number] {
-  const categoryData = nutrientsData.find((cat) => cat.id === category);
-  const metricData = categoryData?.metrics.find((met) => met.id === metricId);
-  return metricData?.target ?? [0, 0];
-}

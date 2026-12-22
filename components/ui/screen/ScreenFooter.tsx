@@ -3,8 +3,6 @@ import Button from "../Button";
 import SafeArea from "../SafeArea";
 import getShadow from "@/lib/ui/getShadow";
 import { ComponentProps } from "react";
-import Text from "../Text";
-import { LucideIcon, LucideProps } from "lucide-react-native";
 import { minTouch, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
@@ -42,24 +40,6 @@ export function ScreenFooterButton(props: ComponentProps<typeof Button>) {
       : [styles.button, style];
 
   return <Button style={computedStyle} {...rest} />;
-}
-
-export function ScreenFooterButtonText({ text }: { text: string }) {
-  return (
-    <Text variant="body" weight="600">
-      {text}
-    </Text>
-  );
-}
-
-export function ScreenFooterButtonIcon({
-  Icon,
-  ...props
-}: {
-  Icon: LucideIcon;
-} & LucideProps) {
-  const { color } = useColors();
-  return <Icon size={16} color={color("text")} {...props} />;
 }
 
 const styles = StyleSheet.create({

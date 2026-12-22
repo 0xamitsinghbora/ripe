@@ -15,7 +15,7 @@ import type {
   SyncStateResponse,
   UpdateRegionResponse,
 } from "../../../shared/api";
-import { ALL_SKU_IDS, type SkuId } from "../../../shared/pricing/catalog";
+import { ALL_SKU_IDS, SKU_IDS, type SkuId } from "../../../shared/pricing/catalog";
 import {
   getSessionUser,
   getSessionWithToken,
@@ -673,6 +673,43 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
 
   // --- Signed Billing Webhooks ----------------------------------------------
 
+function recordSubscriptionAnalytics(
+  analytics: AuthRoutesDeps["analytics"],
+  params: {
+    userId: string;
+    source: "revenuecat" | "stripe" | "razorpay";
+    productId: string;
+    status: "trialing" | "active" | "grace" | "expired" | "canceled";
+    renewed?: boolean;
+    trialConverted?: boolean;
+  },
+): void {
+  if (!analytics) return;
+  const { userId, source, productId, status, renewed, trialConverted } = params;
+  analytics.identify(userId, {
+    is_paid: status === "active" || status === "trialing" || status === "grace",
+    subscription_status: status,
+    plan: productId,
+    billing_source: source,
+  });
+  if (status === "trialing") {
+    analytics.capture(userId, "trial_started", { source, product_id: productId });
+  } else if (renewed) {
+    if (trialConverted) {
+      analytics.capture(userId, "trial_converted", { source, product_id: productId });
+    }
+    analytics.capture(userId, "subscription_renewed", { source, product_id: productId });
+  } else if (status === "grace") {
+    analytics.capture(userId, "subscription_billing_issue", { source, product_id: productId });
+  } else if (status === "canceled") {
+    analytics.capture(userId, "subscription_canceled", { source, product_id: productId });
+  } else if (status === "expired") {
+    analytics.capture(userId, "subscription_expired", { source, product_id: productId });
+  } else {
+    analytics.capture(userId, "subscription_activated", { source, product_id: productId, status });
+  }
+}
+
   app.post("/v1/webhooks/revenuecat", async (c) => {
     const secret = webhookSecrets?.revenuecat;
     if (!secret) throw new ApiError("forbidden", "RevenueCat webhook secret not configured");
@@ -710,7 +747,7 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
     };
     const status = ev.type in statusMap ? statusMap[ev.type] : undefined;
     if (status) {
-      const productId = ev.product_id ?? "healthos_pro_annual_14dtrial_v1";
+      const productId = ev.product_id ?? SKU_IDS.proAnnualTrial14d;
       const expiresAt = ev.expiration_at_ms
         ? new Date(ev.expiration_at_ms)
         : ev.type === "NON_RENEWING_PURCHASE"
@@ -725,32 +762,14 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
         expiresAt,
         rawPayload: payload,
       });
-      analytics?.identify(ev.app_user_id, {
-        is_paid: status === "active" || status === "trialing" || status === "grace",
-        subscription_status: status,
-        plan: productId,
-        billing_source: "revenuecat",
+      recordSubscriptionAnalytics(analytics, {
+        userId: ev.app_user_id,
+        source: "revenuecat",
+        productId,
+        status,
+        renewed: ev.type === "RENEWAL",
+        trialConverted: ev.is_trial_conversion,
       });
-      if (status === "trialing") {
-        analytics?.capture(ev.app_user_id, "trial_started", { source: "revenuecat", product_id: productId });
-      } else if (ev.type === "RENEWAL") {
-        if (ev.is_trial_conversion) {
-          analytics?.capture(ev.app_user_id, "trial_converted", { source: "revenuecat", product_id: productId });
-        }
-        analytics?.capture(ev.app_user_id, "subscription_renewed", { source: "revenuecat", product_id: productId });
-      } else if (status === "grace") {
-        analytics?.capture(ev.app_user_id, "subscription_billing_issue", { source: "revenuecat", product_id: productId });
-      } else if (status === "canceled") {
-        analytics?.capture(ev.app_user_id, "subscription_canceled", { source: "revenuecat", product_id: productId });
-      } else if (status === "expired") {
-        analytics?.capture(ev.app_user_id, "subscription_expired", { source: "revenuecat", product_id: productId });
-      } else {
-        analytics?.capture(ev.app_user_id, "subscription_activated", {
-          source: "revenuecat",
-          product_id: productId,
-          status,
-        });
-      }
     }
     return c.json({ ok: true });
   });
@@ -791,7 +810,7 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
         obj.items?.data?.[0]?.price?.id ??
         obj.metadata?.productId ??
         obj.parent?.subscription_details?.metadata?.productId ??
-        "healthos_pro_annual_v1";
+        SKU_IDS.proAnnual;
       const isCheckout = event.type === "checkout.session.completed";
       const statusRaw =
         obj.status ??
@@ -825,27 +844,13 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
         expiresAt,
         rawPayload: event,
       });
-      analytics?.identify(userId, {
-        is_paid: status === "active" || status === "trialing" || status === "grace",
-        subscription_status: status,
-        plan: productId,
-        billing_source: "stripe",
+      recordSubscriptionAnalytics(analytics, {
+        userId,
+        source: "stripe",
+        productId,
+        status,
+        renewed: event.type === "invoice.paid" || event.type === "invoice.payment_succeeded",
       });
-      if (status === "trialing") {
-        analytics?.capture(userId, "trial_started", { source: "stripe", product_id: productId });
-      } else if (status === "grace") {
-        analytics?.capture(userId, "subscription_billing_issue", { source: "stripe", product_id: productId });
-      } else if (status === "canceled") {
-        analytics?.capture(userId, "subscription_canceled", { source: "stripe", product_id: productId });
-      } else if (event.type === "invoice.paid" || event.type === "invoice.payment_succeeded") {
-        analytics?.capture(userId, "subscription_renewed", { source: "stripe", product_id: productId });
-      } else {
-        analytics?.capture(userId, "subscription_activated", {
-          source: "stripe",
-          product_id: productId,
-          status,
-        });
-      }
     }
     return c.json({ ok: true });
   });
@@ -890,7 +895,7 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
       if (!status) {
         return c.json({ ok: true });
       }
-      const productId = sub?.plan_id ?? notes.productId ?? "healthos_india_prepaid_annual_v1";
+      const productId = sub?.plan_id ?? notes.productId ?? SKU_IDS.indiaPrepaidAnnual;
       const expiresAt = sub?.current_end
         ? new Date(sub.current_end * 1000)
         : resolveFallbackExpiry(productId);
@@ -903,26 +908,12 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
         expiresAt,
         rawPayload: event,
       });
-      const isPaid = status === "active" || status === "grace";
-      analytics?.identify(userId, {
-        is_paid: isPaid,
-        subscription_status: status,
-        plan: productId,
-        billing_source: "razorpay",
-      });
-      analytics?.capture(
+      recordSubscriptionAnalytics(analytics, {
         userId,
-        status === "canceled"
-          ? "subscription_canceled"
-          : status === "expired"
-            ? "subscription_expired"
-            : status === "grace"
-              ? "subscription_billing_issue"
-              : "subscription_activated",
-        status === "active"
-          ? { source: "razorpay", product_id: productId, status }
-          : { source: "razorpay", product_id: productId },
-      );
+        source: "razorpay",
+        productId,
+        status,
+      });
     }
     return c.json({ ok: true });
   });

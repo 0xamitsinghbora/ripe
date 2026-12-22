@@ -1,6 +1,6 @@
 import LookGrid from "@/components/body/LookGrid";
 import { useOnboardingContext } from "@/context/OnboardingContext";
-import { getCurrentLook } from "@/lib/body/assessBody";
+import { getCurrentLook } from "@/shared/body/assessBody";
 import { useAdvanceAfterPick } from "../../OnboardingAdvance";
 import OnboardingStep from "../../OnboardingStep";
 

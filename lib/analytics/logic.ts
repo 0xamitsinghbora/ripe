@@ -8,7 +8,7 @@ import {
   type EntitlementSummary,
 } from "@/shared/analytics";
 import type { Profile } from "@/shared/domain";
-import type { StorageLike } from "@/lib/storage/migrations";
+import type { StorageLike } from "@/lib/storage/types";
 import {
   hasRecordedFirstFoodLog,
   markFirstFoodLogRecorded,

@@ -10,8 +10,8 @@ import {
 } from "@/shared/plans/adaptation";
 import { PREBIOTIC_MIN_G } from "@/shared/plans/nutrients";
 import { recentIntakeAverages } from "./adaptation";
-import buildNutritionInputs from "./buildNutritionInputs";
-import { computeNutritionTargetsDetail } from "./computeNutritionTargets";
+import buildNutritionInputs from "@/shared/nutrition/buildNutritionInputs";
+import { computeNutritionTargetsDetail } from "@/shared/nutrition/computeNutritionTargets";
 import { DAY_MS as DAY } from "@/shared/math";
 
 const now = new Date(2026, 6, 1, 10, 0, 0).getTime();

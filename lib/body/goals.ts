@@ -4,7 +4,7 @@ import {
   MUSCLE_LEVELS,
   type BodyAssessment,
   type MuscleLevel,
-} from "@/lib/body/assessBody";
+} from "@/shared/body/assessBody";
 import type { MaternityStage, ProfileData } from "@/shared/domain";
 
 type Sex = ProfileData["sex"];

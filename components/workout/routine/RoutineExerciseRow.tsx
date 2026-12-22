@@ -12,7 +12,7 @@ import { setsLine } from "@/lib/workout/loads";
 import type { RoutineExerciseTemplate } from "@/lib/workout/sessionTypes";
 
 /** Every row is this tall, so a drag knows which place it is over. */
-export const ROUTINE_ROW_HEIGHT = 76;
+const ROUTINE_ROW_HEIGHT = 76;
 
 export type Drag = { from: SharedValue<number>; offset: SharedValue<number> };
 

@@ -1,11 +1,11 @@
-import { getLookForFat } from "@/lib/body/assessBody";
+import { DAY_MS } from "@/shared/math";
+import { getLookForFat } from "@/shared/body/assessBody";
 import { weightOnDate } from "@/shared/nutrition/planTime";
 import type { PhysiqueArchetypeKey, ProfileData } from "@/shared/domain";
 
 /** Share of each kilo lost that is fat, with enough protein; and of each kilo gained. */
 const FAT_SHARE_LOST = 0.75;
 const FAT_SHARE_GAINED = 0.5;
-const DAY_MS = 86_400_000;
 /** Checked once a week along the path. */
 const STEP_DAYS = 7;
 /** Longest path drawn. */

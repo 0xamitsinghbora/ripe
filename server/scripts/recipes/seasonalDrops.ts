@@ -8,7 +8,7 @@
  */
 import { pathToFileURL } from "node:url";
 import { indianSeasonForMonth } from "../../src/plans/engine/mealEngine";
-import { generateSeasonalDrops, type SeasonalDropRecipe } from "../../src/plans/engine/seasonalDrops";
+import { generateSeasonalDrops, slugifyFoodId, type SeasonalDropRecipe } from "../../src/plans/engine/seasonalDrops";
 import { findPlanFoodByName, MEAL_TIMES, type MealTime } from "../../../shared/plans/regionalDatabases";
 import macrosToKcal from "../../../shared/nutrition/macrosToKcal";
 import { createGemini } from "../../src/ai/gemini";
@@ -79,7 +79,7 @@ export async function generateVerifiedSeasonalDrops(options: {
               if (!pf) return null;
               const cal = macrosToKcal(pf.macrosPer100g);
               return {
-                foodId: `in_${pf.name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
+                foodId: slugifyFoodId(pf.name),
                 name: pf.name,
                 macrosPer100g: {
                   calories: cal,

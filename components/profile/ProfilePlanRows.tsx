@@ -3,23 +3,18 @@ import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
 import { Toast } from "@/components/ui/Toast";
 import { useWeighIns } from "@/lib/db/hooks";
-import {
-  DAY_TARGETS_KEY,
-  EMPTY_DAY_TARGETS,
-  type DayTargetsState,
-} from "@/lib/db/repositories/dayTargetRepository";
+import { useDayTargets } from "@/lib/db/repositories/dayTargetRepository";
 import { endPlanPause } from "@/lib/plans/pauseActions";
 import { restartLabel } from "@/lib/plans/pauseLabel";
 import { bodySummary, changeSummary, goalSummary } from "@/lib/profile/profileSummary";
 import { trendWeightAt } from "@/lib/progress/trendWeight";
-import { useStoredJson } from "@/lib/storage/mmkv";
 import type { ProfileData } from "@/shared/domain";
 
 /** Where you're going, where you are, and how far you've come. */
 export default function ProfilePlanRows({ data, now }: { data: ProfileData; now: number }) {
   const router = useRouter();
   const weighIns = useWeighIns();
-  const [{ pause }] = useStoredJson<DayTargetsState>(DAY_TARGETS_KEY, EMPTY_DAY_TARGETS);
+  const { pause } = useDayTargets();
   const trend = trendWeightAt(weighIns, Math.max(now, weighIns.at(-1)?.at ?? 0)) ?? weighIns.at(-1)?.kg;
   return (
     <ListSection>

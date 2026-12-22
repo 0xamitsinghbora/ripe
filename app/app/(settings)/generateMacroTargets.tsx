@@ -10,8 +10,8 @@ import {
 import { PlanRevealKind } from "@/components/onboarding/steps/end/OnboardingPlan";
 import Select from "@/components/ui/Select";
 import { Toast } from "@/components/ui/Toast";
-import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
-import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
+import buildNutritionInputs from "@/shared/nutrition/buildNutritionInputs";
+import computeNutritionTargets from "@/shared/nutrition/computeNutritionTargets";
 import {
   useOnboardingContext,
   isOnboardingDataComplete,

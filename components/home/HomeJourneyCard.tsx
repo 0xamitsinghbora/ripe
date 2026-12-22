@@ -2,7 +2,7 @@ import { FlagIcon, StarIcon } from "lucide-react-native";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { useProfile } from "@/lib/db/hooks";
-import { getJourneyAhead, getJourneyPace, getJourneyView } from "@/lib/nutrition/checkpoints";
+import { getJourneyAhead, getJourneyPace, getJourneyView } from "@/shared/nutrition/checkpoints";
 import { formatShownAmount, shownDecimalGap } from "@/lib/nutrition/goalDisplay";
 import { shortMonthLabel } from "@/lib/profile/profileSummary";
 import { space } from "@/lib/ui/tokens";

@@ -15,11 +15,10 @@ npm run dev               # http://localhost:8000
 ```
 
 `DATABASE_URL` is required in development and production (PostgreSQL via Docker locally).
-The server applies pending Drizzle migrations automatically on startup.
+Run `npm run db:migrate` to apply pending Drizzle migrations (or set `RUN_MIGRATIONS_ON_BOOT=true` for single-instance local boots).
 
 Tables are defined once, in `src/db/schema.ts`. After changing it, run
-`npm run db:generate`: drizzle-kit writes a migration into `drizzle/`, and the
-server applies pending migrations on startup.
+`npm run db:generate`: drizzle-kit writes a migration into `drizzle/`.
 
 Photo recognition and plan meal recipes use
 Google Gemini (`gemini-3.5-flash-lite` by default; `AI_MODEL` overrides it).
@@ -75,8 +74,7 @@ test/             HTTP-level and engine tests; golden/ holds plan snapshots
 
 ## API
 
-All endpoints are open without user accounts; AI routes are protected by per-IP
-rate limits.
+Authentication uses Better Auth (`src/auth/`, `src/routes/authAndSync.ts`); set `AUTH_REQUIRED=true` in production. AI routes are protected by Valkey-backed rate limits and per-tier quotas.
 Errors always look like `{ "error": { "code", "message" } }`. The request and
 response types live in [`shared/api.ts`](../shared/api.ts).
 
@@ -107,5 +105,4 @@ response types live in [`shared/api.ts`](../shared/api.ts).
 - Set `TRUSTED_PROXY` to match what sits in front of the server (see
   `.env.example`). Behind a load balancer the default `none` sees every user as
   the balancer's IP, so all of them share one rate-limit bucket.
-- The rate limiter is in memory, which is fine for one instance. Move it to
-  Postgres before running several.
+- Rate limiting is Valkey-backed (`VALKEY_URL`) across replicas, with an in-memory fallback for single-instance local development.

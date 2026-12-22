@@ -1,8 +1,8 @@
+import { DAY_MS } from "@/shared/math";
 import type { WeightUnit } from "@/shared/domain";
 import { formatLoad, isTimed } from "./loads";
 import { isSetLogged, type WorkoutSession } from "./sessionTypes";
 
-const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
 
 export type LiftPoint = { at: number; weight: number; reps: number };

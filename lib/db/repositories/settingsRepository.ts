@@ -1,6 +1,4 @@
 import { readStringEnum, storage } from "../../storage/mmkv";
-import type { ScaleUnit } from "../../scale/units";
-import { getUserLocaleInfo } from "../../units/localization";
 import {
   TIME_FORMAT_KEY,
   VALID_TIME_FORMATS,
@@ -13,19 +11,6 @@ import {
 /**
  * App settings persistence (MMKV).
  */
-
-// --- Scale unit preference ---------------------------------------------------
-
-/**
- * Unit the user's kitchen scale is set to.
- *
- * Derived from locale rather than recognized from the display: unit glyphs are
- * tiny, vary wildly between scales, and are the least reliable thing on the
- * panel. Defaults to grams.
- */
-export function getScaleUnit(): ScaleUnit {
-  return getUserLocaleInfo().scaleUnit;
-}
 
 // --- First day of the week preference ----------------------------------------
 

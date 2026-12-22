@@ -23,6 +23,8 @@ import type {
 } from "@/shared/api";
 import { DAY_MS, fnv1a32, normalizeName } from "@/shared/math";
 
+export const LAST_RECALIBRATE_KEY = "api_cache:last_checkin_recalibrate";
+
 /** Minimal key-value store matching MMKV's string methods so tests run in Node. */
 export type KeyValueStore = {
   getString: (key: string) => string | undefined;
@@ -157,7 +159,7 @@ export function clearAllApiResponseCaches(store: KeyValueStore): void {
 }
 
 export function clearLastCheckInRecalibrationKey(store: KeyValueStore): void {
-  store.delete("api_cache:last_checkin_recalibrate");
+  store.delete(LAST_RECALIBRATE_KEY);
 }
 
 // --- Deterministic Cache Key Builders ---------------------------------------

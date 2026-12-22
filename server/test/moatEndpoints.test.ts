@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createApp } from "../src/app";
+import type { RipeAuth } from "../src/auth/auth";
 import type { Ai } from "../src/ai/model";
 import type { Db } from "../src/db/client";
 import type { LookupCache } from "../src/services/cache";
@@ -28,8 +29,13 @@ function makeTestApp(ai: Ai = { json: () => Promise.reject(new Error("offline"))
     { insert: () => ({ values: () => Promise.resolve() }) },
     {},
   ) as unknown as Db;
+  const auth = {
+    api: { getSession: () => Promise.resolve(null) },
+    handler: () => new Response("Not found", { status: 404 }),
+  } as unknown as RipeAuth;
   return createApp({
     db,
+    auth,
     ai,
     foods: { resolveCatalogFood: () => null } as unknown as FoodService,
     photos: {} as PhotoStore,

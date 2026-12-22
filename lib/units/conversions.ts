@@ -16,10 +16,6 @@ export function weightToKg(value: number, unit: WeightUnit): number {
   return unit === "lbs" ? lbsToKg(value) : value;
 }
 
-export function roundWeightInUnit(kg: number, unit: WeightUnit): number {
-  return Math.round(unit === "lbs" ? kgToLbs(kg) : kg);
-}
-
 export function cmToIn(cm: number): number {
   return cm / CM_PER_IN;
 }

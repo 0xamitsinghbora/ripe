@@ -17,7 +17,7 @@ import { ACTIVITY_COPY, DAILY_MOVEMENT_COPY } from "@/components/onboarding/acti
 import { EXPERIENCE_COPY } from "@/components/workout/workoutOptions";
 import { formatHeight } from "@/lib/units/localization";
 import { formatSavedWaist, savedWaist } from "@/lib/body/startMeasurements";
-import getAge from "@/lib/utils/getAge";
+import { getAge } from "@/shared/math";
 import { space } from "@/lib/ui/tokens";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";

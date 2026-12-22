@@ -1,5 +1,5 @@
 import { ApiRequestError } from "@/lib/api/errors";
-import type { StorageLike } from "@/lib/storage/migrations";
+import type { StorageLike } from "@/lib/storage/types";
 import type { MeResponse } from "@/shared/api";
 import { TIER_QUOTAS, isTier3Country } from "@/shared/pricing/catalog";
 

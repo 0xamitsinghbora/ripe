@@ -1,8 +1,8 @@
 import type { ImageSourcePropType } from "react-native";
-import assessBody from "@/lib/body/assessBody";
+import assessBody from "@/shared/body/assessBody";
 import { getTwinAsset } from "@/lib/body/avatars";
 import { getGoalOptions } from "@/lib/body/goals";
-import { getMinBodyFat } from "@/lib/nutrition/bodyProjection";
+import { getMinBodyFat } from "@/shared/nutrition/bodyProjection";
 import { maternityOf, type ProfileData } from "@/shared/domain";
 
 type Person = Pick<ProfileData, "sex" | "weight" | "height" | "phases" | "goalBodyFat" | "goalExtraMuscle" | "targetBodyFat" | "maternity"> &

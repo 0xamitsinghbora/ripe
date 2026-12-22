@@ -1,6 +1,5 @@
 import type { MealType } from "@/shared/domain";
 import { isNightShiftRollover } from "../progress/streaks";
-import { formatInteger } from "@/shared/math";
 
 /**
  * Selectable meal slots for manual entry, in the order shown to the user.
@@ -43,9 +42,4 @@ const MEAL_TYPE_LOOKUP: Partial<Record<string, string>> = MEAL_TYPE_LABELS;
 export function mealTypeLabel(value: string, rolloverMinutes = 0): string {
   const shiftLabel = isNightShiftRollover(rolloverMinutes) ? SHIFT_LABELS[value] : undefined;
   return shiftLabel ?? MEAL_TYPE_LOOKUP[value] ?? value;
-}
-
-/** Compact "420 kcal, 28 g protein" summary line for meal rows and cards. */
-export function formatMealSummary(calories: number, protein: number): string {
-  return `${formatInteger(calories)} kcal, ${Math.round(protein)} g protein`;
 }

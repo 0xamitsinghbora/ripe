@@ -15,11 +15,9 @@ import typeInstead from "@/lib/capture/typeInstead";
 import { logBarcodeProduct, logNutritionLabel } from "@/lib/meal/analyzeMeal";
 import { currentSlot, showMealLogged } from "@/lib/meal/mealLogged";
 import { MEAL_TYPE_OPTIONS, mealTypeLabel } from "@/lib/meal/mealTypes";
-import { productFromLabel, rememberBarcodeProduct } from "@/lib/nutrition/barcodeCache";
 import { portionChoices, type PortionChoice } from "@/lib/product/portions";
-import { storage } from "@/lib/storage/mmkv";
 import { parseLocaleFloat } from "@/shared/math";
-import useProductCheck, { type ProductSource } from "@/lib/product/useProductCheck";
+import useProductCheck, { rememberScannedLabelProduct, type ProductSource } from "@/lib/product/useProductCheck";
 import safeGoBack from "@/lib/ui/safeGoBack";
 import { space } from "@/lib/ui/tokens";
 import logError from "@/lib/utils/logError";
@@ -132,7 +130,7 @@ export default function ProductScreen() {
       if (!mealId) return;
       // Learned: the next scan of this pack finds it.
       if (label && barcode) {
-        rememberBarcodeProduct(storage, productFromLabel(barcode, trimmedName || facts.name, label, Date.now()));
+        rememberScannedLabelProduct(barcode, trimmedName || facts.name, label);
       }
       router.dismissTo("/app");
       showMealLogged(mealId, slot);

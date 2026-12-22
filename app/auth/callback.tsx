@@ -4,11 +4,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import SafeArea from "@/components/ui/SafeArea";
 import { Toast } from "@/components/ui/Toast";
-import { completeOAuthCodeExchange } from "@/lib/auth/authClient";
+import { completeOAuthCodeExchange, isSignedIn } from "@/lib/auth/authClient";
 import { firstQueryParam } from "@/lib/auth/authHelpers";
-import { readAuthSession } from "@/lib/auth/sessionStore";
 import { getProfile } from "@/lib/db/repositories/profileRepository";
-import { storage } from "@/lib/storage/mmkv";
 import useColors from "@/lib/ui/useColors";
 
 WebBrowser.maybeCompleteAuthSession();
@@ -69,7 +67,7 @@ export default function AuthCallbackScreen() {
         return;
       }
 
-      if (code && !readAuthSession(storage)?.token) {
+      if (code && !isSignedIn()) {
         try {
           const res = await completeOAuthCodeExchange(code, initialProfile.data?.country);
           if (!mountedRef.current) return;

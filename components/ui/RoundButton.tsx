@@ -11,23 +11,50 @@ type Props = Omit<ComponentProps<typeof PressableScale>, "children" | "style"> &
   label: string;
   /** Filled glyph, for a thing that is on (a saved recipe). */
   isOn?: boolean;
+  /** Diameter in px (defaults to `minTouch`). */
+  size?: number;
+  /** `surface` floats on a card shadow; `fill` sits flat inside a card. */
+  variant?: "surface" | "fill";
 };
 
-/** A round icon button on its own small card. Works as a Popover trigger. */
-export default function RoundButton({ icon: Glyph, label, isOn = false, ...rest }: Props) {
+/** A round icon button. Works as a Popover trigger. */
+export default function RoundButton({
+  icon: Glyph,
+  label,
+  isOn = false,
+  size = minTouch,
+  variant = "surface",
+  disabled,
+  ...rest
+}: Props) {
   const { color, scheme } = useColors();
+  const isFill = variant === "fill";
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
+      disabled={disabled}
       {...rest}
-      style={[styles.button, { backgroundColor: color("surface"), boxShadow: shadowFor("card", scheme) }]}
+      style={[
+        styles.button,
+        {
+          width: size,
+          height: size,
+          backgroundColor: color(isFill ? "fill" : "surface"),
+          ...(isFill ? undefined : { boxShadow: shadowFor("card", scheme) }),
+        },
+      ]}
     >
-      <Glyph size={20} strokeWidth={2} color={color("text")} fill={isOn ? color("text") : "transparent"} />
+      <Glyph
+        size={isFill ? 22 : 20}
+        strokeWidth={isFill ? 2.4 : 2}
+        color={color(disabled ? "textTertiary" : "text")}
+        fill={isOn ? color("text") : "transparent"}
+      />
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { width: minTouch, height: minTouch, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
+  button: { borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import computeMacroTargets from "./computeMacroTargets";
+import computeMacroTargets from "@/shared/nutrition/computeMacroTargets";
 import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 import { referenceWeight } from "@/shared/nutrition/computeProteinTarget";
 

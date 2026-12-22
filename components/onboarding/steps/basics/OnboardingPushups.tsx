@@ -1,6 +1,6 @@
 import PushupCounter from "@/components/workout/setup/PushupCounter";
 import { useOnboardingContext } from "@/context/OnboardingContext";
-import { experienceFromPushups } from "@/lib/body/assessBody";
+import { experienceFromPushups } from "@/shared/body/assessBody";
 import { maternityOf } from "@/shared/domain";
 import OnboardingStep from "../../OnboardingStep";
 

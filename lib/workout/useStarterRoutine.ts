@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useProfile } from "@/lib/db/hooks";
-import getAge from "@/lib/utils/getAge";
+import { getAge } from "@/shared/math";
 import { starterWorkout } from "@/shared/planning/starterWorkout";
 import { dayRoutine } from "./dayRoutine";
 import type { WorkoutRoutine } from "./sessionTypes";

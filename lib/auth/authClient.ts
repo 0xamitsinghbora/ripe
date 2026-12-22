@@ -13,7 +13,7 @@ import {
   trackEvent,
 } from "../analytics";
 import * as api from "../api/client";
-import { getAttestationHeaders, notifySessionExpired } from "../api/client";
+import { bytesToHex, getAttestationHeaders, notifySessionExpired } from "../api/client";
 import { apiConfig } from "../api/config";
 import { ApiRequestError } from "../api/errors";
 import { timeoutSignal } from "../api/timeout";
@@ -119,10 +119,6 @@ async function authPostRaw(
     throw new ApiRequestError(code, message, res.status);
   }
   return { data: data ?? {}, headers: res.headers };
-}
-
-function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 async function finalizeSession(params: {

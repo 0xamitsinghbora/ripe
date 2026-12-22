@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { ApiRequestError } from "@/lib/api/errors";
-import type { StorageLike } from "@/lib/storage/migrations";
+import type { StorageLike } from "@/lib/storage/types";
 import {
   clearCachedEntitlement,
   computeEffectiveEntitlement,

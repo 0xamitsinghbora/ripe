@@ -83,6 +83,7 @@ import { ApiRequestError, parseError } from "./errors";
 import { reportReachable } from "./onlineStatus";
 import {
   API_CACHE_BUCKETS,
+  LAST_RECALIBRATE_KEY,
   batchPrepFlightKey,
   canCacheCatalogRecipe,
   canCacheCheckInNarrative,
@@ -239,13 +240,17 @@ async function uploadToPresignedUrl(uploadUrl: string, photoUri: string): Promis
   }
 }
 
+export function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function computeFileSha256(photoUri: string): Promise<string | undefined> {
   try {
     const [{ File }, crypto] = await Promise.all([import("expo-file-system"), import("expo-crypto")]);
     const bytes = await new File(photoUri).bytes();
     if (bytes.byteLength < 1024) return undefined;
     const digest = await crypto.digest(crypto.CryptoDigestAlgorithm.SHA256, bytes);
-    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    return bytesToHex(new Uint8Array(digest));
   } catch {
     return undefined;
   }
@@ -411,8 +416,6 @@ export function narrateCheckIn(body: CheckInNarrateRequest): Promise<CheckInNarr
     fetcher: () => request<CheckInNarrateResponse>("/v1/nutrition/checkin/narrate", { body }),
   });
 }
-
-const LAST_RECALIBRATE_KEY = "api_cache:last_checkin_recalibrate";
 
 export function readCachedCheckInRecalibration(
   body: CheckInRecalibrateRequest,

@@ -88,7 +88,7 @@ async function applyPendingMigrations(
 /**
  * Opens a PostgreSQL connection pool. Only applies pending migrations when
  * `runMigrations` is true (default false so production multi-instance boots
- * never race on DDL; run `npm run db:migrate` / `node dist/migrate.js` first).
+ * never race on DDL; run `npm run db:migrate` / `node dist/db/migrate.js` first).
  */
 export async function openDb(
   databaseUrl: string,

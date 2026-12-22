@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { plannedWorkouts } from "./buildNutritionInputs";
+import { plannedWorkouts } from "@/shared/nutrition/buildNutritionInputs";
 
 test("the workout plan's days honor the exercise answer, raised one step only on fast", () => {
   // "All in" from "Not at all": three to five days, not a six-day split.

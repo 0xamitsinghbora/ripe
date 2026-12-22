@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
+import { adbArgs } from "./cliUtils";
 
 /**
  * Records logcat to a file for the whole run. A one-off `logcat -d` at the
@@ -18,7 +19,7 @@ export function startLogcatRecorder(deviceId: string | undefined, filePath: stri
   const launch = (resume: boolean) => {
     // On a restart, -T 1 continues from now instead of re-dumping the buffer.
     const args = ["logcat", "-v", "threadtime", ...(resume ? ["-T", "1"] : [])];
-    const proc = spawn("adb", deviceId ? ["-s", deviceId, ...args] : args, { stdio: ["ignore", "pipe", "pipe"] });
+    const proc = spawn("adb", adbArgs(deviceId, args), { stdio: ["ignore", "pipe", "pipe"] });
     child = proc;
     // end: false: only stop() closes the file, so a late write can't hit a closed stream.
     proc.stdout.pipe(out, { end: false });

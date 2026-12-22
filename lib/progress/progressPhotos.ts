@@ -1,9 +1,9 @@
+import { DAY_MS } from "@/shared/math";
 import { weightInUnit } from "@/lib/units/conversions";
 import type { WeightUnit } from "@/shared/domain";
 
 export const PHOTO_POSES = ["front", "side", "back", "face"] as const;
 export type PhotoPose = (typeof PHOTO_POSES)[number];
-export const BODY_POSES = ["front", "side", "back"] as const;
 
 export function isPhotoPose(value: string | undefined): value is PhotoPose {
   return value !== undefined && (PHOTO_POSES as readonly string[]).includes(value);
@@ -22,7 +22,6 @@ export type ProgressPhoto = {
 
 /** Days between photos the app suggests: often enough to see change, rare enough to show it. */
 export const PHOTO_EVERY_DAYS = 14;
-const DAY_MS = 86_400_000;
 
 /** One pose's photos, oldest first. */
 export function photosOfPose(photos: readonly ProgressPhoto[], pose: PhotoPose): ProgressPhoto[] {

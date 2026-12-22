@@ -23,7 +23,7 @@ export type SeasonalDropRecipe = {
 
 const DROP_CATALOG_SIZE = 24;
 
-function slugifyFoodId(name: string): string {
+export function slugifyFoodId(name: string): string {
   return `in_${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`;
 }
 

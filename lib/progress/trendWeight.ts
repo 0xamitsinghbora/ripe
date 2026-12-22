@@ -1,4 +1,5 @@
-const DAY_MS = 86_400_000;
+import { DAY_MS } from "@/shared/math";
+
 /** Days averaged into the trend: one week evens out water and scale noise. */
 export const TREND_DAYS = 7;
 

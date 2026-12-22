@@ -35,8 +35,7 @@ type Props = {
 const SHEET_RADIUS = radius.xl;
 
 /**
- * A bottom sheet in a native Modal, for screens whose content can't live in
- * the root @gorhom sheet portal. The backdrop fades while the sheet springs
+ * A bottom sheet in a native Modal. The backdrop fades while the sheet springs
  * up from the bottom edge, and on close it slides back down before the Modal
  * unmounts — the system `fade`/`slide` animations move the dimmed backdrop
  * with the sheet, which reads as a whole screen sliding in.

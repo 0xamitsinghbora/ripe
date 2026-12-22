@@ -77,7 +77,7 @@ import { parsePlanConstraintNote, parseVoiceWorkoutTranscript, parseWorkoutConst
 import { EXERCISE_LIBRARY, type Muscle } from "../../shared/planning/exerciseLibrary";
 import { evaluateDeloadTrigger, evaluateDoubleProgression } from "./plans/progressionEngine";
 import { eq } from "drizzle-orm";
-import { createAuth, type RipeAuth } from "./auth/auth";
+import type { RipeAuth } from "./auth/auth";
 import type { AppAttestationVerifier } from "./auth/attestation";
 import type { Db } from "./db/client";
 import { foodReports, foodRequests, lookupCache, mealCorrections, userSyncState } from "./db/schema";
@@ -90,7 +90,7 @@ import { createSharedRateLimiter } from "./rateLimit";
 import { registerAuthAndSyncRoutes, resolveOptionalUser, type AuthRoutesDeps } from "./routes/authAndSync";
 import { coalesceLookup, type LookupCache } from "./services/cache";
 import type { BillingProviderConfig } from "./services/billing";
-import { checkAndConsumeAiQuota, checkGlobalDailyAiBudget, getEveryonePro, getUserEntitlement } from "./services/entitlements";
+import { checkAndConsumeAiQuota, checkGlobalDailyAiBudget, getEveryonePro, getQuotaSnapshot, getUserEntitlement } from "./services/entitlements";
 import { checkProduct, suggestProductSwaps } from "./services/productSwaps";
 import { createRecipeService, type FetchRecipePage } from "./services/recipes";
 import { resolveClientIp, type TrustedProxy } from "./clientIp";
@@ -105,7 +105,7 @@ type AppDeps = {
   ai: Ai;
   foods: FoodService;
   photos: PhotoStore;
-  auth?: RipeAuth;
+  auth: RipeAuth;
   valkey?: ValkeyClient | null;
   authRequired?: boolean;
   authSecret?: string;
@@ -663,14 +663,7 @@ const RecipeRateSchema = z.object({
 // --- App ------------------------------------------------------------------------
 
 export function createApp(deps: AppDeps) {
-  const { foods, photos, ai, db, cache, valkey, analytics, sentry } = deps;
-  const auth =
-    deps.auth ??
-    createAuth({
-      db,
-      secret: "ripe-test-secret-for-unit-tests-only-32bytes",
-      baseURL: "http://localhost:8000",
-    });
+  const { foods, photos, ai, db, cache, valkey, analytics, sentry, auth } = deps;
   const recipes = createRecipeService({
     ai,
     cache,
@@ -714,11 +707,11 @@ export function createApp(deps: AppDeps) {
         await checkAndConsumeAiQuota({ db, valkey, user });
       } catch (err) {
         if (err instanceof ApiError && (err.code === "rate_limited" || err.code === "forbidden")) {
-          const entitlement = await getUserEntitlement(db, valkey, user.id).catch(() => null);
+          const quota = await getQuotaSnapshot({ db, valkey, user }).catch(() => null);
           analytics?.capture(user.id, "quota_limit_hit", {
             endpoint,
-            tier: entitlement?.isPaid ? "paid" : "free",
-            limit: entitlement?.isPaid ? 10 : 3,
+            tier: quota?.tier === "paid" ? "paid" : "free",
+            limit: quota?.limit ?? 0,
           });
         }
         throw err;
