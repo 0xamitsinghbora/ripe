@@ -737,7 +737,7 @@ export const WORKOUT_INJURIES = [
 export type WorkoutInjury = (typeof WORKOUT_INJURIES)[number];
 
 /** Why a weekly check-in held the plan steady instead of recalibrating. */
-export const CHECK_IN_HOLD_REASONS = ["cold_start", "low_weigh_ins", "low_log_coverage", "no_recent_weight"] as const;
+export const CHECK_IN_HOLD_REASONS = ["cold_start", "low_weigh_ins", "needs_more_span", "low_log_coverage", "no_recent_weight"] as const;
 export type CheckInHoldReason = (typeof CHECK_IN_HOLD_REASONS)[number];
 
 type CheckInSummaryBase = {

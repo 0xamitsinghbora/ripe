@@ -25,6 +25,9 @@ function rateText(rate: number, unit: WeightUnit): string {
 export function formatCheckInFallbackNarrative(summary: WeeklyCheckInSummary, unit: WeightUnit = "kg"): string {
   const { kcal, protein_g } = summary.new_daily_targets;
   if (summary.status === "insufficient_data") {
+    if (summary.reason === "needs_more_span") {
+      return `Your target stays at ${kcal} kcal and ${protein_g} g protein a day. Keep logging a few more days so we have a full span of steady weigh-ins.`;
+    }
     return `Your target stays at ${kcal} kcal and ${protein_g} g protein a day. Weigh in and log your meals on most days, and we can fit it to you.`;
   }
   const isLbs = unit === "lbs";
@@ -46,6 +49,8 @@ export function heldCheckInTitle(summary: WeeklyCheckInSummary): string {
     case "low_weigh_ins":
     case "no_recent_weight":
       return "A few more weigh-ins needed";
+    case "needs_more_span":
+      return "Still gathering your trend";
     case "low_log_coverage":
       return "A few more logged days needed";
     default:
