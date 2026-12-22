@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { firstTarget, formatLoad, isBodyweight, isTimed, repsAfterSwap, setsLine, steppedWeight, weightHint } from "./loads";
+import { firstTarget, formatLoad, isBodyweight, isTimed, loadMultiplier, repsAfterSwap, setsLine, steppedWeight, weightHint } from "./loads";
 
 describe("loads", () => {
   it("writes a set line", () => {
@@ -37,6 +37,13 @@ describe("loads", () => {
     assert.equal(weightHint({ equipment: "Kettlebell", exerciseName: "Kettlebell Press" }), "Per kettlebell");
     assert.equal(weightHint({ equipment: "Dumbbell", exerciseName: "Goblet Squat" }), undefined);
     assert.equal(weightHint({ equipment: "Barbell", exerciseName: "Bench Press" }), undefined);
+  });
+  it("multiplies volume by 2 only for bilateral per-hand lifts (ISSUE-0104)", () => {
+    assert.equal(loadMultiplier({ equipment: "Dumbbell", exerciseName: "Dumbbell Bench Press" }), 2);
+    assert.equal(loadMultiplier({ equipment: "Kettlebell", exerciseName: "Kettlebell Press" }), 2);
+    assert.equal(loadMultiplier({ equipment: "Dumbbell", exerciseName: "Single-Arm Dumbbell Row" }), 1);
+    assert.equal(loadMultiplier({ equipment: "Dumbbell", exerciseName: "Goblet Squat" }), 1);
+    assert.equal(loadMultiplier({ equipment: "Barbell", exerciseName: "Bench Press" }), 1);
   });
 });
 
