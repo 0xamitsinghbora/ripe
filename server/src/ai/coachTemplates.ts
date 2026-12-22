@@ -7,6 +7,9 @@ type CoachTemplateInput = Pick<CoachAskRequest, "question" | "persona" | "contex
 const OFF_TOPIC_RE = /\b(politic|election|prime minister|president|stock market|crypto|bitcoin|javascript|python|typescript|write code|homework|essay)\b/i;
 const WATER_RE = /\b(water|hydrat|drink enough|ml left|litres?|liters?)\b/i;
 const RECALIBRATION_RE = /\b(why didn'?t .* (calori|tdee|target|burn)|recalibrat|check-?in|water day|cold[- ]start|14 days?)\b/i;
+const PERIOD_WATER_RE = /\b(?:period|cycle|pms|menstrua\w*)\b/i;
+const SODIUM_WATER_RE = /\b(?:sodium|salty|salt|cheat meal|eating out|takeout)\b/i;
+const WEIGHT_SPIKE_RE = /\b(?:weight|scale|jumped|gain(?:ed|ing)?|spike|up|bloat\w*|water)\b/i;
 const PROTEIN_OR_DAY_RE = /\b(protein|calori|kcal|macro|remaining|ahead|what should i eat|tonight|skip(?:ped)?|hit my)\b/i;
 /** What the daily summary answers: what to eat now, or how today's numbers stand. */
 const WHAT_TO_EAT_RE = /\b(what (?:should|can|do) i (?:eat|have)|what to eat|on track)\b/i;
@@ -42,6 +45,14 @@ export function tryCoachTemplate(
   // 2. Deterministic TDEE / check-in FAQ (no need to pay Gemini to restate Ripe's check-in rules).
   if (RECALIBRATION_RE.test(q)) {
     return "Ripe holds calorie changes until enough clean weigh-ins settle your trend (14 days cold-start, or 21 days when weight swings are noisy or during period water retention). Keep logging meals accurately and step on the scale under the same morning routine so your next check-in recalibrates cleanly.";
+  }
+
+  // 2b. Reassurance templates for common transient water-weight jumps.
+  if (PERIOD_WATER_RE.test(q) && WEIGHT_SPIKE_RE.test(q) && !/\b(?:workout|exercise|train|cramp)/i.test(q)) {
+    return "A 1–2 kg jump around your period is almost always water retention, not fat gain—hormone shifts hold extra fluid for a few days. Ripe masks those water days so they don't distort your trend or calorie target. Keep steady hydration, gentle movement, and normal meals; it settles within a few days.";
+  }
+  if (SODIUM_WATER_RE.test(q) && WEIGHT_SPIKE_RE.test(q)) {
+    return "A sudden scale jump after a salty or restaurant meal is temporary water weight from sodium and extra glycogen, not fat—you'd need ~7,700 extra kcal to gain 1 kg of fat. Return to your regular meals, drink plenty of water, and check your 7-day trend in a couple of days.";
   }
 
   // 3. Deterministic hydration check grounded in today's water target.
