@@ -1,4 +1,4 @@
-import { FootprintsIcon, LightbulbIcon, PackageIcon, SmartphoneIcon, type LucideIcon } from "lucide-react-native";
+import { FootprintsIcon, LaptopIcon, LightbulbIcon, PackageIcon, type LucideIcon } from "lucide-react-native";
 import { Platform, StyleSheet, View } from "react-native";
 import Choice from "@/components/ui/Choice";
 import { useOnboardingContext } from "@/context/OnboardingContext";
@@ -11,7 +11,7 @@ import OnboardingNote from "../../OnboardingNote";
 import OnboardingStep from "../../OnboardingStep";
 
 const TILES: Record<DailyMovement, { family: FamilyKey | "neutral"; icon: LucideIcon }> = {
-  desk: { family: "neutral", icon: SmartphoneIcon },
+  desk: { family: "neutral", icon: LaptopIcon },
   walking: { family: "water", icon: FootprintsIcon },
   on_feet: { family: "fiber", icon: FootprintsIcon },
   manual: { family: "carbs", icon: PackageIcon },

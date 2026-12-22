@@ -1,8 +1,11 @@
 import { differenceInCalendarDays } from "date-fns";
 import type { MeasurementSystem, Profile, ProfileData } from "@/shared/domain";
 import { round1 } from "@/shared/math";
+import buildNutritionInputs from "@/shared/nutrition/buildNutritionInputs";
+import { computeEnergy } from "@/shared/nutrition/computeNutritionTargets";
 import { getArrival } from "@/shared/nutrition/planTime";
 import { formatSavedWaist, savedWaist } from "@/lib/body/startMeasurements";
+import { displayedWeeklyRateKg } from "@/lib/nutrition/goalDisplay";
 import { formatWeight } from "@/lib/units/localization";
 
 /** Less than this is a scale's noise, kg. */
@@ -34,10 +37,12 @@ export function shortMonthLabel(at: number, now: number): string {
 
 /** "Losing 0.5 kg a week · day 18": what the plan is doing, and since when. */
 export function profileSubtitle(profile: Profile, now: number): string {
-  const { data, targetHistory } = profile;
+  const { data, targetHistory, targets } = profile;
   if (!data) return "Set up your plan to see your targets";
   const isMoving = data.goalReachedAt === undefined && data.goal !== "maintain" && data.weightChangeRate > 0;
-  const rate = formatWeight(data.weightChangeRate, data.measurementSystem, true);
+  const maintenance = computeEnergy(buildNutritionInputs(data, now)).maintenance;
+  const shownRateKg = displayedWeeklyRateKg(data.weightChangeRate, targets.calories - maintenance);
+  const rate = formatWeight(shownRateKg, data.measurementSystem, true);
   const doing = isMoving ? `${data.goal === "lose" ? "Losing" : "Gaining"} ${rate} a week` : "Keeping your weight";
   // The first target was set the day the plan was made; a phase starts later.
   const starts = [targetHistory?.at(0)?.at, data.phaseStartedAt].filter((at) => at !== undefined);

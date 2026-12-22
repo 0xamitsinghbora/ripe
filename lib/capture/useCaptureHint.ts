@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "react-native-reanimated";
-import { useProfile } from "@/lib/db/hooks";
+import { useProfile, useWeighIns } from "@/lib/db/hooks";
+import { dayOf } from "@/lib/progress/streaks";
 import { formatWeight } from "@/lib/units/localization";
+import { dayRollover } from "@/shared/domain";
 import { hintAt, type HintSet } from "./hints";
 
 const EVERY_MS = 3500;
@@ -10,6 +12,7 @@ const EVERY_MS = 3500;
 export default function useCaptureHint(set: HintSet, paused: boolean): string {
   const [turn, setTurn] = useState(0);
   const { data } = useProfile();
+  const weighIns = useWeighIns();
   const isStill = useReducedMotion() || paused;
   useEffect(() => {
     if (isStill) return;
@@ -21,5 +24,8 @@ export default function useCaptureHint(set: HintSet, paused: boolean): string {
     };
   }, [isStill]);
   const weightLabel = data?.weight ? formatWeight(data.weight, data.measurementSystem) : undefined;
-  return hintAt(set, turn, weightLabel, data?.injuries);
+  const rollover = dayRollover(data);
+  const today = dayOf(Date.now(), rollover);
+  const weighedToday = weighIns.some((w) => dayOf(w.at, rollover) === today);
+  return hintAt(set, turn, weightLabel, data?.injuries, weighedToday);
 }

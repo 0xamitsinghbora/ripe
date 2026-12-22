@@ -39,4 +39,8 @@ describe("capture hints", () => {
     assert.equal(hintAt("training", 1, undefined, ["lower_back_injury"]), "Ask how to warm up");
     assert.equal(hintAt("training", 1), "Ask how to squat");
   });
+
+  it("skips the weight-logging hint when weight is already logged today", () => {
+    assert.notEqual(hintAt("day", 4, "82 kg", undefined, true), "Log weight 82 kg");
+  });
 });

@@ -133,9 +133,11 @@ export function toGrams(unit: FoodUnit, amount: number): number {
   return round1(amount * unit.gramsPerUnit);
 }
 
-/** Rounds an amount the way people say it: half pieces, round ml and grams. */
+/** Rounds an amount the way people say it: whole pieces >= 2, half below, round ml and grams. */
 export function roundAmount(unit: AmountUnit, amount: number): number {
-  if (unit === "piece" || unit === "slice") return Math.round(amount * 2) / 2;
+  if (unit === "piece" || unit === "slice") {
+    return amount >= 2 ? Math.round(amount) : Math.round(amount * 2) / 2;
+  }
   if (amount >= 1000) return Math.round(amount / 50) * 50;
   if (unit === "ml" && amount >= 100) return Math.round(amount / 10) * 10;
   if (amount >= 100) return Math.round(amount / 5) * 5;
