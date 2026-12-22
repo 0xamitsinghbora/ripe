@@ -16,4 +16,9 @@ void test("applies +15% climate uplift only in warm regions and enforces floor/c
   assert.equal(computeHydrationTarget(60, "female", { country: "US", maternity: "pregnant" }), 2400);
   assert.equal(computeHydrationTarget(60, "female", { country: "US", maternity: "breastfeeding" }), 2800);
   assert.equal(computeHydrationTarget(120, "female", { country: "IN", maternity: "breastfeeding" }), 4500);
+
+  // Cycle-phase water boost (ISSUE-0093) respects bounds and rounding
+  assert.equal(computeHydrationTarget(60, "female", { country: "US", phaseWaterMl: 200 }), 2300);
+  assert.equal(computeHydrationTarget(60, "female", { country: "US", phaseWaterMl: 250 }), 2350);
+  assert.equal(computeHydrationTarget(120, "female", { country: "IN", phaseWaterMl: 250 }), 4000);
 });

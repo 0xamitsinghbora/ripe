@@ -14,7 +14,7 @@
  * the plan's foods are what a day's meals hold.
  */
 
-import type { FdcRawNutrients, MacroNutrients, MenopauseStage } from "../domain";
+import type { CycleSubPhase, FdcRawNutrients, MacroNutrients, MenopauseStage } from "../domain";
 import { FOOD_NUTRIENTS } from "./foodNutrients";
 
 export type NutrientGroup = "carbs" | "fiber" | "fats" | "aminoAcids" | "vitamins" | "minerals" | "other";
@@ -159,6 +159,8 @@ type TargetPerson = {
   /** The day's calories; fat limits are shares of them. */
   kcal: number;
   menopauseStage?: MenopauseStage;
+  /** Current menstrual cycle phase (device-local); menstrual bumps iron target by +3 mg. */
+  cycleSubPhase?: CycleSubPhase;
 };
 
 /**
@@ -274,6 +276,9 @@ export function dailyNutrientTargets(person: TargetPerson): NutrientTargets {
     targets.calcium = { ...targets.calcium, min: 1200 };
     targets.vitD = { ...targets.vitD, min: 20 };
     targets.iron = { ...targets.iron, min: 19 };
+  } else if (person.sex === "female" && person.cycleSubPhase === "menstrual") {
+    const baseIron = targets.iron?.min ?? 29;
+    targets.iron = { ...targets.iron, min: Math.min(UPPER_LIMIT.iron ?? 45, baseIron + 3) };
   }
 
   const weight = person.weightKg ?? (person.sex === "female" ? REFERENCE_WEIGHT_KG.female : REFERENCE_WEIGHT_KG.male);

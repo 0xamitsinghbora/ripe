@@ -22,6 +22,10 @@ export function setOffersLighterWorkouts(offersLighterWorkouts: boolean): void {
   store.save({ ...store.get(), offersLighterWorkouts });
 }
 
+export function setAdjustTargetsByPhase(adjustTargetsByPhase: boolean): void {
+  store.save({ ...store.get(), adjustTargetsByPhase });
+}
+
 export function setUsualCycleDays(usualCycleDays: number | undefined): void {
   store.save({ ...store.get(), usualCycleDays });
 }

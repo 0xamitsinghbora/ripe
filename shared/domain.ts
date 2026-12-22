@@ -658,6 +658,9 @@ export type MealCook = (typeof MEAL_COOKS)[number];
 export const MENOPAUSE_STAGES = ["perimenopause", "menopause"] as const;
 export type MenopauseStage = (typeof MENOPAUSE_STAGES)[number];
 
+export const CYCLE_SUB_PHASES = ["menstrual", "follicular", "ovulation", "luteal"] as const;
+export type CycleSubPhase = (typeof CYCLE_SUB_PHASES)[number];
+
 /** Food options while travelling: never alters home kitchen settings. */
 export const TRAVEL_FOOD_SETUPS = ["dining_out", "kettle_no_stove", "kitchen"] as const;
 export type TravelFoodSetup = (typeof TRAVEL_FOOD_SETUPS)[number];

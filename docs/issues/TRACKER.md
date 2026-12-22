@@ -6,7 +6,7 @@ Central tracker for all E2E and QA issues. Each issue has its own detailed file 
 
 - **Last updated:** 2026-12-22
 - **Source run:** Release APK v1.2.1 (`assembleRelease`, commit `a59eeb6`, `RIPE_API_URL=http://192.168.1.32:8000`, `257,288,899` bytes, built `2026-12-22 17:59:14`) installed and run end-to-end on the `Small_Phone` Android 36 emulator (`emulator-5554`, `720×1280 @ 320dpi`, Dark & Light Mode) against live local server `http://127.0.0.1:8000` (Docker Postgres 16, Valkey 8, RustFS S3 healthy; `13,692` FDC + `1,542` Indian foods, `20,595` prebuilt recipes, Gemini `gemini-3.5-flash-lite`, `everyonePro: true`).
-- **Open issues:** **0** (`P0`: 0, `P1`: 0, `P2`: 0) · **By design / deferred:** **2** (`wontfix`)
+- **Open issues:** **0** (`P0`: 0, `P1`: 0, `P2`: 0) · **By design / deferred:** **1** (`wontfix`)
 
 ### Test Personas
 - **Male:** Arjun, 28 y/o (`1998-06-15`), `165 cm` (`1.65 m`), `82 kg`, waist `94 cm`, `moderately_active`, `desk`, beginner, `lose` (`71 kg`, `0.5 kg/wk`), `none` (non-veg), `indian`, `₹7,500/mo`. Target `2,079 kcal` (`94 g` protein ramping to `142 g`, `311 g` carbs, `51 g` fat, fibre `21–58 g` ramping to `29–58 g`). Plus edge cases: bulk (`24yo 1.78m 68kg`), senior (`65yo`), teen (`16yo`), obese (`115kg`), lean (`58kg`), `vegetarian`, `vegan`, `jain`, `eggetarian`, shoulder/lower-back injuries, Christmas Dec 25 banking.
@@ -35,7 +35,6 @@ Central tracker for all E2E and QA issues. Each issue has its own detailed file 
 
 | ID | Priority | Status | Persona | Issue |
 | --- | --- | --- | --- | --- |
-| [ISSUE-0093](./issue-0093.md) | P3 | wontfix | Female | Daily calorie, macro, hydration, and iron targets do not dynamically shift by cycle phase (follicular/ovulation/luteal) — only life-stage targets change |
 | [ISSUE-0094](./issue-0094.md) | P3 | wontfix | Female | No fertility/ovulation prediction or multi-cycle calendar view |
 
 ---
