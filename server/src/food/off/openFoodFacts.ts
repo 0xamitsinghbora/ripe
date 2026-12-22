@@ -158,7 +158,7 @@ export async function fetchOpenFoodFactsProduct(
       url.searchParams.set("fields", fields);
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => { controller.abort(); }, 10000);
+      const timeoutId = setTimeout(() => { controller.abort(); }, 4500);
 
       const response = await fetch(url.toString(), {
         headers: {
