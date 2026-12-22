@@ -19,6 +19,19 @@ export function weightHint(exercise: { equipment: string; exerciseName?: string 
   return undefined;
 }
 
+const UNILATERAL_NAME_RE = /\b(?:single[- ]arm|one[- ]arm|single[- ]leg|one[- ]leg|unilateral|concentration)\b/i;
+
+/**
+ * Multiplier for total volume tonnage: 2 for bilateral per-hand dumbbell or
+ * kettlebell lifts (e.g. Dumbbell Bench Press), 1 for unilateral, goblet,
+ * pullover, barbell, cable, machine, and bodyweight lifts.
+ */
+export function loadMultiplier(exercise: { equipment: string; exerciseName?: string }): 1 | 2 {
+  if (!weightHint(exercise)) return 1;
+  if (UNILATERAL_NAME_RE.test(exercise.exerciseName ?? "")) return 1;
+  return 2;
+}
+
 /** Sets counted in seconds (a plank), not reps. */
 export function isTimed(exercise: { exerciseName: string; exerciseId?: string; targetReps?: string }): boolean {
   if (exercise.targetReps && /\bsec/i.test(exercise.targetReps)) return true;

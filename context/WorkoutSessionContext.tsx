@@ -24,7 +24,7 @@ import { DEFAULT_REST_SECONDS, applySetUpdates, hasLoggedSets, isSetLogged } fro
 import { haptic } from "@/lib/ui/haptics";
 import { currentExercise, exerciseAfter, restLeft, swapInSession, undoSwap, upNext, workoutEnd } from "@/lib/workout/liveSession";
 import { lastPerformance } from "@/lib/workout/lastPerformance";
-import { firstTarget, isTimed } from "@/lib/workout/loads";
+import { firstTarget, isTimed, loadMultiplier } from "@/lib/workout/loads";
 import type { CatalogExercise } from "@/lib/workout/workoutCatalog";
 import type { VoiceWorkoutParseResponse } from "@/shared/api";
 import type { LiveShorthandResult } from "@/shared/planning";
@@ -316,10 +316,11 @@ export default function WorkoutSessionProvider({ children }: { children: React.R
       for (const ex of baseSession.exercises) {
         let maxWeightInSession = 0;
         const timed = isTimed(ex);
+        const multiplier = loadMultiplier(ex);
         for (const s of ex.sets) {
           // Bodyweight sets count too; only seconds aren't reps.
           if (isSetLogged(s)) {
-            totalVolume += s.weight * s.reps;
+            totalVolume += s.weight * s.reps * multiplier;
             totalSets += 1;
             if (!timed) totalReps += s.reps;
             if (s.weight > maxWeightInSession) {
