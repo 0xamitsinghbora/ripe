@@ -65,10 +65,10 @@ npm run android               # build & run on connected local Android device
 npm run e2e:flow -- <id>      # Maestro E2E flow (needs npm run e2e:server + RIPE_E2E=1 build)
 ```
 
-## 5. Local Android Verification (No Simulators)
+## 5. Local Android Verification
 
-- **Never** boot an Android emulator, iOS simulator, or run `@expo/agent-cli` / `smoke` commands. Development is 100% local on a physical Android device.
-- After UI changes, run `npm run typecheck` and `npm run lint`, then verify on the connected local Android device:
+- **Never** use Expo cloud builds/emulators (EAS Simulator, `@expo/agent-cli`, or `smoke` commands). Local Android emulators and physical Android devices over ADB are allowed.
+- After UI changes, run `npm run typecheck` and `npm run lint`, then verify on the connected local Android device or local emulator:
 - If ADB is attached (`adb devices`), capture a screenshot with `adb exec-out screencap -p > /tmp/screen.png` and inspect it for text contrast on colored cards, safe-area clipping, and spacing alignment.
 - If no device is attached over ADB, report the check results and let the user verify visually on their device.
 
