@@ -589,6 +589,14 @@ test("getAdaptationStepUpdate advances targets on Week 2+ and respects custom ma
 
   assert.equal(getAdaptationStepUpdate({ profile, now: start + 2 * DAY }), undefined);
 
+  // Logging higher protein on Days 1-2 must not jump Week 1 targets on Day 3 (ISSUE-0084).
+  const dayMeals = [1, 2].map((d) => ({
+    status: "done" as const,
+    createdAt: start + d * DAY,
+    totalMacros: { calories: 2050, protein: 115, carbs: 250, fat: 55 },
+  }));
+  assert.equal(getAdaptationStepUpdate({ profile, meals: dayMeals, now: start + 3 * DAY }), undefined);
+
   const w2Step = getAdaptationStepUpdate({ profile, now: start + 7 * DAY });
   assert.ok(w2Step !== undefined);
   assert.equal(w2Step.week, 2);

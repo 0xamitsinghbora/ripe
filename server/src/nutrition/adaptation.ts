@@ -88,6 +88,10 @@ export function getAdaptationStepUpdate(params: {
   const detail = getProfileAdaptation(profile, meals, now);
   if (!detail) return undefined;
 
+  // Never leapfrog protein targets inside Week 1 based on a couple of logged days;
+  // step-ups happen cleanly on week boundaries (Week 2 -> Week 3 -> Full).
+  if (detail.adaptation.week === 1) return undefined;
+
   const next = detail.targets;
   if (
     next.protein === oldTargets.protein &&

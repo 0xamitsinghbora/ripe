@@ -159,9 +159,9 @@ const BASELINE_FIBER_PER_1000_KCAL = 8;
 const BASELINE_PREBIOTIC_G = 1.5;
 
 const FIBER_SOLVER_MAX_RATIO_BY_WEEK: Record<AdaptationWeek, number> = {
-  1: 1.5,
-  2: 1.65,
-  3: 1.85,
+  1: 1.35,
+  2: 1.5,
+  3: 1.7,
   4: 2,
 };
 
