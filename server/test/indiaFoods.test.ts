@@ -6,6 +6,7 @@ import { nameVariants, tokens } from "../src/food/india/names";
 import parseDescription from "../src/food/meal/parseDescription";
 import { applyCorrectionRules } from "../src/food/meal/applyCorrection";
 import { pinnedFdcId } from "../src/food/fdc/queryPins";
+import { amountParts } from "../../shared/food/foodUnits";
 
 const store = await loadIndiaStore(path.join(import.meta.dirname, "..", "data", "food"));
 
@@ -153,6 +154,19 @@ describe("indian food matching", () => {
     assert.equal(resolve("full cream milk"), "ifct:L001");
     assert.equal(resolve("grilled chicken breast"), "fdc:171534");
     assert.equal(pinnedFdcId("chicken breast, grilled"), 171534);
+  });
+
+  test("correction 'Actually 2 marie biscuits' sets 14 g / 2 pcs (ISSUE-0103)", () => {
+    const result = applyCorrectionRules(
+      [{ name: "Chai", grams: 240 }, { name: "Marie biscuit", grams: 200 }],
+      "Actually 2 marie biscuits",
+    );
+    assert.equal(result.understood, true);
+    const marie = result.items.find((i) => /marie/i.test(i.name));
+    assert.ok(marie);
+    assert.equal(marie.grams, 14);
+    assert.equal(marie.pieces, 2);
+    assert.deepEqual(amountParts(marie.name, marie.grams), { value: 2, unit: "piece" });
   });
 
   test("soaked poha recipes restore missing soaking water (not dry flakes)", () => {
