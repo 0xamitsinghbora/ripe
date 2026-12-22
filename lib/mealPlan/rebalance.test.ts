@@ -35,16 +35,16 @@ void test("a heavy lunch makes what's left lighter", () => {
 
 void test("a skipped breakfast makes the rest a little bigger", () => {
   const out = rebalanceDay({ meals: day, isAhead: (i) => i > 0, eatenKcal: 0, targetKcal: 2000 });
-  // 2000 / 1500, portions on 5 g steps.
-  assert.ok(Math.abs(out.scale - 4 / 3) < 1e-9);
-  assert.equal(out.meals[1].foods[0].grams, 135);
+  // 2000 / 1500 = 1.33, capped at MAX_SCALE (1.25) so single meals stay realistic.
+  assert.equal(out.scale, MAX_SCALE);
+  assert.equal(out.meals[1].foods[0].grams, 125);
   assert.equal(out.meals[0], day[0]);
 });
 
 void test("never past the most a meal may grow", () => {
   const out = rebalanceDay({ meals: day, isAhead: (i) => i === 3, eatenKcal: 200, targetKcal: 2000 });
   assert.equal(out.scale, MAX_SCALE);
-  assert.equal(out.meals[3].foods[0].grams, 150);
+  assert.equal(out.meals[3].foods[0].grams, 125);
 });
 
 void test("nothing ahead, or no target: the day stands", () => {

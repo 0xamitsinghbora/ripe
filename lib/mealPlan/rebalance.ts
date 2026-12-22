@@ -9,7 +9,7 @@ import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 const REBALANCE_RANGE = 0.07;
 /** The least and most a meal's portions are scaled to: a dinner stays a dinner. */
 export const MIN_SCALE = 0.6;
-export const MAX_SCALE = 1.5;
+export const MAX_SCALE = 1.25;
 
 /**
  * Today's plan after every log: what's eaten (planned or not) and what's
