@@ -29,10 +29,17 @@ const HALVE_PATTERN = /^(?:half|halve)\s+(?:of\s+)?(?:the\s+)?(.+)$/;
 const DOUBLE_PATTERN = /^(?:double|twice)\s+(?:the\s+)?(.+)$/;
 /** An amount: a number, or a word one ("half", "a", "two"). */
 const AMOUNT = String.raw`(?:\d|half\b|an?\b|one\b|two\b|three\b|four\b|five\b)`;
+const LEADING_HEDGE = /^(?:actually|only|just|about|around|really|it(?:'s|\s+was|\s+is))\s+/;
 /** "dal is 200 g" / "the rice was 2 katori" / "make the dal 1 bowl" / "dal should be 150g". */
 const SET_PATTERN = new RegExp(
   String.raw`^(?:make\s+(?:the\s+|my\s+)?(.+?)|(?:the\s+|my\s+)?(.+?)\s+(?:is|was|were|are|=|should be))\s+(?:actually\s+|about\s+|around\s+|only\s+|just\s+)?(${AMOUNT}.*)$`
 );
+
+function stripHedges(text: string): string {
+  let out = text.trim();
+  while (LEADING_HEDGE.test(out)) out = out.replace(LEADING_HEDGE, "").trim();
+  return out;
+}
 
 function normalize(text: string): string {
   return text.toLowerCase().replace(/\s+/g, " ").trim();
@@ -161,6 +168,30 @@ export function applyCorrectionRules(previousItems: DetectedItem[], correction: 
   const remove = REMOVE_PATTERN.exec(text);
   const set = remove || ADD_PATTERN.test(text) ? null : setAmount(previousItems, text);
   if (set) return { items: set, understood: true };
+
+  // "actually 3 boiled eggs and only half bowl poha": update matching items in place.
+  if (!remove && !ADD_PATTERN.test(text) && /^(?:actually|only|just|about|around)\b/.test(text)) {
+    const clauses = text.split(/\s*(?:,|;|\band\b)\s*/).map(stripHedges).filter(Boolean);
+    let updated = [...previousItems];
+    let hitAny = false;
+    for (const clause of clauses) {
+      const parsed = parseDescription(clause).items;
+      if (parsed.length !== 1 || parsed[0].estimated || !(parsed[0].grams > 0)) continue;
+      const target = parsed[0];
+      if (!updated.some((item) => matches(item, target.name))) continue;
+      updated = updated.map((item) => {
+        if (!matches(item, target.name)) return item;
+        const { pieces: _pieces, estimated: _estimated, ...rest } = item;
+        return {
+          ...rest,
+          grams: Math.min(MAX_GRAMS, Math.round(target.grams)),
+          ...(target.pieces !== undefined ? { pieces: target.pieces } : {}),
+        };
+      });
+      hitAny = true;
+    }
+    if (hitAny) return { items: updated, understood: true };
+  }
 
   if (remove) {
     const kept = previousItems.filter((item) => !matches(item, remove[1]));

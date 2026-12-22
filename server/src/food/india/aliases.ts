@@ -77,9 +77,11 @@ export const INDIA_ALIASES: Record<string, string> = {
   sprouts: "indb:ASC259",
   "sprouts salad": "indb:ASC259",
 
-  // Eggs: as eaten, not IFCT's raw egg.
-  egg: "indb:ASC056",
-  "boiled egg": "indb:ASC056",
+  // Eggs: as eaten. indb:ASC056 has corrupted diluted macros (46 kcal / 4.4 g P),
+  // so pin to USDA whole hard-boiled egg (150 kcal / 12.6 g P per 100 g).
+  egg: "fdc:173424",
+  "boiled egg": "fdc:173424",
+  "ubla anda": "fdc:173424",
 
   // Dairy. IFCT analyses milk but not curd or ghee: USDA's are used.
   milk: "ifct:L002",
