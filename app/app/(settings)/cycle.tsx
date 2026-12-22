@@ -3,6 +3,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { LockIcon, Trash2Icon } from "lucide-react-native";
 import { parseISO } from "date-fns";
+import CycleCalendar from "@/components/cycle/CycleCalendar";
 import { CONCERN_COPY, FLOW_LABELS, STAGE_LABELS, STAGE_NOTES, SYMPTOM_LABELS } from "@/components/cycle/cycleCopy";
 import CycleNow from "@/components/cycle/CycleNow";
 import LogPeriodSheet from "@/components/cycle/LogPeriodSheet";
@@ -46,8 +47,8 @@ const shortDate = (key: string) => formatLocalDate(parseISO(key), { day: "numeri
 
 /**
  * YU-05. Opt-in and on this phone only: a weight jump around a period is read
- * as water, and Train offers a lighter session. No predictions beyond the next
- * period, no fertility features.
+ * as water, Train offers a lighter session, daily targets adapt softly by phase,
+ * and the multi-cycle calendar shows estimated ovulation and fertile windows.
  */
 export default function CycleScreen() {
   const { color } = useColors();
@@ -92,6 +93,9 @@ export default function CycleScreen() {
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right", "bottom"] }}>
         <View style={styles.stack}>
           {phase ? <CycleNow phase={phase} isPcos={isPcos} adjustment={phaseAdjustment} /> : null}
+          {log.enabled && stage !== "menopause" && log.periods.length > 0 ? (
+            <CycleCalendar log={log} stage={stage} isPcos={isPcos} isIrregular={concern === "irregular"} now={now} />
+          ) : null}
 
           {concern ? (
             <Surface style={styles.concern} accessibilityRole="summary">

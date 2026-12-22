@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
+import { addDays, differenceInCalendarDays, endOfMonth, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import type { CycleSubPhase, MaternityStage, MenopauseStage, WeightUnit } from "@/shared/domain";
 import { median } from "@/shared/math";
 
@@ -293,4 +293,111 @@ export function cycleTargetAdjustmentForDay(
     return undefined;
   }
   return cycleTargetAdjustment(cyclePhase(log.periods, atMs, person?.menopauseStage, log.usualCycleDays), person);
+}
+
+/** How many upcoming cycles the multi-cycle calendar projects ahead. */
+const PREDICTED_CYCLES_AHEAD = 6;
+
+/** Estimated ovulation date (~14 days before the next expected period). */
+export function ovulationDate(
+  periods: readonly PeriodEntry[],
+  stage?: MenopauseStage,
+  fallbackDays?: number,
+): Date | undefined {
+  const next = nextPeriodStart(periods, stage, fallbackDays);
+  if (!next) return undefined;
+  const length = cycleLength(periods, stage, fallbackDays);
+  const offset = Math.min(LUTEAL_DAYS, Math.max(0, length - PERIOD_DAYS - 2));
+  return addDays(next, -offset);
+}
+
+export type FertileWindow = {
+  start: Date;
+  end: Date;
+  ovulation: Date;
+};
+
+/** Estimated fertile window: 5 days before through 1 day after estimated ovulation. */
+export function fertileWindow(
+  periods: readonly PeriodEntry[],
+  stage?: MenopauseStage,
+  fallbackDays?: number,
+): FertileWindow | undefined {
+  const ovulation = ovulationDate(periods, stage, fallbackDays);
+  if (!ovulation) return undefined;
+  return { start: addDays(ovulation, -5), end: addDays(ovulation, 1), ovulation };
+}
+
+export type CycleCalendarDayKind = "logged_period" | "predicted_period" | "ovulation" | "fertile" | "none";
+
+export type CycleCalendarDay = {
+  dateKey: string;
+  dayOfMonth: number;
+  inMonth: boolean;
+  isToday: boolean;
+  kind: CycleCalendarDayKind;
+};
+
+/**
+ * Builds a Monday-first 7-column calendar grid for `month` (0-indexed) with
+ * logged periods and up to 6 predicted upcoming cycles (period, fertile window, ovulation).
+ */
+export function cycleCalendarMonth(
+  year: number,
+  month: number,
+  log: Pick<CycleLog, "periods" | "usualCycleDays">,
+  nowMs: number,
+  stage?: MenopauseStage,
+): CycleCalendarDay[] {
+  const logged = new Set<string>();
+  for (const p of log.periods) {
+    const start = parseISO(p.start);
+    for (let i = 0; i < PERIOD_DAYS; i++) logged.add(dayKeyOf(addDays(start, i)));
+  }
+
+  const predicted = new Set<string>();
+  const ovulations = new Set<string>();
+  const fertiles = new Set<string>();
+
+  if (stage !== "menopause" && log.periods.length > 0) {
+    const length = cycleLength(log.periods, stage, log.usualCycleDays);
+    const firstNext = nextPeriodStart(log.periods, stage, log.usualCycleDays);
+    const lutealOffset = Math.min(LUTEAL_DAYS, Math.max(0, length - PERIOD_DAYS - 2));
+    if (firstNext) {
+      for (let c = 0; c < PREDICTED_CYCLES_AHEAD; c++) {
+        const start = addDays(firstNext, c * length);
+        for (let i = 0; i < PERIOD_DAYS; i++) predicted.add(dayKeyOf(addDays(start, i)));
+        const ov = addDays(start, -lutealOffset);
+        ovulations.add(dayKeyOf(ov));
+        for (let d = -5; d <= 1; d++) fertiles.add(dayKeyOf(addDays(ov, d)));
+      }
+    }
+  }
+
+  const todayKey = dayKeyOf(new Date(nowMs));
+  const firstOfMonth = startOfMonth(new Date(year, month, 1));
+  const lastOfMonth = endOfMonth(firstOfMonth);
+  const gridStart = startOfWeek(firstOfMonth, { weekStartsOn: 1 });
+  const totalDays = Math.ceil((differenceInCalendarDays(lastOfMonth, gridStart) + 1) / 7) * 7;
+
+  return Array.from({ length: totalDays }, (_, i) => {
+    const date = addDays(gridStart, i);
+    const dateKey = dayKeyOf(date);
+    const kind: CycleCalendarDayKind = logged.has(dateKey)
+      ? "logged_period"
+      : predicted.has(dateKey)
+        ? "predicted_period"
+        : ovulations.has(dateKey)
+          ? "ovulation"
+          : fertiles.has(dateKey)
+            ? "fertile"
+            : "none";
+    return {
+      dateKey,
+      dayOfMonth: date.getDate(),
+      inMonth: date.getMonth() === month && date.getFullYear() === year,
+      isToday: dateKey === todayKey,
+      kind,
+    };
+  });
 }

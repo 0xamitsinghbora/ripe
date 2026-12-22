@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { dailyNutrientTargets } from "@/shared/plans/nutrients";
 import {
   canLogPeriod,
+  cycleCalendarMonth,
   cycleConcern,
   cycleHeadline,
   cycleLength,
@@ -13,8 +14,10 @@ import {
   cycleValue,
   cycleWaterNote,
   dayKeyOf,
+  fertileWindow,
   isWaterDay,
   nextPeriodStart,
+  ovulationDate,
   withPeriod,
   withoutPeriod,
 } from "./cycle";
@@ -183,4 +186,41 @@ void test("cycle sub-phases and dynamic daily target adjustments (ISSUE-0093)", 
   assert.equal(baseIron, 29);
   assert.equal(menstrualIron, 32);
   assert.equal(dailyNutrientTargets({ sex: "female", kcal: 1800, menopauseStage: "menopause", cycleSubPhase: "menstrual" }).iron?.min, 19);
+});
+
+void test("ovulation prediction, fertile window, and multi-cycle calendar (ISSUE-0094)", () => {
+  // 30-day usual cycle, last period 2026-11-29 -> next 2026-12-29 -> ovulation 2026-12-15
+  const ov = ovulationDate(periods);
+  assert.equal(ov && dayKeyOf(ov), "2026-12-15");
+
+  const window = fertileWindow(periods);
+  assert.equal(window && dayKeyOf(window.start), "2026-12-10");
+  assert.equal(window && dayKeyOf(window.ovulation), "2026-12-15");
+  assert.equal(window && dayKeyOf(window.end), "2026-12-16");
+
+  // Calendar grid for December 2026 (Monday-first: starts 2026-11-30) marks logged period, fertile window, ovulation, and predicted next period.
+  const dec = cycleCalendarMonth(2026, 11, { periods }, at(2026, 12, 15));
+  assert.equal(dec.length % 7, 0);
+  const byKey = new Map(dec.map((d) => [d.dateKey, d]));
+  assert.equal(byKey.get("2026-11-30")?.kind, "logged_period");
+  assert.equal(byKey.get("2026-12-03")?.kind, "logged_period");
+  assert.equal(byKey.get("2026-12-10")?.kind, "fertile");
+  assert.equal(byKey.get("2026-12-15")?.kind, "ovulation");
+  assert.equal(byKey.get("2026-12-15")?.isToday, true);
+  assert.equal(byKey.get("2026-12-16")?.kind, "fertile");
+  assert.equal(byKey.get("2026-12-29")?.kind, "predicted_period");
+
+  // Multi-cycle lookahead projects future cycles (Jan 2027).
+  const jan = cycleCalendarMonth(2027, 0, { periods }, at(2026, 12, 15));
+  const janByKey = new Map(jan.map((d) => [d.dateKey, d]));
+  assert.equal(janByKey.get("2027-01-14")?.kind, "ovulation");
+  assert.equal(janByKey.get("2027-01-28")?.kind, "predicted_period");
+
+  // Menopause hides predictions & ovulation.
+  assert.equal(ovulationDate(periods, "menopause"), undefined);
+  assert.equal(fertileWindow(periods, "menopause"), undefined);
+  const menoDec = cycleCalendarMonth(2026, 11, { periods }, at(2026, 12, 15), "menopause");
+  assert.equal(menoDec.some((d) => d.kind === "ovulation" || d.kind === "fertile" || d.kind === "predicted_period"), false);
+  // Logged bleeding remains visible for postmenopausal safety.
+  assert.equal(menoDec.find((d) => d.dateKey === "2026-11-30")?.kind, "logged_period");
 });
