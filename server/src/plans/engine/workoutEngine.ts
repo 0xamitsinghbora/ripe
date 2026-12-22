@@ -31,6 +31,7 @@ const WARM_UP_SECONDS = 5 * 60;
 const CHANGEOVER_SECONDS = 60;
 const MIN_SETS = 2;
 const MAX_SETS = 5;
+const MAX_BEGINNER_SETS = 3;
 const START_SETS = 3;
 /** The first slots of a day are its main lifts: never dropped. */
 const PROTECTED_SLOTS = 2;
@@ -508,8 +509,15 @@ function weeklySets(days: { slots: { ex: LibraryExercise; sets: number }[] }[]):
 }
 
 /** Room for one more set: under the set cap, inside the session time, and no major muscle pushed past its maximum. */
-function canAddSet(day: Day, slot: Slot, totals: Record<Muscle, number>, max: number, budgetSeconds: number): boolean {
-  if (slot.sets >= MAX_SETS) return false;
+function canAddSet(
+  day: Day,
+  slot: Slot,
+  totals: Record<Muscle, number>,
+  max: number,
+  budgetSeconds: number,
+  maxSets = MAX_SETS,
+): boolean {
+  if (slot.sets >= maxSets) return false;
   if (sessionSeconds(day) + slot.rx.workSeconds + slot.rx.rest > budgetSeconds) return false;
   return MAJOR_MUSCLES.every((m) => {
     const gain = slot.ex.primary.includes(m) ? 1 : slot.ex.secondary.includes(m) ? 0.5 : 0;
@@ -568,10 +576,11 @@ function balanceVolume(days: Day[], req: NormalizedWorkoutRequest): void {
     if (trimmed) continue;
 
     const under = MAJOR_MUSCLES.filter((m) => totals[m] < min).sort((a, b) => totals[a] - totals[b]);
+    const maxSets = req.level === "beginner" ? MAX_BEGINNER_SETS : MAX_SETS;
     let added = false;
     for (const muscle of under) {
       const add = all()
-        .filter(({ day, slot }) => slot.ex.primary.includes(muscle) && canAddSet(day, slot, totals, max, budget))
+        .filter(({ day, slot }) => slot.ex.primary.includes(muscle) && canAddSet(day, slot, totals, max, budget, maxSets))
         .sort((a, b) => order(a, b) || a.slot.sets - b.slot.sets).at(0);
       if (add) {
         add.slot.sets++;
@@ -600,8 +609,9 @@ function balancePushPull(days: Day[], req: NormalizedWorkoutRequest): void {
     const spares = (slot: Slot, removed: number) => sparesOthers(slot, removed, totals, floor, max + 2);
 
     if (ratio.pull < ratio.push) {
+      const maxSets = req.level === "beginner" ? MAX_BEGINNER_SETS : MAX_SETS;
       const addPull = all()
-        .filter(({ day, slot }) => isPullExercise(slot.ex) && canAddSet(day, slot, totals, max + 2, budget))
+        .filter(({ day, slot }) => isPullExercise(slot.ex) && canAddSet(day, slot, totals, max + 2, budget, maxSets))
         .sort((a, b) => a.slot.sets - b.slot.sets || isoFirst(b, a))
         .at(0);
       if (addPull) {
@@ -636,8 +646,9 @@ function balancePushPull(days: Day[], req: NormalizedWorkoutRequest): void {
     }
 
     // pull > Math.floor(push * 1.2)
+    const maxSets = req.level === "beginner" ? MAX_BEGINNER_SETS : MAX_SETS;
     const addPush = all()
-      .filter(({ day, slot }) => isPushExercise(slot.ex) && canAddSet(day, slot, totals, max + 2, budget))
+      .filter(({ day, slot }) => isPushExercise(slot.ex) && canAddSet(day, slot, totals, max + 2, budget, maxSets))
       .sort((a, b) => a.slot.sets - b.slot.sets || isoFirst(b, a))
       .at(0);
     if (addPush) {
@@ -698,8 +709,9 @@ function validateWorkoutDays(
     // Below the level's floor is fine only when the sessions are full: no
     // exercise for the muscle has room for another set.
     if (totals[m] < floor) {
+      const maxSets = req.level === "beginner" ? MAX_BEGINNER_SETS : MAX_SETS;
       const roomLeft = days.some((d) =>
-        d.slots.some((s) => s.ex.primary.includes(m) && canAddSet(d as Day, s as Slot, totals, max, budget))
+        d.slots.some((s) => s.ex.primary.includes(m) && canAddSet(d as Day, s as Slot, totals, max, budget, maxSets))
       );
       if (roomLeft) problems.push(`${m} gets ${totals[m]} weekly sets (floor ${floor}) with session time to spare`);
     }
