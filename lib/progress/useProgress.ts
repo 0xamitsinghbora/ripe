@@ -1,5 +1,7 @@
 import { AppState } from "react-native";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
+import { isWaterDay } from "@/lib/body/cycle";
+import { useCycleLog } from "@/lib/body/cycleStore";
 import { useAllMeals, useProfile, useWeighIns } from "@/lib/db/hooks";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
 import { useFocusEffect } from "expo-router";
@@ -44,9 +46,12 @@ export function useWeeklyReport(weeksAgo: number): WeeklyReport {
   const { targets, data } = useProfile();
   const rollover = dayRollover(data);
   const weighIns = useWeighIns();
+  const cycle = useCycleLog();
   const { workoutHistory } = useWorkoutSession();
   const now = useVisitTime();
   const weekStartsOn = getFirstDayOfWeek();
+  const hideWater =
+    data?.sex === "female" && cycle.enabled && cycle.hidesWaterDays !== false && data.menopauseStage !== "menopause";
 
   return useMemo(
     () =>
@@ -60,7 +65,10 @@ export function useWeeklyReport(weeksAgo: number): WeeklyReport {
         rolloverMinutes: rollover,
         now,
         skippedDays: skippedDaySet(now),
+        isWaterDay: hideWater
+          ? (at: number) => isWaterDay(at, cycle.periods, data.menopauseStage, cycle.usualCycleDays)
+          : undefined,
       }),
-    [meals, targets, weighIns, workoutHistory, now, weeksAgo, weekStartsOn, rollover],
+    [meals, targets, weighIns, workoutHistory, now, weeksAgo, weekStartsOn, rollover, hideWater, cycle.periods, cycle.usualCycleDays, data?.menopauseStage],
   );
 }
