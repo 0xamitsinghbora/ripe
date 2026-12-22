@@ -1083,6 +1083,9 @@ function scoreFood(
     // During Weeks 1–3, stop boosting extra high-fibre foods once the ramped daily target is met.
     const wantMoreFiber = (ctx.req.adaptationWeek ?? 4) === 4 || day.fiber < day.fiberTarget;
     if ((wantMoreFiber && food.profile.fiber >= 4) || proteinShare >= 0.22) score += 0.6;
+    if (ctx.req.lifestyleConditions?.length && (spec.role === "fat_add" || food.macrosPer100g.fat >= 8)) {
+      score += 0.8;
+    }
     if (food.macrosPer100g.carbs >= 20 && food.profile.fiber < 2 && (food.profile.sugar >= 6 || /white rice|poha|bread|rusk|namkeen/i.test(food.name))) {
       score -= 1.2;
     }
@@ -2217,7 +2220,8 @@ function validateMeals(
     macros.push(`protein ${totals.protein} g, target ${t.protein} g`);
   }
   if (Math.abs(totals.carbs - t.carbs) > t.carbs * TOLERANCE.carbs) macros.push(`carbs ${totals.carbs} g, target ${t.carbs} g`);
-  if (Math.abs(totals.fat - t.fat) > t.fat * TOLERANCE.fat) macros.push(`fat ${totals.fat} g, target ${t.fat} g`);
+  const fatTol = req.lifestyleConditions?.length && req.diet !== "vegan" ? 0.08 : TOLERANCE.fat;
+  if (Math.abs(totals.fat - t.fat) > t.fat * fatTol) macros.push(`fat ${totals.fat} g, target ${t.fat} g`);
   // Oil and ghee too: a limit the portions keep under, missed only when nothing else fits.
   const fatMax = visibleFatLimit(req);
   const oil = dayVisibleFat(meals);
