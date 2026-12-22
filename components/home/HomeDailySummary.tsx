@@ -10,6 +10,7 @@ import Text from "@/components/ui/Text";
 import { useProfile } from "@/lib/db/hooks";
 import { isGoodDay } from "@/lib/home/greeting";
 import { dayTargetNote } from "@/lib/nutrition/dayTargetNote";
+import { withCalories } from "@/lib/nutrition/rebalanceMacros";
 import { useDayCalorieTarget } from "@/lib/nutrition/useDayCalorieTarget";
 import { space } from "@/lib/ui/tokens";
 import type { Macros } from "@/shared/domain";
@@ -31,6 +32,7 @@ export default function HomeDailySummary({ totalMacros, date, isFirstDay = false
   const { targets } = useProfile();
   const dayTarget = useDayCalorieTarget(date.getTime());
   const target = Math.round(dayTarget.calories);
+  const shownTargets = target !== Math.round(targets.calories) ? withCalories(targets, target) : targets;
   const left = target - Math.round(totalMacros.calories);
   const ratio = target > 0 ? totalMacros.calories / target : 0;
   const percent = Math.round(ratio * 100);
@@ -84,9 +86,9 @@ export default function HomeDailySummary({ totalMacros, date, isFirstDay = false
       >
         {hero}
         <StackRow>
-          <MacroCard family="protein" label="Protein" value={totalMacros.protein} target={targets.protein} />
-          <MacroCard family="carbs" label="Carbs" value={totalMacros.carbs} target={targets.carbs} />
-          <MacroCard family="fat" label="Fat" value={totalMacros.fat} target={targets.fat} />
+          <MacroCard family="protein" label="Protein" value={totalMacros.protein} target={shownTargets.protein} />
+          <MacroCard family="carbs" label="Carbs" value={totalMacros.carbs} target={shownTargets.carbs} />
+          <MacroCard family="fat" label="Fat" value={totalMacros.fat} target={shownTargets.fat} />
         </StackRow>
       </PressableScale>
     </Surface>
