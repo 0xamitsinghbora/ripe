@@ -21,5 +21,5 @@ export default function useCaptureHint(set: HintSet, paused: boolean): string {
     };
   }, [isStill]);
   const weightLabel = data?.weight ? formatWeight(data.weight, data.measurementSystem) : undefined;
-  return hintAt(set, turn, weightLabel);
+  return hintAt(set, turn, weightLabel, data?.injuries);
 }

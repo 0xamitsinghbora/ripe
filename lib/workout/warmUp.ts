@@ -1,11 +1,21 @@
 const UPPER = new Set(["chest", "back", "shoulders", "biceps", "triceps"]);
 const LOWER = new Set(["quads", "hamstrings", "glutes", "calves"]);
 
-/** Two easy moves that wake up the joints this workout uses. */
-export function warmUpMoves(muscleGroups: readonly string[]): string {
+/** Two easy moves that wake up the joints this workout uses, avoiding injured areas. */
+export function warmUpMoves(muscleGroups: readonly string[], injuries?: readonly string[]): string {
   const has = (set: ReadonlySet<string>) => muscleGroups.some((m) => set.has(m.toLowerCase()));
   const upper = has(UPPER);
   const lower = has(LOWER);
+  const badKnee = injuries?.includes("knee_pain") === true;
+  const badBack = injuries?.includes("lower_back_injury") === true;
+  if (badKnee || badBack) {
+    if (upper && lower) {
+      return badKnee && badBack ? "arm circles, march on the spot" : "arm circles, gentle glute bridges";
+    }
+    if (lower) {
+      return badKnee && badBack ? "march on the spot, heel slides" : "gentle glute bridges, heel slides";
+    }
+  }
   if (upper && lower) return "arm circles, slow squats";
   if (lower) return "leg swings, slow squats";
   if (upper) return "arm circles, shoulder rolls";

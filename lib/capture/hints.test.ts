@@ -33,4 +33,10 @@ describe("capture hints", () => {
     assert.equal(hintAt("day", 4, "137 lbs"), "Log weight 137 lbs");
     assert.equal(hintAt("day", 4), "Log weight 72 kg");
   });
+
+  it("avoids squat hint for knee or lower-back injuries (ISSUE-0100)", () => {
+    assert.equal(hintAt("training", 1, undefined, ["knee_pain"]), "Ask how to warm up");
+    assert.equal(hintAt("training", 1, undefined, ["lower_back_injury"]), "Ask how to warm up");
+    assert.equal(hintAt("training", 1), "Ask how to squat");
+  });
 });
