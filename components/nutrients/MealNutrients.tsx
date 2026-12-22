@@ -7,6 +7,8 @@ import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenM
 import { useProfile } from "@/lib/db/hooks";
 import { getProfileAdaptation } from "@/lib/nutrition/adaptation";
 import { nutrientGroups } from "@/lib/nutrition/nutrientRows";
+import { withCalories } from "@/lib/nutrition/rebalanceMacros";
+import { useDayCalorieTarget } from "@/lib/nutrition/useDayCalorieTarget";
 import { space } from "@/lib/ui/tokens";
 import type { Nutrients } from "@/shared/domain";
 import NutrientSection from "./NutrientSection";
@@ -18,12 +20,19 @@ type Props = {
   what: string;
   calories: number;
   nutrients?: Nutrients;
+  /** Epoch ms for the meal's day so daily % respects festival/craving/pause adjustments. */
+  day?: number;
 };
 
 /** Everything known about one meal or one food, against the day's targets. */
-export default function MealNutrients({ title, what, calories, nutrients }: Props) {
+export default function MealNutrients({ title, what, calories, nutrients, day }: Props) {
   const profile = useProfile();
-  const { targets } = profile;
+  const dayTarget = useDayCalorieTarget(day ?? Date.now());
+  const adjustedKcal = Math.round(dayTarget.calories);
+  const targets =
+    adjustedKcal > 0 && adjustedKcal !== Math.round(profile.targets.calories)
+      ? withCalories(profile.targets, adjustedKcal)
+      : profile.targets;
   const fiber = getProfileAdaptation(profile, [])?.fiberBand.min;
   const groups = useMemo(
     () =>

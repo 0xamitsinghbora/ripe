@@ -15,6 +15,7 @@ export default function MealNutrientsScreen() {
       what={meal?.name ?? "This meal"}
       calories={meal?.totalMacros?.calories ?? 0}
       nutrients={meal?.totalNutrients}
+      day={meal?.createdAt}
     />
   );
 }
