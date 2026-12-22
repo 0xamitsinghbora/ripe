@@ -43,7 +43,7 @@ const RULES: { pattern: RegExp; ways: Way[] }[] = [
   // Ready to eat: bought roasted, raw, fermented or fresh.
   {
     pattern:
-      /\b(fresh|raw|salad|kachumber|sprouted|dahi|curd|yogurt|yoghurt|chakka|chaas|buttermilk|kanji|kimchi|ghee|oil|nuts?|seeds?|makhana|bhuna chana|moongphali|sattu|soaked|overnight|almonds?|walnuts?|hummus|cheese|bread|tortillas?|pita|olives?|fruit|banana|papaya|guava|apple|pomegranate|berries|orange|mango|avocado|milk)\b/i,
+      /\b(fresh|raw|salad|kachumber|sprouted|dahi|curd|yogurt|yoghurt|chakka|chaas|buttermilk|kanji|neeragaram|kimchi|ghee|oil|nuts?|seeds?|makhana|bhuna chana|moongphali|sattu|soaked|overnight|almonds?|walnuts?|hummus|cheese|bread|tortillas?|pita|olives?|fruit|banana|papaya|guava|apple|pomegranate|berries|orange|mango|avocado|milk)\b/i,
     ways: [],
   },
   { pattern: /\broasted\b/i, ways: HOB_OR_GRILL },

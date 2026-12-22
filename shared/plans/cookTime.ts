@@ -138,6 +138,7 @@ const INDIAN: Partial<Record<string, CookSpec>> = {
   "Masala Chai (Less Sugar)": spec(5, 5, 0),
   "South Indian Filter Coffee": spec(5, 5, 0),
   "Kanji (Fermented Black Carrot Drink)": spec(1, 0, 5),
+  "Neeragaram (Fermented Rice Water)": spec(1, 0, 0, { prep: "soak" }),
   "Roasted Makhana (Fox Nuts)": spec(5, 5, 7),
   "Roasted Bhuna Chana (Bengal Gram)": READY,
   "Roasted Soy Nuts (Masala)": READY,

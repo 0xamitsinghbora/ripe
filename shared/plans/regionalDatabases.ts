@@ -96,6 +96,8 @@ export type FoodTemplate = {
   fasting?: boolean;
   /** Only on a fasting day (sabudana khichdi, kuttu roti): never in an everyday plan. */
   fastingOnly?: boolean;
+  /** Served only as a fermented side (never displacing a main vegetable dish). */
+  fermentedSideOnly?: boolean;
   /** Seasons when this Indian produce item is fresh and in season. */
   seasons?: IndianSeason[];
 };
@@ -956,6 +958,23 @@ export const INDIAN_FOOD_DATABASE: FoodTemplate[] = [
     macrosPer100g: { protein: 0.3, fat: 0.1, carbs: 3 },
     defaultGrams: 200,
     isRootVegetable: true,
+    fermentedSideOnly: true,
+  },
+  {
+    name: "Neeragaram (Fermented Rice Water)",
+    label: "Neeragaram",
+    regions: ["south", "east"],
+    meals: ["lunch", "dinner", "snack"],
+    profile: { fiber: 0.2, sugar: 0.3, sodium: 180, satFat: 0.02, flavors: ["sour", "salty", "fresh"], textures: ["liquid"], gut: ["probiotic"], richIn: [] },
+    category: "veg",
+    allergens: [],
+    dietary: ["veg", "vegan", "none"],
+    costTier: "budget",
+    costPer100g: 4,
+    macrosPer100g: { protein: 0.5, fat: 0.1, carbs: 2.8 },
+    defaultGrams: 200,
+    isRootVegetable: false,
+    fermentedSideOnly: true,
   },
   // Regional staples: everyday food of one part of India (see `regions`).
   // South

@@ -42,6 +42,7 @@ export const FOOD_GROCERIES: Record<string, FoodGrocery[]> = {
   "Hung Curd (Low-Fat Chakka)": [["Greek yogurt / hung curd","dairy",100]],
   "Kachumber Salad (Cucumber & Tomato with Lemon)": [["Cucumber","veg",45],["Tomatoes","veg",40],["Onions","veg",10],["Lemons","fruit",7.5],["Coriander leaves","veg",2]],
   "Kala Chana Masala (Black Chickpeas)": [["Kabuli chana","protein",36.2],["Tomatoes","veg",10.3],["Onions","veg",8.25],["Cooking oil","fat",1.03]],
+  "Neeragaram (Fermented Rice Water)": [["Rice","grain",10],["Coriander leaves","veg",1]],
   "Kanji (Fermented Black Carrot Drink)": [["Carrots","veg",14.9],["Beetroot","veg",4.98],["Mustard seeds (rai)","other",0.498]],
   "Khaman Dhokla": [["Besan (gram flour)","grain",32],["Lemons","fruit",5],["Cooking oil","fat",2.5],["Sugar","other",2]],
   "Kuttu Atta Roti (Buckwheat, Fasting)": [["Kuttu atta (buckwheat flour)","grain",50],["Potatoes","veg",20],["Ghee","fat",3]],

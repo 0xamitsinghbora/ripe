@@ -117,7 +117,7 @@ import macrosToKcal from "../../../../shared/nutrition/macrosToKcal";
 import { hash32, mulberry32, pickTopK, stableStringify, weightedPick, type Rng } from "../../../../shared/planning/random";
 
 /** Bump whenever the output for the same input changes on purpose. */
-export const MEAL_ENGINE_VERSION = 24;
+export const MEAL_ENGINE_VERSION = 25;
 /**
  * Mixed into the random seeds. Kept apart from the version so a change that
  * only touches some plans (v15: Indian budgets and repeats) doesn't reshuffle
@@ -824,7 +824,7 @@ const SCORE_WEIGHTS = {
   /** A food from the user's part of India; the same off for one from only other parts. */
   region: 2,
   /** Per time the dish is already planned on other days of the week. */
-  weekRepeat: 1.5,
+  weekRepeat: 2.0,
   /** A dish built on a main ingredient the week already buys (paneer, chana): one pack, two dishes. */
   reuse: 0.4,
   /** Per share of the user's minutes the meal would run over with the food. */
@@ -1456,6 +1456,7 @@ function fillRoles(
         f.macrosPer100g.protein >= (spec.minProtein ?? 0) &&
         !(spec.starchy && f.macrosPer100g.carbs < f.macrosPer100g.protein) &&
         !(spec.probiotic && !f.profile.gut.includes("probiotic")) &&
+        !(f.fermentedSideOnly && spec.role !== "fermented_side") &&
         canUseInSlot(f, ctx.req, archetype.mealType, spec.role) &&
         (spec.role !== "carry" ||
           (isPortable(f) && (f.macrosPer100g.protein * 4) / Math.max(1, kcalPer100(f)) >= CARRY_PROTEIN_SHARE))
@@ -2539,6 +2540,7 @@ function improveDay(day: DayResult, ctx: Context): DayResult {
             soyMeals(current.meals.map((m, j) => (j === mi ? [...others, alt] : m.items.map((it) => it.food)))) > maxSoyMeals(req)
           ) continue;
           if (isAvoided(alt, req.avoid ?? [])) continue;
+          if (req.season === "winter" && alt.seasons?.length === 1 && alt.seasons[0] === "summer") continue;
           // The week's variety holds unless a repair finds no other way.
           if (!allowWeek && weekBlocked(alt, ctx, meal.slotIndex)) continue;
           // Nor past the user's minutes for the meal, not even to repair.
