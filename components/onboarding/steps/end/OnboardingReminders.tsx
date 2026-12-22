@@ -1,6 +1,6 @@
 import { LeafIcon } from "lucide-react-native";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Button from "@/components/ui/Button";
 import ListRow from "@/components/ui/ListRow";
 import ListSection from "@/components/ui/ListSection";
@@ -40,17 +40,20 @@ const LOCK = {
   onMark: getColor("onAccent", undefined, "light"),
 };
 
-function LockScreen() {
+function LockScreen({ compact }: { compact: boolean }) {
+  const shown = compact ? PREVIEWS.slice(0, 1) : PREVIEWS;
   return (
     <View
       style={[styles.lock, continuousCurve, { backgroundColor: LOCK.wall }]}
       accessible
-      accessibilityLabel={`Example reminders: ${PREVIEWS.map((p) => `${p.title} ${p.body}`).join(" ")}`}
+      accessibilityLabel={`Example reminders: ${shown.map((p) => `${p.title} ${p.body}`).join(" ")}`}
     >
-      <Text variant="title1" weight="600" numeric color={LOCK.clock} style={styles.clock}>
-        3:30
-      </Text>
-      {PREVIEWS.map((preview) => (
+      {compact ? null : (
+        <Text variant="title1" weight="600" numeric color={LOCK.clock} style={styles.clock}>
+          3:30
+        </Text>
+      )}
+      {shown.map((preview) => (
         <View key={preview.title} style={[styles.notification, continuousCurve, { backgroundColor: LOCK.card }]}>
           <View style={[styles.mark, continuousCurve, { backgroundColor: LOCK.mark }]}>
             <LeafIcon size={16} color={LOCK.onMark} />
@@ -77,13 +80,14 @@ function LockScreen() {
 /** The real messages first, then the system's own question. */
 export default function OnboardingReminders() {
   const settings = useNotificationSettings();
+  const compact = useWindowDimensions().height < 720;
   return (
     <OnboardingStep
       title="Gentle meal nudges"
       description="Only if you haven't logged yet, and never more than 3 a day."
     >
-      <View style={styles.container}>
-        <LockScreen />
+      <View style={[styles.container, compact && styles.compactContainer]}>
+        <LockScreen compact={compact} />
         <ListSection>
           {KINDS.map(({ key, title, subtitle }) => (
             <ListRow
@@ -142,6 +146,7 @@ export function RemindersFooter() {
 
 const styles = StyleSheet.create({
   container: { gap: space.lg },
+  compactContainer: { gap: space.md },
   lock: { borderRadius: radius.xl, padding: space.md, gap: space.sm },
   clock: { textAlign: "center" },
   notification: {

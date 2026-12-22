@@ -188,11 +188,16 @@ export default function OnboardingTwinGoal() {
   const time = formatPlanTime(plan.weeks, (body.high - body.low) / 2, data.weighedAt !== undefined);
   const label = (option: GoalOption) =>
     option.key === "muscular" && sex === "female" ? "Strong" : GOAL_LABELS[option.key];
-  const figure = { height: Math.round(clamp(screenHeight * 0.28, 170, 250)) };
+  const isCompact = screenHeight < 720;
+  const figure = {
+    height: isCompact
+      ? Math.round(clamp(screenHeight * 0.21, 125, 160))
+      : Math.round(clamp(screenHeight * 0.28, 170, 250)),
+  };
 
   return (
     <OnboardingStep title="Where do you want to get to?">
-      <View style={styles.container}>
+      <View style={[styles.container, isCompact && styles.compactContainer]}>
         {maternityOf(data) ? (
           <Text variant="subhead" tone="textSecondary">
             {MATERNITY_GOAL_NOTE}
@@ -283,6 +288,7 @@ export default function OnboardingTwinGoal() {
 
 const styles = StyleSheet.create({
   container: { gap: space.lg },
+  compactContainer: { gap: space.sm },
   figures: { flexDirection: "row", alignItems: "center", gap: space.sm },
   side: { flex: 1, alignItems: "center", gap: 2 },
   picture: { width: "100%" },
