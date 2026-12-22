@@ -5,6 +5,7 @@ import { indiaFoodToFood, loadIndiaStore } from "../src/food/india/indiaStore";
 import { nameVariants, tokens } from "../src/food/india/names";
 import parseDescription from "../src/food/meal/parseDescription";
 import { applyCorrectionRules } from "../src/food/meal/applyCorrection";
+import { pinnedFdcId } from "../src/food/fdc/queryPins";
 
 const store = await loadIndiaStore(path.join(import.meta.dirname, "..", "data", "food"));
 
@@ -143,6 +144,15 @@ describe("indian food matching", () => {
     assert.equal(egg.grams, 150);
     assert.equal(egg.pieces, 3);
     assert.equal(poha.grams, 80);
+  });
+
+  test("toned milk and grilled chicken breast avoid evaporated/skin-eaten entries (ISSUE-0079)", () => {
+    assert.equal(resolve("toned milk"), "fdc:2705385");
+    assert.equal(resolve("double toned milk"), "fdc:2705387");
+    assert.equal(resolve("skimmed milk"), "fdc:322559");
+    assert.equal(resolve("full cream milk"), "ifct:L001");
+    assert.equal(resolve("grilled chicken breast"), "fdc:171534");
+    assert.equal(pinnedFdcId("chicken breast, grilled"), 171534);
   });
 
   test("soaked poha recipes restore missing soaking water (not dry flakes)", () => {
