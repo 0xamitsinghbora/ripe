@@ -73,7 +73,7 @@ export default function useCoachNudges(): { nudges: CoachNudge[]; dismiss: (id: 
       water: {
         ml: water.totalMl,
         targetMl: water.targetMl,
-        text: waterText.value,
+        text: waterText.unit === waterTarget.unit ? waterText.value : `${waterText.value} ${waterText.unit}`,
         targetText: `${waterTarget.value} ${waterTarget.unit}`,
       },
       weighedAt: data?.weighedAt,
