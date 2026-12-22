@@ -504,7 +504,14 @@ const TrendWeightKg = z.number().positive().max(400);
 const WeeklyRateKg = z.number().min(-5).max(5);
 
 const CheckInRecalibrateSchema = z.object({
-  profile: z.looseObject({}) as unknown as z.ZodType<Profile>,
+  profile: z.looseObject({
+    targets: z.object({
+      calories: z.number().positive().max(20000),
+      protein: z.number().nonnegative().max(2000),
+      carbs: z.number().nonnegative().max(3000),
+      fat: z.number().nonnegative().max(1000),
+    }),
+  }) as unknown as z.ZodType<Profile>,
   weighIns: z
     .array(
       z.object({
