@@ -119,7 +119,17 @@ function Recipe({ plan, meal, day, index }: RecipeProps) {
           <DiningOutGuide meal={plate} slot={slot} diet={diet} />
         ) : (
           <>
-            <RecipeHero meal={plate} slot={slot} minutes={recipe ? recipe.prepMinutes + recipe.cookMinutes : undefined} />
+            <RecipeHero
+              meal={plate}
+              slot={slot}
+              minutes={
+                meal.minutes
+                  ? Math.max(meal.minutes.total, meal.minutes.active)
+                  : recipe
+                    ? recipe.prepMinutes + recipe.cookMinutes
+                    : undefined
+              }
+            />
             {status === undefined && portion !== 1 ? (
               <Text variant="subhead" weight="500" tone="textSecondary">
                 {`A ${portion < 1 ? "smaller" : "bigger"} portion, to fit what you've logged today. The amounts here match it. If a step names an amount, use ${portion < 1 ? "a little less" : "a little more"}.`}
