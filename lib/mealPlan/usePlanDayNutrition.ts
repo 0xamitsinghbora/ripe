@@ -5,6 +5,8 @@ import { planDayAt, planDayFor, type PlanDayRef } from "@/lib/mealPlan/planDay";
 import planDayTotals from "@/lib/mealPlan/planDayTotals";
 import { withCalories } from "@/lib/nutrition/rebalanceMacros";
 import { useDayCalorieTarget } from "@/lib/nutrition/useDayCalorieTarget";
+import { dayRollover } from "@/shared/domain";
+import { dayOf } from "@/shared/math";
 import type { DietPlan } from "@/shared/plans";
 
 /**
@@ -19,7 +21,8 @@ export default function usePlanDayNutrition(plan: DietPlan, date: Date, ref?: Pl
   const profile = useProfile();
   const day = ref === undefined ? planDayFor(plan, date) : planDayAt(plan, ref);
   const baseTargets = planTargets(plan, profile.targets);
-  const dayTarget = useDayCalorieTarget(date.getTime());
+  const dayStart = dayOf(date.getTime(), dayRollover(profile.data));
+  const dayTarget = useDayCalorieTarget(dayStart);
   const adjustedKcal = Math.round(dayTarget.calories);
   const targetMacros =
     adjustedKcal > 0 && adjustedKcal !== Math.round(profile.targets.calories)
@@ -27,5 +30,5 @@ export default function usePlanDayNutrition(plan: DietPlan, date: Date, ref?: Pl
       : baseTargets;
   const totals = useMemo(() => planDayTotals(day.meals), [day.meals]);
 
-  return { day, targetMacros, micros: totals.totalMicros, nutrients: totals.totalNutrients };
+  return { day, targetMacros, dayTargetChange: dayTarget.change, micros: totals.totalMicros, nutrients: totals.totalNutrients };
 }
