@@ -455,6 +455,49 @@ describe("per-item review, containers and remembered corrections", () => {
     await server.close();
   });
 
+  test("everyday Indian and fitness foods resolve to realistic portions and whey macros (ISSUE-0076)", async () => {
+    const server = await makeServer(fakeAi([]));
+    type AnalyzedItem = {
+      name: string;
+      grams: number;
+      macrosPer100g: { calories?: number; protein: number; carbs: number; fat: number };
+    };
+    const typed = async (description: string) => {
+      const res = await server.call("POST", "/v1/analyze/text", { body: { description } });
+      assert.equal(res.status, 200, JSON.stringify(res.json));
+      return res.json.items as AnalyzedItem[];
+    };
+
+    const chai = await typed("1 cup chai with 2 marie biscuits");
+    const marie = chai.find((i) => /marie/i.test(i.name));
+    assert.ok(marie, JSON.stringify(chai));
+    assert.equal(marie.grams, 14);
+
+    const oats = await typed("1 bowl oats with chia seeds and milk");
+    const chia = oats.find((i) => /chia/i.test(i.name));
+    assert.ok(chia, JSON.stringify(oats));
+    assert.equal(chia.grams, 12);
+
+    const dosa = await typed("1 masala dosa with sambar and coconut chutney");
+    const cocoChutney = dosa.find((i) => /coconut chutney/i.test(i.name));
+    assert.ok(cocoChutney, JSON.stringify(dosa));
+    assert.equal(cocoChutney.grams, 30);
+
+    const chilla = await typed("1 katori moong dal chilla with mint chutney");
+    const mintChutney = chilla.find((i) => /chutney/i.test(i.name));
+    assert.ok(mintChutney, JSON.stringify(chilla));
+    assert.equal(mintChutney.grams, 30);
+
+    const shake = await typed("1 scoop whey protein with 250ml toned milk");
+    const whey = shake.find((i) => /whey/i.test(i.name));
+    assert.ok(whey, JSON.stringify(shake));
+    assert.equal(whey.grams, 30);
+    assert.ok(whey.macrosPer100g.protein >= 75, `expected >=75g P/100g, got ${whey.macrosPer100g.protein}`);
+    assert.ok(whey.macrosPer100g.carbs <= 10, `expected <=10g C/100g, got ${whey.macrosPer100g.carbs}`);
+
+    await server.close();
+  });
+
   test("a renamed photo dish is logged under the user's name for it", async () => {
     const ai = fakeAi([
       { isFood: true, name: "masala chai", items: [{ name: "masala chai", grams: 150, confidence: 0.9 }], alternatives: ["black coffee"], confidence: 0.9 },

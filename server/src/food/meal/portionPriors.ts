@@ -69,6 +69,9 @@ const ITEM_GRAMS: Record<string, number> = {
   pizza: 107,
   cracker: 3,
   cookie: 16,
+  biscuit: 8,
+  marie: 7,
+  "marie biscuit": 7,
   "rice cake": 9,
 
   // Fruit
@@ -129,6 +132,14 @@ const ITEM_GRAMS: Record<string, number> = {
   walnut: 4,
   cashew: 1.6,
   peanut: 1,
+  chia: 12,
+  "chia seeds": 12,
+  flax: 10,
+  "flax seeds": 10,
+  flaxseed: 10,
+
+  // Condiments and sides
+  chutney: 30,
 
   // Sweets and misc
   "chocolate square": 10,
