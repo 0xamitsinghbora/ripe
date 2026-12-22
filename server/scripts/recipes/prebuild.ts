@@ -4,41 +4,52 @@
  * Output: data/recipes/india-recipes.json, served by
  * src/plans/recipes/recipeLibrary.ts (commit it with the server).
  *
- *   npm run recipes:prebuild -- --dry-run           count the meals; write nothing
- *   npm run recipes:prebuild                         write what's missing with the Gemini Batch API (half price, can take hours)
- *   npm run recipes:prebuild -- --live --limit 20    write the 20 most common with ordinary calls (a quick test)
+ * Uses a multi-key concurrent Gemini batcher (`generateContent` across every
+ * supplied key) so it works on free and paid keys and scales linearly with the
+ * number of keys. Each key tracks its own concurrency, cooldown/backoff on 429,
+ * daily quota exhaustion, and auth failures, automatically requeuing work onto
+ * remaining healthy keys.
+ *
+ * Meal collection (Phase 1) runs in parallel across worker threads and is cached
+ * under data/recipes/pending-meals-*.json so retries start instantly. Progress
+ * is saved incrementally every `--save-every` recipes and on Ctrl+C so
+ * interruptions never lose work.
+ *
+ *   npm run recipes:prebuild -- --dry-run                count the meals; write nothing
+ *   npm run recipes:prebuild -- --limit 200              write the 200 most common meals
+ *   npm run recipes:prebuild -- --keys-file keys.txt     fan out across all keys in file
+ *   npm run recipes:prebuild                             write all missing meals
  *
  * Options:
- *   --variants 3      plan variants per profile (regenerate presses) to collect meals from
- *   --limit N         only the N most common meals
- *   --model ID        default: AI_MODEL, else the server's default Gemini model
+ *   --variants 3             plan variants per profile (regenerate presses) to collect meals from
+ *   --limit N                only the N most common meals
+ *   --model ID               default: AI_MODEL, else the server's default Gemini model
+ *   --keys K1,K2,...         comma-separated Gemini API keys
+ *   --keys-file PATH         file with one Gemini API key per line (default: server/keys.env if present)
+ *   --concurrency-per-key N  concurrent requests per key (default: 2; alias: --concurrency)
+ *   --batch-size N           meals packed per Gemini request, grouped by diet (default: 1; e.g. 5–10 multiplies RPM/RPD throughput)
+ *   --rpm-per-key N          optional requests/minute cap per key (default: 0 = uncapped)
+ *   --save-every N           incremental flush interval in written recipes (default: 20)
  *
- * Resumable: recipes already in the file are skipped, and a
- * batch still running is picked up from data/recipes/pending-*.json on the
- * next run. Needs GEMINI_API_KEY (server/.env).
+ * Keys are read from `--keys`, `--keys-file` (auto-reads `server/keys.env` if
+ * present), `GEMINI_API_KEYS`, `GEMINI_API_KEY_*`, or `GEMINI_API_KEY` (server/.env).
  */
-import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { GoogleGenAI, JobState, type BatchJob, type InlinedResponse } from "@google/genai";
-import type { MealPlanRequest } from "../../../shared/api";
-import { CULINARY_PREFERENCES, type CulinaryPreference, type DietaryPreference, type DietPlanMeal } from "../../../shared/plans";
-import { createGemini } from "../../src/ai/gemini";
+import { Worker } from "node:worker_threads";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { CULINARY_PREFERENCES, type CulinaryPreference, type DietaryPreference } from "../../../shared/plans";
 import { DEFAULT_MODEL } from "../../src/ai/model";
+import { maskApiKey, parseApiKeys, runMultiKeyBatch, type MultiKeyBatchSummary } from "../../src/ai/multiKeyBatcher";
 import parseModelJson from "../../src/ai/parseModelJson";
-import { mealRecipePrompt } from "../../src/ai/prompts";
-import { generateRulesMealPlan, suggestRulesMealSwaps } from "../../src/plans/engine/mealEngine";
-import {
-  baseRecipeKey,
-  DEFAULT_RECIPE_KITCHEN,
-  recipeDiet,
-  recipeFoods,
-  type RecipeDiet,
-  type RecipeFood,
-} from "../../src/plans/recipes/recipeKey";
+import { mealRecipeSystemPrompt, mealRecipeUserPrompt } from "../../src/ai/prompts";
+import { RECIPE_SCHEMA } from "../../src/ai/schemas";
+import { DEFAULT_RECIPE_KITCHEN, type RecipeDiet } from "../../src/plans/recipes/recipeKey";
 import { RECIPE_LIBRARY_FILE, type RecipeLibraryFile } from "../../src/plans/recipes/recipeLibrary";
 import { normalizeRecipeReply, type CachedRecipe } from "../../src/plans/recipes/scaleRecipe";
+import type { CollectedMeal, CollectJob } from "./collectWorker";
 
 const { values: args } = parseArgs({
   options: {
@@ -48,6 +59,13 @@ const { values: args } = parseArgs({
     cuisines: { type: "string", default: "indian" },
     limit: { type: "string" },
     model: { type: "string" },
+    keys: { type: "string" },
+    "keys-file": { type: "string" },
+    concurrency: { type: "string" },
+    "concurrency-per-key": { type: "string" },
+    "batch-size": { type: "string", default: "1" },
+    "rpm-per-key": { type: "string", default: "0" },
+    "save-every": { type: "string", default: "20" },
   },
 });
 
@@ -55,16 +73,23 @@ const OUT_DIR = path.join(import.meta.dirname, "..", "..", "data", "recipes");
 const OUT_FILE = path.join(OUT_DIR, RECIPE_LIBRARY_FILE);
 const model = args.model ?? (process.env.AI_MODEL || DEFAULT_MODEL);
 const limit = args.limit ? Number(args.limit) : Infinity;
+const concurrencyPerKey = Math.max(
+  1,
+  Math.min(8, Number(args["concurrency-per-key"] ?? args.concurrency ?? 2) || 2),
+);
+const batchSize = Math.max(1, Math.min(20, Number(args["batch-size"]) || 1));
+const rpmPerKey = Math.max(0, Number(args["rpm-per-key"]) || 0);
+const minIntervalMsPerKey = rpmPerKey > 0 ? Math.ceil(60_000 / rpmPerKey) : 0;
+const SAVE_EVERY = Math.max(1, Math.min(500, Number(args["save-every"]) || 20));
 
 // --- Collect the meals --------------------------------------------------------
 
-/** India-only diets. */
 const DIETS: DietaryPreference[] = ["none", "vegetarian", "eggetarian", "vegan", "jain"];
 const GOALS = ["lose", "maintain", "gain"] as const;
 const BUDGETS = ["budget", "moderate", "premium"];
 const CALORIES = [1400, 1800, 2200, 2600, 3200];
 
-type Meal = { key: string; name: string; mealType?: DietPlanMeal["mealType"]; foods: RecipeFood[]; diet: RecipeDiet; seen: number };
+type Meal = CollectedMeal;
 
 const CUISINE_ARG = args.cuisines
   .split(",")
@@ -72,20 +97,15 @@ const CUISINE_ARG = args.cuisines
   .filter((s): s is CulinaryPreference => (CULINARY_PREFERENCES as readonly string[]).includes(s));
 const SELECTED_CUISINES: CulinaryPreference[] = CUISINE_ARG.length > 0 ? CUISINE_ARG : ["indian"];
 
-function collectMeals(): Meal[] {
-  const meals = new Map<string, Meal>();
-  const deps = { newId: randomUUID, now: Date.now };
-  const add = (meal: DietPlanMeal, diet: DietaryPreference) => {
-    const foods = recipeFoods(meal.foods);
-    if (foods.length === 0) return;
-    const recipeDietGroup = recipeDiet(diet);
-    const key = baseRecipeKey(recipeDietGroup, DEFAULT_RECIPE_KITCHEN, foods);
-    const known = meals.get(key);
-    if (known) known.seen++;
-    else meals.set(key, { key, name: meal.name, mealType: meal.mealType, foods, diet: recipeDietGroup, seen: 1 });
-  };
+const MEAL_CACHE_FILE = path.join(
+  OUT_DIR,
+  `pending-meals-${SELECTED_CUISINES.join("_")}-v${Number(args.variants)}.json`,
+);
+const WORKER_URL = new URL("./collectWorker.ts", import.meta.url);
 
+function buildCollectJobs(): CollectJob[] {
   const variants = Number(args.variants);
+  const jobs: CollectJob[] = [];
   for (const cuisine of SELECTED_CUISINES)
     for (const diet of DIETS)
       for (const goal of GOALS)
@@ -93,37 +113,65 @@ function collectMeals(): Meal[] {
           for (const monthlyBudget of BUDGETS)
             for (const targetCalories of CALORIES)
               for (let variant = 0; variant < variants; variant++) {
-                const request: MealPlanRequest = {
-                  locale: cuisine === "indian"
-                    ? { countryCode: "IN", currencySymbol: "₹", isIndianRegion: true }
-                    : { countryCode: "US", currencySymbol: "$", isIndianRegion: false },
-                  dietaryPreference: diet,
-                  culinaryPreference: cuisine,
-                  allergies: [],
-                  monthlyBudget,
-                  mealsPerDay,
-                  targetCalories,
-                  profile: { goal } as MealPlanRequest["profile"],
-                  variant,
-                };
-              // A plan's vegetarian day, made to differ from the main one.
-              const days: [MealPlanRequest, DietaryPreference][] = [[request, diet]];
-              if (diet === "none" || diet === "eggetarian")
-                days.push([{ ...request, dietaryPreference: "vegetarian", mainDiet: diet }, "vegetarian"]);
-              for (const [dayRequest, dayDiet] of days) {
-                const { plan } = generateRulesMealPlan(dayRequest, deps);
-                for (const [weekday, day] of plan.days.entries()) {
-                  for (const [slotIndex, meal] of day.meals.entries()) {
-                    add(meal, dayDiet);
-                    // Swaps only for the default plan's Monday: they are what people tap most after it.
-                    if (variant > 0 || weekday !== 1) continue;
-                    const { targetCalories: _t, variant: _v, mainDiet: _m, days: _d, ...base } = dayRequest;
-                    for (const swap of suggestRulesMealSwaps({ ...base, meal, slotIndex, mealsPerDay, weekday }, deps)) add(swap, dayDiet);
-                  }
-                }
+                jobs.push({ cuisine, diet, goal, mealsPerDay, monthlyBudget, targetCalories, variant });
               }
-            }
-  return [...meals.values()].sort((a, b) => b.seen - a.seen || (a.key < b.key ? -1 : 1));
+  return jobs;
+}
+
+function runWorkerChunk(jobs: CollectJob[]): Promise<Meal[]> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(WORKER_URL, { workerData: jobs, execArgv: process.execArgv });
+    worker.once("message", (msg: Meal[]) => {
+      resolve(msg);
+    });
+    worker.once("error", reject);
+    worker.once("exit", (code) => {
+      if (code !== 0) reject(new Error(`collectWorker exited with code ${code}`));
+    });
+  });
+}
+
+async function collectMeals(): Promise<Meal[]> {
+  if (existsSync(MEAL_CACHE_FILE)) {
+    const cached = JSON.parse(readFileSync(MEAL_CACHE_FILE, "utf8")) as Meal[];
+    console.log(`  loaded ${cached.length} cached meals from ${path.basename(MEAL_CACHE_FILE)}`);
+    return cached;
+  }
+
+  const jobs = buildCollectJobs();
+  const workerCount = Math.max(1, Math.min(10, os.availableParallelism() - 2, jobs.length));
+  const chunkSize = Math.ceil(jobs.length / (workerCount * 4));
+  const chunks: CollectJob[][] = [];
+  for (let i = 0; i < jobs.length; i += chunkSize) {
+    chunks.push(jobs.slice(i, i + chunkSize));
+  }
+  console.log(`  collecting ${jobs.length} plan jobs across ${workerCount} workers (${chunks.length} chunks)...`);
+
+  const merged = new Map<string, Meal>();
+  let next = 0;
+  let done = 0;
+  const runNext = async () => {
+    while (next < chunks.length) {
+      const idx = next++;
+      const partial = await runWorkerChunk(chunks[idx]);
+      for (const m of partial) {
+        const known = merged.get(m.key);
+        if (known) known.seen += m.seen;
+        else merged.set(m.key, { ...m });
+      }
+      done++;
+      if (done % 4 === 0 || done === chunks.length) {
+        console.log(`  collected ${done}/${chunks.length} chunks (${merged.size} unique meals so far)`);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: workerCount }, () => runNext()));
+
+  const result = [...merged.values()].sort((a, b) => b.seen - a.seen || (a.key < b.key ? -1 : 1));
+  mkdirSync(OUT_DIR, { recursive: true });
+  writeFileSync(`${MEAL_CACHE_FILE}.tmp`, JSON.stringify(result));
+  renameSync(`${MEAL_CACHE_FILE}.tmp`, MEAL_CACHE_FILE);
+  return result;
 }
 
 // --- The library file ---------------------------------------------------------
@@ -156,113 +204,267 @@ ${block(library.recipes)}
 
 // --- Asking the model -----------------------------------------------------------
 
-type Job = { key: string; prompt: string };
+function formatDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "0s";
+  const rounded = Math.round(seconds);
+  const h = Math.floor(rounded / 3600);
+  const m = Math.floor((rounded % 3600) / 60);
+  const s = rounded % 60;
+  if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+  if (m > 0) return `${m}m ${String(s).padStart(2, "0")}s`;
+  return `${s}s`;
+}
 
-/** Replies by job key, with ordinary calls, four at a time. Failures are logged and left out. */
-async function runLive(jobs: Job[]): Promise<Map<string, unknown>> {
-  const ai = createGemini({ apiKey: process.env.GEMINI_API_KEY, model });
-  const replies = new Map<string, unknown>();
-  let next = 0;
-  const worker = async () => {
-    while (next < jobs.length) {
-      const job = jobs[next++];
-      try {
-        replies.set(job.key, await ai.json(job.prompt, { timeoutMs: 90_000 }));
-        process.stdout.write(".");
-      } catch (error) {
-        console.error(`\n  failed: ${job.key}: ${error instanceof Error ? error.message : String(error)}`);
-      }
+const BATCH_RECIPE_SCHEMA = {
+  type: "object",
+  properties: {
+    recipes: {
+      type: "array",
+      items: {
+        ...RECIPE_SCHEMA,
+        properties: {
+          id: { type: "integer" },
+          ...(RECIPE_SCHEMA.properties as Record<string, unknown>),
+        },
+        required: ["id", ...((RECIPE_SCHEMA.required as readonly string[] | undefined) ?? [])],
+      },
+    },
+  },
+  required: ["recipes"],
+};
+
+function batchRecipeSystemPrompt(): string {
+  return `${mealRecipeSystemPrompt()}
+
+BATCH MODE:
+You will be given multiple numbered meals (ID 1, ID 2, ...). Write a complete, independent recipe for EVERY meal listed.
+- Return ONLY a JSON object of shape: { "recipes": [ { "id": 1, "prepMinutes": ..., "cookMinutes": ..., "ingredients": [...], "steps": [...], "tips": [...] }, ... ] }.
+- Each entry's "id" must match the meal number it belongs to, and each ingredient's "food" is the 1-based food number within THAT meal only.
+- Do not skip, merge, or shorten any meal's recipe.`;
+}
+
+function batchRecipeUserPrompt(batch: readonly Meal[]): string {
+  const blocks = batch.map((m, i) => {
+    const body = mealRecipeUserPrompt({
+      name: m.name,
+      mealType: m.mealType,
+      foods: m.foods,
+      diet: m.diet,
+      kitchen: DEFAULT_RECIPE_KITCHEN,
+      allergies: [],
+    });
+    return `=== MEAL ID ${i + 1} ===\n${body}`;
+  });
+  return `Write ${batch.length} recipes, one for each meal below:\n\n${blocks.join("\n\n")}`;
+}
+
+/** Groups meals by diet (so strict diet rules never mix) while preserving popularity order. */
+function chunkMealsByDiet(meals: readonly Meal[], size: number): Meal[][] {
+  if (size <= 1) return meals.map((m) => [m]);
+  const buckets = new Map<RecipeDiet, Meal[]>();
+  const batches: Meal[][] = [];
+  for (const meal of meals) {
+    let bucket = buckets.get(meal.diet);
+    if (!bucket) {
+      bucket = [];
+      buckets.set(meal.diet, bucket);
+    }
+    bucket.push(meal);
+    if (bucket.length >= size) {
+      batches.push(bucket);
+      buckets.set(meal.diet, []);
+    }
+  }
+  for (const bucket of buckets.values()) {
+    if (bucket.length > 0) batches.push(bucket);
+  }
+  return batches;
+}
+
+async function runMultiKeyRecipes(
+  missing: Meal[],
+  library: RecipeLibraryFile,
+  apiKeys: string[],
+): Promise<{ written: number; summary: MultiKeyBatchSummary }> {
+  const clients = apiKeys.map((apiKey) => new GoogleGenAI({ apiKey }));
+  const abortController = new AbortController();
+  const activeKeyStates = new Set<number>(apiKeys.map((_, idx) => idx));
+  const batches = chunkMealsByDiet(missing, batchSize);
+  const totalMeals = missing.length;
+  let written = 0;
+  let invalid = 0;
+  let unsaved = 0;
+  let processedMeals = 0;
+  let nextFlushAt = SAVE_EVERY;
+
+  const flush = () => {
+    if (unsaved === 0) return;
+    writeLibrary(library);
+    unsaved = 0;
+  };
+
+  const onSignal = () => {
+    if (!abortController.signal.aborted) {
+      console.log("\n  interrupt received — finishing in-flight requests and saving progress...");
+      abortController.abort();
     }
   };
-  await Promise.all([worker(), worker(), worker(), worker()]);
-  process.stdout.write("\n");
-  return replies;
-}
+  process.once("SIGINT", onSignal);
+  process.once("SIGTERM", onSignal);
 
-const BATCH_SIZE = 500;
-const DONE_STATES = new Set<JobState | undefined>([
-  JobState.JOB_STATE_SUCCEEDED,
-  JobState.JOB_STATE_FAILED,
-  JobState.JOB_STATE_CANCELLED,
-  JobState.JOB_STATE_EXPIRED,
-  JobState.JOB_STATE_PARTIALLY_SUCCEEDED,
-]);
+  try {
+    const summary = await runMultiKeyBatch({
+      items: batches,
+      keys: apiKeys,
+      concurrencyPerKey,
+      minIntervalMsPerKey,
+      signal: abortController.signal,
+      execute: async (batch, { keyIndex }) => {
+        if (batch.length === 1) {
+          const m = batch[0];
+          const userPrompt = mealRecipeUserPrompt({
+            name: m.name,
+            mealType: m.mealType,
+            foods: m.foods,
+            diet: m.diet,
+            kitchen: DEFAULT_RECIPE_KITCHEN,
+            allergies: [],
+          });
+          const response = await clients[keyIndex].models.generateContent({
+            model,
+            contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+            config: {
+              systemInstruction: mealRecipeSystemPrompt(),
+              temperature: 0,
+              responseMimeType: "application/json",
+              responseJsonSchema: RECIPE_SCHEMA,
+              maxOutputTokens: 8000,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+              httpOptions: { timeout: 90_000 },
+            },
+          });
+          const text = response.text;
+          if (!text) {
+            const reason = response.candidates?.at(0)?.finishReason ?? "no_text";
+            return [{ meal: m, recipe: null, reason: `empty (${reason})` }];
+          }
+          try {
+            const parsed = parseModelJson(text);
+            const recipe = normalizeRecipeReply(parsed, m.foods.length);
+            return [recipe ? { meal: m, recipe } : { meal: m, recipe: null, reason: "no_steps" }];
+          } catch (err) {
+            return [{ meal: m, recipe: null, reason: `bad_json (${err instanceof Error ? err.message : String(err)})` }];
+          }
+        }
 
-type Pending = { model: string; jobs: { name: string; keys: string[] }[] };
-
-const replyText = (r: InlinedResponse) =>
-  r.response?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-
-/**
- * Replies by job key, through the Gemini Batch API. The job names are saved
- * before waiting, so an interrupted run picks the same jobs up again.
- */
-async function runBatch(phase: string, jobs: Job[]): Promise<Map<string, unknown>> {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  const pendingFile = path.join(OUT_DIR, `pending-${phase}.json`);
-  let pending: Pending;
-  if (existsSync(pendingFile)) {
-    pending = JSON.parse(readFileSync(pendingFile, "utf8")) as Pending;
-    console.log(`  resuming ${pending.jobs.length} batch job(s) from ${path.basename(pendingFile)}`);
-  } else {
-    pending = { model, jobs: [] };
-    for (let i = 0; i < jobs.length; i += BATCH_SIZE) {
-      const chunk = jobs.slice(i, i + BATCH_SIZE);
-      const job = await ai.batches.create({
-        model,
-        src: chunk.map((j) => ({
-          contents: [{ role: "user", parts: [{ text: j.prompt }] }],
-          config: { responseMimeType: "application/json", maxOutputTokens: 8000 },
-          metadata: { key: j.key },
-        })),
-        config: { displayName: `ripe-${phase}-${i / BATCH_SIZE + 1}` },
-      });
-      pending.jobs.push({ name: job.name!, keys: chunk.map((j) => j.key) });
-      mkdirSync(OUT_DIR, { recursive: true });
-      writeFileSync(pendingFile, JSON.stringify(pending, null, 2));
-      console.log(`  created ${job.name!} (${chunk.length} requests)`);
-    }
-  }
-
-  const finished = new Map<string, BatchJob>();
-  for (;;) {
-    for (const { name } of pending.jobs) {
-      if (finished.has(name)) continue;
-      const job = await ai.batches.get({ name });
-      if (DONE_STATES.has(job.state)) finished.set(name, job);
-    }
-    if (finished.size === pending.jobs.length) break;
-    console.log(`  ${new Date().toLocaleTimeString()}: ${finished.size}/${pending.jobs.length} batch job(s) done; checking again in 60 s`);
-    await new Promise((resolve) => setTimeout(resolve, 60_000));
-  }
-
-  const replies = new Map<string, unknown>();
-  for (const { name, keys } of pending.jobs) {
-    const job = finished.get(name)!;
-    if (job.state !== JobState.JOB_STATE_SUCCEEDED && job.state !== JobState.JOB_STATE_PARTIALLY_SUCCEEDED) {
-      console.error(`  ${name} ended ${String(job.state)}: ${job.error?.message ?? ""}`);
-      continue;
-    }
-    (job.dest?.inlinedResponses ?? []).forEach((r, i) => {
-      const key = r.metadata?.key ?? keys[i];
-      if (!key || r.error) return;
-      try {
-        replies.set(key, parseModelJson(replyText(r)));
-      } catch {
-        console.error(`  unreadable reply for ${key}`);
-      }
+        const response = await clients[keyIndex].models.generateContent({
+          model,
+          contents: [{ role: "user", parts: [{ text: batchRecipeUserPrompt(batch) }] }],
+          config: {
+            systemInstruction: batchRecipeSystemPrompt(),
+            temperature: 0,
+            responseMimeType: "application/json",
+            responseJsonSchema: BATCH_RECIPE_SCHEMA,
+            maxOutputTokens: Math.min(65_536, batch.length * 2_000),
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+            httpOptions: { timeout: 120_000 },
+          },
+        });
+        const text = response.text;
+        if (!text) {
+          const reason = response.candidates?.at(0)?.finishReason ?? "no_text";
+          return batch.map((meal) => ({ meal, recipe: null, reason: `empty (${reason})` }));
+        }
+        let entries: unknown[];
+        try {
+          const parsed = parseModelJson(text) as { recipes?: unknown };
+          entries = Array.isArray(parsed.recipes) ? parsed.recipes : [];
+        } catch (err) {
+          const reason = `bad_json (${err instanceof Error ? err.message : String(err)})`;
+          return batch.map((meal) => ({ meal, recipe: null, reason }));
+        }
+        const byId = new Map<number, unknown>();
+        for (const entry of entries) {
+          if (entry && typeof entry === "object" && "id" in entry) {
+            const id = Number((entry as { id?: unknown }).id);
+            if (Number.isInteger(id) && id >= 1 && id <= batch.length && !byId.has(id)) {
+              byId.set(id, entry);
+            }
+          }
+        }
+        return batch.map((meal, i) => {
+          const raw = byId.get(i + 1) ?? (entries.length === batch.length ? entries[i] : undefined);
+          if (!raw) return { meal, recipe: null, reason: `missing_id_${i + 1}` };
+          const recipe = normalizeRecipeReply(raw, meal.foods.length);
+          return recipe ? { meal, recipe } : { meal, recipe: null, reason: "no_steps" };
+        });
+      },
+      onSuccess: (_batch, outcomes, { elapsedMs }) => {
+        for (const outcome of outcomes) {
+          processedMeals++;
+          if (!outcome.recipe) {
+            invalid++;
+            process.stdout.write("x");
+            console.error(`\n  invalid reply: ${outcome.meal.key}: ${outcome.reason}`);
+            continue;
+          }
+          library.recipes[outcome.meal.key] = { foods: outcome.meal.foods, recipe: outcome.recipe } satisfies CachedRecipe;
+          written++;
+          unsaved++;
+          process.stdout.write(".");
+        }
+        if (written >= nextFlushAt || unsaved >= SAVE_EVERY) {
+          flush();
+          nextFlushAt = written + SAVE_EVERY;
+          const rate = elapsedMs > 0 ? processedMeals / (elapsedMs / 1000) : 0;
+          const eta = rate > 0 ? (totalMeals - processedMeals) / rate : Infinity;
+          process.stdout.write(
+            ` [${written}/${totalMeals} | ${rate.toFixed(1)}/s | ${activeKeyStates.size}/${apiKeys.length} keys | ETA ${formatDuration(eta)}]`,
+          );
+        }
+      },
+      onItemFailed: (batch, error, { kind, attempts }) => {
+        console.error(
+          `\n  failed (${kind}, ${attempts}x, ${batch.length} meal(s)): ${batch[0]?.key}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      },
+      onKeyCooldown: ({ keyLabel, cooldownMs, consecutive }) => {
+        console.error(
+          `\n  ${keyLabel} rate-limited (#${consecutive}); cooling down ${(cooldownMs / 1000).toFixed(1)}s`,
+        );
+      },
+      onKeyStatusChange: ({ keyIndex, keyLabel, state, reason }) => {
+        if (state !== "active") activeKeyStates.delete(keyIndex);
+        console.error(`\n  ${keyLabel} marked ${state}: ${reason}`);
+      },
     });
+    flush();
+    process.stdout.write("\n");
+    if (invalid > 0) console.log(`  ${invalid} empty or invalid recipe replies`);
+    if (summary.failed > 0) console.log(`  ${summary.failed} request failures`);
+    return { written, summary };
+  } finally {
+    process.removeListener("SIGINT", onSignal);
+    process.removeListener("SIGTERM", onSignal);
+    flush();
   }
-  rmSync(pendingFile);
-  return replies;
 }
 
-const ask = (phase: string, jobs: Job[]) => (args.live ? runLive(jobs) : runBatch(phase, jobs));
+function printKeySummary(summary: MultiKeyBatchSummary) {
+  console.log("  Key summary:");
+  for (const k of summary.keys) {
+    const rateNote = k.rateLimits > 0 ? `, ${k.rateLimits} 429s` : "";
+    const errNote = k.state !== "active" && k.lastError ? ` (${k.lastError.slice(0, 80)})` : "";
+    console.log(
+      `    ${k.keyLabel} [${k.state.padEnd(9)}] ${String(k.succeeded).padStart(5)} ok, ${String(k.failed).padStart(3)} fail${rateNote}${errNote}`,
+    );
+  }
+}
 
 // --- Run ------------------------------------------------------------------------
 
 const started = Date.now();
-const meals = collectMeals().slice(0, limit);
+const meals = (await collectMeals()).slice(0, limit);
 const library = readLibrary();
 const missing = meals.filter((m) => !(m.key in library.recipes));
 const byDiet = new Map<RecipeDiet, number>();
@@ -270,34 +472,45 @@ for (const m of meals) byDiet.set(m.diet, (byDiet.get(m.diet) ?? 0) + 1);
 console.log(
   `${meals.length} distinct meals in ${((Date.now() - started) / 1000).toFixed(1)} s (${[...byDiet]
     .map(([d, n]) => `${d} ${n}`)
-    .join(", ")}); ${missing.length} without a recipe yet`
+    .join(", ")}); ${missing.length} without a recipe yet`,
 );
 
 if (args["dry-run"]) {
   console.log(`Would write ${missing.length} recipes. Most common:`);
-  for (const m of meals.slice(0, 15)) console.log(`  ${String(m.seen).padStart(5)}x  [${m.diet}] ${m.foods.map((f) => f.name).join(" + ")}`);
+  for (const m of meals.slice(0, 15)) {
+    console.log(`  ${String(m.seen).padStart(5)}x  [${m.diet}] ${m.foods.map((f) => f.name).join(" + ")}`);
+  }
   process.exit(0);
 }
-if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not set (server/.env)");
+const DEFAULT_KEYS_FILE = path.join(import.meta.dirname, "..", "..", "keys.env");
+const apiKeys = parseApiKeys({
+  cliKeys: args.keys,
+  keysFile: args["keys-file"] ?? (existsSync(DEFAULT_KEYS_FILE) ? DEFAULT_KEYS_FILE : undefined),
+});
+if (apiKeys.length === 0) {
+  throw new Error("No Gemini API keys found. Add one key per line to server/keys.env, or set GEMINI_API_KEYS / GEMINI_API_KEY.");
+}
 
 if (missing.length > 0) {
-  console.log(`Writing ${missing.length} recipes with ${model} (${args.live ? "live" : "batch"})...`);
-  const replies = await ask(
-    "recipes",
-    missing.map((m) => ({
-      key: m.key,
-      prompt: mealRecipePrompt({ name: m.name, mealType: m.mealType, foods: m.foods, diet: m.diet, kitchen: DEFAULT_RECIPE_KITCHEN, allergies: [] }),
-    }))
+  const keyLabels = apiKeys.map((k, i) => maskApiKey(k, i)).join(", ");
+  const totalSlots = apiKeys.length * concurrencyPerKey;
+  const rpmNote = rpmPerKey > 0 ? `, ${rpmPerKey} RPM/key` : "";
+  const batchNote = batchSize > 1 ? `, batch=${batchSize}/req` : "";
+  console.log(
+    `Writing ${missing.length} recipes with ${model} across ${apiKeys.length} key(s) [${keyLabels}] (${concurrencyPerKey}/key = ${totalSlots} parallel${rpmNote}${batchNote})...`,
   );
-  let written = 0;
-  for (const m of missing) {
-    const recipe = replies.has(m.key) ? normalizeRecipeReply(replies.get(m.key), m.foods.length) : null;
-    if (!recipe) continue;
-    library.recipes[m.key] = { foods: m.foods, recipe } satisfies CachedRecipe;
-    written++;
-  }
-  writeLibrary(library);
-  console.log(`  ${written} recipes written (${missing.length - written} failed; run again to retry them)`);
+  const { written, summary } = await runMultiKeyRecipes(missing, library, apiKeys);
+  printKeySummary(summary);
+  const note = summary.aborted
+    ? " (aborted cleanly — progress saved, re-run to resume)"
+    : summary.allKeysInvalid
+      ? " (all keys rejected — check API keys)"
+      : summary.stoppedOnQuota
+        ? ` (stopped on quota with ${summary.unprocessed} left — add more keys or re-run later to resume)`
+        : summary.unprocessed > 0
+          ? ` (${summary.unprocessed} unprocessed)`
+          : "";
+  console.log(`  ${written} recipes written in ${formatDuration(summary.elapsedMs / 1000)}${note}`);
 }
 
 console.log(`Done: ${Object.keys(library.recipes).length} recipes in ${path.relative(process.cwd(), OUT_FILE)}`);

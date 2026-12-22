@@ -54,8 +54,10 @@ server/uploads/
 inspiration-apps/
 
 # recipe prebuild: batch jobs still running (scripts/recipes/prebuild.ts)
+# The committed copy is gzipped (`india-recipes.json.gz`) to stay under the 5 MB hook limit.
 server/data/recipes/pending-*.json
 server/data/recipes/*.tmp
+server/data/recipes/india-recipes.json
 
 # Local E2E audit outputs
 e2e-artifacts/
