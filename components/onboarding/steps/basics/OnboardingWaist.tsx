@@ -28,8 +28,9 @@ const CROP = { width: 130, height: 150 };
 /** The whole character, so the crop shows chest to thighs. */
 const FIGURE_HEIGHT = 440;
 const FIGURE_WIDTH = FIGURE_HEIGHT * PICTURE_ASPECT;
-/** Where the waistband sits in the crop. */
+/** Where the guide line sits in the crop: low waistband for men, narrow natural waist for women. */
 const WAISTBAND = 98;
+const NATURAL_WAIST = 68;
 
 /**
  * Trouser waist size, from memory. It tells fat from muscle where height and
@@ -78,9 +79,17 @@ export default function OnboardingWaist() {
               cachePolicy="disk"
               style={styles.figure}
             />
-            <Svg width={CROP.width} height={24} style={styles.line}>
+            <Svg
+              width={CROP.width}
+              height={24}
+              style={[styles.line, { top: sex === "female" ? NATURAL_WAIST : WAISTBAND }]}
+            >
               <Path
-                d={`M26 6 Q ${CROP.width / 2} 22 ${CROP.width - 26} 6`}
+                d={
+                  sex === "female"
+                    ? `M34 6 Q ${CROP.width / 2} 18 ${CROP.width - 34} 6`
+                    : `M26 6 Q ${CROP.width / 2} 22 ${CROP.width - 26} 6`
+                }
                 stroke={color("text")}
                 strokeWidth={3}
                 strokeDasharray="6 4"
