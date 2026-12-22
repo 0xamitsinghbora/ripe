@@ -129,7 +129,7 @@ export default function WorkoutScreen() {
                 onStarter={openStarter}
               />
             )}
-            {today?.state === "todo" && week.hasPlan && period && !activeSession ? (
+            {today && today.state !== "done" && week.hasPlan && period && !activeSession ? (
               <Chip
                 label="Lighter session today?"
                 accessibilityRole="button"

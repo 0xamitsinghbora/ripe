@@ -3,6 +3,7 @@ import { CopyIcon, DumbbellIcon, EllipsisIcon, PencilIcon, PlayIcon, SlidersHori
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Button from "@/components/ui/Button";
+import Chip from "@/components/ui/Chip";
 import EmptyState from "@/components/ui/EmptyState";
 import ListSection from "@/components/ui/ListSection";
 import ModalHeader from "@/components/ui/ModalHeader";
@@ -20,11 +21,13 @@ import ExercisePickerModal from "@/components/workout/session/ExercisePickerModa
 import SwapExerciseModal from "@/components/workout/session/SwapExerciseModal";
 import useStartWorkout from "@/components/workout/session/useStartWorkout";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
+import { useCycleLog } from "@/lib/body/cycleStore";
 import generateId from "@/lib/db/id";
 import { useProfile, useWorkoutPlan } from "@/lib/db/hooks";
 import { activeWorkoutKit } from "@/lib/travel/travelMode";
 import { gutter, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
+import { periodDayOf } from "@/lib/workout/periodDay";
 import { equipmentSummary, nearestLength } from "@/lib/workout/planSetup";
 import { newTemplate } from "@/lib/workout/routineDraft";
 import type { RoutineExerciseTemplate, WorkoutRoutine } from "@/lib/workout/sessionTypes";
@@ -43,7 +46,9 @@ export default function WorkoutPreviewScreen() {
   const router = useRouter();
   const { color } = useColors();
   const params = useLocalSearchParams<{ id?: string; lighter?: string }>();
-  const isLighter = params.lighter === "1";
+  const [isLighter, setIsLighter] = useState(params.lighter === "1");
+  const profileData = useProfile().data;
+  const period = periodDayOf(Date.now(), useCycleLog(), profileData);
   const found = useRoutineById(params.id, isLighter);
   /** A deleted routine stays on screen while the screen closes. */
   const [deleted, setDeleted] = useState<WorkoutRoutine>();
@@ -53,7 +58,7 @@ export default function WorkoutPreviewScreen() {
   const { start, dialog } = useStartWorkout();
   const keepSwap = useKeepSwap();
   const warmUp = useWorkoutPlan()?.warmUpMinutes ?? 5;
-  const kit = activeWorkoutKit(useProfile().data);
+  const kit = activeWorkoutKit(profileData);
 
   /** Today's changes; null while the routine is as saved. */
   const [edited, setEdited] = useState<RoutineExerciseTemplate[] | null>(null);
@@ -172,6 +177,20 @@ export default function WorkoutPreviewScreen() {
               isStarter ? "No equipment" : source.kind === "plan" ? equipmentSummary(kit.equipment ?? [], undefined, "kg") : null
             }
           />
+          {source.kind === "plan" && period ? (
+            <Chip
+              compact
+              selected={isLighter}
+              label={isLighter ? "Lighter session on" : "Lighter session?"}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: isLighter }}
+              onPress={() => {
+                setEdited(null);
+                setIsLighter((prev) => !prev);
+              }}
+              style={styles.lighterChip}
+            />
+          ) : null}
           <ListSection>
             <WarmUpRow minutes={warmUp} exercises={exercises} />
           </ListSection>
@@ -262,4 +281,5 @@ const styles = StyleSheet.create({
   screen: { paddingHorizontal: 0 },
   header: { paddingHorizontal: gutter, paddingBottom: space.sm },
   body: { paddingHorizontal: gutter, paddingBottom: space["2xl"], gap: 14 },
+  lighterChip: { alignSelf: "flex-start" },
 });
