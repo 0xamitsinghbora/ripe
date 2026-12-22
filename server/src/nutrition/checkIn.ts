@@ -278,7 +278,7 @@ export function evaluateAdaptiveTdee(params: {
   if (series.firstDay > startDay || trendThen === undefined) {
     return {
       status: "insufficient_data",
-      reason: "low_weigh_ins",
+      reason: "needs_more_span",
       previousTdee: Math.round(previousTdee),
       newTdee: Math.round(previousTdee),
       deltaTdee: 0,
@@ -605,12 +605,14 @@ export function getPlanUpdate(params: {
   if (!isWorthIt) return undefined;
   notice.toKcal = targets.calories;
   if (hitCalorieFloor) notice.hitCalorieFloor = true;
-  notice.summary = buildWeeklyCheckInSummary({
-    evaluation,
-    data: next,
-    targets,
-    hitCalorieFloor,
-  });
+  if (evaluation.status === "calibrated") {
+    notice.summary = buildWeeklyCheckInSummary({
+      evaluation,
+      data: next,
+      targets,
+      hitCalorieFloor,
+    });
+  }
   return { data: next, targets, notice };
 }
 

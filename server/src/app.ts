@@ -1440,13 +1440,15 @@ export function createApp(deps: AppDeps) {
       ...(isWaterDay ? { isWaterDay } : {}),
     });
     const adaptationUpdate = planUpdate ? undefined : getAdaptationStepUpdate({ profile, meals, now });
-    const insufficientCheckIn = getInsufficientCheckInSummary({
-      profile,
-      weighIns,
-      intake,
-      now,
-      ...(isWaterDay ? { isWaterDay } : {}),
-    });
+    const insufficientCheckIn = planUpdate
+      ? undefined
+      : getInsufficientCheckInSummary({
+          profile,
+          weighIns,
+          intake,
+          now,
+          ...(isWaterDay ? { isWaterDay } : {}),
+        });
     const burn = data
       ? {
           kcal: Math.round(computeEnergy(buildNutritionInputs(data)).maintenance),

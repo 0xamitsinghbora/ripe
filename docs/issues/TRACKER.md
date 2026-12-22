@@ -7,7 +7,7 @@ Central tracker for all E2E and QA issues. Each issue has its own detailed file 
 - **Last updated:** 2026-12-22
 - **Source run:** Fresh release APK v1.2.1 (`assembleRelease`, commit `80e8c9b`) on Android emulator `Small_Phone` (`emulator-5554`, API 36 / Android 16, `720×1280`, `320 dpi`, dark mode) against local server `http://192.168.1.32:8000` (Postgres 16, Valkey 8, RustFS S3 healthy, 13,692 FDC + 1,542 Indian foods, 20,595 prebuilt gzipped recipes, `everyonePro: true`), combined with live 21-day API simulations and codebase audits.
 - **Crashes:** 0 `ReactNativeJS:E` / `ReactHost` / `AndroidRuntime:E` errors across both full male and female fresh-install runs.
-- **Open issues:** **9** (`P0`: 0, `P1`: 4, `P2`: 5)
+- **Open issues:** **8** (`P0`: 0, `P1`: 3, `P2`: 5)
 
 ### Test Personas
 - **Male:** Arjun, 28 y/o (`1998`), `165 cm` (`5 ft 5 in`), `82 kg`, waist `94 cm`, `3 or 4 times a week`, `Mostly sitting`, `10 to 24 push-ups`, shape `Soft`, goal `Slim` (`71 kg`, `Steady`), `Non-veg`, `All of India`, `Balanced ₹7,500/mo`. Target `1,993 kcal` (`90 g` protein ramping to `137 g` over 3 weeks). Logged `"2 boiled eggs and 1 bowl poha"` (`413 kcal`), accepted Christmas banking (`−100 kcal`), logged `+250 ml` water, generated 7-day meal plan (`1,982 kcal` / `101 g` protein / `44 g` fibre), generated 4-day workout plan (`Upper A`), inspected `You` tab and `MealNutrients`.
@@ -27,8 +27,6 @@ Central tracker for all E2E and QA issues. Each issue has its own detailed file 
 | [ISSUE-0066](./issue-0066.md) | P1 | `open` | Both | Day-level calorie adjustments (festival/weekend/craving/pause) desync macros, Food tab target, and MealNutrients % |
 | [ISSUE-0067](./issue-0067.md) | P1 | `open` | Both | Coach water nudge says `"250 of 3.3 L so far."` (missing `ml`) and `Log water` button is a no-op |
 | [ISSUE-0069](./issue-0069.md) | P1 | `open` | Female | Meal plan under-delivers PCOS/lifestyle 28% fat target (`40.3 g` Veg / `36.9 g` Vegan vs `46–47 g`) |
-| [ISSUE-0070](./issue-0070.md) | P1 | `open` | Female | Day 21 check-in returns `low_weigh_ins` with 10 logged weigh-ins alongside an active `planUpdate` |
-
 ## P2 — Shared UI, Copy & 21-Day Polish Issues
 
 | ID | Priority | Status | Persona | Issue |
