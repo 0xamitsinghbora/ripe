@@ -1784,11 +1784,11 @@ type System = {
   coefsOf: Float64Array[];
 };
 
-function buildSystem(foods: SolverFood[], groups: SolverGroup[]): System {
+function buildSystem(foods: SolverFood[], groups: SolverGroup[], tightFat = false): System {
   const W = [
     MACRO_WEIGHTS.protein / AIM.protein ** 2,
     MACRO_WEIGHTS.carbs / AIM.carbs ** 2,
-    MACRO_WEIGHTS.fat / AIM.fat ** 2,
+    tightFat ? 3.5 / 0.06 ** 2 : MACRO_WEIGHTS.fat / AIM.fat ** 2,
     MACRO_WEIGHTS.kcal / AIM.kcal ** 2,
   ];
   const n = groups.length * METRICS;
@@ -1880,9 +1880,10 @@ export function solvePortions(
   foods: SolverFood[],
   groups: SolverGroup[],
   start: number[],
-  sweeps = SOLVER_SWEEPS
+  sweeps = SOLVER_SWEEPS,
+  tightFat = false
 ): { grams: number[]; error: number } {
-  const sys = buildSystem(foods, groups);
+  const sys = buildSystem(foods, groups, tightFat);
   const { weights, rowsOf, coefsOf } = sys;
   const grams = start.map((g, i) => clamp(g, foods[i].optional ? 0 : foods[i].min, foods[i].max));
   let res = residuals(sys, grams);
@@ -2012,7 +2013,8 @@ function sizeMeals(
   visibleFatMax?: number,
   fiberPer1000Kcal = FIBER_PER_1000_KCAL,
   adaptationWeek: AdaptationWeek = 4,
-  strictRampFiber = true
+  strictRampFiber = true,
+  tightFat = false
 ): { meals: DraftMeal[]; error: number } {
   const meals = chosen.map((m) => ({ ...m, items: m.items.map((it) => ({ ...it })) }));
   const items = meals.flatMap((m) => m.items);
@@ -2055,9 +2057,51 @@ function sizeMeals(
     foods,
     groups,
     items.map((it) => it.grams),
-    sweeps
+    sweeps,
+    tightFat
   );
   items.forEach((it, i) => (it.grams = grams[i] ?? it.grams));
+
+  // For lifestyle-managed plans (e.g. PCOS) where fat has a tighter tolerance,
+  // top up low-fat days with existing high-fat foods (nuts/seeds before oil/ghee)
+  // without pushing calories past +7% or visible fat past slack.
+  if (tightFat && dayTarget) {
+    const targetKcal = kcalOf(dayTarget);
+    const minFat = dayTarget.fat - 3;
+    const maxKcal = targetKcal * (1 + TOLERANCE.kcal);
+    const maxOil = visibleFatMax !== undefined ? visibleFatMax * VISIBLE_FAT_SLACK : Infinity;
+    const sumFat = () => items.reduce((s, it) => s + (it.food.macrosPer100g.fat * it.grams) / 100, 0);
+    const sumKcal = () =>
+      items.reduce((s, it) => s + (kcalOf(it.food.macrosPer100g) * it.grams) / 100, 0);
+    const sumOil = () =>
+      items.reduce((s, it) => s + (visibleFatPer100g(it.food) * it.grams) / 100, 0);
+
+    const candidates = items
+      .map((item, idx) => ({ item, max: foods[idx].max, step: foods[idx].step ?? GRAM_STEP }))
+      .filter((c) => c.item.grams > 0 && c.item.food.macrosPer100g.fat >= 8)
+      .sort(
+        (a, b) =>
+          Number(b.item.food.macrosPer100g.fat >= 25) - Number(a.item.food.macrosPer100g.fat >= 25) ||
+          Number(isOil(a.item.food)) - Number(isOil(b.item.food)) ||
+          b.item.food.macrosPer100g.fat - a.item.food.macrosPer100g.fat,
+      );
+
+    for (let step = 0; step < 12 && sumFat() < minFat; step++) {
+      let bumped = false;
+      for (const { item, max, step: inc } of candidates) {
+        if (item.grams + inc > max) continue;
+        const dKcal = (kcalOf(item.food.macrosPer100g) * inc) / 100;
+        const dOil = (visibleFatPer100g(item.food) * inc) / 100;
+        if (sumKcal() + dKcal > maxKcal) continue;
+        if (sumOil() + dOil > maxOil) continue;
+        item.grams += inc;
+        bumped = true;
+        break;
+      }
+      if (!bumped) break;
+    }
+  }
+
   for (const meal of meals) meal.items = meal.items.filter((it) => it.grams > 0);
   return { meals, error };
 }
@@ -2355,8 +2399,9 @@ function evaluate(chosen: DraftMeal[], missing: MealType[], req: NormalizedMealR
   const visibleFatMax = visibleFatLimit(req);
   const fiberPer1000 = baseFiberPer1000(req);
   const rampMax = state.isRamping ? rampedFiberSolverBand(kcalOf(req.targets), fiberPer1000, state).max : Infinity;
+  const tightFat = Boolean(req.lifestyleConditions?.length && req.diet !== "vegan");
   const score = (strictRampFiber: boolean): DayResult => {
-    const { meals, error } = sizeMeals(chosen, req.targets, sweeps, targets, visibleFatMax, fiberPer1000, week, strictRampFiber);
+    const { meals, error } = sizeMeals(chosen, req.targets, sweeps, targets, visibleFatMax, fiberPer1000, week, strictRampFiber, tightFat);
     const { rules, macros, nutrients } = validateMeals(meals, req, missing);
     const fiber = meals.reduce((s, m) => s + m.items.reduce((ms, it) => ms + (it.food.profile.fiber * it.grams) / 100, 0), 0);
     return {

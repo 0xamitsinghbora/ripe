@@ -1443,4 +1443,38 @@ describe("culinary pairing compatibility", () => {
     assert.equal(areFoodsCompatible(get("Masala Vegetable Oats Khichdi"), get("Hung Curd (Low-Fat Chakka)")), true);
     assert.equal(areFoodsCompatible(get("Sprouted Moong Chaat with Lemon"), get("Kachumber Salad (Cucumber & Tomato with Lemon)")), true);
   });
+
+  test("PCOS vegetarian W1-W3 plans hit the tighter 50 g fat target without violations (ISSUE-0080)", () => {
+    for (const [adaptationWeek, protein, carbs] of [
+      [1, 71, 220],
+      [2, 89, 202],
+      [3, 108, 183],
+    ] as const) {
+      const result = generateRulesMealPlan(
+        {
+          locale: IN,
+          allergies: [],
+          dietaryPreference: "vegetarian",
+          culinaryPreference: "indian",
+          mealsPerDay: 4,
+          monthlyBudget: "7500",
+          month: 12,
+          adaptationWeek,
+          targetCalories: 1614,
+          targetMacros: { protein, carbs, fat: 50 },
+          profile: {
+            sex: "female",
+            weight: 62,
+            height: 1.52,
+            goal: "lose",
+            lifestyleConditions: ["pcos"],
+            country: "IN",
+          } as ProfileData,
+        },
+        counterDeps(),
+      );
+      const fatViolations = result.violations.filter((v) => v.includes("fat"));
+      assert.deepEqual(fatViolations, [], `W${adaptationWeek}: ${fatViolations.join("; ")}`);
+    }
+  });
 });
