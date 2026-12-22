@@ -38,6 +38,7 @@ export default function CaptureBar({ hints, training, focused, onFocusChange }: 
   const { color, scheme } = useColors();
   const router = useRouter();
   const [text, setText] = useState("");
+  const [mealOnly, setMealOnly] = useState(false);
   const [periodOpen, setPeriodOpen] = useState(false);
   const { send, sending, logSuggestion, askCoach } = useCaptureSend({
     onOpenPeriod: () => {
@@ -58,8 +59,12 @@ export default function CaptureBar({ hints, training, focused, onFocusChange }: 
   useEffect(
     () =>
       onCaptureRequest((request) => {
-        if (request === "type") inputRef.current?.focus();
-        else setVoice("open");
+        if (request === "type") {
+          setMealOnly(true);
+          inputRef.current?.focus();
+        } else {
+          setVoice("open");
+        }
       }),
     [],
   );
@@ -108,7 +113,7 @@ export default function CaptureBar({ hints, training, focused, onFocusChange }: 
           }}
         />
       ) : null}
-      {focused ? (
+      {focused && !mealOnly ? (
         <CaptureAskCoach
           text={text}
           disabled={sending}
@@ -148,6 +153,7 @@ export default function CaptureBar({ hints, training, focused, onFocusChange }: 
               onFocusChange(true);
             }}
             onBlur={() => {
+              setMealOnly(false);
               onFocusChange(false);
             }}
             onSubmitEditing={() => void submit()}
