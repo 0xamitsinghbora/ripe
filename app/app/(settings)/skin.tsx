@@ -14,8 +14,8 @@ import { space } from "@/lib/ui/tokens";
 import { SKIN_CONCERN_COPY } from "@/shared/skin/skinFood";
 
 /**
- * Skin settings (Ripe Pro): edit concerns (refreshes the active meal plan when
- * one exists), view the product-type AM/PM routine, and see how the plan helps.
+ * Skin settings: edit concerns (free; immediately refreshes the active meal plan
+ * when one exists), view the Ripe Pro AM/PM routine, and see how the plan helps.
  */
 export default function SkinScreen() {
   const { isPaid } = useEntitlementState();
@@ -58,7 +58,7 @@ export default function SkinScreen() {
               <View style={styles.section}>
                 <View style={styles.summaryRow}>
                   <Text variant="subhead" tone="textSecondary" style={styles.flex}>
-                    Pick any that apply. Changes update your meal plan from the next refresh.
+                    Pick any that apply. Changes refresh your active meal plan right away.
                   </Text>
                   {concerns.length > 0 ? (
                     <Chip
