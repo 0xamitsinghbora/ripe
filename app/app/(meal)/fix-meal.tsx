@@ -25,6 +25,7 @@ import logError from "@/lib/utils/logError";
 import { dayRollover } from "@/shared/domain";
 
 const STARTERS = ["Bigger portion", "Smaller portion", "Made with ghee", "Wrong food", "Add something"];
+const NO_GHEE_MEAL_RE = /\b(?:chai|tea|coffee|biscuits?|cookies?|milk|shake|lassi|juice|water|soda|banana|apple|orange|fruit)\b/i;
 
 /** TD-12: say what's different, see what would change, then keep it or not. */
 export default function FixMealScreen() {
@@ -79,7 +80,10 @@ export default function FixMealScreen() {
               {"Tell us what's different. We'll update the foods."}
             </Text>
             <View style={styles.chips}>
-              {STARTERS.map((starter) => (
+              {(meal?.name && NO_GHEE_MEAL_RE.test(meal.name)
+                ? STARTERS.filter((s) => s !== "Made with ghee")
+                : STARTERS
+              ).map((starter) => (
                 <Chip
                   key={starter}
                   label={starter}

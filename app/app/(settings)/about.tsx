@@ -70,6 +70,7 @@ export default function AboutYouScreen() {
             ) : null}
             <ListRow
               title="BMI"
+              subtitle="Asian-Indian range"
               value={`${bmi} (${bmiCategory})`}
               selectableValue
             />
