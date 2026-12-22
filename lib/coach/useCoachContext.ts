@@ -1,4 +1,6 @@
 import { format } from "date-fns";
+import { useCycleLog } from "@/lib/body/cycleStore";
+import { coachCycleContext, remainingMacros } from "@/lib/coach/coachContextMath";
 import { useMealPlan, useMealsOfDay, usePlanDay, useProfile } from "@/lib/db/hooks";
 import { formatPrepTask, prepTasksForEvening } from "@/lib/mealPlan/prep";
 import { dayKey, donePlanMeals, isFastingDate, planDayFor, planMealKey } from "@/lib/mealPlan/planDay";
@@ -6,6 +8,8 @@ import planMealLabel from "@/lib/mealPlan/planMealLabel";
 import useFoodName from "@/lib/mealPlan/useFoodName";
 import { useNotificationSettings } from "@/lib/notifications/notifications";
 import { calculateDayTotals } from "@/lib/nutrition/calculateDayTotals";
+import { withCalories } from "@/lib/nutrition/rebalanceMacros";
+import { useDayCalorieTarget } from "@/lib/nutrition/useDayCalorieTarget";
 import useDayWater from "@/lib/nutrition/useDayWater";
 import { dayOf } from "@/lib/progress/streaks";
 import getAge from "@/lib/utils/getAge";
@@ -28,12 +32,41 @@ export default function useCoachContext(): CoachContext {
   const todayDate = new Date(today);
   const meals = useMealsOfDay(today);
   const water = useDayWater(todayDate);
+  const dayTarget = useDayCalorieTarget(today);
+  const cycle = useCycleLog();
   const plan = useMealPlan();
   const planLog = usePlanDay(dayKey(todayDate));
   const foodName = useFoodName();
 
   const totals = calculateDayTotals(meals).macros;
   const round = (n: number) => Math.round(n);
+  const adjustedKcal = round(dayTarget.calories);
+  const baseKcal = round(profile.targets.calories);
+  const effectiveMacros =
+    adjustedKcal > 0 && adjustedKcal !== baseKcal
+      ? withCalories(
+          {
+            calories: baseKcal || adjustedKcal,
+            protein: profile.targets.protein,
+            carbs: profile.targets.carbs,
+            fat: profile.targets.fat,
+          },
+          adjustedKcal,
+        )
+      : profile.targets;
+  const targetsObj = {
+    kcal: round(effectiveMacros.calories),
+    proteinG: round(effectiveMacros.protein),
+    carbsG: round(effectiveMacros.carbs),
+    fatG: round(effectiveMacros.fat),
+  };
+  const eatenObj = {
+    kcal: round(totals.calories),
+    proteinG: round(totals.protein),
+    carbsG: round(totals.carbs),
+    fatG: round(totals.fat),
+  };
+  const cycleCtx = coachCycleContext(data, cycle, now.getTime());
 
   let planMeals: CoachContext["plan"];
   let prepTonight: string[] | undefined;
@@ -112,22 +145,16 @@ export default function useCoachContext(): CoachContext {
         }
       : { sex: "male", nudgeTone: "balanced" },
     targets: {
-      kcal: round(profile.targets.calories),
-      proteinG: round(profile.targets.protein),
-      carbsG: round(profile.targets.carbs),
-      fatG: round(profile.targets.fat),
+      ...targetsObj,
       waterMl: round(water.targetMl),
     },
     today: {
-      eaten: {
-        kcal: round(totals.calories),
-        proteinG: round(totals.protein),
-        carbsG: round(totals.carbs),
-        fatG: round(totals.fat),
-      },
+      eaten: eatenObj,
+      remaining: remainingMacros(targetsObj, eatenObj),
       waterMl: round(water.totalMl),
       logged: meals.flatMap((m) => (m.name ? [m.name.slice(0, 120)] : [])).slice(-30),
     },
+    ...(cycleCtx ? { cycle: cycleCtx } : {}),
     ...(planMeals ? { plan: planMeals } : {}),
     ...(prepTonight ? { prepTonight } : {}),
   };
