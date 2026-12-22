@@ -671,4 +671,15 @@ void test("getAdaptiveHold reports cold_start and masked cycle needs_more_span d
   assert.ok(hold);
   assert.equal(hold.reason, "needs_more_span");
   assert.ok((hold.daysLeft ?? 0) > 0, JSON.stringify(hold));
+
+  // Even when no weigh-in hits a water day, active cycle masking enforces 21-day span (ISSUE-0090).
+  const activeNoHits = getAdaptiveHold({
+    profile: profileOf({ ...base, sex: "female", phaseStartedAt: now - 16 * DAY, weighedAt: now - 14 * DAY }),
+    weighIns: weights(62, 0, 17),
+    now,
+    isWaterDay: () => false,
+  });
+  assert.ok(activeNoHits);
+  assert.equal(activeNoHits.reason, "needs_more_span");
+  assert.equal(activeNoHits.daysLeft, 5);
 });

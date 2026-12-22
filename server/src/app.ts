@@ -1460,7 +1460,10 @@ export function createApp(deps: AppDeps) {
     const started = data?.phaseStartedAt ?? 0;
     const sincePlan = weighIns.filter((w) => w.at >= started);
     const waterTimestamps = new Set(sincePlan.filter((w) => w.isWaterDay).map((w) => w.at));
-    const isWaterDay = waterTimestamps.size > 0 ? (at: number) => waterTimestamps.has(at) : undefined;
+    const isWaterDay =
+      waterTimestamps.size > 0 || body.cycleWaterActive === true
+        ? (at: number) => waterTimestamps.has(at)
+        : undefined;
     const drySincePlan = isWaterDay ? sincePlan.filter((w) => !isWaterDay(w.at)) : sincePlan;
     const planUpdate = getPlanUpdate({
       profile,
