@@ -1,5 +1,6 @@
-import type { DayAdjustmentReason } from "@/shared/nutrition/dayTargets";
+import type { CycleSubPhase } from "@/shared/domain";
 import { formatNumber } from "@/shared/math";
+import type { DayAdjustmentReason } from "@/shared/nutrition/dayTargets";
 
 type DayTarget = {
   change: number;
@@ -7,13 +8,17 @@ type DayTarget = {
   /** The part of `change` that weekend banking made. */
   banked?: number;
   paused: boolean;
+  cycleAdjustment?: { subPhase: CycleSubPhase; kcalDelta: number };
 };
 
 /** Why this day's target differs from the plan's, in a few words. Undefined when it doesn't. */
-export function dayTargetNote({ change, reasons, banked = 0, paused }: DayTarget): string | undefined {
+export function dayTargetNote({ change, reasons, banked = 0, paused, cycleAdjustment }: DayTarget): string | undefined {
   if (paused) return "Paused: maintenance";
   const amount = formatNumber(Math.abs(Math.round(change)));
   if (Math.round(change) === 0) return undefined;
+  if (cycleAdjustment && cycleAdjustment.kcalDelta > 0 && change === cycleAdjustment.kcalDelta && reasons.length === 0 && banked === 0) {
+    return `${formatNumber(cycleAdjustment.kcalDelta)} extra · Luteal phase`;
+  }
   if (banked !== 0 && reasons.length === 0) {
     return change > 0 ? `${amount} extra you saved on weekdays` : `Saving ${amount} for Saturday`;
   }

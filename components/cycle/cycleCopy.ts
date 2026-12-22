@@ -1,7 +1,14 @@
 import type { cycleConcern, CycleSymptom, Flow } from "@/lib/body/cycle";
-import type { MenopauseStage } from "@/shared/domain";
+import type { CycleSubPhase, MenopauseStage } from "@/shared/domain";
 
 export const FLOW_LABELS: Record<Flow, string> = { light: "Light", medium: "Medium", heavy: "Heavy" };
+
+export const SUB_PHASE_LABELS: Record<CycleSubPhase, string> = {
+  menstrual: "Menstrual phase",
+  follicular: "Follicular phase",
+  ovulation: "Ovulation window",
+  luteal: "Luteal phase",
+};
 
 export const SYMPTOM_LABELS: Record<CycleSymptom, string> = {
   cramps: "Cramps",

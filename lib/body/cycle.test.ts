@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { dailyNutrientTargets } from "@/shared/plans/nutrients";
 import {
   canLogPeriod,
   cycleConcern,
   cycleHeadline,
   cycleLength,
   cyclePhase,
+  cycleSubPhase,
+  cycleTargetAdjustment,
+  cycleTargetAdjustmentForDay,
   cycleValue,
   cycleWaterNote,
   dayKeyOf,
@@ -135,4 +139,48 @@ void test("the settings row says the day, or that it's off", () => {
   assert.equal(canLogPeriod({ sex: "female", menopauseStage: "menopause" }), false);
   assert.equal(canLogPeriod({ sex: "male" }), false);
   assert.equal(canLogPeriod(undefined), false);
+});
+
+void test("cycle sub-phases and dynamic daily target adjustments (ISSUE-0093)", () => {
+  // 28-day cycle: menstrual 1-5, follicular 6-12, ovulation 13-15, luteal 16-28
+  assert.equal(cycleSubPhase({ day: 1, length: 28, daysLeft: 28 }), "menstrual");
+  assert.equal(cycleSubPhase({ day: 5, length: 28, daysLeft: 24 }), "menstrual");
+  assert.equal(cycleSubPhase({ day: 8, length: 28, daysLeft: 21 }), "follicular");
+  assert.equal(cycleSubPhase({ day: 14, length: 28, daysLeft: 15 }), "ovulation");
+  assert.equal(cycleSubPhase({ day: 22, length: 28, daysLeft: 7 }), "luteal");
+
+  const menstrual = cycleTargetAdjustment({ day: 2, length: 28, daysLeft: 27 }, { sex: "female" });
+  assert.deepEqual(menstrual, {
+    subPhase: "menstrual",
+    kcalDelta: 0,
+    carbsDeltaG: 0,
+    fatDeltaG: 0,
+    proteinDeltaG: 0,
+    waterMlDelta: 200,
+    ironMgDelta: 3,
+  });
+
+  const luteal = cycleTargetAdjustment({ day: 24, length: 28, daysLeft: 5 }, { sex: "female" });
+  assert.deepEqual(luteal, {
+    subPhase: "luteal",
+    kcalDelta: 100,
+    carbsDeltaG: 15,
+    fatDeltaG: 4,
+    proteinDeltaG: 0,
+    waterMlDelta: 250,
+    ironMgDelta: 0,
+  });
+
+  // Disabled, male, menopause, pregnant/breastfeeding return undefined.
+  assert.equal(cycleTargetAdjustment({ day: 2, length: 28, daysLeft: 27 }, { sex: "male" }), undefined);
+  assert.equal(cycleTargetAdjustment({ day: 2, length: 28, daysLeft: 27 }, { sex: "female", menopauseStage: "menopause" }), undefined);
+  assert.equal(cycleTargetAdjustment({ day: 2, length: 28, daysLeft: 27 }, { sex: "female", maternity: "pregnant" }), undefined);
+  assert.equal(cycleTargetAdjustmentForDay({ enabled: true, adjustTargetsByPhase: false, periods }, at(2026, 11, 30), { sex: "female" }), undefined);
+
+  // Iron RDA increases by +3 mg during menstrual phase while staying below UL (45 mg).
+  const baseIron = dailyNutrientTargets({ sex: "female", kcal: 1800 }).iron?.min;
+  const menstrualIron = dailyNutrientTargets({ sex: "female", kcal: 1800, cycleSubPhase: "menstrual" }).iron?.min;
+  assert.equal(baseIron, 29);
+  assert.equal(menstrualIron, 32);
+  assert.equal(dailyNutrientTargets({ sex: "female", kcal: 1800, menopauseStage: "menopause", cycleSubPhase: "menstrual" }).iron?.min, 19);
 });

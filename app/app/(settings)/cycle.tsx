@@ -17,11 +17,12 @@ import Surface from "@/components/ui/Surface";
 import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
-import { cycleConcern, cycleLength, cyclePhase, type PeriodEntry } from "@/lib/body/cycle";
+import { cycleConcern, cycleLength, cyclePhase, cycleTargetAdjustmentForDay, type PeriodEntry } from "@/lib/body/cycle";
 import {
   deleteCycleData,
   deletePeriod,
   logPeriod,
+  setAdjustTargetsByPhase,
   setCycleTracking,
   setHidesWaterDays,
   setOffersLighterWorkouts,
@@ -34,7 +35,7 @@ import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { formatLocalDate } from "@/lib/units/temporal";
-import { MENOPAUSE_STAGES } from "@/shared/domain";
+import { maternityOf, MENOPAUSE_STAGES } from "@/shared/domain";
 
 /** Logged periods shown; older ones still count toward the usual cycle. */
 const SHOWN_PERIODS = 12;
@@ -65,6 +66,11 @@ export default function CycleScreen() {
   }
 
   const phase = log.enabled ? cyclePhase(log.periods, now, stage, log.usualCycleDays) : undefined;
+  const phaseAdjustment = cycleTargetAdjustmentForDay(log, now, {
+    sex: data?.sex,
+    menopauseStage: stage,
+    maternity: maternityOf(data),
+  });
   const concern = log.enabled ? cycleConcern(log.periods, now, stage) : undefined;
   const last = log.periods.at(-1);
 
@@ -85,7 +91,7 @@ export default function CycleScreen() {
     <ScreenMain edges={[]}>
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right", "bottom"] }}>
         <View style={styles.stack}>
-          {phase ? <CycleNow phase={phase} isPcos={isPcos} /> : null}
+          {phase ? <CycleNow phase={phase} isPcos={isPcos} adjustment={phaseAdjustment} /> : null}
 
           {concern ? (
             <Surface style={styles.concern} accessibilityRole="summary">
@@ -126,6 +132,19 @@ export default function CycleScreen() {
                     value={log.offersLighterWorkouts !== false}
                     onValueChange={setOffersLighterWorkouts}
                     accessibilityLabel="Lighter workouts on period days"
+                  />
+                }
+              />
+            ) : null}
+            {log.enabled && stage !== "menopause" && !maternityOf(data) ? (
+              <ListRow
+                title="Adjust targets by phase"
+                subtitle="Extra iron on period days; more water and calories in the luteal phase"
+                trailing={
+                  <Switch
+                    value={log.adjustTargetsByPhase !== false}
+                    onValueChange={setAdjustTargetsByPhase}
+                    accessibilityLabel="Adjust targets by phase"
                   />
                 }
               />

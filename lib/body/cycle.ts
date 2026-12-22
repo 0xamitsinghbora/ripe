@@ -1,5 +1,5 @@
 import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
-import type { MenopauseStage, WeightUnit } from "@/shared/domain";
+import type { CycleSubPhase, MaternityStage, MenopauseStage, WeightUnit } from "@/shared/domain";
 import { median } from "@/shared/math";
 
 /**
@@ -26,6 +26,8 @@ export type CycleLog = {
   hidesWaterDays?: boolean;
   /** Off: Train doesn't offer a lighter workout on days 1-3. On unless turned off. */
   offersLighterWorkouts?: boolean;
+  /** Off: daily calorie, macro, water, and iron targets stay flat across phases. On unless turned off. */
+  adjustTargetsByPhase?: boolean;
   /** User-entered typical cycle length (21–90 days), used before ≥2 cycles are logged. */
   usualCycleDays?: number;
   /** Oldest first. */
@@ -234,4 +236,61 @@ export function cycleConcern(
   const outOfRange = gaps.some((g) => g < REGULAR_MIN || g > REGULAR_MAX);
   const spread = Math.max(...gaps) - Math.min(...gaps);
   return outOfRange || spread > REGULAR_SPREAD ? "irregular" : undefined;
+}
+
+/** Standard luteal phase length used to estimate ovulation relative to the next expected period. */
+const LUTEAL_DAYS = 14;
+
+/**
+ * Classifies a cycle day into menstrual, follicular, ovulation, or luteal phase.
+ * Ovulation is estimated at `length - 14` days (clamped past the bleeding days).
+ */
+export function cycleSubPhase(phase: CyclePhase): CycleSubPhase {
+  if (phase.day <= PERIOD_DAYS) return "menstrual";
+  const ovulationDay = Math.max(PERIOD_DAYS + 3, phase.length - LUTEAL_DAYS);
+  if (phase.day >= ovulationDay - 1 && phase.day <= ovulationDay + 1) return "ovulation";
+  if (phase.day < ovulationDay - 1) return "follicular";
+  return "luteal";
+}
+
+export type CycleTargetAdjustment = {
+  subPhase: CycleSubPhase;
+  kcalDelta: number;
+  carbsDeltaG: number;
+  fatDeltaG: number;
+  proteinDeltaG: number;
+  waterMlDelta: number;
+  ironMgDelta: number;
+};
+
+const PHASE_DELTAS: Record<CycleSubPhase, Omit<CycleTargetAdjustment, "subPhase">> = {
+  menstrual: { kcalDelta: 0, carbsDeltaG: 0, fatDeltaG: 0, proteinDeltaG: 0, waterMlDelta: 200, ironMgDelta: 3 },
+  follicular: { kcalDelta: 0, carbsDeltaG: 0, fatDeltaG: 0, proteinDeltaG: 0, waterMlDelta: 0, ironMgDelta: 0 },
+  ovulation: { kcalDelta: 0, carbsDeltaG: 0, fatDeltaG: 0, proteinDeltaG: 0, waterMlDelta: 100, ironMgDelta: 0 },
+  luteal: { kcalDelta: 100, carbsDeltaG: 15, fatDeltaG: 4, proteinDeltaG: 0, waterMlDelta: 250, ironMgDelta: 0 },
+};
+
+/**
+ * Conservative, evidence-based daily target deltas for the current cycle phase.
+ * Returns undefined when tracking is off, post-menopausal, male, or pregnant/breastfeeding.
+ */
+export function cycleTargetAdjustment(
+  phase: CyclePhase | undefined,
+  person?: { sex?: string; menopauseStage?: MenopauseStage; maternity?: MaternityStage },
+): CycleTargetAdjustment | undefined {
+  if (!phase || !canLogPeriod(person) || person?.maternity) return undefined;
+  const subPhase = cycleSubPhase(phase);
+  return { subPhase, ...PHASE_DELTAS[subPhase] };
+}
+
+/** Convenience helper returning active phase target deltas for a timestamp from a CycleLog. */
+export function cycleTargetAdjustmentForDay(
+  log: CycleLog,
+  atMs: number,
+  person?: { sex?: string; menopauseStage?: MenopauseStage; maternity?: MaternityStage },
+): CycleTargetAdjustment | undefined {
+  if (!log.enabled || log.adjustTargetsByPhase === false || !canLogPeriod(person) || person?.maternity) {
+    return undefined;
+  }
+  return cycleTargetAdjustment(cyclePhase(log.periods, atMs, person?.menopauseStage, log.usualCycleDays), person);
 }
