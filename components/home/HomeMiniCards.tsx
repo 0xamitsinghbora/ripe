@@ -34,8 +34,8 @@ function WaterCard({ date }: { date: Date }) {
   const total = formatFluidParts(totalMl, system);
   const target = formatFluidParts(targetMl, system);
   const glass = formatFluid(quickMl, system);
-  // 0 is 0 in any unit; "750 ml / 2.8" needs its own.
-  const unit = totalMl <= 0 || total.unit === target.unit ? "" : ` ${total.unit}`;
+  // Show units clearly whenever logged and target differ (e.g. "250 ml / 3.3 L").
+  const valueText = totalMl <= 0 ? "0" : total.unit === target.unit ? total.value : `${total.value} ${total.unit}`;
 
   const takeBack = () => {
     const day = format(date, "yyyy-MM-dd");
@@ -51,11 +51,11 @@ function WaterCard({ date }: { date: Date }) {
         accessibilityLabel={`Water, ${total.value} ${total.unit} of ${target.value} ${target.unit}`}
       >
         <Text variant="caption" tone="textSecondary" numberOfLines={1}>
-          {`Water, ${target.unit}`}
+          Water
         </Text>
         <Text weight="800" numeric numberOfLines={1} adjustsFontSizeToFit>
-          {`${total.value}${unit}`}
-          <Text variant="caption" tone="textSecondary" numeric>{` / ${target.value}`}</Text>
+          {valueText}
+          <Text variant="caption" tone="textSecondary" numeric>{` / ${target.value} ${target.unit}`}</Text>
         </Text>
       </View>
       <PressableScale
