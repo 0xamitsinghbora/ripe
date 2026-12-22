@@ -43,7 +43,7 @@
       "bestProteinPct": 59
     },
     "indian jain lose": {
-      "misses": 7,
+      "misses": 6,
       "of": 36,
       "kinds": [
         "kcal under",
@@ -124,7 +124,7 @@
       "bestProteinPct": 53
     },
     "indian vegetarian gain": {
-      "misses": 4,
+      "misses": 5,
       "of": 36,
       "kinds": [
         "carbs under",
@@ -135,7 +135,7 @@
       "bestProteinPct": 59
     },
     "indian vegetarian gain fasting": {
-      "misses": 9,
+      "misses": 10,
       "of": 24,
       "kinds": [
         "carbs under",
@@ -156,7 +156,7 @@
       "bestProteinPct": 59
     },
     "indian vegetarian lose fasting": {
-      "misses": 20,
+      "misses": 22,
       "of": 24,
       "kinds": [
         "carbs under",

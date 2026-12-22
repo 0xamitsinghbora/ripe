@@ -627,7 +627,7 @@ const isOtherRegionsOil = (f: FoodTemplate, region: IndianRegion | undefined) =>
 
 /** Foods that are normal to eat at more than one meal: grains and cooking oil. */
 export const isStaple = (f: FoodTemplate) =>
-  isOil(f) || (f.category === "grain" && f.profile.flavors.length === 0);
+  isOil(f) || (f.category === "grain" && (f.profile.flavors.length === 0 || Boolean(f.fastingOnly)));
 
 /** "Steamed Sweet Potato (Yaki-Imo)" -> "Steamed Sweet Potato". */
 const shortName = (name: string) => name.replace(/\s*\(.*?\)/g, "").trim();
