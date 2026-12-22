@@ -129,6 +129,7 @@ export default function Onboarding() {
       look: data.look,
       trouser: data.trouser,
       pushups: data.pushups,
+      injuries: data.injuries,
       motivations: data.motivations ?? [],
       eventDate: data.eventDate,
       weighedAt: data.weighedAt,
