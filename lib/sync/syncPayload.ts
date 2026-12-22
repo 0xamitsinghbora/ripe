@@ -151,7 +151,6 @@ export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => strin
   const weighIns = readJsonSafe(store, "weigh_ins");
   const mealPlan = readJsonSafe(store, "active_meal_plan");
   const workoutPlan = readJsonSafe(store, "active_workout_plan");
-  const cycleLog = readJsonSafe(store, "cycle_log");
   const foodMemory = readJsonSafe(store, "food_memory");
   const hydrationLogs = readPrefixedJson(store, "hydration_log_");
   const planLogs = readPrefixedJson(store, "plan_log_");
@@ -173,7 +172,6 @@ export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => strin
     settings: {
       ...(firstDay ? { firstDayOfWeek: firstDay } : {}),
       ...(timeFormat ? { timeFormat } : {}),
-      ...(cycleLog !== undefined ? { cycleLog } : {}),
       ...(foodMemory !== undefined ? { foodMemory } : {}),
       ...(hydrationLogs !== undefined ? { hydrationLogs } : {}),
       ...(planLogs !== undefined ? { planLogs } : {}),
@@ -255,14 +253,12 @@ export function applySyncPayload(store: StorageLike, remote: SyncStateResponse):
     const s = remote.settings as {
       firstDayOfWeek?: string;
       timeFormat?: string;
-      cycleLog?: unknown;
       foodMemory?: unknown;
       hydrationLogs?: Record<string, unknown>;
       planLogs?: Record<string, unknown>;
     };
     if (s.firstDayOfWeek) store.set("first_day_of_week_preference", s.firstDayOfWeek);
     if (s.timeFormat) store.set("time_format_preference", s.timeFormat);
-    if (s.cycleLog !== undefined) store.set("cycle_log", JSON.stringify(s.cycleLog));
     if (s.foodMemory !== undefined) store.set("food_memory", JSON.stringify(s.foodMemory));
     if (s.hydrationLogs && typeof s.hydrationLogs === "object") {
       for (const [k, v] of Object.entries(s.hydrationLogs)) {
