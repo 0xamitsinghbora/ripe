@@ -117,4 +117,12 @@ export const INDIA_ALIASES: Record<string, string> = {
   groundnut: "ifct:H012",
   cashew: "ifct:H005",
   walnut: "ifct:H021",
+
+  // Supplements. fdc:173177 is a high-carb drink mix (58g P / 29g C);
+  // fdc:173180 matches standard whey protein powder (78g P / 6g C).
+  whey: "fdc:173180",
+  "whey protein": "fdc:173180",
+  "whey isolate": "fdc:173180",
+  "whey protein isolate": "fdc:173180",
+  "whey protein powder": "fdc:173180",
 };

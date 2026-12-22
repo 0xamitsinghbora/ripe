@@ -118,6 +118,17 @@ describe("indian food matching", () => {
     assert.equal(parsed.items[0]?.grams, 80);
   });
 
+  test("everyday biscuits, seeds, chutneys and whey protein resolve accurately (ISSUE-0076)", () => {
+    assert.equal(parseDescription("1 cup chai with 2 marie biscuits").items.find((i) => /marie/i.test(i.name))?.grams, 14);
+    assert.equal(parseDescription("2 biscuits").items[0]?.grams, 16);
+    assert.equal(parseDescription("1 bowl oats with chia seeds and milk").items.find((i) => /chia/i.test(i.name))?.grams, 12);
+    assert.equal(parseDescription("flax seeds").items[0]?.grams, 10);
+    assert.equal(parseDescription("1 masala dosa with sambar and coconut chutney").items.find((i) => /chutney/i.test(i.name))?.grams, 30);
+    assert.equal(parseDescription("1 katori moong dal chilla with mint chutney").items.find((i) => /chutney/i.test(i.name))?.grams, 30);
+    assert.equal(resolve("whey protein"), "fdc:173180");
+    assert.equal(resolve("whey isolate"), "fdc:173180");
+  });
+
   test("soaked poha recipes restore missing soaking water (not dry flakes)", () => {
     const poha = store.get("indb:BFP044");
     assert.ok(poha?.soakingWaterAdjusted);
