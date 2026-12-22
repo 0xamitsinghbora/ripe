@@ -626,7 +626,8 @@ const isOtherRegionsOil = (f: FoodTemplate, region: IndianRegion | undefined) =>
   region !== undefined && isOil(f) && f.regions !== undefined && !f.regions.includes(region);
 
 /** Foods that are normal to eat at more than one meal: grains and cooking oil. */
-export const isStaple = (f: FoodTemplate) => f.category === "grain" || isOil(f);
+export const isStaple = (f: FoodTemplate) =>
+  isOil(f) || (f.category === "grain" && f.profile.flavors.length === 0);
 
 /** "Steamed Sweet Potato (Yaki-Imo)" -> "Steamed Sweet Potato". */
 const shortName = (name: string) => name.replace(/\s*\(.*?\)/g, "").trim();
@@ -1065,7 +1066,9 @@ function scoreFood(
   if (isAvoided(food, ctx.avoid)) score -= W.avoid;
   score += W.region * regionFit(food, ctx.req.region);
   if (ctx.req.season && food.seasons?.length) {
-    score += food.seasons.includes(ctx.req.season) ? W.season : -W.season;
+    const outOfSeason = !food.seasons.includes(ctx.req.season);
+    const hardMismatch = ctx.req.season === "winter" && food.seasons.length === 1 && food.seasons[0] === "summer";
+    score += outOfSeason ? -W.season * (hardMismatch ? 8 : 1) : W.season;
   }
   const pref = foodPreferenceWeight(food, ctx.req.foodPreferences);
   if (pref !== 0) score += W.preference * pref;
@@ -1490,9 +1493,15 @@ function fillRoles(
     // Foods the user doesn't want are a last resort: only for a required role
     // that nothing else can fill, and only once other meal shapes have failed.
     const wanted = fits.filter((f) => !isAvoided(f, ctx.avoid));
+    // Avoid strictly summer-only produce (e.g. mango) during winter when other options exist.
+    const seasonal =
+      ctx.req.season === "winter"
+        ? wanted.filter((f) => !(f.seasons?.length === 1 && f.seasons[0] === "summer"))
+        : wanted;
+    const pool = seasonal.length > 0 ? seasonal : wanted;
     // Not a food eaten earlier today; and, while any is left, not one built on
     // the same main ingredient either (paneer at lunch, then again at dinner).
-    const notEaten = wanted.filter((f) => isStaple(f) || !usedToday.has(f.name.toLowerCase()));
+    const notEaten = pool.filter((f) => isStaple(f) || !usedToday.has(f.name.toLowerCase()));
     const newIngredient = notEaten.filter((f) => !sharesIngredient(f, dayFoods));
     const freshToday = newIngredient.length > 0 ? newIngredient : notEaten;
     // Nor, while any is left, a dish the week already has twice or had in this slot yesterday.

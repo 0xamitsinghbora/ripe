@@ -1477,4 +1477,30 @@ describe("culinary pairing compatibility", () => {
       assert.deepEqual(fatViolations, [], `W${adaptationWeek}: ${fatViolations.join("; ")}`);
     }
   });
+
+  test("December vegan plans skip summer-only mango and avoid same-day flavored staple repeats (ISSUE-0086)", () => {
+    const result = generateRulesMealPlan(
+      {
+        locale: IN,
+        allergies: [],
+        dietaryPreference: "vegan",
+        culinaryPreference: "indian",
+        mealsPerDay: 4,
+        monthlyBudget: "7500",
+        month: 12,
+        targetCalories: 1614,
+        targetMacros: { protein: 71, carbs: 220, fat: 50 },
+        profile: { sex: "female", weight: 62, height: 1.52, goal: "lose", country: "IN" } as ProfileData,
+      },
+      counterDeps(),
+    );
+    const allNames = foodNames(result.plan);
+    assert.ok(!allNames.some((n) => /mango/i.test(n)), `unexpected mango in December: ${allNames.join(", ")}`);
+    for (const day of result.plan.days) {
+      const flavoredStaples = day.meals
+        .flatMap((m) => m.foods.map((f) => f.name))
+        .filter((n) => /methi thepla|oats khichdi|plain dosa/i.test(n));
+      assert.equal(new Set(flavoredStaples).size, flavoredStaples.length, `same-day repeat: ${flavoredStaples.join(", ")}`);
+    }
+  });
 });
