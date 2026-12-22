@@ -1,4 +1,4 @@
-import { format, isSameDay } from "date-fns";
+import { format, isSameDay, startOfDay } from "date-fns";
 import { useRouter } from "expo-router";
 import { ChartColumnIcon, EllipsisIcon, MoonStarIcon, RefreshCwIcon, UsersIcon, XIcon } from "lucide-react-native";
 import { useState } from "react";
@@ -59,7 +59,7 @@ export default function DietPlanView({ plan, screenTitle, notice }: Props) {
   const shown = picked ?? today;
   const isToday = isSameDay(shown, today);
 
-  const { day, targetMacros } = usePlanDayNutrition(plan, shown, planDayRefFor(plan, shown));
+  const { day, targetMacros, dayTargetChange } = usePlanDayNutrition(plan, shown, planDayRefFor(plan, shown));
   const log = usePlanDay(dayKey(shown));
   const loggedToday = isToday ? mealsLoggedOnDay(meals, today) : [];
   const coverage = isToday
@@ -73,26 +73,37 @@ export default function DietPlanView({ plan, screenTitle, notice }: Props) {
     : { meals: day.meals, scale: 1 };
   const summary = reconcilePlanDay({ isToday, meals: rebalanced.meals, coverage, loggedToday, targetKcal });
   const hasSkipped = [...coverage.values()].some((entry) => entry.status === "skipped");
-  const breakdown = planDayBreakdown({ ...summary, hasSkipped });
+  const startMs = profile.data?.phaseStartedAt ?? plan.createdAt;
+  const isBeforeStart = startMs !== undefined && startOfDay(shown).getTime() < startOfDay(startMs).getTime();
+  const breakdown = planDayBreakdown({ ...summary, hasSkipped, isBeforeStart });
 
   const travel = profile.data?.travel?.active === true ? profile.data.travel : undefined;
   const overBudget = plan.budgetAnalysis?.overBudget;
+  const bankedRoom =
+    !isToday && dayTargetChange > 0 && summary.totalKcal < targetKcal - 50
+      ? Math.round(targetKcal - summary.totalKcal)
+      : 0;
   const notes = [
     rebalanced.scale < 1
       ? "The meals left are smaller, to fit what you've logged today."
       : rebalanced.scale > 1
         ? "The meals left are bigger, to reach today's target."
         : undefined,
+    bankedRoom > 0
+      ? `You banked +${formatInteger(Math.round(dayTargetChange))} kcal for this day, leaving ${formatInteger(bankedRoom)} kcal for a festive treat or bigger servings.`
+      : undefined,
     overBudget
       ? `This plan costs about ${formatCurrency(overBudget.dailyCost * DAYS_PER_MONTH)} a month, more than your ${formatCurrency(overBudget.dailyBudget * DAYS_PER_MONTH)}. It's the cheapest way we found to reach your protein and calories.`
       : undefined,
-    planTargetGapNote({
-      totalKcal: summary.totalKcal,
-      targetKcal,
-      carbs: loggedToday.length === 0 ? day.totalMacros.carbs : undefined,
-      targetCarbs: loggedToday.length === 0 ? targetMacros.carbs : undefined,
-      rebalanced: isToday && rebalanced.scale !== 1,
-    }),
+    bankedRoom === 0
+      ? planTargetGapNote({
+          totalKcal: summary.totalKcal,
+          targetKcal,
+          carbs: loggedToday.length === 0 ? day.totalMacros.carbs : undefined,
+          targetCarbs: loggedToday.length === 0 ? targetMacros.carbs : undefined,
+          rebalanced: isToday && rebalanced.scale !== 1,
+        })
+      : undefined,
     proteinGapNote({
       have: summary.proteinG,
       target: targetMacros.protein,

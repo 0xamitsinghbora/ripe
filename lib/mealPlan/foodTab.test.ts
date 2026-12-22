@@ -67,4 +67,8 @@ test("planDayBreakdown", () => {
     planDayBreakdown({ loggedKcal: 0, leftKcal: 1500, totalKcal: 1500, targetKcal: 2081, hasSkipped: true }),
     "1,500 left in plan · Target 2,081 kcal",
   );
+  assert.equal(
+    planDayBreakdown({ loggedKcal: 0, leftKcal: 2081, totalKcal: 2081, targetKcal: 2081, isBeforeStart: true }),
+    "Before plan started",
+  );
 });

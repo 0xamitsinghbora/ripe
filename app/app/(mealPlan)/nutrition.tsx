@@ -54,9 +54,14 @@ function PlanWeek({ plan }: { plan: DietPlan }) {
   return (
     <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right", "bottom"], style: styles.content }}>
       <Surface style={styles.chart}>
-        <Text weight="700" accessibilityRole="header">
-          Planned per day
-        </Text>
+        <View>
+          <Text weight="700" accessibilityRole="header">
+            Base plan per day
+          </Text>
+          <Text variant="caption" tone="textSecondary">
+            Before logged swaps or festival banking
+          </Text>
+        </View>
         <BarWeek title="Planned calories" days={week.days} highlightIndex={new Date().getDay()} />
         {isBanked ? (
           <Text variant="subhead" weight="500" tone="textSecondary">

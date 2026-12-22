@@ -65,6 +65,7 @@ export function planDayBreakdown(summary: {
   totalKcal: number;
   targetKcal: number;
   hasSkipped?: boolean;
+  isBeforeStart?: boolean;
 }): string {
   const target = summary.targetKcal > 0 ? `Target ${formatInteger(summary.targetKcal)} kcal` : undefined;
   const remaining = `${formatInteger(summary.leftKcal)} left in plan`;
@@ -72,6 +73,9 @@ export function planDayBreakdown(summary: {
     return [`${formatInteger(summary.loggedKcal)} logged`, remaining, target]
       .filter((part): part is string => part !== undefined)
       .join(" · ");
+  }
+  if (summary.isBeforeStart) {
+    return "Before plan started";
   }
   if (summary.hasSkipped) {
     return [remaining, target]
