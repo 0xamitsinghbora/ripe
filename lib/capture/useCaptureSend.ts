@@ -14,6 +14,7 @@ import { formatFluidParts, getHydrationTarget, logHydration, removeHydrationLog 
 import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
 import { haptic } from "@/lib/ui/haptics";
 import { saveWeight } from "@/lib/body/saveWeight";
+import { canLogPeriod } from "@/lib/body/cycle";
 import useMeasurementSystem from "@/lib/units/useMeasurementSystem";
 import useWeightUnit from "@/lib/units/useWeightUnit";
 import logError from "@/lib/utils/logError";
@@ -114,6 +115,10 @@ export default function useCaptureSend(options?: { onOpenPeriod?: () => void }) 
         logWater(capture.ml);
         return true;
       case "period":
+        if (!canLogPeriod(getProfile().data)) {
+          askCoach(input);
+          return true;
+        }
         options?.onOpenPeriod?.();
         return true;
       case "question":
