@@ -3,9 +3,9 @@ import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 import { applyMacroSplit } from "@/lib/nutrition/macroSplit";
 import { calorieRange } from "@/lib/nutrition/calorieRange";
 import { applyCustomTargets, customFor, isCustom, planTargets } from "@/lib/nutrition/customTargets";
-import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
-import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
-import { startJourney } from "@/lib/nutrition/checkpoints";
+import buildNutritionInputs from "@/shared/nutrition/buildNutritionInputs";
+import computeNutritionTargets from "@/shared/nutrition/computeNutritionTargets";
+import { startJourney } from "@/shared/nutrition/checkpoints";
 import { adaptationState } from "@/shared/plans/adaptation";
 import { normalizeSkinConcerns, type MenopauseStage, type Profile, type ProfileData, type SkinConcern, type TapeEntry, type Targets } from "@/shared/domain";
 

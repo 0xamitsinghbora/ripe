@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { findFilesByName, parseCliFlags } from "./cliUtils";
 import type { DeviceAuditReport } from "./reportMarkdown";
 import {
   classifyDiff,
@@ -20,34 +21,12 @@ import {
 type Args = { command: string; values: Map<string, string>; flags: Set<string> };
 
 function parseArgs(argv: string[]): Args {
-  const values = new Map<string, string>();
-  const flags = new Set<string>();
   const [command = "", ...rest] = argv;
-  for (let i = 0; i < rest.length; i += 1) {
-    const arg = rest[i];
-    if (!arg.startsWith("--")) continue;
-    const next = rest.at(i + 1);
-    if (next !== undefined && !next.startsWith("--")) {
-      values.set(arg.slice(2), next);
-      i += 1;
-    } else {
-      flags.add(arg.slice(2));
-    }
-  }
-  return { command, values, flags };
-}
-
-function findReports(dir: string): string[] {
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return findReports(full);
-    return entry.name === "audit-report.json" ? [full] : [];
-  });
+  return { command, ...parseCliFlags(rest) };
 }
 
 function loadReports(artifactsDir: string): { report: DeviceAuditReport; dir: string }[] {
-  return findReports(artifactsDir).map((file) => ({
+  return findFilesByName(artifactsDir, "audit-report.json").map((file) => ({
     report: JSON.parse(fs.readFileSync(file, "utf8")) as DeviceAuditReport,
     dir: path.dirname(file),
   }));

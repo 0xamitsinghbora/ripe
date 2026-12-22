@@ -1,32 +1,15 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { DumbbellIcon, MinusIcon, PlusIcon, type LucideIcon } from "lucide-react-native";
+import { DumbbellIcon, MinusIcon, PlusIcon } from "lucide-react-native";
 import Chip from "@/components/ui/Chip";
 import IconTile from "@/components/ui/IconTile";
-import PressableScale from "@/components/ui/PressableScale";
+import RoundButton from "@/components/ui/RoundButton";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { countForBand, MAX_PUSHUPS, pushupBand, pushupLevel, pushupRanges, type PushupBand } from "@/lib/onboarding/pushups";
-import { radius, space } from "@/lib/ui/tokens";
-import useColors from "@/lib/ui/useColors";
+import { space } from "@/lib/ui/tokens";
 import { clamp } from "@/shared/math";
 import type { ProfileData } from "@/shared/domain";
-
-function RoundButton({ icon: Icon, label, disabled, onPress }: { icon: LucideIcon; label: string; disabled: boolean; onPress: () => void }) {
-  const { color } = useColors();
-  return (
-    <PressableScale
-      feedback="selection"
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.round, { backgroundColor: color("fill") }]}
-    >
-      <Icon size={22} strokeWidth={2.4} color={color(disabled ? "textTertiary" : "text")} />
-    </PressableScale>
-  );
-}
 
 type Props = {
   sex: ProfileData["sex"];
@@ -53,6 +36,9 @@ export default function PushupCounter({ sex, value, onChange }: Props) {
         <RoundButton
           icon={MinusIcon}
           label="One fewer push-up"
+          size={56}
+          variant="fill"
+          feedback="selection"
           disabled={count === 0}
           onPress={() => {
             save(count - 1);
@@ -71,6 +57,9 @@ export default function PushupCounter({ sex, value, onChange }: Props) {
         <RoundButton
           icon={PlusIcon}
           label="One more push-up"
+          size={56}
+          variant="fill"
+          feedback="selection"
           disabled={count === MAX_PUSHUPS}
           onPress={() => {
             save(count + 1);
@@ -111,7 +100,6 @@ const styles = StyleSheet.create({
   container: { gap: space.xl, paddingTop: space.lg },
   counter: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.lg },
   count: { minWidth: 120, textAlign: "center" },
-  round: { width: 56, height: 56, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
   ranges: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space.sm },
   range: { paddingHorizontal: space.md },
   level: { flexDirection: "row", alignItems: "center", gap: space.md },

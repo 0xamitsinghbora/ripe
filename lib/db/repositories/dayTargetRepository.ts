@@ -3,7 +3,7 @@ import {
   type DayAdjustment,
   type PlanPause,
 } from "@/shared/nutrition/dayTargets";
-import { readJson, writeJson } from "../../storage/mmkv";
+import { readJson, useStoredJson, writeJson } from "../../storage/mmkv";
 
 /**
  * Per-day calorie changes and the plan pause (MMKV). The math lives in
@@ -20,6 +20,11 @@ export const EMPTY_DAY_TARGETS: DayTargetsState = { adjustments: [] };
 
 export function getDayTargets(): DayTargetsState {
   return readJson<DayTargetsState>(DAY_TARGETS_KEY, EMPTY_DAY_TARGETS);
+}
+
+export function useDayTargets(): DayTargetsState {
+  const [state] = useStoredJson<DayTargetsState>(DAY_TARGETS_KEY, EMPTY_DAY_TARGETS);
+  return state;
 }
 
 function save(state: DayTargetsState): void {

@@ -212,14 +212,6 @@ jobs:
           java-version: 17
       - run: npm ci
       - run: npm --prefix server ci
-      - name: Start PostgreSQL
-        run: |
-          brew services start postgresql@14 || { brew install postgresql@16 && brew services start postgresql@16; }
-          PG_BIN="$(brew --prefix postgresql@14 2>/dev/null || brew --prefix postgresql@16)/bin"
-          export PATH="$PG_BIN:$PATH"
-          for i in $(seq 1 30); do pg_isready -h localhost -p 5432 && break; sleep 1; done
-          psql postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname='ripe'" | grep -q 1 || psql postgres -c "CREATE ROLE ripe WITH LOGIN SUPERUSER PASSWORD 'ripe';"
-          psql postgres -tAc "SELECT 1 FROM pg_database WHERE datname='ripe'" | grep -q 1 || psql postgres -c "CREATE DATABASE ripe OWNER ripe;"
       - name: Start e2e API server (scripted model, no network, no secrets)
         env:
           DATABASE_URL: postgres://ripe:ripe@localhost:5432/ripe

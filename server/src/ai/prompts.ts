@@ -41,18 +41,6 @@ When a food is served in one of them, give "container" with its name exactly as 
   return sections.join("\n\n");
 }
 
-/**
- * The photo prompt (combined static + dynamic form). The model identifies foods
- * and estimates their weight, nothing else: nutrients come from food
- * composition tables.
- */
-export function photoPrompt(
-  catalog: string,
-  options: { review?: string; containers?: { name: string; ml: number }[] } = {}
-): string {
-  return `${photoSystemPrompt(catalog)}\n\n${photoUserPrompt(options)}`;
-}
-
 /** The second look's instructions: the first answer and the checks it failed. */
 export function photoReviewNote(
   firstAnswer: { name: string; grams: number; kcal: number }[],
@@ -502,19 +490,6 @@ Context:
 ${recentLines}
 - User's saved exercise aliases:
 ${aliasLines}`;
-}
-
-/** Extracts a structured workout log from messy post-workout or in-gym voice speech. */
-export function voiceWorkoutParsePrompt(input: {
-  transcript: string;
-  alternatives?: string[];
-  preferredUnit: WeightUnit;
-  workoutDate: string;
-  recentExercises: { name: string; last_weight_kg?: number; last_reps?: number }[];
-  exerciseAliases: Record<string, string>;
-  canonicalNames: string[];
-}): string {
-  return `${voiceWorkoutSystemPrompt(input.canonicalNames)}\n\n${voiceWorkoutUserPrompt(input)}`;
 }
 
 const SKIN_QUESTION_RE =

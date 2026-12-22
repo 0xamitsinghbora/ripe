@@ -1,6 +1,6 @@
 import type { ImageSourcePropType } from "react-native";
-import { getExperience, getLookForFat, type MuscleLevel } from "@/lib/body/assessBody";
-import { UNDERWEIGHT_BMI } from "@/lib/nutrition/bodyProjection";
+import { getExperience, getLookForFat, type MuscleLevel } from "@/shared/body/assessBody";
+import { UNDERWEIGHT_BMI } from "@/shared/nutrition/bodyProjection";
 import type { PhysiqueArchetypeKey } from "@/shared/domain";
 
 type Img = ImageSourcePropType;

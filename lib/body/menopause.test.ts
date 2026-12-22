@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dailyNutrientTargets } from "@/shared/plans/nutrients";
-import { proteinPerKg } from "@/lib/nutrition/computeProteinTarget";
+import { proteinPerKg } from "@/shared/nutrition/computeProteinTarget";
 
 void test("perimenopause and menopause adjust bone/protein/iron targets", () => {
   const regularProtein = proteinPerKg({

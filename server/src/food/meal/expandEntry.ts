@@ -1,3 +1,4 @@
+import { clamp } from "../../../../shared/math";
 import type { CatalogEntry } from "../catalog/foodCatalog";
 import { DEFAULT_PORTION_GRAMS, itemToGrams } from "./portionPriors";
 import type { DetectedItem } from "./parseDescription";
@@ -23,8 +24,8 @@ export function entryGrams(entry: CatalogEntry): number {
   return entry.grams ?? itemToGrams(entry.label) ?? DEFAULT_PORTION_GRAMS;
 }
 
-function clamp(grams: number): number {
-  return Math.min(MAX_GRAMS, Math.max(MIN_GRAMS, Math.round(grams)));
+function clampGrams(grams: number): number {
+  return clamp(Math.round(grams), MIN_GRAMS, MAX_GRAMS);
 }
 
 /**
@@ -43,7 +44,7 @@ export default function expandEntry(
   const components = entry.components;
 
   if (!components || components.length === 0) {
-    return [{ name: entry.query ?? entry.label, grams: clamp(totalGrams) }];
+    return [{ name: entry.query ?? entry.label, grams: clampGrams(totalGrams) }];
   }
 
   // Scale the recipe to the portion actually observed. Component grams are raw
@@ -54,6 +55,6 @@ export default function expandEntry(
 
   return components.map((component) => ({
     name: component.query,
-    grams: clamp(component.grams * scale),
+    grams: clampGrams(component.grams * scale),
   }));
 }

@@ -1,7 +1,6 @@
+import { DAY_MS } from "@/shared/math";
 import type { Goal, LifestyleCondition } from "@/shared/domain";
 import { trendWeightAt } from "./trendWeight";
-
-const DAY_MS = 86_400_000;
 
 /** Share of starting weight lost that counts as a milestone, in percent. */
 export const MILESTONE_PCTS = [5, 10, 15] as const;

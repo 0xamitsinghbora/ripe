@@ -18,8 +18,8 @@ import { BackHandler, Platform } from "react-native";
 import { completeOnboarding as saveOnboarding } from "@/lib/db/repositories/profileRepository";
 import { maternityOf, type ProfileData, type Targets } from "@/shared/domain";
 import { detectUserCountry } from "@/lib/units/countries";
-import buildNutritionInputs, { plannedWorkouts } from "@/lib/nutrition/buildNutritionInputs";
-import computeNutritionTargets from "@/lib/nutrition/computeNutritionTargets";
+import buildNutritionInputs, { plannedWorkouts } from "@/shared/nutrition/buildNutritionInputs";
+import computeNutritionTargets from "@/shared/nutrition/computeNutritionTargets";
 import { stepProgress } from "@/lib/onboarding/stepProgress";
 
 const steps: OnboardingStepType[] = [

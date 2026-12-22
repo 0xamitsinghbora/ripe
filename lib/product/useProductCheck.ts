@@ -13,7 +13,7 @@ import type { NutritionLabel } from "@/shared/nutritionLabel";
 import * as api from "../api/client";
 import { ApiRequestError, isOfflineError } from "../api/errors";
 import { useProfile } from "../db/hooks";
-import { lookupBarcodeWithCache } from "../nutrition/barcodeCache";
+import { lookupBarcodeWithCache, productFromLabel, rememberBarcodeProduct } from "../nutrition/barcodeCache";
 import { readNutritionLabel } from "../nutrition/readNutritionLabel";
 import "../ocr/initOcr";
 import { storage } from "../storage/mmkv";
@@ -21,6 +21,11 @@ import { getUserLocaleInfo } from "../units/localization";
 import logError from "../utils/logError";
 import { evaluateProductCheck } from "./loadProductSwaps";
 import { verdictProfileOf } from "./verdictProfile";
+
+/** Remembers a product scanned from its nutrition label so future barcode scans hit the local cache. */
+export function rememberScannedLabelProduct(barcode: string, name: string, label: NutritionLabel): void {
+  rememberBarcodeProduct(storage, productFromLabel(barcode, name, label, Date.now()));
+}
 
 /** What was scanned: a barcode, or a photo of the nutrition table. */
 export type ProductSource = { kind: "barcode"; barcode: string } | { kind: "label"; photoUri: string };

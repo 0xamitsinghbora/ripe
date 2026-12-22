@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addPlanTime, getPlanTimeRange, upcomingMonths, weightOnDate } from "./planTime";
+import { addPlanTime, getPlanTimeRange, upcomingMonths, weightOnDate } from "@/shared/nutrition/planTime";
 
 test("arrival dates are whole calendar months from now, like the written range", () => {
   const now = new Date(2026, 11, 6).getTime();

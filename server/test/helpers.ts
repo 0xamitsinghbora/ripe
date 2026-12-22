@@ -5,6 +5,7 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 import type { Ai } from "../src/ai/model";
 import { createApp } from "../src/app";
+import { createAuth } from "../src/auth/auth";
 import type { TrustedProxy } from "../src/clientIp";
 import { openDb, type DbHandle } from "../src/db/client";
 import { createFreshDatabase, dropDatabase } from "../src/db/ephemeral";
@@ -82,9 +83,15 @@ export async function makeServer(
   const photoDir = await mkdtemp(path.join(tmpdir(), "ripe-photos-"));
 
   const cache = createLookupCache(db);
+  const auth = createAuth({
+    db,
+    secret: "ripe-test-secret-for-unit-tests-only-32bytes",
+    baseURL: "http://localhost:8000",
+  });
   const app = createApp({
     db,
     ai,
+    auth,
     minAppVersion: options.minAppVersion,
     trustedProxy: options.trustedProxy,
     foods: createFoodService({ store, india, ai, photoAi: options.photoAi, scalePortions: options.scalePortions, cache }),

@@ -4,6 +4,7 @@ import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { adbArgs, parseCliFlags } from "./cliUtils";
 import { defaultMinTouchSize, parseWmDensity } from "./deviceMetrics";
 import {
   buildIosCompositeFlowYaml,
@@ -40,15 +41,7 @@ type CliArgs = {
 };
 
 function parseArgs(argv: string[]): CliArgs {
-  const map = new Map<string, string>();
-  for (let i = 0; i < argv.length; i += 1) {
-    const key = argv[i];
-    const next = argv.at(i + 1);
-    if (key.startsWith("--") && next !== undefined && !next.startsWith("--")) {
-      map.set(key.slice(2), next);
-      i += 1;
-    }
-  }
+  const { values: map } = parseCliFlags(argv);
 
   const platformRaw = map.get("platform") ?? "android";
   if (platformRaw !== "android" && platformRaw !== "ios") {
@@ -132,10 +125,6 @@ function runCommandAsync(
       });
     });
   });
-}
-
-function adbArgs(deviceId: string | undefined, extra: string[]): string[] {
-  return deviceId ? ["-s", deviceId, ...extra] : extra;
 }
 
 function maestroArgs(deviceId: string | undefined, extra: string[]): string[] {

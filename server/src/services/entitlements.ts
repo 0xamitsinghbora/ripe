@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { DAY_MS } from "../../../shared/math";
 import { TIER3_COUNTRIES, TIER_QUOTAS } from "../../../shared/pricing/catalog";
 import type { AuthSessionUser } from "../auth/auth";
 import type { Db } from "../db/client";
@@ -344,6 +345,10 @@ async function readDailyCounter(
   return readDurableQuota(db, key);
 }
 
+function accountAgeDays(createdAt: Date, now: Date): number {
+  return Math.floor((now.getTime() - createdAt.getTime()) / DAY_MS);
+}
+
 export async function getQuotaSnapshot(params: {
   db: Db;
   valkey?: ValkeyClient | null;
@@ -368,7 +373,7 @@ export async function getQuotaSnapshot(params: {
   }
 
   if (isTier3Region(user.region)) {
-    const ageDays = Math.floor((now.getTime() - user.createdAt.getTime()) / 86_400_000);
+    const ageDays = accountAgeDays(user.createdAt, now);
     const limit = ageDays < TIER3_HABIT_WINDOW_DAYS ? TIER3_DAILY_FREE_LIMIT : 0;
     const key = `quota:tier3:${user.id}:${quotaDayKey(user.region, now)}`;
     const used = limit > 0 ? await readDailyCounter(db, valkey, key) : 0;
@@ -412,7 +417,7 @@ export async function checkAndConsumeAiQuota(params: {
     const key = `quota:paid:${user.id}:${quotaDayKey(user.region, now)}`;
     const used = await incrementDailyCounter(db, valkey, key, user.id);
     if (used > PAID_DAILY_AI_LIMIT) {
-      throw new ApiError("rate_limited", "Daily AI limit reached (10/day). Resets tomorrow.");
+      throw new ApiError("rate_limited", `Daily AI limit reached (${PAID_DAILY_AI_LIMIT}/day). Resets tomorrow.`);
     }
     return {
       entitlement,
@@ -427,11 +432,11 @@ export async function checkAndConsumeAiQuota(params: {
   }
 
   if (isTier3Region(user.region)) {
-    const ageDays = Math.floor((now.getTime() - user.createdAt.getTime()) / 86_400_000);
+    const ageDays = accountAgeDays(user.createdAt, now);
     if (ageDays >= TIER3_HABIT_WINDOW_DAYS) {
       throw new ApiError(
         "forbidden",
-        "Your 14-day free AI trial has ended. Upgrade to continue using AI logging.",
+        `Your ${TIER3_HABIT_WINDOW_DAYS}-day free AI trial has ended. Upgrade to continue using AI logging.`,
       );
     }
     const key = `quota:tier3:${user.id}:${quotaDayKey(user.region, now)}`;
@@ -439,7 +444,7 @@ export async function checkAndConsumeAiQuota(params: {
     if (used > TIER3_DAILY_FREE_LIMIT) {
       throw new ApiError(
         "rate_limited",
-        "You used today's free AI scan. Upgrade for up to 10 AI logs/day.",
+        `You used today's free AI scan. Upgrade for up to ${PAID_DAILY_AI_LIMIT} AI logs/day.`,
       );
     }
     return {

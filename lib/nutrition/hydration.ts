@@ -5,6 +5,7 @@
  * hydration recommendations, quick-log presets, and MMKV-backed persistence.
  */
 
+import { useMMKVNumber } from "react-native-mmkv";
 import { readJson, storage, writeJson } from "@/lib/storage/mmkv";
 import generateId from "@/lib/db/id";
 import { dayKey } from "@/lib/mealPlan/planDay";
@@ -200,6 +201,12 @@ export function getQuickWaterMl(system: MeasurementSystem): number {
   const stored = storage.getNumber(QUICK_WATER_KEY);
   if (stored && stored > 0) return stored;
   return getHydrationPresets(system)[0].amountMl;
+}
+
+/** Reactive usual glass size (falls back to smallest preset for the unit system). */
+export function useQuickWaterMl(system: MeasurementSystem): number {
+  const [stored] = useMMKVNumber(QUICK_WATER_KEY, storage);
+  return stored && stored > 0 ? stored : getQuickWaterMl(system);
 }
 
 export function setQuickWaterMl(amountMl: number): void {

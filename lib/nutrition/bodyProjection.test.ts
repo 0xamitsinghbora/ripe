@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import assessBody, { LEVEL_MUSCLE } from "@/lib/body/assessBody";
+import assessBody, { LEVEL_MUSCLE } from "@/shared/body/assessBody";
 import type { ProfileData } from "@/shared/domain";
 import {
   findActivityBoost,
@@ -10,10 +10,10 @@ import {
   lossRateAlong,
   projectBody,
   type Pace,
-} from "./bodyProjection";
-import { projectFor } from "@/lib/body/goalPlan";
-import buildNutritionInputs from "./buildNutritionInputs";
-import computeNutritionTargets, { computeEnergy } from "./computeNutritionTargets";
+} from "@/shared/nutrition/bodyProjection";
+import { projectFor } from "@/shared/body/goalPlan";
+import buildNutritionInputs from "@/shared/nutrition/buildNutritionInputs";
+import computeNutritionTargets, { computeEnergy } from "@/shared/nutrition/computeNutritionTargets";
 
 type Level = "beginner" | "intermediate" | "advanced";
 type Person = Parameters<typeof buildNutritionInputs>[0];

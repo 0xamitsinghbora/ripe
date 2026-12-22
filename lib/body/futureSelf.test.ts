@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getLookForFat } from "@/lib/body/assessBody";
+import { getLookForFat } from "@/shared/body/assessBody";
 import { bodyFatAt, futureSelfAt, futureSelfSteps, shareOf } from "./futureSelf";
 
 const WEEK = 7 * 86_400_000;

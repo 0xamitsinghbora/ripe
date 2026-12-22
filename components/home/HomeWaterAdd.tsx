@@ -1,8 +1,7 @@
-import { format, startOfDay } from "date-fns";
+import { format } from "date-fns";
 import { CheckIcon } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useMMKVNumber } from "react-native-mmkv";
 import Button from "@/components/ui/Button";
 import ModalSheet from "@/components/ui/ModalSheet";
 import PressableScale from "@/components/ui/PressableScale";
@@ -14,15 +13,13 @@ import {
   flOzToMl,
   formatFluid,
   getDailyHydration,
-  getQuickWaterMl,
-  QUICK_WATER_KEY,
   logHydration,
   removeHydrationLog,
   setQuickWaterMl,
+  useQuickWaterMl,
 } from "@/lib/nutrition/hydration";
 import type { MeasurementSystem } from "@/shared/domain";
 import { parseLocaleFloat } from "@/shared/math";
-import { storage } from "@/lib/storage/mmkv";
 import { haptic } from "@/lib/ui/haptics";
 import { minTouch, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -65,16 +62,7 @@ export function addWater(
   });
 }
 
-/** The usual glass: the size last picked on the sheet, live. */
-export function useQuickWaterMl(system: MeasurementSystem): number {
-  const [stored] = useMMKVNumber(QUICK_WATER_KEY, storage);
-  return stored && stored > 0 ? stored : getQuickWaterMl(system);
-}
-
-/** Days that haven't happened yet take no water. */
-export function canAddWater(date: Date): boolean {
-  return startOfDay(date).getTime() <= startOfDay(new Date()).getTime();
-}
+export { useQuickWaterMl };
 
 type Props = {
   /** The day shown (local midnight): water goes on that day. */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import computeProteinTarget, { proteinPerKg, referenceWeight, type ProteinInputs } from "./computeProteinTarget";
+import computeProteinTarget, { proteinPerKg, referenceWeight, type ProteinInputs } from "@/shared/nutrition/computeProteinTarget";
 
 const person = (p: Partial<ProteinInputs> = {}): ProteinInputs => ({
   sex: "male",

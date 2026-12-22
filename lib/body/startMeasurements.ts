@@ -1,7 +1,7 @@
-import assessBody, { getCurrentTrouser } from "@/lib/body/assessBody";
+import assessBody, { getCurrentTrouser } from "@/shared/body/assessBody";
 import estimateMeasurements from "@/lib/body/estimateMeasurements";
 import type { TapeKey } from "@/lib/body/measurements";
-import { computeFfmi } from "@/lib/nutrition/bodyProjection";
+import { computeFfmi } from "@/shared/nutrition/bodyProjection";
 import { inToCm } from "@/lib/units/conversions";
 import { formatMeasurement } from "@/lib/units/localization";
 import type { MeasurementSystem, ProfileData } from "@/shared/domain";

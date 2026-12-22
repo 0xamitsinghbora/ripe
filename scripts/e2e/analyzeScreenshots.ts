@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { findFilesByName, parseCliFlags } from "./cliUtils";
 import { runGeminiVisionAudit, type ScreenshotInput } from "./geminiVisionCheck";
 import { formatCombinedReportMarkdown, type DeviceAuditReport } from "./reportMarkdown";
 
@@ -13,19 +14,7 @@ type AnalyzeArgs = {
 };
 
 function parseArgs(argv: string[]): AnalyzeArgs {
-  const map = new Map<string, string>();
-  const flags = new Set<string>();
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (!arg.startsWith("--")) continue;
-    const next = argv.at(i + 1);
-    if (next !== undefined && !next.startsWith("--")) {
-      map.set(arg.slice(2), next);
-      i += 1;
-    } else {
-      flags.add(arg.slice(2));
-    }
-  }
+  const { values: map, flags } = parseCliFlags(argv);
 
   return {
     artifactsDir: path.resolve(map.get("artifacts-dir") ?? "e2e-artifacts"),
@@ -35,20 +24,6 @@ function parseArgs(argv: string[]): AnalyzeArgs {
     batchSize: Number(map.get("batch-size") ?? "4"),
     delayMs: Number(map.get("delay-ms") ?? "4500"),
   };
-}
-
-function findFiles(dir: string, filename: string): string[] {
-  if (!fs.existsSync(dir)) return [];
-  const results: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...findFiles(full, filename));
-    } else if (entry.name === filename) {
-      results.push(full);
-    }
-  }
-  return results.sort();
 }
 
 function collectScreenshots(reportFiles: string[], reports: DeviceAuditReport[]): ScreenshotInput[] {
@@ -74,7 +49,7 @@ function collectScreenshots(reportFiles: string[], reports: DeviceAuditReport[])
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const reportFiles = findFiles(args.artifactsDir, "audit-report.json");
+  const reportFiles = findFilesByName(args.artifactsDir, "audit-report.json");
   const reports = reportFiles.map(
     (file) => JSON.parse(fs.readFileSync(file, "utf8")) as DeviceAuditReport,
   );

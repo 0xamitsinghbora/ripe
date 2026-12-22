@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { advanceJourney, getCheckpoints, getDisplayCheckpoints, getJourneyView, startJourney, syncJourney } from "./checkpoints";
+import { advanceJourney, getCheckpoints, getDisplayCheckpoints, getJourneyView, startJourney, syncJourney } from "@/shared/nutrition/checkpoints";
 
 void test("each phase splits into stretches of about two months, numbered across the journey", () => {
   const checkpoints = getCheckpoints(90, [

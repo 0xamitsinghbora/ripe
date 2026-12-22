@@ -1,6 +1,7 @@
 import type { DietPlanMeal, DietPlanMealFood } from "@/shared/plans";
 import { round1 } from "@/shared/math";
 import macrosToKcal from "@/shared/nutrition/macrosToKcal";
+import { scaleFood } from "./offlineMealPlan";
 
 /**
  * The day counts as on target inside this share of its calories: the same
@@ -45,9 +46,6 @@ export function rebalanceDay(params: {
   };
 }
 
-/** Grams a portion is rounded to, as the engine does. */
-const STEP_G = 5;
-
 /** A meal with every portion scaled, and its totals with it. */
 export function scaleMeal(meal: DietPlanMeal, scale: number): DietPlanMeal {
   const foods = meal.foods.map((food) => scaleFood(food, scale));
@@ -60,18 +58,5 @@ export function scaleMeal(meal: DietPlanMeal, scale: number): DietPlanMeal {
     totalMacros,
     totalCalories: Math.round(foods.reduce((s, f) => s + (f.calories ?? macrosToKcal(f.macros)), 0)),
     ...(hasFiber ? { fiber: sum((f) => f.fiber ?? 0) } : {}),
-  };
-}
-
-function scaleFood(food: DietPlanMealFood, scale: number): DietPlanMealFood {
-  const grams = Math.max(STEP_G, Math.round((food.grams * scale) / STEP_G) * STEP_G);
-  const k = food.grams > 0 ? grams / food.grams : 1;
-  const macros = { protein: round1(food.macros.protein * k), carbs: round1(food.macros.carbs * k), fat: round1(food.macros.fat * k) };
-  return {
-    ...food,
-    grams,
-    macros,
-    calories: Math.round((food.calories ?? macrosToKcal(food.macros)) * k),
-    ...(food.fiber !== undefined ? { fiber: round1(food.fiber * k) } : {}),
   };
 }

@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { SplashScreen } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -22,8 +21,6 @@ import { startNotifications } from "@/lib/notifications/notifications";
 import { startHealth } from "@/lib/health/healthConnect";
 import { startWidgets } from "@/lib/widgets/widgets";
 import { startMinVersionCheck } from "@/lib/updates/minVersion";
-import { storage } from "@/lib/storage/mmkv";
-import { migrateStorage } from "@/lib/storage/migrations";
 import { settleInterruptedMeals } from "@/lib/db/repositories/mealRepository";
 import { pruneExpiredMealPhotos } from "@/lib/meal/pruneExpiredMealPhotos";
 import { startTextMealQueue } from "@/lib/meal/logDescriptionMeal";
@@ -53,7 +50,6 @@ function ThemedStatusBar() {
 export default function RootLayoutProvider({ children }: Props) {
   useEffect(() => {
     registerAttestationProvider();
-    migrateStorage(storage);
     settleInterruptedMeals();
     pruneExpiredMealPhotos();
     void configurePurchases();
@@ -86,23 +82,21 @@ export default function RootLayoutProvider({ children }: Props) {
         <SafeAreaProvider initialMetrics={initialWindowMetrics}>
           <KeyboardProvider>
             <ThemeProvider>
-              <BottomSheetModalProvider>
-                <WorkoutSessionProvider>
-                  <OnboardingContextProvider>
-                    <SplashScreenController>
-                      <ThemedStatusBar />
-                      <AppErrorBoundary>
-                        <UpdateRequiredGate>{children}</UpdateRequiredGate>
-                      </AppErrorBoundary>
-                      <ActiveWorkoutModal />
-                      <WorkoutCompletedModal />
-                      <AuthPromptHost />
-                      <ToastProvider />
-                      <PortalHost />
-                    </SplashScreenController>
-                  </OnboardingContextProvider>
-                </WorkoutSessionProvider>
-              </BottomSheetModalProvider>
+              <WorkoutSessionProvider>
+                <OnboardingContextProvider>
+                  <SplashScreenController>
+                    <ThemedStatusBar />
+                    <AppErrorBoundary>
+                      <UpdateRequiredGate>{children}</UpdateRequiredGate>
+                    </AppErrorBoundary>
+                    <ActiveWorkoutModal />
+                    <WorkoutCompletedModal />
+                    <AuthPromptHost />
+                    <ToastProvider />
+                    <PortalHost />
+                  </SplashScreenController>
+                </OnboardingContextProvider>
+              </WorkoutSessionProvider>
             </ThemeProvider>
           </KeyboardProvider>
         </SafeAreaProvider>

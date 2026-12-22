@@ -3,10 +3,8 @@ import { useRouter } from "expo-router";
 import LookGrid from "@/components/body/LookGrid";
 import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "@/components/ui/screen/ScreenMain";
 import { Toast } from "@/components/ui/Toast";
-import { recalibrateBody } from "@/lib/api/client";
+import { recalibrateFromLook } from "@/lib/body/recalibrate";
 import { useProfile } from "@/lib/db/hooks";
-import { planProfile } from "@/lib/nutrition/customTargets";
-import { applyPlanUpdate } from "@/lib/db/repositories/profileRepository";
 
 /** Asked when a step of the plan ends: one tap checks the goal weight via the server. */
 export default function LookScreen() {
@@ -27,10 +25,8 @@ export default function LookScreen() {
             onSelect={(key) => {
               if (saving) return;
               setSaving(true);
-              const answered = { ...data, look: { key, weight: data.weight } };
-              void recalibrateBody({ mode: "look", profile: planProfile(profile), data: answered, now: Date.now() })
-                .then((res) => {
-                  applyPlanUpdate(res);
+              void recalibrateFromLook(profile, data, key)
+                .then(() => {
                   router.back();
                 })
                 .catch(() => {

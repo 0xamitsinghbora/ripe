@@ -1,4 +1,5 @@
-const DAY_MS = 86_400_000;
+import { DAY_MS } from "@/shared/math";
+
 const CALM = "Daily ups and downs are normal; the trend is what counts.";
 
 /** "−0.2 from yesterday. Daily ups and downs are normal…" Values are in the user's unit. */

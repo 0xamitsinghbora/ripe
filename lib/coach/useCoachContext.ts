@@ -12,8 +12,7 @@ import { withCalories } from "@/lib/nutrition/rebalanceMacros";
 import { useDayCalorieTarget } from "@/lib/nutrition/useDayCalorieTarget";
 import useDayWater from "@/lib/nutrition/useDayWater";
 import { dayOf } from "@/lib/progress/streaks";
-import getAge from "@/lib/utils/getAge";
-import { DAY_MS } from "@/shared/math";
+import { DAY_MS, getAge } from "@/shared/math";
 import type { CoachContext } from "@/shared/api";
 import { dayRollover, isStepsOnly, maternityOf } from "@/shared/domain";
 

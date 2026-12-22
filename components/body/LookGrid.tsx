@@ -1,5 +1,5 @@
 import { StyleSheet, useWindowDimensions, View } from "react-native";
-import type { BodyFacts, LookKey } from "@/lib/body/assessBody";
+import type { BodyFacts, LookKey } from "@/shared/body/assessBody";
 import { getAvatar } from "@/lib/body/avatars";
 import FilledImage from "./FilledImage";
 import PictureCard from "./PictureCard";

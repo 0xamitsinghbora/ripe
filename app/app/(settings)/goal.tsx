@@ -13,14 +13,14 @@ import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenM
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
-import assessBody from "@/lib/body/assessBody";
+import assessBody from "@/shared/body/assessBody";
 import { getTwinAsset } from "@/lib/body/avatars";
 import { currentGoal, directionOf, groupGoals, type GoalDirection } from "@/lib/body/goalDirections";
-import { planFields, projectFor } from "@/lib/body/goalPlan";
+import { planFields, projectFor } from "@/shared/body/goalPlan";
 import { ADULT_AGE, getGoalOptions, type GoalKey } from "@/lib/body/goals";
 import { useProfile } from "@/lib/db/hooks";
 import { completeOnboarding, planProfileFor } from "@/lib/db/repositories/profileRepository";
-import { getMinBodyFat, PACES, type Pace } from "@/lib/nutrition/bodyProjection";
+import { getMinBodyFat, PACES, type Pace } from "@/shared/nutrition/bodyProjection";
 import { MATERNITY_GOAL_NOTE } from "@/lib/body/maternityCopy";
 import { goalChanges } from "@/lib/nutrition/goalChanges";
 import { haptic } from "@/lib/ui/haptics";

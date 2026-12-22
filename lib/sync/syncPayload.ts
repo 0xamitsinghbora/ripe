@@ -1,7 +1,9 @@
 import type { SyncStatePayload, SyncStateResponse } from "@/shared/api";
 import { fnv1a32 } from "@/shared/math";
-import { API_CACHE_BUCKETS } from "../api/responseCache";
-import { CURRENT_MMKV_SCHEMA_VERSION, type StorageLike } from "../storage/migrations";
+import { API_CACHE_BUCKETS, LAST_RECALIBRATE_KEY } from "../api/responseCache";
+import type { StorageLike } from "../storage/types";
+
+const SYNC_SCHEMA_VERSION = 1;
 
 export const SYNC_SECTION_HASHES_KEY = "sync_section_hashes";
 export const SYNC_OWNER_USER_ID_KEY = "sync_owner_user_id";
@@ -40,7 +42,7 @@ const USER_LOCAL_ONLY_KEYS = [
   "travel_home_workout_backup",
   "pricing.entitlement_cache",
   "pricing.local_ai_usage",
-  "api_cache:last_checkin_recalibrate",
+  LAST_RECALIBRATE_KEY,
   ...Object.values(API_CACHE_BUCKETS),
 ] as const;
 
@@ -176,7 +178,7 @@ export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => strin
       ...(hydrationLogs !== undefined ? { hydrationLogs } : {}),
       ...(planLogs !== undefined ? { planLogs } : {}),
     },
-    schemaVersion: CURRENT_MMKV_SCHEMA_VERSION,
+    schemaVersion: SYNC_SCHEMA_VERSION,
   };
 }
 

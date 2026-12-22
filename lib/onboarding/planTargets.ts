@@ -1,5 +1,5 @@
-import buildNutritionInputs from "@/lib/nutrition/buildNutritionInputs";
-import { computeEnergy, computeNutritionTargetsDetail } from "@/lib/nutrition/computeNutritionTargets";
+import buildNutritionInputs from "@/shared/nutrition/buildNutritionInputs";
+import { computeEnergy, computeNutritionTargetsDetail } from "@/shared/nutrition/computeNutritionTargets";
 import type { ProfileData } from "@/shared/domain";
 
 type Answers = Omit<ProfileData, "sex" | "activityLevel" | "goal" | "resistanceTrainingExperience"> &

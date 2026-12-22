@@ -1,5 +1,5 @@
 import type { Meal, MealItemInput, MealType } from "@/shared/domain";
-import { formatInteger } from "@/shared/math";
+import { DAY_MS, formatInteger } from "@/shared/math";
 
 /** Something to log again in one tap: an earlier meal, a food or a saved recipe. */
 export type SuggestionSource =
@@ -35,7 +35,6 @@ type Input = {
   limit?: number;
 };
 
-const DAY_MS = 86_400_000;
 const WINDOW_DAYS = 60;
 
 const keyOf = (name: string) => name.trim().toLowerCase();

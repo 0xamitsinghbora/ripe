@@ -1,3 +1,4 @@
+import { DAY_MS } from "../../../shared/math";
 import { eq, lt } from "drizzle-orm";
 import { first, type Db } from "../db/client";
 import { lookupCache } from "../db/schema";
@@ -97,7 +98,7 @@ export function createLookupCache(db: Db, valkey?: ValkeyClient | null): LookupC
 /** Deletes expired entries from Postgres `lookup_cache` to prevent unbounded table growth. */
 export async function purgeExpiredLookupCache(
   db: Db,
-  maxAgeMs = 30 * 24 * 60 * 60 * 1000,
+  maxAgeMs = 30 * DAY_MS,
   nowMs = Date.now(),
 ): Promise<number> {
   const cutoff = new Date(nowMs - maxAgeMs);

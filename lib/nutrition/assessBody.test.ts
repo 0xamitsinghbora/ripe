@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import assessBody, { experienceFromPushups, neutralTrouserSize, LEVEL_MUSCLE, type BodyFacts } from "@/lib/body/assessBody";
-import { getPlanRange, PLAN_RANGE } from "./planTime";
-import { projectBody } from "./bodyProjection";
-import buildNutritionInputs from "./buildNutritionInputs";
+import assessBody, { experienceFromPushups, neutralTrouserSize, LEVEL_MUSCLE, type BodyFacts } from "@/shared/body/assessBody";
+import { getPlanRange, PLAN_RANGE } from "@/shared/nutrition/planTime";
+import { projectBody } from "@/shared/nutrition/bodyProjection";
+import buildNutritionInputs from "@/shared/nutrition/buildNutritionInputs";
 
 const yearsAgo = (years: number) => {
   const d = new Date();

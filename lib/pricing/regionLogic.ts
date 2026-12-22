@@ -1,4 +1,4 @@
-import type { StorageLike } from "@/lib/storage/migrations";
+import type { StorageLike } from "@/lib/storage/types";
 
 export const PRICING_COUNTRY_OVERRIDE_KEY = "pricing.country_override";
 

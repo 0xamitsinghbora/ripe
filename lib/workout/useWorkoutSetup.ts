@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { trackEvent } from "@/lib/analytics";
-import { experienceFromPushups } from "@/lib/body/assessBody";
+import { experienceFromPushups } from "@/shared/body/assessBody";
 import { useProfile, useWorkoutPlan } from "@/lib/db/hooks";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
 import { saveActiveWorkoutPlan } from "@/lib/db/repositories/workoutPlanRepository";

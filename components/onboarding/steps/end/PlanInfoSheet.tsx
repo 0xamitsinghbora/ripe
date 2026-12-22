@@ -1,10 +1,11 @@
-import BottomSheet from "@/components/ui/BottomSheet";
-import Button from "@/components/ui/Button";
-import { CircleQuestionMarkIcon } from "lucide-react-native";
-import Text from "@/components/ui/Text";
+import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
-import useColors from "@/lib/ui/useColors";
+import { CircleQuestionMarkIcon } from "lucide-react-native";
+import Button from "@/components/ui/Button";
+import ModalSheet from "@/components/ui/ModalSheet";
+import Text from "@/components/ui/Text";
 import { space } from "@/lib/ui/tokens";
+import useColors from "@/lib/ui/useColors";
 
 /** What each part of the plan rests on, with the source to read. */
 const SOURCES: readonly { topic: string; claim: string; cite: string; url: string }[] = [
@@ -30,33 +31,46 @@ const SOURCES: readonly { topic: string; claim: string; cite: string; url: strin
 
 export default function PlanInfoSheet() {
   const { color } = useColors();
+  const [open, setOpen] = useState(false);
   return (
-    <BottomSheet
-      Trigger={
-        <Button accessibilityLabel="How this plan works" variant="base" size="base" hitSlop={12}>
-          <CircleQuestionMarkIcon size={20} color={color("textSecondary")} />
-        </Button>
-      }
-    >
-      <View style={styles.list}>
-        <Text variant="body" weight="600">
-          Methodology and sources
-        </Text>
-        {SOURCES.map((source) => (
-          <Text key={source.topic} variant="subhead">
-            &bull;{" "}
-            <Text variant="subhead" weight="600">
-              {`${source.topic}:`}
-            </Text>{" "}
-            {source.claim}{" "}
-            <Text variant="subhead" style={styles.link} onPress={() => void Linking.openURL(source.url)}>
-              {source.cite}
-            </Text>
-            .
+    <>
+      <Button
+        accessibilityLabel="How this plan works"
+        variant="base"
+        size="base"
+        hitSlop={12}
+        onPress={() => {
+          setOpen(true);
+        }}
+      >
+        <CircleQuestionMarkIcon size={20} color={color("textSecondary")} />
+      </Button>
+      <ModalSheet
+        visible={open}
+        onClose={() => {
+          setOpen(false);
+        }}
+      >
+        <View style={styles.list}>
+          <Text variant="body" weight="600">
+            Methodology and sources
           </Text>
-        ))}
-      </View>
-    </BottomSheet>
+          {SOURCES.map((source) => (
+            <Text key={source.topic} variant="subhead">
+              &bull;{" "}
+              <Text variant="subhead" weight="600">
+                {`${source.topic}:`}
+              </Text>{" "}
+              {source.claim}{" "}
+              <Text variant="subhead" style={styles.link} onPress={() => void Linking.openURL(source.url)}>
+                {source.cite}
+              </Text>
+              .
+            </Text>
+          ))}
+        </View>
+      </ModalSheet>
+    </>
   );
 }
 

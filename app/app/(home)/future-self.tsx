@@ -6,7 +6,7 @@ import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenM
 import Slider from "@/components/ui/Slider";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import assessBody from "@/lib/body/assessBody";
+import assessBody from "@/shared/body/assessBody";
 import { getAvatar } from "@/lib/body/avatars";
 import { futureSelfAt, futureSelfSteps, shareOf } from "@/lib/body/futureSelf";
 import { bodyPictures } from "@/lib/body/goalPicture";

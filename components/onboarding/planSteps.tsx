@@ -1,6 +1,6 @@
 import { useOnboardingContext, type OnboardingContextValue } from "@/context/OnboardingContext";
-import { getCurrentLook } from "@/lib/body/assessBody";
-import { UNDERWEIGHT_BMI } from "@/lib/nutrition/bodyProjection";
+import { getCurrentLook } from "@/shared/body/assessBody";
+import { UNDERWEIGHT_BMI } from "@/shared/nutrition/bodyProjection";
 import OnboardingActivityLevel from "./steps/basics/OnboardingActivityLevel";
 import OnboardingBirthDate from "./steps/basics/OnboardingBirthDate";
 import OnboardingBirthMonth from "./steps/basics/OnboardingBirthMonth";

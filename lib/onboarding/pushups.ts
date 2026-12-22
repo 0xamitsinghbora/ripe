@@ -1,4 +1,4 @@
-import { PUSHUP_BANDS } from "@/lib/body/assessBody";
+import { PUSHUP_BANDS } from "@/shared/body/assessBody";
 import type { ProfileData } from "@/shared/domain";
 
 type Sex = ProfileData["sex"];

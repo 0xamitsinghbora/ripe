@@ -53,7 +53,7 @@ server/uploads/
 *.mp4
 inspiration-apps/
 
-# recipe prebuild: batch jobs still running (scripts/recipes/prebuild.ts)
+# recipe prebuild: batch jobs still running (server/scripts/recipes/prebuild.ts)
 # The committed copy is gzipped (`india-recipes.json.gz`) to stay under the 5 MB hook limit.
 server/data/recipes/pending-*.json
 server/data/recipes/*.tmp

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import assessBody, { getLookBand, type BodyFacts } from "@/lib/body/assessBody";
+import assessBody, { getLookBand, type BodyFacts } from "@/shared/body/assessBody";
 import { getGoalOptions, getRecommendedGoal, type GoalKey } from "@/lib/body/goals";
-import { getMinBodyFat, projectBody, UNDERWEIGHT_BMI } from "./bodyProjection";
-import buildNutritionInputs from "./buildNutritionInputs";
+import { getMinBodyFat, projectBody, UNDERWEIGHT_BMI } from "@/shared/nutrition/bodyProjection";
+import buildNutritionInputs from "@/shared/nutrition/buildNutritionInputs";
 
 function facts(
   sex: "male" | "female",

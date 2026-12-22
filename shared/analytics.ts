@@ -2,7 +2,6 @@ import type { Profile, SkinConcern, WeightUnit } from "./domain";
 import type { SkuId } from "./pricing/catalog";
 
 export type AnalyticsPrimitive = string | number | boolean | null;
-export type AnalyticsProperties = Record<string, AnalyticsPrimitive | AnalyticsPrimitive[] | undefined>;
 
 export type MealLogMethod =
   | "photo"
