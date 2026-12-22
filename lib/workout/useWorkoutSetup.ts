@@ -12,6 +12,7 @@ import { haptic } from "@/lib/ui/haptics";
 import type { ExperienceLevel, ProfileData, WorkoutEquipment, WorkoutInjury } from "@/shared/domain";
 import { generatePersonalizedWorkoutPlan } from "./generateWorkoutPlan";
 import {
+  defaultSessionMinutes,
   focusForGoal,
   frequencyForDays,
   nearestLength,
@@ -35,7 +36,10 @@ type Answers = {
 
 function startAnswers(data: ProfileData | undefined): Answers {
   const kit = activeWorkoutKit(data);
-  const defaultMinutes = kit.sessionMinutes ?? (data?.weeklyWorkouts === "0-2" ? 45 : undefined);
+  const defaultMinutes = defaultSessionMinutes({
+    workoutSessionMinutes: kit.sessionMinutes,
+    weeklyWorkouts: data?.weeklyWorkouts,
+  });
   return {
     goal: planGoalOf(data),
     weekdays: trainingDaysOf(data),

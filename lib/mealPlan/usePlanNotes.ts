@@ -42,7 +42,15 @@ export default function usePlanNotes(plan: DietPlan) {
   } else if (week < 4) {
     notes.push({ isWarning: false, text: `Week ${week}: protein and fibre go up a little at a time. Drink water with them.` });
   }
-  if (plan.stepFloor) notes.push({ isWarning: false, text: `Walk at least ${formatNumber(plan.stepFloor)} steps a day.` });
+  if (plan.stepFloor) {
+    const isDeskRamp = week < 4 && profile.data?.dailyMovement === "desk" && plan.stepFloor >= 8500;
+    const rampStart = week === 1 ? 6500 : week === 2 ? 7500 : 8500;
+    const stepText =
+      isDeskRamp && rampStart < plan.stepFloor
+        ? `Aim for ${formatNumber(rampStart)} steps a day this week, building up to ${formatNumber(plan.stepFloor)}.`
+        : `Walk at least ${formatNumber(plan.stepFloor)} steps a day.`;
+    notes.push({ isWarning: false, text: stepText });
+  }
 
   return { notes, nutrients, targets: { ...targetMacros, fiber }, fiberGoal: fiber };
 }
