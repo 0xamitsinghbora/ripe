@@ -14,7 +14,7 @@ import OnboardingLook from "./steps/basics/OnboardingLook";
 import OnboardingMotivation from "./steps/basics/OnboardingMotivation";
 import OnboardingPushups from "./steps/basics/OnboardingPushups";
 import OnboardingSafety from "./steps/basics/OnboardingSafety";
-import OnboardingSkin from "./steps/basics/OnboardingSkin";
+import OnboardingSkin, { SkipSkinButton } from "./steps/basics/OnboardingSkin";
 import OnboardingSex from "./steps/basics/OnboardingSex";
 import OnboardingWaist, { SkipWaistButton } from "./steps/basics/OnboardingWaist";
 import OnboardingCreatingPlan from "./steps/end/OnboardingCreatingPlan";
@@ -105,11 +105,12 @@ export const planSteps: OnboardingStepType[] = [
   },
   {
     screen: <OnboardingSkin key="skin" />,
-    // "None" saves [] and advances; Continue stays disabled until user picks something or "None".
+    // "None" saves [] and advances; "Skip" clears it and moves on.
     completed: ({ data }) => data.skinConcerns !== undefined,
     skip: ({ data }) => !(data.motivations ?? []).includes("skin"),
     showHeader: true,
     scrollView: true,
+    above: <SkipSkinButton />,
   },
   {
     screen: <OnboardingHeight key="height" />,
