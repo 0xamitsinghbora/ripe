@@ -517,9 +517,17 @@ export function voiceWorkoutParsePrompt(input: {
   return `${voiceWorkoutSystemPrompt(input.canonicalNames)}\n\n${voiceWorkoutUserPrompt(input)}`;
 }
 
+const SKIN_QUESTION_RE =
+  /\b(?:skin|acne|breakouts?|pimples?|blemish(?:es)?|pores?|skincare|skin\s*care|dermatolog\w*|sunscreen|spf|moisturi[sz]\w*|cleanser|retinoid|retinol|salicylic|benzoyl|niacinamide|azelaic|eczema|rosacea|rash|glow|dull(?:ness)?|pigmentation|scar(?:s|ring)?|dark\s+spots?|oily\s+face|dry\s+face)\b/i;
+
+function isSkinQuestion(question: string | undefined): boolean {
+  return Boolean(question && SKIN_QUESTION_RE.test(question));
+}
+
 function buildCoachVoiceDirectives(
   persona: CoachAskRequest["persona"],
   context: unknown,
+  question?: string,
 ): string {
   const ctx = (context && typeof context === "object" ? context : {}) as {
     profile?: Partial<CoachContext["profile"]>;
@@ -605,7 +613,7 @@ function buildCoachVoiceDirectives(
   }
 
   const skinConcerns = normalizeSkinConcerns(profile.skinConcerns);
-  if (skinConcerns.length > 0) {
+  if (skinConcerns.length > 0 && isSkinQuestion(question)) {
     lines.push(`- Skin concerns (${skinConcerns.join(", ")}): Give food-first, honest guidance and simple product-type tips only. ${SKIN_DERM_LINE}`);
     if (
       shouldMentionPcosForAcne({
@@ -656,7 +664,7 @@ Rules:
 - Prefer concrete actions tied to their plan or logs: which planned meal to adjust or add to, what to swap, what to prep tonight, or how their current water/food intake supports their goal. Don't just repeat the plan back.
 - Respect their diet, allergies, dislikes and fasting. Never suggest an allergen.
 - Personal health, wellness, and body-care goals (including skin or hair health like "glass skin", glow, energy, digestion, hydration, recovery, sleep, stress, or daily habits) ARE on-topic: answer with practical guidance across nutrition, hydration, sleep, and gentle daily habits (e.g. basic skincare/sunscreen for skin goals), grounded in their context (like water intake or diet) when helpful.
-- Skin safety rules: ${SKIN_COACH_RULES.join(" ")} ${SKIN_DERM_LINE}
+- When the user asks about skin, acne, or breakouts: ${SKIN_COACH_RULES.join(" ")} ${SKIN_DERM_LINE} Do NOT add skin disclaimers or tell them to see a dermatologist when the question is unrelated to skin.
 - If they are ill, travelling or need a break, say they can pause their plan in Ripe ("Pause my plan", in You): targets go to maintenance, reminders stop and their streak is kept. Never claim you paused it yourself.
 - Off-topic questions unrelated to health, nutrition, fitness, wellness, habits, or the app (such as politics, public figures, news, coding, or general trivia): say briefly that you coach on nutrition, fitness, and personal wellness.
 
@@ -675,7 +683,7 @@ export function coachUserPrompt(input: {
     ? input.history.map((m) => `${m.role === "user" ? "User" : input.persona.name}: ${m.text}`).join("\n")
     : "(none)";
   const specialtyLine = input.persona.specialty ? ` Your focus with this user: ${input.persona.specialty}.` : "";
-  const voiceDirectives = buildCoachVoiceDirectives(input.persona, input.context);
+  const voiceDirectives = buildCoachVoiceDirectives(input.persona, input.context, input.question);
   return `Persona: You are ${input.persona.name}, the user's ${input.persona.title}.${specialtyLine}
 
 Personalization & answering style for this user:
