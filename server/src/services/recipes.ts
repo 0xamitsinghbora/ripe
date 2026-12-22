@@ -293,6 +293,7 @@ export function createRecipeService(deps: {
       const prompt = request.prompt.trim().replace(/\s+/g, " ").slice(0, 240);
       if (!prompt) throw new ApiError("bad_request", "Enter a craving or dish prompt");
       const diet = recipeDiet(request.dietaryPreference);
+      const prefKey = request.dietaryPreference ?? "none";
       const kitchen = recipeKitchen(request.appliances);
       const allergies = recipeAllergies(request.allergies ?? []);
       const targetCalories = request.targetCalories && request.targetCalories > 0
@@ -302,9 +303,9 @@ export function createRecipeService(deps: {
       const budget = request.maxBudgetInr ? Math.round(request.maxBudgetInr) : 0;
       const mealType = request.mealType ?? "";
       return resolveCatalogRecipe({
-        id: catalogRecipeId("crv", `${diet}:${calBucket}:${mealType}:${prompt.toLowerCase()}`),
-        // v2: the dish asked for at a normal serving, with the model's nutrition per ingredient.
-        cacheKey: `craving:v2:${diet}:${calBucket}:${mealType}:${budget}:${allergies.join(",")}:${kitchen.join(",")}:${prompt.toLowerCase()}`,
+        id: catalogRecipeId("crv", `${prefKey}:${calBucket}:${mealType}:${prompt.toLowerCase()}`),
+        // v3: free-form diet rule preserves meat/fish for non-veg and separates veg/eggetarian cache keys.
+        cacheKey: `craving:v3:${prefKey}:${calBucket}:${mealType}:${budget}:${allergies.join(",")}:${kitchen.join(",")}:${prompt.toLowerCase()}`,
         fallbackTitle: titleWords(prompt),
         rawText: prompt,
         source: "craving_generated",
@@ -322,6 +323,7 @@ export function createRecipeService(deps: {
               targetCalories,
               maxBudgetInr: request.maxBudgetInr,
               diet,
+              dietaryPreference: request.dietaryPreference,
               kitchen,
               allergies,
             }),
@@ -345,6 +347,7 @@ export function createRecipeService(deps: {
         );
       }
       const diet = recipeDiet(request.dietaryPreference);
+      const prefKey = request.dietaryPreference ?? "none";
       const allergies = recipeAllergies(request.allergies ?? []);
       const targetCalories = request.targetCalories && request.targetCalories > 0
         ? Math.round(request.targetCalories)
@@ -352,7 +355,7 @@ export function createRecipeService(deps: {
       const id = catalogRecipeId("imp", `${sourceUrl ?? ""}|${rawText.slice(0, 300)}`);
       return resolveCatalogRecipe({
         id,
-        cacheKey: `import:v2:${diet}:${targetCalories ?? 0}:${id}`,
+        cacheKey: `import:v3:${prefKey}:${targetCalories ?? 0}:${id}`,
         fallbackTitle: extractTitleFromText(rawText, sourceUrl),
         rawText,
         source: "imported",
@@ -368,6 +371,7 @@ export function createRecipeService(deps: {
               sourceUrl,
               targetCalories,
               diet,
+              dietaryPreference: request.dietaryPreference,
               allergies,
             }),
             { timeoutMs: 45_000, schema: CRAVING_OR_IMPORT_RECIPE_SCHEMA, maxOutputTokens: 4096 },
