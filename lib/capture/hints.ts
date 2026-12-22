@@ -18,12 +18,23 @@ export const CAPTURE_HINTS: Record<HintSet, readonly string[]> = {
   training: ["Log bench 3 × 8", "Ask how to squat", "Log push ups 3 × 12", "Ask about sore legs"],
 };
 
-/** The hint to show after `turn` changes, personalizing the weight example when known. */
-export function hintAt(set: HintSet, turn: number, weightLabel?: string): string {
+/** The hint to show after `turn` changes, personalizing weight and injury-safe examples. */
+export function hintAt(
+  set: HintSet,
+  turn: number,
+  weightLabel?: string,
+  injuries?: readonly string[],
+): string {
   const hints = CAPTURE_HINTS[set];
   const hint = hints[turn % hints.length];
   if (weightLabel && hint === "Log weight 72 kg") {
     return `Log weight ${weightLabel}`;
+  }
+  if (
+    hint === "Ask how to squat" &&
+    injuries?.some((i) => i === "knee_pain" || i === "lower_back_injury")
+  ) {
+    return "Ask how to warm up";
   }
   return hint;
 }
