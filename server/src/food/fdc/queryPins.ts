@@ -67,7 +67,7 @@ const QUERY_PINS: Record<string, number> = {
   "cheesecake": 2707861, // Cheesecake, plain
   "cherries, sweet, raw": 171719, // Cherries, sweet, raw
   "chia seeds": 2710819, // Chia seeds, dry, raw
-  "chicken breast, grilled": 2705967, // Chicken breast, grilled without sauce, skin eaten
+  "chicken breast, grilled": 171534, // Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled
   "chicken breast, raw": 2646170, // Chicken, breast, boneless, skinless, raw
   "chicken drumstick, roasted": 174496, // Chicken, skin (drumsticks and thighs), cooked, roasted
   "chicken nuggets": 2706092, // Chicken nuggets, NFS

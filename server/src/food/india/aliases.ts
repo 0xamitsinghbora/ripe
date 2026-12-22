@@ -84,9 +84,16 @@ export const INDIA_ALIASES: Record<string, string> = {
   "ubla anda": "fdc:173424",
 
   // Dairy. IFCT analyses milk but not curd or ghee: USDA's are used.
+  // Indian toned milk is ~3% fat (closest to fdc:2705385 3.2%); full cream is ~6% (buffalo).
   milk: "ifct:L002",
   "cow milk": "ifct:L002",
   "buffalo milk": "ifct:L001",
+  "toned milk": "fdc:2705385",
+  "double toned milk": "fdc:2705387",
+  "skimmed milk": "fdc:322559",
+  "skim milk": "fdc:322559",
+  "full cream milk": "ifct:L001",
+  "grilled chicken breast": "fdc:171534",
   curd: "fdc:171284",
   buttermilk: "fdc:170874",
   ghee: "fdc:171314",
