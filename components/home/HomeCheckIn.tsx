@@ -22,6 +22,8 @@ import {
 import { formatCheckInFallbackNarrative, heldCheckInTitle } from "@/lib/nutrition/checkIn";
 import { PLAN_PHASE_LABELS } from "@/lib/nutrition/planPhaseLabels";
 import useCheckIn from "@/lib/nutrition/useCheckIn";
+import useDayWater from "@/lib/nutrition/useDayWater";
+import { addWater, useQuickWaterMl } from "./HomeWaterAdd";
 import { haptic } from "@/lib/ui/haptics";
 import { listEntering, listExiting, listLayout } from "@/lib/ui/motion";
 import { space } from "@/lib/ui/tokens";
@@ -66,6 +68,9 @@ export default function HomeCheckIn() {
   const { planUpdate, adaptationUpdate, insufficientCheckIn, askForWeight, calibrationLeft, wantsTape } =
     useCheckIn();
   const { nudges: allNudges, dismiss } = useCoachNudges();
+  const [todayDate] = useState(() => new Date());
+  const water = useDayWater(todayDate);
+  const quickWaterMl = useQuickWaterMl(water.system);
   // The next meal has its own card on this screen.
   const nudges = allNudges.filter((nudge) => nudge.kind !== "meal");
   const [isLogging, setIsLogging] = useState(false);
@@ -234,6 +239,10 @@ export default function HomeCheckIn() {
   const runNudgeAction = (nudge: CoachNudge) => {
     const action = nudge.action;
     if (!action) return;
+    if (nudge.kind === "water") {
+      addWater(quickWaterMl, new Date(), water.system, water.targetMl, "home_quick");
+      return;
+    }
     if ("ask" in action) {
       router.push("/app/(coach)/coach");
       return;
