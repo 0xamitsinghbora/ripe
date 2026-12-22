@@ -48,6 +48,7 @@ describe("cloud sync payload builder", () => {
 
     assert.equal(hasLocalProfileOnboarded(source), true);
     const snapshot = buildSyncPayload(source);
+    assert.equal((snapshot.settings as Record<string, unknown> | undefined)?.cycleLog, undefined);
 
     const freshDevice = memoryStore();
     assert.equal(hasLocalProfileOnboarded(freshDevice), false);
@@ -59,7 +60,7 @@ describe("cloud sync payload builder", () => {
     assert.equal(JSON.parse(freshDevice.getString("workout_history") ?? "[]")[0].id, "w1");
     assert.equal(JSON.parse(freshDevice.getString("workout_routines") ?? "[]")[0].id, "r1");
     assert.equal(JSON.parse(freshDevice.getString("weigh_ins") ?? "[]")[0].kg, 72.5);
-    assert.equal(JSON.parse(freshDevice.getString("cycle_log") ?? "{}").enabled, true);
+    assert.equal(freshDevice.getString("cycle_log"), undefined);
     assert.equal(JSON.parse(freshDevice.getString("food_memory") ?? "{}").portions.oats.grams, 80);
     assert.equal(JSON.parse(freshDevice.getString("hydration_log_2026-12-17") ?? "{}").totalMl, 1250);
     assert.equal(JSON.parse(freshDevice.getString("plan_log_2026-12-17") ?? "{}").m1.status, "eaten");
