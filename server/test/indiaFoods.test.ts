@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import { indiaFoodToFood, loadIndiaStore } from "../src/food/india/indiaStore";
 import { nameVariants, tokens } from "../src/food/india/names";
 import parseDescription from "../src/food/meal/parseDescription";
+import { applyCorrectionRules } from "../src/food/meal/applyCorrection";
 
 const store = await loadIndiaStore(path.join(import.meta.dirname, "..", "data", "food"));
 
@@ -55,7 +56,8 @@ describe("indian food matching", () => {
     "chicken curry": "indb:ASC240",
     "fish fry": "indb:ASC247",
     "egg bhurji": "indb:ASC059",
-    egg: "indb:ASC056",
+    egg: "fdc:173424",
+    "boiled egg": "fdc:173424",
     paneer: "ifct:L003",
     milk: "ifct:L002",
     curd: "fdc:171284",
@@ -127,6 +129,20 @@ describe("indian food matching", () => {
     assert.equal(parseDescription("1 katori moong dal chilla with mint chutney").items.find((i) => /chutney/i.test(i.name))?.grams, 30);
     assert.equal(resolve("whey protein"), "fdc:173180");
     assert.equal(resolve("whey isolate"), "fdc:173180");
+  });
+
+  test("boiled egg correction sets 3 eggs to 150 g and half bowl poha to 80 g (ISSUE-0077)", () => {
+    const result = applyCorrectionRules(
+      [{ name: "Boiled egg", grams: 100 }, { name: "Poha", grams: 200 }],
+      "actually 3 boiled eggs and only half bowl poha",
+    );
+    assert.equal(result.understood, true);
+    const egg = result.items.find((i) => /boiled egg/i.test(i.name));
+    const poha = result.items.find((i) => /poha/i.test(i.name));
+    assert.ok(egg && poha);
+    assert.equal(egg.grams, 150);
+    assert.equal(egg.pieces, 3);
+    assert.equal(poha.grams, 80);
   });
 
   test("soaked poha recipes restore missing soaking water (not dry flakes)", () => {

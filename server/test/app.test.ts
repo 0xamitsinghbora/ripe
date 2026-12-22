@@ -22,7 +22,7 @@ describe("meal analysis", () => {
         i.foodIdentity,
       ])
     );
-    assert.deepEqual(byName["Boiled egg (Ubla anda)"], { source: "indb", id: "indb:ASC056" }, JSON.stringify(byName));
+    assert.deepEqual(byName["Egg, whole, cooked, hard-boiled"], { source: "fdc", id: 173424 }, JSON.stringify(byName));
     assert.deepEqual(byName["Boiled rice (Uble chawal)"], { source: "indb", id: "indb:ASC113" });
     assert.deepEqual(byName["Chapati/Roti"], { source: "indb", id: "indb:ASC096" });
     assert.deepEqual(byName["Spinach paneer (Palak paneer)"], { source: "indb", id: "indb:ASC215" });
