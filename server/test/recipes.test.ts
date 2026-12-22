@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createRecipeService, modelPer100g, normalizeBatchPrepReply, usualDish } from "../src/services/recipes";
+import { cravingRecipePrompt, importRecipeTextPrompt, mealRecipeUserPrompt } from "../src/ai/prompts";
 import { ApiError } from "../src/http";
 import { UnsafeUrlError } from "../src/net/publicFetch";
 import { generateVerifiedSeasonalDrops } from "../scripts/recipes/seasonalDrops";
@@ -483,5 +484,45 @@ describe("usualDish (the real thing behind a craving)", () => {
 
   test("names a serving when the model left it out", () => {
     assert.deepEqual(usualDish({ usualCalories: 800, usualServing: "  " }, 500), { usual: { calories: 800, serving: "1 serving" } });
+  });
+});
+
+describe("free-form recipe diet prompts (ISSUE-0078)", () => {
+  test("craving and import prompts allow meat/fish for non-veg while keeping strict rules for others", () => {
+    const nonVeg = cravingRecipePrompt({
+      prompt: "chicken biryani",
+      diet: "std",
+      dietaryPreference: "none",
+      kitchen: ["stove"],
+      allergies: [],
+    });
+    assert.doesNotMatch(nonVeg, /Add no meat, poultry, fish/i);
+    assert.match(nonVeg, /No dietary restriction/i);
+
+    const veg = cravingRecipePrompt({
+      prompt: "biryani",
+      diet: "std",
+      dietaryPreference: "vegetarian",
+      kitchen: ["stove"],
+      allergies: [],
+    });
+    assert.match(veg, /VEGETARIAN: no meat, poultry, fish, seafood or eggs/i);
+
+    const egg = importRecipeTextPrompt({
+      rawText: "2 eggs, onion, tomato",
+      diet: "std",
+      dietaryPreference: "eggetarian",
+      allergies: [],
+    });
+    assert.match(egg, /EGGETARIAN: no meat, poultry, fish or seafood/i);
+
+    const plan = mealRecipeUserPrompt({
+      name: "Dal Rice",
+      foods: [{ name: "dal", grams: 150 }],
+      diet: "std",
+      kitchen: ["stove"],
+      allergies: [],
+    });
+    assert.match(plan, /Add no meat, poultry, fish, seafood or eggs beyond the foods listed/i);
   });
 });

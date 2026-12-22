@@ -111,6 +111,22 @@ const RECIPE_DIET_RULES: Record<RecipeDiet, string> = {
   jain: "JAIN: vegetarian, and no onion, garlic, potato, carrot, radish, beetroot, ginger or other root vegetables, and no eggs. Use hing, dry ginger powder (saunth) and tomato for flavour. (STRICT)",
 };
 
+/**
+ * Diet rule for free-form recipes (cravings and imported links/text), where
+ * no pre-listed meal foods exist so `std` must not forbid meat, fish or eggs.
+ */
+function freeformDietRule(diet: RecipeDiet, dietaryPreference?: string): string {
+  if (diet === "vegan") return RECIPE_DIET_RULES.vegan;
+  if (diet === "jain") return RECIPE_DIET_RULES.jain;
+  if (dietaryPreference === "vegetarian") {
+    return "VEGETARIAN: no meat, poultry, fish, seafood or eggs, not even as stock, sauce or garnish. Dairy is fine. (STRICT)";
+  }
+  if (dietaryPreference === "eggetarian") {
+    return "EGGETARIAN: no meat, poultry, fish or seafood, not even as stock, sauce or garnish. Eggs and dairy are fine. (STRICT)";
+  }
+  return "No dietary restriction — include the meat, poultry, fish, seafood, eggs or dairy the requested dish calls for.";
+}
+
 const KITCHEN_TOKEN_NAMES: Record<KitchenToken, string> = {
   ...APPLIANCE_NAMES,
   stove: "a stove (gas or induction)",
@@ -315,6 +331,7 @@ export function cravingRecipePrompt(input: {
   targetCalories?: number;
   maxBudgetInr?: number;
   diet: RecipeDiet;
+  dietaryPreference?: string;
   kitchen: readonly KitchenToken[];
   allergies: readonly string[];
 }): string {
@@ -329,7 +346,7 @@ export function cravingRecipePrompt(input: {
   return `You are an Indian culinary nutritionist writing ONE reliable home-cooked recipe for the dish the user asked for.
 
 Dish asked for: "${input.prompt}"${mealLine}
-Diet: ${RECIPE_DIET_RULES[input.diet]}
+Diet: ${freeformDietRule(input.diet, input.dietaryPreference)}
 Kitchen: ${describeRecipeKitchen(input.kitchen)}${calLine}${budgetLine}${allergyLine}
 
 Rules:
@@ -351,6 +368,7 @@ export function importRecipeTextPrompt(input: {
   sourceUrl?: string;
   targetCalories?: number;
   diet: RecipeDiet;
+  dietaryPreference?: string;
   allergies: readonly string[];
 }): string {
   const allergyLine = input.allergies.length
@@ -358,7 +376,7 @@ export function importRecipeTextPrompt(input: {
     : "";
   return `Extract and normalize this recipe text/transcript into a 1-serving structured Indian nutrition recipe.
 ${input.sourceUrl ? `Source URL: ${input.sourceUrl}` : ""}
-Diet constraint: ${RECIPE_DIET_RULES[input.diet]}${input.targetCalories ? `\nTarget calories: ~${Math.round(input.targetCalories)} kcal.` : ""}${allergyLine}
+Diet constraint: ${freeformDietRule(input.diet, input.dietaryPreference)}${input.targetCalories ? `\nTarget calories: ~${Math.round(input.targetCalories)} kcal.` : ""}${allergyLine}
 
 Source text / transcript:
 ${input.rawText.slice(0, 4000)}
