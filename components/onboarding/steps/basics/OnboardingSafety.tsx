@@ -105,6 +105,6 @@ export default function OnboardingSafety() {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: space.lg },
-  group: { gap: space.sm },
+  container: { gap: space.md },
+  group: { gap: space.xs },
 });

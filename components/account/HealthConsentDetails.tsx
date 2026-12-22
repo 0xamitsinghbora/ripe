@@ -33,5 +33,5 @@ export default function HealthConsentDetails() {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: space.lg },
+  container: { gap: space.md },
 });
