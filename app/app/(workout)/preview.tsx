@@ -183,7 +183,6 @@ export default function WorkoutPreviewScreen() {
               selected={isLighter}
               label={isLighter ? "Lighter session on" : "Lighter session?"}
               accessibilityRole="checkbox"
-              accessibilityState={{ checked: isLighter }}
               onPress={() => {
                 setEdited(null);
                 setIsLighter((prev) => !prev);
