@@ -132,7 +132,7 @@ function Recipe({ plan, meal, day, index }: RecipeProps) {
             />
             {status === undefined && portion !== 1 ? (
               <Text variant="subhead" weight="500" tone="textSecondary">
-                {`A ${portion < 1 ? "smaller" : "bigger"} portion, to fit what you've logged today. The amounts here match it. If a step names an amount, use ${portion < 1 ? "a little less" : "a little more"}.`}
+                {`A ${portion < 1 ? "smaller" : "bigger"} portion, to fit what you've logged today. Ingredient lines are scaled estimates — follow the portions on your plate.`}
               </Text>
             ) : null}
             <RecipePlate title="On your plate" meal={plate} swap={{ plan, day, index, diet, meal, portion }} />
