@@ -77,7 +77,11 @@ export default function OnboardingStepLayout({
       {scrollView ? (
         <ScreenMainScrollView
           hasStickyFooter
-          scrollViewProps={{ onScroll, ...(keyboardShouldPersistTaps ? { keyboardShouldPersistTaps } : {}) }}
+          scrollViewProps={{
+            onScroll,
+            showsVerticalScrollIndicator: true,
+            ...(keyboardShouldPersistTaps ? { keyboardShouldPersistTaps } : {}),
+          }}
           safeAreaProps={{ edges: contentEdges, style: styles.content }}
         >
           {children}
@@ -109,7 +113,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: gutter,
     paddingTop: space.lg,
-    paddingBottom: space.lg,
+    paddingBottom: space["3xl"],
   },
   backButton: {
     width: 40,

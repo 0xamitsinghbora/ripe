@@ -36,7 +36,7 @@ export default function CaptureDock() {
           onPress={() => {
             Keyboard.dismiss();
           }}
-          style={[StyleSheet.absoluteFill, { backgroundColor: color("bg", 0.6) }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: color("bg", 0.85) }]}
         />
       ) : null}
       <KeyboardStickyView
