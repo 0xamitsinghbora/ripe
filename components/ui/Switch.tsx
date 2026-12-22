@@ -38,10 +38,9 @@ export default function Switch({ value, onValueChange, disabled, haptics = true,
   }, [value, reduceMotion, progress]);
 
   const off = color("switchOff");
-  // In dark mode "accent" is near-white, so a dark thumb inside it reads inverted.
-  // Use the semantic success tone with a white thumb for unmistakable ON state.
-  const on = scheme === "dark" ? color("success") : color("accent");
-  const thumbOn = scheme === "dark" ? color("white") : color("onAccent");
+  // In dark mode "accent" and "success" are both near-white (#F2F2F4), so a white thumb vanishes.
+  const on = scheme === "dark" ? color("accent", 0.85) : color("accent");
+  const thumbOn = scheme === "dark" ? color("surfaceRaised") : color("onAccent");
   const thumbOff = color("white");
   const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(progress.get(), [0, 1], [off, on]) }));
   const thumb = useAnimatedStyle(() => ({
