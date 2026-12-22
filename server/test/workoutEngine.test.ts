@@ -302,17 +302,17 @@ describe("rules workout engine", () => {
         {
           dateMs: now - 86_400_000,
           exercises: [
-            { exerciseName: "Squat", sets: [{ weightKg: 120, reps: 5, rpe: 9.5 }] },
-            { exerciseName: "Bench", sets: [{ weightKg: 85, reps: 5, rpe: 9.5 }] },
-            { exerciseName: "Row", sets: [{ weightKg: 80, reps: 6, rpe: 9.5 }] },
+            { exerciseName: "Squat", primaryCompound: true, sets: [{ weightKg: 120, reps: 5, rpe: 9.5 }] },
+            { exerciseName: "Bench", primaryCompound: true, sets: [{ weightKg: 85, reps: 5, rpe: 9.5 }] },
+            { exerciseName: "Row", primaryCompound: true, sets: [{ weightKg: 80, reps: 6, rpe: 9.5 }] },
           ],
         },
         {
           dateMs: now - 3 * 86_400_000,
           exercises: [
-            { exerciseName: "Squat", sets: [{ weightKg: 120, reps: 5, rpe: 9.5 }] },
-            { exerciseName: "Bench", sets: [{ weightKg: 85, reps: 5, rpe: 9.5 }] },
-            { exerciseName: "Row", sets: [{ weightKg: 80, reps: 6, rpe: 9.5 }] },
+            { exerciseName: "Squat", primaryCompound: true, sets: [{ weightKg: 120, reps: 5, rpe: 9.5 }] },
+            { exerciseName: "Bench", primaryCompound: true, sets: [{ weightKg: 85, reps: 5, rpe: 9.5 }] },
+            { exerciseName: "Row", primaryCompound: true, sets: [{ weightKg: 80, reps: 6, rpe: 9.5 }] },
           ],
         },
       ],

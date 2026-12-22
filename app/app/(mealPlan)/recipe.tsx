@@ -130,7 +130,7 @@ function Recipe({ plan, meal, day, index }: RecipeProps) {
                     : undefined
               }
             />
-            {status === undefined && portion !== 1 ? (
+            {status === undefined && Math.abs(portion - 1) >= 0.08 ? (
               <Text variant="subhead" weight="500" tone="textSecondary">
                 {`A ${portion < 1 ? "smaller" : "bigger"} portion, to fit what you've logged today. Ingredient lines are scaled estimates — follow the portions on your plate.`}
               </Text>

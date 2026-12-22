@@ -24,8 +24,11 @@ export function hintAt(
   turn: number,
   weightLabel?: string,
   injuries?: readonly string[],
+  skipWeightHint = false,
 ): string {
-  const hints = CAPTURE_HINTS[set];
+  const hints = skipWeightHint
+    ? CAPTURE_HINTS[set].filter((h) => h !== "Log weight 72 kg")
+    : CAPTURE_HINTS[set];
   const hint = hints[turn % hints.length];
   if (weightLabel && hint === "Log weight 72 kg") {
     return `Log weight ${weightLabel}`;
