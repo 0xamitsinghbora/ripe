@@ -22,7 +22,10 @@ function getArg(name: string): string | undefined {
 }
 
 function runCmd(cmd: string, args: string[], cwd?: string): void {
-  if (process.platform === "win32" && (cmd === "npx" || cmd === "npm")) {
+  const needsShell =
+    process.platform === "win32" &&
+    (cmd === "npx" || cmd === "npm" || /\.(bat|cmd)$/i.test(cmd));
+  if (needsShell) {
     execFileSync("cmd.exe", ["/d", "/s", "/c", cmd, ...args], {
       cwd,
       stdio: "inherit",

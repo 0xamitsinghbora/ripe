@@ -3,7 +3,7 @@
 Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.md`).
 
 - **Last updated:** 2026-12-23
-- **Open:** 34 (`P0`: 3, `P1`: 12, `P2`: 13, `P3`: 6) · **Deferred:** 0
+- **Open:** 33 (`P0`: 3, `P1`: 11, `P2`: 13, `P3`: 6) · **Deferred:** 0
 
 ## P0
 
@@ -27,7 +27,6 @@ Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.
 | [ISSUE-0119](./issue-0119.md) | **P1** | `open` | Day 100–1,000+ users | Monolithic `meals`/`meal_items` MMKV arrays & 10+ unshared hooks (120 ms write / 151 ms mount in V8) |
 | [ISSUE-0120](./issue-0120.md) | **P1** | `open` | Signed-in Day 1,000 users | Full-blob sync (6.38 MB), no `bodyLimit`, PG JSONB 300–727 ms writes, and 6.38 MB echo response |
 | [ISSUE-0121](./issue-0121.md) | **P1** | `open` | Consistent lifters | Unvirtualized `WorkoutHistoryScreen` + O(N² log N) `workoutHighlight()` (38.3 ms V8 at 1k plateau sessions) |
-| [ISSUE-0134](./issue-0134.md) | **P1** | `open` | Dev / QA (Windows) | `scripts/build/android-release.ts` fails with `EINVAL` spawning `gradlew.bat` on Windows Node 26 |
 | [ISSUE-0135](./issue-0135.md) | **P1** | `open` | Female – Day 21 (Luteal) | Luteal phase macro split (`+15 g carbs · +4 g fat`) ignored on Today tab (`+25 g carbs, +0 g fat`) |
 
 ## P2
