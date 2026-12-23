@@ -3,15 +3,31 @@ import { trackEvent } from "@/lib/analytics";
 import { useProfile } from "@/lib/db/hooks";
 import { getActiveMealPlan, saveActiveMealPlan } from "@/lib/db/repositories/mealPlanRepository";
 import { getProfile, setSkinConcerns } from "@/lib/db/repositories/profileRepository";
+import {
+  EMPTY_OWNED_PRODUCTS,
+  EMPTY_PAUSED_ACTIVES,
+  EMPTY_PROFILE_EXTRAS,
+  SKIN_OWNED_PRODUCTS_KEY,
+  SKIN_PAUSED_ACTIVES_KEY,
+  SKIN_PROFILE_EXTRAS_KEY,
+  type SkinProfileExtras,
+} from "@/lib/db/repositories/skinRepository";
 import { generatePersonalizedMealPlan } from "@/lib/mealPlan/generateMealPlan";
 import { runPlanGeneration } from "@/lib/plans/planGeneration";
+import { useStoredJson } from "@/lib/storage/mmkv";
 import { maternityOf, normalizeSkinConcerns, type SkinConcern } from "@/shared/domain";
+import { productSpecsFor } from "@/shared/skin/productSpecs";
 import { skinFoodFocus } from "@/shared/skin/skinFood";
-import { skinRoutine } from "@/shared/skin/skinRoutine";
+import {
+  skinRoutine,
+  type SkinOwnedProduct,
+  type SkinStepKind,
+} from "@/shared/skin/skinRoutine";
 
 /**
- * Reads and updates the user's skin concerns through the profile repository,
- * logs `skin_concerns_set`, and refreshes the active meal plan when one exists.
+ * Reads and updates the user's skin concerns, local climate/budget extras,
+ * owned products, and paused actives. Deterministic routine & product specs
+ * update immediately and refresh the active meal plan when concerns change.
  */
 export default function useSkin() {
   const profile = useProfile();
@@ -21,8 +37,34 @@ export default function useSkin() {
   const concerns = useMemo(() => normalizeSkinConcerns(raw), [raw]);
   const maternity = Boolean(maternityOf(data));
 
+  const [extras, setExtras] = useStoredJson<SkinProfileExtras>(
+    SKIN_PROFILE_EXTRAS_KEY,
+    EMPTY_PROFILE_EXTRAS,
+  );
+  const [ownedProducts, setOwnedProducts] = useStoredJson<SkinOwnedProduct[]>(
+    SKIN_OWNED_PRODUCTS_KEY,
+    EMPTY_OWNED_PRODUCTS,
+  );
+  const [pausedActives, setPausedActives] = useStoredJson<string[]>(
+    SKIN_PAUSED_ACTIVES_KEY,
+    EMPTY_PAUSED_ACTIVES,
+  );
+
   const focus = useMemo(() => skinFoodFocus(concerns), [concerns]);
-  const routine = useMemo(() => skinRoutine(concerns, { maternity }), [concerns, maternity]);
+  const routine = useMemo(
+    () =>
+      skinRoutine(concerns, {
+        maternity,
+        climate: extras.climate,
+        ownedProducts,
+        pausedActives,
+      }),
+    [concerns, maternity, extras.climate, ownedProducts, pausedActives],
+  );
+  const productSpecs = useMemo(
+    () => productSpecsFor(concerns, { maternity, climate: extras.climate }),
+    [concerns, maternity, extras.climate],
+  );
 
   const saveConcerns = useCallback((next: readonly SkinConcern[] | undefined) => {
     const normalized = next === undefined ? undefined : normalizeSkinConcerns(next);
@@ -57,11 +99,58 @@ export default function useSkin() {
     });
   }, []);
 
+  const updateExtras = useCallback(
+    (patch: Partial<SkinProfileExtras>) => {
+      setExtras({ ...extras, ...patch });
+    },
+    [extras, setExtras],
+  );
+
+  const saveOwnedProduct = useCallback(
+    (input: { stepKind: SkinStepKind; label: string; activeKey?: string }) => {
+      const trimmed = input.label.trim();
+      if (!trimmed) return;
+      const filtered = ownedProducts.filter((item) => item.stepKind !== input.stepKind);
+      const next: SkinOwnedProduct[] = [
+        {
+          id: `${input.stepKind}-${Date.now()}`,
+          stepKind: input.stepKind,
+          label: trimmed,
+          ...(input.activeKey ? { activeKey: input.activeKey } : {}),
+          startedAt: new Date().toISOString(),
+        },
+        ...filtered,
+      ].slice(0, 20);
+      setOwnedProducts(next);
+    },
+    [ownedProducts, setOwnedProducts],
+  );
+
+  const removeOwnedProduct = useCallback(
+    (stepKind: SkinStepKind) => {
+      setOwnedProducts(ownedProducts.filter((item) => item.stepKind !== stepKind));
+    },
+    [ownedProducts, setOwnedProducts],
+  );
+
+  const resumeActives = useCallback(() => {
+    setPausedActives([]);
+  }, [setPausedActives]);
+
   return {
     hasAnswer,
     concerns,
+    maternity,
+    extras,
+    ownedProducts,
+    pausedActives,
     focus,
     routine,
+    productSpecs,
     saveConcerns,
+    updateExtras,
+    saveOwnedProduct,
+    removeOwnedProduct,
+    resumeActives,
   };
 }

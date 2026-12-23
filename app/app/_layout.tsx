@@ -50,6 +50,7 @@ export default function AppLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(mealPlan)" options={{ headerShown: false }} />
         <Stack.Screen name="(settings)" options={{ headerShown: false }} />
+        <Stack.Screen name="(skin)" options={{ headerShown: false }} />
         <Stack.Screen name="(workout)" options={{ headerShown: false }} />
         <Stack.Screen name="(add)/camera" options={{ headerShown: false }} />
         <Stack.Screen name="(add)/menu" options={{ headerShown: false }} />
