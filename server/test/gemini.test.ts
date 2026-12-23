@@ -135,7 +135,7 @@ describe("Gemini AI adapter", () => {
   });
 
   test("photos use AI_PHOTO_MODEL, else AI_MODEL, else the photo default", () => {
-    assert.equal(DEFAULT_MODEL, "gemini-2.5-flash-lite");
+    assert.equal(DEFAULT_MODEL, "gemini-3.5-flash-lite");
     assert.equal(photoModel({}), DEFAULT_PHOTO_MODEL);
     assert.equal(photoModel({ AI_MODEL: "text-model" }), "text-model");
     assert.equal(photoModel({ AI_MODEL: "text-model", AI_PHOTO_MODEL: "photo-model" }), "photo-model");
@@ -146,7 +146,7 @@ describe("Gemini AI adapter", () => {
     const bigSystem = "A".repeat(4000);
     const ai = createGemini({
       apiKey: "k",
-      model: "gemini-2.5-flash-lite",
+      model: "gemini-3.5-flash-lite",
       explicitCache: true,
       fetch: (input, init) => {
         const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
@@ -176,7 +176,7 @@ describe("Gemini AI adapter", () => {
   test("invokes onError with ApiError code when Gemini fails", async () => {
     const errors: string[] = [];
     const ai = createGemini({
-      model: "gemini-2.5-flash-lite",
+      model: "gemini-3.5-flash-lite",
       onError: ({ errorCode }) => errors.push(errorCode),
     });
     await assert.rejects(() => ai.json("hello"));
