@@ -1,0 +1,40 @@
+# Secrets & credentials (never read by AI agents)
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
+server/keys.env
+.env.keys
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*google-services.json
+
+# Production or database dumps
+*.dump
+*.sql.gz
+*.backup
+*.bak
+
+# Massive / generated / binary paths (context hygiene)
+node_modules/
+server/node_modules/
+android/
+ios/
+.expo/
+server/dist/
+package-lock.json
+server/package-lock.json
+server/fdc-data/
+server/data/
+server/scripts/india-foods/sources/*.csv
+server/test/fixtures/
+assets/images/
+.maestro/baselines/
+docs/testing/e2e-artifacts/
+e2e-artifacts/

@@ -1,15 +1,29 @@
 #!/bin/sh
-# Block secrets and oversized files from being committed.
+# Block secrets, DB dumps, obvious leaked key patterns, and oversized files from being committed.
 max_bytes=5242880
 bad=$(git diff --cached --name-only --diff-filter=AM | while IFS= read -r f; do
   case "$f" in
-    .env|*/.env|*.local|*.jks|*.keystore|*.p8|*.p12|*.pem|*.key|*google-services.json)
-      echo "pre-commit: refusing to commit secret-like file: $f" ;;
+    .env|*/.env|.env.example|*/.env.example)
+      case "$f" in
+        *.env.example) ;;
+        *) echo "pre-commit: refusing to commit secret-like file: $f" ;;
+      esac ;;
+    .env.*|*/.env.*|keys.env|*/keys.env|.env.keys|*/.env.keys|*.local|*.jks|*.keystore|*.p8|*.p12|*.pem|*.key|*.dump|*.sql.gz|*.backup|*google-services.json)
+      echo "pre-commit: refusing to commit secret/dump file: $f" ;;
   esac
   if [ -f "$f" ] && [ "$(wc -c < "$f")" -gt "$max_bytes" ]; then
     echo "pre-commit: $f is over 5 MB. Keep large data out of git."
   fi
 done)
+
+# Scan newly added lines for common API key prefixes (excludes .env.example and docs templates).
+leaks=$(git diff --cached -U0 -- ':!*.md' ':!.env.example' ':!server/.env.example' | grep -E '^\+[^+]' | grep -E '(AIzaSy[0-9A-Za-z_-]{20,}|sk_live_[0-9A-Za-z]{16,}|rzp_live_[0-9A-Za-z]{10,}|ghp_[0-9A-Za-z]{20,}|AKIA[0-9A-Z]{16}|re_[0-9A-Za-z_]{20,})' || true)
+if [ -n "$leaks" ]; then
+  echo "pre-commit: potential hardcoded API key detected in staged diff!" >&2
+  bad="${bad}
+pre-commit: remove leaked secret(s) before committing."
+fi
+
 if [ -n "$bad" ]; then
   echo "$bad" >&2
   exit 1
