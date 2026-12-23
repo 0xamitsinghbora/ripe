@@ -6,20 +6,33 @@ import { logDietPlanMeal } from "./mealPlanRepository";
 import { rememberPlanMealOutcome, revertPlanMealOutcome } from "@/lib/food/personal";
 
 /**
- * Which planned meals were eaten or skipped, one document per day under
- * `plan_log_<yyyy-MM-dd>`. Eating a planned meal also
- * logs it like any other meal, so day totals need no plan awareness.
+ * Which planned meals were eaten or skipped, bucketed by month under
+ * `plan_log_<yyyy-MM>` (12 keys/year instead of 365). Eating a planned meal
+ * also logs it like any other meal, so day totals need no plan awareness.
  */
 
 export const PLAN_LOG_PREFIX = "plan_log_";
+export type PlanMonthBucket = Record<string, PlanDayLog>;
+
+export function planLogMonthKey(key: string): string {
+  return `${PLAN_LOG_PREFIX}${key.slice(0, 7)}`;
+}
 
 function getPlanDay(key: string): PlanDayLog {
-  return readJson<PlanDayLog>(PLAN_LOG_PREFIX + key, {});
+  const bucket = readJson<PlanMonthBucket>(planLogMonthKey(key), {});
+  return bucket[key] ?? {};
 }
 
 function savePlanDay(key: string, log: PlanDayLog): void {
-  if (Object.keys(log).length === 0) storage.delete(PLAN_LOG_PREFIX + key);
-  else writeJson(PLAN_LOG_PREFIX + key, log);
+  const storageKey = planLogMonthKey(key);
+  const bucket = readJson<PlanMonthBucket>(storageKey, {});
+  if (Object.keys(log).length === 0) {
+    const { [key]: _removed, ...rest } = bucket;
+    if (Object.keys(rest).length === 0) storage.delete(storageKey);
+    else writeJson(storageKey, rest);
+  } else {
+    writeJson(storageKey, { ...bucket, [key]: log });
+  }
 }
 
 /** Logs the planned meal as eaten today and returns the logged meal's id. */
@@ -62,8 +75,11 @@ export function getLoggedPlanMealIds(): Set<string> {
   const ids = new Set<string>();
   for (const key of storage.getAllKeys()) {
     if (!key.startsWith(PLAN_LOG_PREFIX)) continue;
-    for (const entry of Object.values(readJson<PlanDayLog>(key, {}))) {
-      if (entry?.status === "eaten" && entry.mealId) ids.add(entry.mealId);
+    const bucket = readJson<PlanMonthBucket>(key, {});
+    for (const dayLog of Object.values(bucket)) {
+      for (const entry of Object.values(dayLog)) {
+        if (entry?.status === "eaten" && entry.mealId) ids.add(entry.mealId);
+      }
     }
   }
   return ids;

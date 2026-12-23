@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import { useStoredJson } from "../storage/mmkv";
 import { defaultProfile, PROFILE_KEY } from "./repositories/profileRepository";
-import { MEAL_ITEMS_KEY, MEALS_KEY } from "./repositories/mealRepository";
+import { hydrateMealItems, MEAL_ITEMS_KEY, MEAL_NUTRIENT_CATALOG_KEY, MEALS_KEY } from "./repositories/mealRepository";
 import { ACTIVE_MEAL_PLAN_KEY } from "./repositories/mealPlanRepository";
 import { ACTIVE_WORKOUT_PLAN_KEY } from "./repositories/workoutPlanRepository";
 import { WEIGH_INS_KEY, type WeighIn } from "./repositories/bodyweightRepository";
-import { type Meal, type MealItem, type MealWithItems, type Profile, dayRollover } from "@/shared/domain";
+import { type Meal, type MealItem, type MealWithItems, type Nutrients, type Profile, dayRollover } from "@/shared/domain";
 import type { DietPlan, PlanDayLog, WorkoutPlan } from "@/shared/plans";
-import { PLAN_LOG_PREFIX } from "./repositories/planLogRepository";
+import { planLogMonthKey, type PlanMonthBucket } from "./repositories/planLogRepository";
 import { RECIPES_KEY, sortRecipes, type Recipe } from "./repositories/recipeRepository";
 import {
   FAVOURITE_FOODS_KEY,
@@ -36,8 +36,16 @@ export function useAllMeals(): Meal[] {
   return useStoredJson<Meal[]>(MEALS_KEY, NONE)[0];
 }
 
+const NO_CATALOG: Record<string, Nutrients> = {};
+const NO_PLAN_MONTH: PlanMonthBucket = {};
+
 export function useAllMealItems(): MealItem[] {
-  return useStoredJson<MealItem[]>(MEAL_ITEMS_KEY, NONE)[0];
+  const [raw] = useStoredJson<MealItem[]>(MEAL_ITEMS_KEY, NONE);
+  const [catalog] = useStoredJson<Record<string, Nutrients>>(MEAL_NUTRIENT_CATALOG_KEY, NO_CATALOG);
+  return useMemo(
+    () => (raw.length === 0 ? NONE : hydrateMealItems(raw, catalog)),
+    [raw, catalog],
+  );
 }
 
 export function useMeal(mealId: string | undefined): Meal | null {
@@ -124,9 +132,10 @@ export function useWorkoutPlan(): WorkoutPlan | null {
   return useStoredJson<WorkoutPlan | null>(ACTIVE_WORKOUT_PLAN_KEY, null)[0];
 }
 
-/** One day's eaten / skipped planned meals (key: yyyy-MM-dd). */
+/** One day's eaten / skipped planned meals (key: yyyy-MM-dd), read from monthly bucket. */
 export function usePlanDay(key: string): PlanDayLog {
-  return useStoredJson(PLAN_LOG_PREFIX + key, NO_PLAN_DAY)[0];
+  const [bucket] = useStoredJson<PlanMonthBucket>(planLogMonthKey(key), NO_PLAN_MONTH);
+  return bucket[key] ?? NO_PLAN_DAY;
 }
 
 /** Every weigh-in, oldest first. */
