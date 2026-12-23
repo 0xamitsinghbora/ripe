@@ -3,7 +3,7 @@
 Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.md`).
 
 - **Last updated:** 2026-12-23
-- **Open:** 28 (`P0`: 3, `P1`: 10, `P2`: 9, `P3`: 6) · **Deferred:** 0
+- **Open:** 27 (`P0`: 3, `P1`: 10, `P2`: 9, `P3`: 5) · **Deferred:** 0
 
 ## P0
 
@@ -50,7 +50,6 @@ Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.
 | [ISSUE-0130](./issue-0130.md) | **P3** | `open` | Mobile users | Legacy `.runOnJS(true)` gesture calls under New Arch / Reanimated 4 (`index.tsx`, `Slider.tsx`) |
 | [ISSUE-0131](./issue-0131.md) | **P3** | `open` | Mobile users | `Food` tab is heaviest screen during scroll & switching (15.38% jank, p99 200 ms, 21 slow UI threads) |
 | [ISSUE-0132](./issue-0132.md) | **P3** | `open` | Indian veg budget users | 7-day veg + budget meal solver exhausts retries & still misses budget (`plan_quality_miss`) |
-| [ISSUE-0140](./issue-0140.md) | **P3** | `open` | Male – Day 1 | Skin Sense `"Check an ingredient list"` subtitle shows `"maternity cautions"` to male users |
 | [ISSUE-0141](./issue-0141.md) | **P3** | `open` | Female – Day 15 | Today quick-log pill reads `"Period · Day 15"` during non-period cycle phases |
 
 ## Deferred
