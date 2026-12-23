@@ -26,6 +26,9 @@ import { createPhotoStore } from "./services/photos";
 import type { FetchRecipePage } from "./services/recipes";
 import { createServerSentry } from "./services/sentry";
 import { createValkeyClient } from "./services/valkey";
+import { createOtaAssetStore } from "./updates/assetStore";
+import { createOtaUpdateService } from "./updates/service";
+import { loadOtaSignerFromConfig } from "./updates/signing";
 
 /**
  * Loads the data and builds the API app. `models` replaces Gemini (the e2e
@@ -183,6 +186,37 @@ export async function createServer(
     directory: env.PHOTO_STORAGE === "disk" ? env.paths.photos : undefined,
     s3: s3Config,
   });
+  const ota = env.OTA_ENABLED
+    ? createOtaUpdateService({
+        db,
+        valkey,
+        assetStore: createOtaAssetStore({
+          db,
+          directory: env.PHOTO_STORAGE === "disk" ? env.paths.ota : undefined,
+          s3:
+            env.PHOTO_STORAGE === "s3" &&
+            env.S3_OTA_BUCKET &&
+            env.S3_ACCESS_KEY_ID &&
+            env.S3_SECRET_ACCESS_KEY
+              ? {
+                  endpoint: env.S3_ENDPOINT,
+                  region: env.S3_REGION ?? "auto",
+                  bucket: env.S3_OTA_BUCKET,
+                  accessKeyId: env.S3_ACCESS_KEY_ID,
+                  secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+                  forcePathStyle: env.S3_FORCE_PATH_STYLE ?? Boolean(env.S3_ENDPOINT),
+                }
+              : undefined,
+        }),
+        signer: await loadOtaSignerFromConfig({
+          privateKey: env.OTA_SIGNING_PRIVATE_KEY,
+          privateKeyPath: env.OTA_SIGNING_PRIVATE_KEY_PATH,
+          keyid: env.OTA_SIGNING_KEY_ID,
+        }),
+        publicAssetBaseUrl: env.OTA_ASSET_PUBLIC_URL,
+        publishToken: env.OTA_PUBLISH_TOKEN,
+      })
+    : undefined;
   const maintenance =
     env.NODE_ENV !== "test"
       ? startBackgroundMaintenance({ db, valkey, photos: photoStore })
@@ -244,6 +278,7 @@ export async function createServer(
     cache,
     recipeLibrary,
     photos: photoStore,
+    ota,
     analytics,
     sentry,
     logRequests: env.NODE_ENV !== "test",
@@ -253,8 +288,9 @@ export async function createServer(
   const modelLabel = models?.label ?? `gemini/${aiModel}, photos gemini/${aiPhotoModel}`;
   const cacheLabel = valkeyHandle ? "valkey+postgres" : "postgres";
   const photoLabel = env.PHOTO_STORAGE;
+  const otaLabel = ota ? `, ota=signed(${ota.signer.keyid})` : "";
   const plansLabel = env.EVERYONE_PRO === false ? "" : ", everyone on Pro";
-  const summary = `${cacheLabel}, photos=${photoLabel}, ${store.foodCount} FDC + ${india.size} Indian foods, ${recipeLibrary.size} prebuilt recipes, model ${modelLabel}${plansLabel}`;
+  const summary = `${cacheLabel}, photos=${photoLabel}${otaLabel}, ${store.foodCount} FDC + ${india.size} Indian foods, ${recipeLibrary.size} prebuilt recipes, model ${modelLabel}${plansLabel}`;
 
   async function close() {
     await maintenance?.stop();

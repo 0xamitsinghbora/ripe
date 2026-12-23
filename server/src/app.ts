@@ -24,6 +24,7 @@ import { registerLegalRoutes } from "./routes/legal";
 import { registerMealRoutes } from "./routes/mealRoutes";
 import { registerPlanRoutes } from "./routes/planRoutes";
 import type { AppRouteContext } from "./routes/routeContext";
+import { registerUpdatesRoutes } from "./routes/updatesRoutes";
 import type { ServerAnalytics } from "./services/analytics";
 import type { BillingProviderConfig } from "./services/billing";
 import type { LookupCache } from "./services/cache";
@@ -33,6 +34,7 @@ import type { PhotoStore } from "./services/photos";
 import { createRecipeService, type FetchRecipePage } from "./services/recipes";
 import type { ServerSentry } from "./services/sentry";
 import type { ValkeyClient } from "./services/valkey";
+import type { OtaUpdateService } from "./updates/service";
 
 type AppDeps = {
   db: Db;
@@ -70,6 +72,8 @@ type AppDeps = {
   analytics?: ServerAnalytics;
   /** Optional Sentry server error/APM client. */
   sentry?: ServerSentry;
+  /** Optional self-hosted Expo Updates v1 service mounted at `/updates/*`. */
+  ota?: OtaUpdateService;
 };
 
 // --- App ------------------------------------------------------------------------
@@ -277,6 +281,9 @@ export function createApp(deps: AppDeps) {
   });
   registerFamilyRoutes(app, { auth, db });
   registerLegalRoutes(app);
+  if (deps.ota) {
+    registerUpdatesRoutes(app, { ota: deps.ota, valkey, requestIp });
+  }
 
   // Checks the database too (cached briefly so frequent polls don't wait on a
   // round-trip every time), so an uptime monitor sees a broken one.

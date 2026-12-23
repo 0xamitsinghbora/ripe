@@ -67,6 +67,7 @@ services:
         condition: service_healthy
     environment:
       S3_BUCKET: ${S3_BUCKET:-ripe-photos}
+      S3_OTA_BUCKET: ${S3_OTA_BUCKET:-ripe-ota}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-ripeadmin}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-ripeadmin123}
     entrypoint:
@@ -77,7 +78,8 @@ services:
         /usr/bin/rc bucket create "local/$${S3_BUCKET}" --ignore-existing
         echo '{"rules":[{"id":"expire-7d","status":"Enabled","filter":{"prefix":""},"expiration":{"days":7}}]}' > /tmp/lifecycle.json
         /usr/bin/rc bucket lifecycle rule import "local/$${S3_BUCKET}" /tmp/lifecycle.json || true
-        echo "RustFS bucket $${S3_BUCKET} ready"
+        /usr/bin/rc bucket create "local/$${S3_OTA_BUCKET}" --ignore-existing
+        echo "RustFS buckets $${S3_BUCKET} (7d expiry) and $${S3_OTA_BUCKET} (no expiry) ready"
     restart: "no"
 
   migrate:
@@ -124,6 +126,7 @@ services:
       S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-9000}
       S3_REGION: us-east-1
       S3_BUCKET: ${S3_BUCKET:-ripe-photos}
+      S3_OTA_BUCKET: ${S3_OTA_BUCKET:-ripe-ota}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-ripeadmin}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-ripeadmin123}
       S3_FORCE_PATH_STYLE: "true"
@@ -137,7 +140,117 @@ services:
       retries: 5
       start_period: 15s
 
+  # --- Optional Self-Hosted Ops Stack (profile: "ops") --------------------------
+  # Start with: npm run ops:up (reuses existing Postgres & Valkey; ~2–3 GB RAM).
+
+  uptime-kuma:
+    profiles: ["ops"]
+    image: louislam/uptime-kuma:1
+    container_name: ripe-uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "${UPTIME_KUMA_PORT:-3001}:3001"
+    volumes:
+      - ripe_uptime_kuma_data:/app/data
+
+  beszel:
+    profiles: ["ops"]
+    image: henrygd/beszel:latest
+    container_name: ripe-beszel
+    restart: unless-stopped
+    ports:
+      - "${BESZEL_PORT:-8090}:8090"
+    environment:
+      APP_URL: ${BESZEL_APP_URL:-http://localhost:8090}
+    volumes:
+      - ripe_beszel_data:/beszel_data
+
+  # Start after adding the host in Beszel UI and setting BESZEL_KEY / BESZEL_TOKEN:
+  #   docker compose --profile ops-agent up -d beszel-agent
+  beszel-agent:
+    profiles: ["ops-agent"]
+    image: henrygd/beszel-agent:latest
+    container_name: ripe-beszel-agent
+    restart: unless-stopped
+    environment:
+      LISTEN: "45876"
+      KEY: ${BESZEL_KEY:-}
+      TOKEN: ${BESZEL_TOKEN:-}
+      HUB_URL: ${BESZEL_APP_URL:-http://beszel:8090}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ripe_beszel_agent_data:/var/lib/beszel-agent
+
+  glitchtip-db-init:
+    profiles: ["ops"]
+    image: postgres:16-alpine
+    container_name: ripe-glitchtip-db-init
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-ripe}
+      POSTGRES_USER: ${POSTGRES_USER:-ripe}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        psql -h postgres -U "$${POSTGRES_USER}" -d postgres -tc "SELECT 1 FROM pg_database WHERE datname = 'glitchtip'" | grep -q 1 \
+          || psql -h postgres -U "$${POSTGRES_USER}" -d postgres -c "CREATE DATABASE glitchtip;"
+        echo "GlitchTip database ready"
+    restart: "no"
+
+  glitchtip-migrate:
+    profiles: ["ops"]
+    image: glitchtip/glitchtip:latest
+    container_name: ripe-glitchtip-migrate
+    depends_on:
+      glitchtip-db-init:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-ripe}:${POSTGRES_PASSWORD:-ripe}@postgres:5432/glitchtip
+      VALKEY_URL: redis://valkey:6379/1
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-ripe-local-glitchtip-secret-change-in-production-32b}
+      GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN:-http://localhost:8080}
+      GLITCHTIP_MAX_EVENT_LIFE_DAYS: ${GLITCHTIP_MAX_EVENT_LIFE_DAYS:-30}
+      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+      DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL:-errors@ripe.local}
+      ENABLE_OPEN_USER_REGISTRATION: ${GLITCHTIP_OPEN_REGISTRATION:-false}
+    command: ["./bin/run-migrate.sh"]
+    restart: "no"
+
+  glitchtip:
+    profiles: ["ops"]
+    image: glitchtip/glitchtip:latest
+    container_name: ripe-glitchtip
+    restart: unless-stopped
+    depends_on:
+      glitchtip-migrate:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+    ports:
+      - "${GLITCHTIP_PORT:-8080}:8000"
+    environment:
+      PORT: "8000"
+      DATABASE_URL: postgres://${POSTGRES_USER:-ripe}:${POSTGRES_PASSWORD:-ripe}@postgres:5432/glitchtip
+      VALKEY_URL: redis://valkey:6379/1
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-ripe-local-glitchtip-secret-change-in-production-32b}
+      GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN:-http://localhost:8080}
+      GLITCHTIP_MAX_EVENT_LIFE_DAYS: ${GLITCHTIP_MAX_EVENT_LIFE_DAYS:-30}
+      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+      DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL:-errors@ripe.local}
+      ENABLE_OPEN_USER_REGISTRATION: ${GLITCHTIP_OPEN_REGISTRATION:-false}
+    volumes:
+      - ripe_glitchtip_uploads:/code/uploads
+
 volumes:
   ripe_pgdata:
   ripe_valkeydata:
   ripe_s3data:
+  ripe_uptime_kuma_data:
+  ripe_beszel_data:
+  ripe_beszel_agent_data:
+  ripe_glitchtip_uploads:

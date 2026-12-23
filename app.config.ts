@@ -1,8 +1,13 @@
 import type { ExpoConfig } from "expo/config";
 
 // The EAS project (expo.dev) this app builds and publishes OTA updates under.
-// Used for both extra.eas.projectId and the updates URL below.
+// Used for extra.eas.projectId and as the fallback updates URL when
+// EXPO_UPDATES_URL is unset during self-hosted OTA rollout.
 const easProjectId = "b6b14f63-060b-4646-bede-852677999973"; // @0xamitsinghbora/ripe
+const customUpdatesUrl = process.env.EXPO_UPDATES_URL?.trim();
+const customUpdatesChannel = process.env.EXPO_UPDATES_CHANNEL?.trim();
+const customUpdatesCertPath = process.env.EXPO_UPDATES_CERT_PATH?.trim();
+const customUpdatesKeyId = process.env.EXPO_UPDATES_KEY_ID?.trim() || "main";
 
 export default (): ExpoConfig => ({
   name: "Ripe",
@@ -19,11 +24,23 @@ export default (): ExpoConfig => ({
   // code can't be pushed to an old binary.
   runtimeVersion: process.env.EXPO_DEV_RUNTIME ?? { policy: "fingerprint" },
   updates: {
-    url: `https://u.expo.dev/${easProjectId}`,
+    url: customUpdatesUrl || `https://u.expo.dev/${easProjectId}`,
     // Check at each cold start, but don't hold the splash screen for it: a
     // downloaded update is applied on the following launch.
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
+    ...(customUpdatesChannel
+      ? { requestHeaders: { "expo-channel-name": customUpdatesChannel } }
+      : {}),
+    ...(customUpdatesCertPath
+      ? {
+          codeSigningCertificate: customUpdatesCertPath,
+          codeSigningMetadata: {
+            keyid: customUpdatesKeyId,
+            alg: "rsa-v1_5-sha256",
+          },
+        }
+      : {}),
   },
   ios: {
     bundleIdentifier: "com.ripe.app",
