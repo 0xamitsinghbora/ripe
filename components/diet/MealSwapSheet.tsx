@@ -154,10 +154,11 @@ function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) 
         sendLabel="Get the recipe"
         placeholder={`Something else? ${dishExample(original.mealType)}`}
       />
-      <View style={styles.chips}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroller} contentContainerStyle={styles.chips}>
         {PREFERENCES.map(({ key, label }) => (
           <Chip
             key={key}
+            compact
             label={label}
             selected={preference === key}
             onPress={() => {
@@ -165,7 +166,7 @@ function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) 
             }}
           />
         ))}
-      </View>
+      </ScrollView>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
         {found.state === "loading" ? (
           <ListSection>
@@ -208,7 +209,8 @@ function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) 
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  chipScroller: { marginHorizontal: -18, flexGrow: 0 },
+  chips: { flexDirection: "row", paddingHorizontal: 18, gap: space.sm },
   scroll: { flexShrink: 1, marginHorizontal: -18 },
   list: { gap: 14, paddingHorizontal: 18, paddingVertical: space.xs },
   row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingHorizontal: space.lg },

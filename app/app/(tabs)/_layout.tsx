@@ -30,7 +30,12 @@ function AndroidTabs() {
       <Tabs
         key={day}
         tabBar={(props) => <TabBar {...props} />}
-        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color("bg") } }}
+        detachInactiveScreens
+        screenOptions={{
+          headerShown: false,
+          freezeOnBlur: true,
+          sceneStyle: { backgroundColor: color("bg") },
+        }}
       >
         <Tabs.Screen name="index" options={{ title: "Today", tabBarIcon: tabIcon(HouseIcon) }} />
         <Tabs.Screen name="diet" options={{ title: "Food", tabBarIcon: tabIcon(UtensilsIcon) }} />

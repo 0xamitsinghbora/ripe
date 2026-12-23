@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { useTabScreenBottomInset } from "@/components/tabs/constants";
 import { ScrollView, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
@@ -32,13 +32,16 @@ export default function DietTabScreen() {
   // What was logged today outside the plan (a photo, a description, a quick
   // add), to open, fix or delete. Plan meals ticked eaten already show above.
   const rollover = dayRollover(currentData);
+  const allMeals = useAllMeals();
   const today = dayOf(Date.now(), rollover);
   const planLog = usePlanDay(dayKey(new Date(today)));
-  const fromPlan = new Set(Object.values(planLog).flatMap((s) => (s?.mealId ? [s.mealId] : [])));
   const dayStart = wakingDayStart(today, rollover);
-  const loggedToday = useAllMeals().filter(
-    (m) => m.createdAt >= dayStart && m.createdAt < dayStart + DAY_MS && !fromPlan.has(m.id)
-  );
+  const loggedToday = useMemo(() => {
+    const fromPlan = new Set(Object.values(planLog).flatMap((s) => (s?.mealId ? [s.mealId] : [])));
+    return allMeals.filter(
+      (m) => m.createdAt >= dayStart && m.createdAt < dayStart + DAY_MS && !fromPlan.has(m.id)
+    );
+  }, [allMeals, planLog, dayStart]);
 
   let body: React.ReactNode;
   if (isMaking) {

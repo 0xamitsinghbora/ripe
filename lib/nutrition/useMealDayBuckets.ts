@@ -2,10 +2,17 @@ import { useAllMeals } from "@/lib/db/hooks";
 import { getFirstDayOfWeek } from "@/lib/db/repositories/settingsRepository";
 import { gapFillAndBucketDaily } from "@/lib/workout/chart/rangeSeries";
 import type { Meal } from "@/shared/domain";
-import { format } from "date-fns";
 import { useMemo } from "react";
 
 type DoneMeal = Meal & { totalMacros: NonNullable<Meal["totalMacros"]> };
+
+function localDayKey(ms: number): string {
+  const d = new Date(ms);
+  const y = d.getFullYear();
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  return `${y}-${m < 10 ? "0" : ""}${m}-${day < 10 ? "0" : ""}${day}`;
+}
 
 /**
  * Shared daily/weekly/monthly bucketing over finished meals from the first
@@ -25,7 +32,7 @@ export default function useMealDayBuckets<Acc>(
     for (const meal of meals) {
       if (meal.status !== "done" || !meal.totalMacros) continue;
       const done = meal as DoneMeal;
-      const key = format(done.createdAt, "yyyy-MM-dd");
+      const key = localDayKey(done.createdAt);
       let acc = byDay.get(key);
       if (acc === undefined) {
         acc = init();

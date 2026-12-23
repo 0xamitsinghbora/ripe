@@ -51,6 +51,24 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+/** Stack-safe minimum over a numeric iterable (returns `initial` when empty). */
+export function minOf(values: readonly number[], initial = Infinity): number {
+  let out = initial;
+  for (const v of values) {
+    if (v < out) out = v;
+  }
+  return out;
+}
+
+/** Stack-safe maximum over a numeric iterable (returns `initial` when empty). */
+export function maxOf(values: readonly number[], initial = -Infinity): number {
+  let out = initial;
+  for (const v of values) {
+    if (v > out) out = v;
+  }
+  return out;
+}
+
 /** Escapes special regular-expression characters so a literal string matches safely. */
 export function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

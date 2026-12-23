@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { WorkoutSession } from "./sessionTypes";
-import { lineWeight, workoutHighlight } from "./workoutHighlight";
+import { lineWeight, workoutHighlight, workoutHighlightMap } from "./workoutHighlight";
 
 const DAY = 86_400_000;
 const NOW = new Date(2025, 0, 30, 12).getTime();
@@ -55,6 +55,22 @@ describe("workoutHighlight", () => {
   it("stays quiet when nothing improved", () => {
     const history = [session(7, [["Press", 10, 10]])];
     assert.equal(workoutHighlight(session(0, [["Press", 8, 10]]), history, "kg"), null);
+  });
+});
+
+describe("workoutHighlightMap", () => {
+  it("matches single-session workoutHighlight across a multi-session history", () => {
+    const history = [
+      session(28, [["Press", 6, 8]], 30),
+      session(21, [["Press", 8, 8]], 30),
+      session(14, [["Press", 8, 10]], 35),
+      session(7, [["Squat", 40, 8]], 50),
+      session(0, [["Press", 10, 8], ["Bench", 41, 8]], 40),
+    ];
+    const map = workoutHighlightMap(history, "kg");
+    for (const s of history) {
+      assert.deepEqual(map.get(s.id), workoutHighlight(s, history, "kg"));
+    }
   });
 });
 

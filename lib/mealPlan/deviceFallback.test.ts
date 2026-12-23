@@ -10,6 +10,7 @@ void test("plans are made on the phone when the server can't be reached, not whe
   assert.equal(plansOnDevice(new ApiRequestError("internal", "boom", 500)), true);
   assert.equal(plansOnDevice(new ApiRequestError("bad_request", "nope", 400)), false);
   assert.equal(plansOnDevice(new ApiRequestError("forbidden", "gated", 403)), false);
+  assert.equal(plansOnDevice(new ApiRequestError("rate_limited", "slow down", 429)), false);
   assert.equal(plansOnDevice(new Error("other")), false);
 });
 

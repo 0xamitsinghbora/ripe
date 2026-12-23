@@ -11,14 +11,19 @@ import useColors from "@/lib/ui/useColors";
 import type { WorkoutSession } from "@/lib/workout/sessionTypes";
 import { workoutHighlight } from "@/lib/workout/workoutHighlight";
 
-type Props = { session: WorkoutSession; history: readonly WorkoutSession[] };
+type Props = {
+  session: WorkoutSession;
+  history: readonly WorkoutSession[];
+  /** Precomputed short highlight label when rendered in a list (`workoutHighlightMap`). */
+  highlight?: string | null;
+};
 
 /** One past workout: its name, when and how long, and the best thing about it. */
-export default function SessionRow({ session, history }: Props) {
+export default function SessionRow({ session, history, highlight: precomputed }: Props) {
   const router = useRouter();
   const { color } = useColors();
   const unit = useWeightUnit();
-  const highlight = workoutHighlight(session, history, unit)?.short;
+  const highlight = precomputed !== undefined ? (precomputed ?? undefined) : workoutHighlight(session, history, unit)?.short;
   const when = `${formatLocalDate(new Date(session.startTime), { weekday: "short", day: "numeric", month: "short" })} · ${Math.max(1, Math.round(session.durationSeconds / 60))} min`;
   return (
     <PressableRow

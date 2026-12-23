@@ -3,10 +3,10 @@ import { ApiRequestError } from "@/lib/api/errors";
 /**
  * Whether a plan request that failed on the server should be made on the
  * phone instead: the server couldn't be reached or was having
- * trouble, never because it refused (bad request).
+ * trouble, never because it refused (bad request) or rate-limited (429).
  */
 export function plansOnDevice(error: unknown): boolean {
-  return error instanceof ApiRequestError && error.isTransient;
+  return error instanceof ApiRequestError && error.isTransient && error.code !== "rate_limited";
 }
 
 /**

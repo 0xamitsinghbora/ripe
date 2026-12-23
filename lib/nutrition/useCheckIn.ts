@@ -7,7 +7,7 @@ import { useAllMeals, useProfile, useWeighIns } from "@/lib/db/hooks";
 import { useVisitTime } from "@/lib/progress/useProgress";
 import type { CheckInRecalibrateRequest, CheckInRecalibrateResponse } from "@/shared/api";
 import { dayRollover } from "@/shared/domain";
-import { DAY_MS, dayOf } from "@/shared/math";
+import { DAY_MS, dayOf, maxOf } from "@/shared/math";
 
 const DEFAULT_RESULT: CheckInRecalibrateResponse = {
   calibrationLeft: 0,
@@ -34,12 +34,15 @@ export default function useCheckIn(): CheckInRecalibrateResponse {
     dayBucket: number;
     now: number;
   }>(() => {
-    const lastLogAt = meals.length > 0 ? Math.max(...meals.map((m) => m.updatedAt)) : undefined;
-    const nowTs = Math.max(
+    let lastLogAt: number | undefined;
+    for (const meal of meals) {
+      if (lastLogAt === undefined || meal.updatedAt > lastLogAt) lastLogAt = meal.updatedAt;
+    }
+    const nowTs = maxOf([
       visitedAt,
       ...weighIns.slice(-1).map((w) => Math.min(w.at, visitedAt + DAY_MS)),
       ...(lastLogAt === undefined ? [] : [lastLogAt]),
-    );
+    ]);
     const rollover = dayRollover(profile.data);
     const bucket = dayOf(nowTs, rollover);
     if (!profile.hasCompletedOnboarding || !profile.data) {

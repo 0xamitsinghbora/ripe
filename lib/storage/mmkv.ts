@@ -20,13 +20,26 @@ export function readJson<T>(key: string, fallback: T): T {
 }
 
 /**
+ * Shared parsed-value cache keyed by storage key so multiple subscribers
+ * (e.g. 10+ `useAllMeals()` hooks on Today) reuse a single `JSON.parse()` per write.
+ */
+const parsedJsonCache = new Map<string, { raw: string | undefined; value: unknown }>();
+
+/**
  * A JSON value in MMKV as React state: re-renders whenever the key changes,
  * and `set` writes it. `fallback` should be a constant, so the value only
  * changes when the stored one does.
  */
 export function useStoredJson<T>(key: string, fallback: T): [T, (value: T) => void] {
   const [raw, setRaw] = useMMKVString(key, storage);
-  const value = useMemo(() => parseJson(raw, fallback), [raw, fallback]);
+  const value = useMemo(() => {
+    const cached = parsedJsonCache.get(key);
+    if (cached && cached.raw === raw) return cached.value as T;
+    const parsed = parseJson(raw, fallback);
+    if (raw !== undefined) parsedJsonCache.set(key, { raw, value: parsed });
+    else parsedJsonCache.delete(key);
+    return parsed;
+  }, [key, raw, fallback]);
   const set = (next: T) => {
     setRaw(JSON.stringify(next));
   };

@@ -11,7 +11,7 @@ import { generateMealPlan, suggestMealSwaps } from "./mealPlan";
 import type { PlanWorkerResult, PlanWorkerTask } from "./planWorker";
 
 const MAX_QUEUE = 64;
-const POOL_SIZE = Math.max(1, Math.min(4, Math.floor((os.availableParallelism?.() ?? 2) / 2)));
+const POOL_SIZE = Math.max(1, Math.min(4, Math.floor(os.availableParallelism() / 2)));
 
 type PendingJob = {
   task: PlanWorkerTask;
@@ -69,7 +69,7 @@ function spawnSlot(): void {
     const job = slot.current;
     slot.current = null;
     slot.busy = false;
-    if (job && job.task.id === msg.id) {
+    if (job?.task.id === msg.id) {
       if (msg.ok) job.resolve(msg.value);
       else job.reject(new Error(msg.error));
     }
