@@ -258,7 +258,14 @@ export default function DietPlanView({ plan, screenTitle, notice }: Props) {
                 router.push({ pathname: "/app/(mealPlan)/recipe", params: { day: String(day.ref), index: String(index) } });
               }}
               onSwap={() => {
-                setSwapTarget({ meal: day.meals[index], index, ref: day.ref, kind: day.kind, mealsPerDay: day.meals.length });
+                setSwapTarget({
+                  meal: day.meals[index],
+                  displayMeal: meal,
+                  index,
+                  ref: day.ref,
+                  kind: day.kind,
+                  mealsPerDay: day.meals.length,
+                });
               }}
             />
           );
