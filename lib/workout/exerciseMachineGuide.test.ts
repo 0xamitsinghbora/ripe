@@ -6,12 +6,9 @@ import { getMachineSpotGuide, MACHINE_SPOT_GUIDES } from "./exerciseMachineGuide
 const MAX_COPY_LEN = 140;
 
 describe("exerciseMachineGuide", () => {
-  it("covers every machine and cable exercise in EXERCISE_LIBRARY", () => {
-    const required = EXERCISE_LIBRARY.filter(
-      (ex) => ex.equipment.includes("machine") || ex.equipment.includes("cable"),
-    );
-    assert.ok(required.length > 0);
-    for (const ex of required) {
+  it("covers every exercise in EXERCISE_LIBRARY (123/123)", () => {
+    assert.equal(EXERCISE_LIBRARY.length, 123);
+    for (const ex of EXERCISE_LIBRARY) {
       const guide = getMachineSpotGuide(ex.id);
       assert.ok(guide, `Missing MachineSpotGuide for ${ex.id} (${ex.name})`);
     }

@@ -1,6 +1,6 @@
 # Requirements Spec — Beginner Gym Exercise & Machine Guide
 
-> **Status:** `Implemented (Phase A — Option 2: inline WebView)`
+> **Status:** `Implemented (Phase B — 123/123 station guides; YouTube IDs pending upload)`
 > **Issue(s):** `TBD` (log in `docs/issues/TRACKER.md` before implementation)
 > **Owner:** Product & Engineering · **Created:** `2026-12-23` · **Last Updated:** `2026-12-23`
 > **Related Docs:** [HLD](./hld.md) · [LLD](./lld.md) · [Parked 3D/Anatomy Roadmap](../exercise-3d-roadmap/backlog.md)

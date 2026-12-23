@@ -1,6 +1,6 @@
 # Low-Level Design (LLD) — Beginner Gym Exercise & Machine Guide
 
-> **Status:** `Implemented (Phase A — Option 2: inline WebView)`
+> **Status:** `Implemented (Phase B — 123/123 station guides; YouTube IDs pending upload)`
 > **Requirements:** [requirements.md](./requirements.md) · **HLD:** [hld.md](./hld.md)
 > **Issue(s):** `TBD`
 > **Implementation Order:** `lib/` → `components/` → `tests/` & `docs/legal/` (zero `shared/` or `server/` breaking changes)

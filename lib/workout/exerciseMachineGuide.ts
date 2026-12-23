@@ -1,22 +1,14 @@
 import { findLibraryExercise } from "@/shared/planning/exerciseLibrary";
+import { FREE_STATION_GUIDES, type MachineSpotGuide } from "./exerciseMachineGuideFree";
 
-export type MachineSpotGuide = {
-  /** Common label printed on gym machines / racks, e.g. "Pec Deck / Chest Fly". */
-  commonLabel: string;
-  /** One short sentence helping a beginner spot the right station in the gym. */
-  howToSpot: string;
-  /** One fast setup check before the first rep (seat height, pin, bench angle, grip). */
-  quickSetup: string;
-  /** Optional plain-English note when no machine is needed. */
-  stationNote?: string;
-};
+export type { MachineSpotGuide };
 
 /**
  * Plain-English gym station spotting & 10-second setup checks keyed by
- * canonical EXERCISE_LIBRARY id. Covers every machine and cable move plus
- * common rack/bench stations beginners mix up.
+ * canonical EXERCISE_LIBRARY id. Covers every machine and cable move here and
+ * merges free-weight/band/bodyweight stations for 123/123 coverage.
  */
-export const MACHINE_SPOT_GUIDES: Readonly<Partial<Record<string, MachineSpotGuide>>> = {
+const MACHINE_AND_CABLE_GUIDES: Readonly<Partial<Record<string, MachineSpotGuide>>> = {
   // --- Machines (Legs) ---
   "ex-leg-press": {
     commonLabel: "45° Leg Press",
@@ -252,6 +244,11 @@ export const MACHINE_SPOT_GUIDES: Readonly<Partial<Record<string, MachineSpotGui
     howToSpot: "High overhead bar, or a vertical frame with forearm pads and a backrest.",
     quickSetup: "Use the padded arm-rest station first if your grip gives out before your core.",
   },
+};
+
+export const MACHINE_SPOT_GUIDES: Readonly<Partial<Record<string, MachineSpotGuide>>> = {
+  ...MACHINE_AND_CABLE_GUIDES,
+  ...FREE_STATION_GUIDES,
 };
 
 /**

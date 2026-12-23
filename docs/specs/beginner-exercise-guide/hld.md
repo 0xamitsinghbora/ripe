@@ -1,6 +1,6 @@
 # High-Level Design (HLD) — Beginner Gym Exercise & Machine Guide
 
-> **Status:** `Implemented (Phase A — Option 2: inline WebView)`
+> **Status:** `Implemented (Phase B — 123/123 station guides; YouTube IDs pending upload)`
 > **Requirements Spec:** [requirements.md](./requirements.md)
 > **Issue(s):** `TBD`
 > **Owner:** Product & Engineering · **Created:** `2026-12-23` · **Last Updated:** `2026-12-23`
