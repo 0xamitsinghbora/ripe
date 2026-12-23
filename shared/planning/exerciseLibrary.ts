@@ -183,7 +183,7 @@ const ROWS: Row[] = [
   ["inverted-row", "Inverted Row", "h_pull", ["back"], ["biceps", "shoulders"], BW, "beginner", true, 1, "reps", "Under a sturdy bar or table, body straight", [], []],
 
   // --- Vertical pull ---
-  ["ex-lat-pulldown", "Lat Pulldown (Cable)", "v_pull", ["back"], ["biceps"], ["cable"], "beginner", true, 1, "reps", "Drive the elbows down to the hips", ["shoulder_overhead"], ["shoulder_impingement"]],
+  ["ex-lat-pulldown", "Lat Pulldown (Cable)", "v_pull", ["back"], ["biceps"], ["cable"], "beginner", true, 1, "reps", "Pull the bar to your upper chest with control", ["shoulder_overhead"], ["shoulder_impingement"]],
   ["neutral-pulldown", "Neutral-Grip Lat Pulldown", "v_pull", ["back"], ["biceps"], ["cable"], "beginner", true, 1, "reps", "Pull to the upper chest, full stretch on top", [], []],
   ["ex-pullup", "Pull Up", "v_pull", ["back"], ["biceps"], BW, "intermediate", true, 2, "reps", "Full hang to chin over the bar", ["shoulder_overhead", "elbow"], ["shoulder_impingement", "wrist_elbow_pain"]],
   ["ex-chinup", "Chin Up", "v_pull", ["back", "biceps"], [], BW, "intermediate", true, 2, "reps", "Underhand grip, chest to the bar", ["elbow"], ["wrist_elbow_pain"]],
