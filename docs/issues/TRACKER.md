@@ -3,7 +3,7 @@
 Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.md`).
 
 - **Last updated:** 2026-12-23
-- **Open:** 25 (`P0`: 3, `P1`: 10, `P2`: 8, `P3`: 4) · **Deferred:** 0
+- **Open:** 26 (`P0`: 3, `P1`: 10, `P2`: 9, `P3`: 4) · **Deferred:** 0
 
 ## P0
 
@@ -40,6 +40,7 @@ Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.
 | [ISSUE-0126](./issue-0126.md) | **P2** | `open` | Day 365–1,000+ users | Unbounded per-day MMKV keys + repeated `getAllKeys()` scans (2,006 keys by Day 1,000) |
 | [ISSUE-0127](./issue-0127.md) | **P2** | `open` | Concurrent traffic | Single-core saturation on `/v1/analyze/text` (222 RPS cap, p99 8.35 s) & mixed traffic (p99 11.6 s) |
 | [ISSUE-0128](./issue-0128.md) | **P2** | `open` | Day 365–1,000+ users | Duplicated `nutrientsPer100g` bloat (3.68 MB = 58% of sync) & uncached `useMealDayBuckets` (36.5 ms V8) |
+| [ISSUE-0133](./issue-0133.md) | **P2** | `in_progress` | Skin-concern users | Skin Sense integration (Phase 1: routine tracker, reaction step-down, INCI scanner, `(skin)` hub + You/Today cards) |
 
 ## P3
 
