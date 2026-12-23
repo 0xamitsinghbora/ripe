@@ -1,4 +1,5 @@
 import { ArrowLeftRightIcon, CheckIcon, XIcon } from "lucide-react-native";
+import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { mealSlot } from "@/components/meal/mealSlot";
@@ -41,7 +42,7 @@ const COOK_BY_LABELS: Record<string, string> = {
 };
 
 /** FD-07: one planned meal. Tap to see how to cook it; swap it, or tick it once eaten. */
-export default function DietMealRow({ meal, index, status, loggedOverride, onEat, onUndo, onSwap, onRecipe }: Props) {
+function DietMealRowBase({ meal, index, status, loggedOverride, onEat, onUndo, onSwap, onRecipe }: Props) {
   const { color } = useColors();
   const foodName = useFoodName();
   const { data } = useProfile();
@@ -140,6 +141,9 @@ export default function DietMealRow({ meal, index, status, loggedOverride, onEat
     </View>
   );
 }
+
+const DietMealRow = memo(DietMealRowBase);
+export default DietMealRow;
 
 const styles = StyleSheet.create({
   row: { minHeight: 72, flexDirection: "row", alignItems: "center", paddingEnd: space.xs },
