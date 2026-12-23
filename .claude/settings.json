@@ -4,6 +4,7 @@
       "Bash(npm run typecheck)",
       "Bash(npm run lint)",
       "Bash(npm test)",
+      "Bash(npm run verify)",
       "Bash(npm run check)",
       "Bash(npm run check:quick)",
       "Bash(npm --prefix server test)",
@@ -24,8 +25,23 @@
       "Read(./server/fdc-data/**)",
       "Read(./server/data/**)",
       "Read(./server/scripts/india-foods/sources/**)",
+      "Read(./server/test/fixtures/**)",
+      "Read(./assets/images/**)",
+      "Read(./.maestro/baselines/**)",
       "Read(./.env)",
-      "Read(./server/.env)"
+      "Read(./.env.*)",
+      "Read(./server/.env)",
+      "Read(./server/.env.*)",
+      "Read(./server/keys.env)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Read(./**/*.jks)",
+      "Read(./**/*.keystore)",
+      "Read(./**/*.p8)",
+      "Read(./**/*.p12)",
+      "Read(./**/*.dump)",
+      "Read(./**/*.sql.gz)",
+      "Read(./**/*.backup)"
     ]
   }
 }

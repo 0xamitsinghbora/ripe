@@ -32,9 +32,17 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# local env files & secrets
 .env
+.env.*
+!.env.example
 .env*.local
+keys.env
+.env.keys
+*.keystore
+*.dump
+*.sql.gz
+*.backup
 
 # typescript
 *.tsbuildinfo
