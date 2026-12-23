@@ -80,7 +80,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | **Target Scale** | **100k MAU** (bursty breakfast/lunch/dinner traffic) | Hono + Valkey + compiled `esbuild` + `DATABASE_POOL_MAX` | Add PgBouncer (`DATABASE_PREPARE=false`) and read replicas/horizontal API workers when CPU/DB saturates |
 | **Non-AI API p95 Latency** | `< 150 ms` (health/sync/plans/barcode cached) | In-memory FDC/India food stores, Valkey cache, Hono compression | Add load test script (lunchtime rush) and server p95 alerting in Sentry |
-| **AI API p95 Latency** | `< 3.5 s` text · `< 6 s` photo | `gemini-2.5-flash-lite` (text, `thinking: minimal`), `gemini-3.5-flash-lite` (photo, `medium` res), presigned R2 uploads, photo hash dedupe | Track endpoint p95 in Sentry/PostHog; enforce timeout caps (`DEFAULT_TIMEOUT_MS = 60_000`) |
+| **AI API p95 Latency** | `< 3.5 s` text · `< 6 s` photo | `gemini-3.5-flash-lite` (text `thinking: minimal`, photo `medium` res), presigned R2 uploads, photo hash dedupe | Track endpoint p95 in Sentry/PostHog; enforce timeout caps (`DEFAULT_TIMEOUT_MS = 60_000`) |
 | **Availability / Uptime** | `99.9%` API uptime (graceful offline fallback on device) | `/health` checks Postgres (5s cached), deterministic offline engines, local MMKV | Configure external uptime monitor + automated encrypted `pg_dump` backups to R2 |
 | **Max Gemini Cost** | **TBD hard cap per active user/month** — target `<= \$0.05–\$0.15/MAU/mo` blended (Tier 3 lower, Paid higher; enforce via `AI_DAILY_GLOBAL_LIMIT` + `TIER_QUOTAS`) | `ai_usage_ledger`, `TIER_QUOTAS`, `quota_tombstones`, prefix caching, deterministic templates | Set explicit `AI_DAILY_GLOBAL_LIMIT` in prod Coolify env and build daily spend alert from `ai_usage_ledger` |
 

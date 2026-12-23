@@ -40,7 +40,7 @@ type JsonOptions = {
 export const DEFAULT_TIMEOUT_MS = 60_000;
 
 /** The model Gemini uses for text endpoints when AI_MODEL is unset. */
-export const DEFAULT_MODEL = "gemini-2.5-flash-lite";
+export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 /** Default thinking budget for JSON text endpoints (prevents output-billed reasoning tokens). */
 export const DEFAULT_TEXT_THINKING: ThinkingLevel = "minimal";

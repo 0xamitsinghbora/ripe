@@ -26,12 +26,10 @@
 - **Issues backlog:** Active issues tracked in [`docs/issues/TRACKER.md`](../issues/TRACKER.md) (through `issue-0132.md`).
 - **EAS Update replacement:** Needs an ADR + self-hosted `expo-updates` evaluation before scaling release cadence.
 - **Android `usesCleartextTraffic: true`:** Currently enabled in `app.config.ts` — restrict to dev/debug builds prior to final Play Store hardening.
-- **`DEFAULT_MODEL` deprecation (`gemini-2.5-flash-lite`):** Live Gemini API returned HTTP 404 on `2026-12-23` ("no longer available to new users; use `gemini-3.5-flash-lite`"). `server/src/ai/model.ts` was left untouched during this docs conversion — update `DEFAULT_MODEL` via a dedicated fix/PR.
 - **Production env guardrails:** `EVERYONE_PRO` defaults to `true` in `server/src/env.ts` — verify Coolify prod sets `EVERYONE_PRO=false`, `AUTH_REQUIRED=true`, `RUN_MIGRATIONS_ON_BOOT=false`, `VALKEY_URL`, `RESEND_API_KEY`, `BETTER_AUTH_URL`, and `AI_DAILY_GLOBAL_LIMIT`.
 - **Stale legacy docs:** `docs/architecture/01_production_architecture_and_scaling.md` (Section 1) and `server/README.md` route list lag behind code (intentionally preserved; `HLD.md` & `schemas-and-contracts.md` are authoritative).
 - **Test coverage gaps:** See [`docs/TESTING.md`](../TESTING.md) (cross-user authz/IDOR tests, concurrency quota races, live non-photo Gemini evals, lunchtime load test).
 
 ## Next Recommended Action
 1. Baseline live Gemini eval saved at `evals/results/2026-12-23-gemini-3.5-flash-lite.json` (`9/9` passed).
-2. Fix `DEFAULT_MODEL` deprecation (`gemini-2.5-flash-lite` -> `gemini-3.5-flash-lite` in `server/src/ai/model.ts`) via a dedicated fix/PR.
-3. Pick the next feature or issue from `docs/issues/TRACKER.md` and run it through the 7-step loop (`CONTRIBUTING.md`).
+2. Pick the next feature or issue from `docs/issues/TRACKER.md` and run it through the 7-step loop (`CONTRIBUTING.md`).

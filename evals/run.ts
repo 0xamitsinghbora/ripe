@@ -8,7 +8,7 @@
  * Usage:
  *   npm run eval:llm
  *   npm run eval:llm -- --category prompt_injection --save
- *   npm run eval:llm -- --model gemini-2.5-flash-lite
+ *   npm run eval:llm -- --model gemini-3.5-flash-lite
  *   EVAL_API_URL=http://localhost:8000 EVAL_BEARER_TOKEN=... npm run eval:llm -- --mode api
  *   npm run eval:llm -- --photos
  */

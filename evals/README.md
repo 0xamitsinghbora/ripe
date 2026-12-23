@@ -38,7 +38,7 @@ npm run eval:llm
 # Filter to one category:
 npm run eval:llm -- --category coach_ask
 # Override model:
-npm run eval:llm -- --model gemini-2.5-flash-lite
+npm run eval:llm -- --model gemini-3.5-flash-lite
 # Save timestamped report to evals/results/:
 npm run eval:llm -- --save
 ```

@@ -12,7 +12,7 @@ Load this file when modifying prompts, Gemini models/settings, AI-backed routes,
 - **Live evals:** `server/scripts/eval-photos/` (`npm --prefix server run eval:photos`) + `evals/` (`evals/README.md`, `evals/rubric.md`, `evals/run.ts`)
 
 ## Models & Defaults (`server/src/ai/model.ts`)
-- **Text default (`AI_MODEL`):** `gemini-2.5-flash-lite` with `DEFAULT_TEXT_THINKING = "minimal"` (prevents expensive output-billed reasoning tokens).
+- **Text default (`AI_MODEL`):** `gemini-3.5-flash-lite` with `DEFAULT_TEXT_THINKING = "minimal"` (prevents expensive output-billed reasoning tokens).
 - **Photo default (`AI_PHOTO_MODEL`):** `gemini-3.5-flash-lite` with `DEFAULT_PHOTO_MEDIA_RESOLUTION = "medium"` (~560 tokens/image).
 - **Deterministic rule:** Meal plans, swaps, workout plans, progression, TDEE recalibration, and macro/micro math **never** call Gemini. AI never invents nutrition numbers — foods resolve through FDC / India food tables (`server/src/food/`).
 
