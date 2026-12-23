@@ -38,6 +38,7 @@ import {
   recordQuotaTombstone,
 } from "../services/entitlements";
 import { MAX_PHOTO_BYTES, type PhotoStore } from "../services/photos";
+import type { ProgressPhotoStore } from "../services/progressPhotos";
 import type { ServerAnalytics } from "../services/analytics";
 import type { ValkeyClient } from "../services/valkey";
 
@@ -46,6 +47,7 @@ export type AuthRoutesDeps = {
   db: Db;
   valkey?: ValkeyClient | null;
   photos: PhotoStore;
+  progressPhotos?: ProgressPhotoStore;
   authRequired?: boolean;
   authSecret?: string;
   authProviders?: {
@@ -432,6 +434,7 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
       await recordQuotaTombstone({ db, valkey, secret: authSecret, user });
     }
     await photos.deleteUserPhotos(user.id);
+    await deps.progressPhotos?.deleteUserPhotos(user.id);
     await db.delete(userTable).where(eq(userTable.id, user.id));
     await invalidateEntitlement(valkey, user.id);
     analytics?.capture(user.id, "account_deleted", { source: "server" });

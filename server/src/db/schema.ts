@@ -320,3 +320,49 @@ export const otaUpdates = pgTable(
       .where(sql`${t.isActive} = true`),
   ],
 );
+
+// --- Skin Sense & Persistent Progress Photos (no 7-day expiry!) --------------
+
+/** User-scoped progress photos (skin check-ins & body progress), kept in `S3_PROGRESS_BUCKET`. */
+export const progressPhotos = pgTable(
+  "progress_photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // "skin" | "body"
+    storageKey: text("storage_key"), // null when stored on local disk or bytea fallback
+    contentType: text("content_type").notNull(),
+    bytes: integer("bytes").notNull(),
+    data: customType<{ data: Buffer; driverData: Buffer }>({
+      dataType() {
+        return "bytea";
+      },
+    })("data"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("progress_photos_user_kind_idx").on(t.userId, t.kind, t.createdAt)],
+);
+
+/** Non-diagnostic skin photo check-in observations linked to persistent `progress_photos`. */
+export const skinCheckIns = pgTable(
+  "skin_check_ins",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    progressPhotoId: uuid("progress_photo_id").references(() => progressPhotos.id, {
+      onDelete: "set null",
+    }),
+    zone: text("zone").notNull().default("full_face"),
+    observations: jsonb("observations").notNull(),
+    suggestedConcerns: jsonb("suggested_concerns").notNull(),
+    redFlags: jsonb("red_flags").notNull(),
+    escalateToDerm: boolean("escalate_to_derm").notNull().default(false),
+    summary: text("summary").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("skin_check_ins_user_created_idx").on(t.userId, t.createdAt)],
+);

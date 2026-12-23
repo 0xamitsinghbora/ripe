@@ -23,6 +23,7 @@ import { recordAiUsage, setEveryonePro } from "./services/entitlements";
 import { createFoodService } from "./services/foods";
 import { startBackgroundMaintenance } from "./services/maintenance";
 import { createPhotoStore } from "./services/photos";
+import { createProgressPhotoStore } from "./services/progressPhotos";
 import type { FetchRecipePage } from "./services/recipes";
 import { createServerSentry } from "./services/sentry";
 import { createValkeyClient } from "./services/valkey";
@@ -186,6 +187,24 @@ export async function createServer(
     directory: env.PHOTO_STORAGE === "disk" ? env.paths.photos : undefined,
     s3: s3Config,
   });
+  const progressPhotoStore = createProgressPhotoStore({
+    db,
+    directory: env.PHOTO_STORAGE === "disk" ? env.paths.progressPhotos : undefined,
+    s3:
+      env.PHOTO_STORAGE === "s3" &&
+      env.S3_PROGRESS_BUCKET &&
+      env.S3_ACCESS_KEY_ID &&
+      env.S3_SECRET_ACCESS_KEY
+        ? {
+            endpoint: env.S3_ENDPOINT,
+            region: env.S3_REGION ?? "auto",
+            bucket: env.S3_PROGRESS_BUCKET,
+            accessKeyId: env.S3_ACCESS_KEY_ID,
+            secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+            forcePathStyle: env.S3_FORCE_PATH_STYLE ?? Boolean(env.S3_ENDPOINT),
+          }
+        : undefined,
+  });
   const ota = env.OTA_ENABLED
     ? createOtaUpdateService({
         db,
@@ -278,6 +297,7 @@ export async function createServer(
     cache,
     recipeLibrary,
     photos: photoStore,
+    progressPhotos: progressPhotoStore,
     ota,
     analytics,
     sentry,
