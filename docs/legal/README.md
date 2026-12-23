@@ -33,3 +33,9 @@ Check that each is true, or change it:
 ## Keep in step with the code
 
 Update the policy when any of these change: a new outside service, what the coach is sent (`lib/coach/useCoachContext.ts`), what is backed up (`lib/sync/syncPayload.ts`), how long data is kept, or Health Connect permissions.
+
+## Exercise guides & third-party attribution
+
+- Exercise demos use Ripe-owned, watermark-free short videos hosted on YouTube via privacy-enhanced embeds (`youtube-nocookie.com`). No `previews.movekit.com` watermarked media or `free-exercise-db` photos are shipped.
+- When offline renders or exported muscle paths derived from [`robin38n/human-muscle-rig`](https://github.com/robin38n/human-muscle-rig) are published (in-app or on YouTube), credit **Robin Neubauer** and **BodyParts3D / Database Center for Life Science (DBCLS)** under **CC BY 4.0** (both in the YouTube description and in the app's help/about page).
+- If any gym-slang aliases or metadata from [`movekit-dev/exercise-database`](https://github.com/movekit-dev/exercise-database) are imported later, credit **MoveKit (`movekit.com`)** under **CC BY 4.0**.
