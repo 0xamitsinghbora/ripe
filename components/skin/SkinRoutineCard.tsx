@@ -164,7 +164,7 @@ export default function SkinRoutineCard({
         ))}
       </ListSection>
 
-      {onReportReaction ? (
+      {onReportReaction && routine.activeKeys.length > 0 ? (
         <ListSection>
           <ListRow
             title="Skin felt irritated?"
