@@ -61,5 +61,6 @@ server/data/recipes/india-recipes.json
 
 # Local E2E audit outputs
 e2e-artifacts/
+docs/testing/e2e-artifacts/
 e2e-summary.md
 e2e-combined-report.json

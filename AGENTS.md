@@ -19,6 +19,8 @@ Nutrition + training (HealthOS) app for Android and iOS. Expo (SDK 54) / React N
 | `shared/`               | Pure TS shared by **both** app and server: domain types, `api.ts` (HTTP contract), planning engines, nutrition math | **No React, no React Native, no Node APIs.** See `shared/AGENTS.md`              |
 | `server/`               | API server (separate npm project, own `node_modules` & `tsconfig`). See `server/AGENTS.md`                          | Metro blocks it; the app must **never** import from `server/`                    |
 | `.maestro/`             | E2E flows                                                                                                           | Keep selectors synced with `screenTestId`                                        |
+| `docs/issues/`          | Issue tracker (`TRACKER.md`) and individual issues (`issue-XXXX.md`)                                                | Always log and track issues here—never create a root `issues/` folder            |
+| `docs/testing/`         | Testing docs, reports, and E2E artifacts (`docs/testing/e2e-artifacts/`)                                            | Always place testing docs and artifacts under `docs/testing/`                    |
 
 Import alias: `@/` = repo root (e.g., `@/lib/meal/mealTypes`, `@/shared/api`).
 
@@ -79,6 +81,8 @@ npm run e2e:flow -- <id>      # Maestro E2E flow (needs npm run e2e:server + RIP
 - Every pure function in `lib/` or `shared/` gets a sibling `*.test.ts` (node test runner via `tsx --test`).
 - Test edge cases: empty states, zero/missing nutrition values, offline MMKV reads, and unit conversions (`lib/units/`).
 - Do not break existing tests or weaken assertions to make a check pass.
+- **Issues:** Track all bugs and performance bottlenecks in `docs/issues/TRACKER.md` with individual files at `docs/issues/issue-XXXX.md`.
+- **Testing & artifacts:** Store testing docs, benchmark reports, and E2E artifacts under `docs/testing/` (E2E outputs live in `docs/testing/e2e-artifacts/`).
 
 ---
 
