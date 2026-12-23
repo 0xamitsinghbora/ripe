@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { readCachedCheckInRecalibration, readLastCheckInRecalibration, recalibrateCheckIn } from "@/lib/api/client";
 import { planProfile } from "./customTargets";
 import { isWaterDay } from "@/lib/body/cycle";
@@ -94,25 +94,55 @@ export default function useCheckIn(): CheckInRecalibrateResponse {
     }
     return readLastCheckInRecalibration() ?? DEFAULT_RESULT;
   });
+  // Tracks the exact request signature we already sent and the targets we applied from the
+  // server's own response, so writing `planUpdate`/`adaptationUpdate` back to MMKV doesn't
+  // immediately trigger a duplicate POST `/v1/nutrition/recalibrate`.
+  const settledSigRef = useRef<string | null>(null);
+  const appliedPostRef = useRef<{ dataSig: string; kcal: number; goal: string } | null>(null);
+  const dataOnlySig = useMemo(() => {
+    if (!request) return null;
+    return `${dayBucket}:${request.weighIns?.length ?? 0}:${request.meals?.length ?? 0}:${request.lastLogAt ?? 0}`;
+  }, [dayBucket, request]);
+  const requestSig = useMemo(() => {
+    if (!request || !dataOnlySig) return null;
+    return `${dataOnlySig}:${request.profile.targets.calories}:${request.profile.data?.goal ?? ""}:${request.profile.data?.phaseStartedAt ?? 0}`;
+  }, [dataOnlySig, request]);
 
   useEffect(() => {
-    if (!request) {
+    if (!request || !requestSig || !dataOnlySig) {
       setState(DEFAULT_RESULT);
       return;
     }
     const exact = readCachedCheckInRecalibration(request, dayBucket);
     if (exact) {
       setState(exact);
+      settledSigRef.current = requestSig;
+      return;
+    }
+    if (settledSigRef.current === requestSig) return;
+    const applied = appliedPostRef.current;
+    if (
+      applied?.dataSig === dataOnlySig &&
+      applied.kcal === request.profile.targets.calories &&
+      applied.goal === (request.profile.data?.goal ?? "")
+    ) {
       return;
     }
     let active = true;
     // A short wait: stepping a target up five times is one question, not five.
     const timer = setTimeout(() => {
+      settledSigRef.current = requestSig;
       recalibrateCheckIn({ ...request, now }, dayBucket)
         .then((res) => {
+          const nextKcal = res.planUpdate?.targets.calories ?? res.adaptationUpdate?.targets.calories;
+          const nextGoal = res.planUpdate?.data.goal ?? request.profile.data?.goal ?? "";
+          if (nextKcal !== undefined) {
+            appliedPostRef.current = { dataSig: dataOnlySig, kcal: nextKcal, goal: nextGoal };
+          }
           if (active) setState(res);
         })
         .catch(() => {
+          settledSigRef.current = null;
           // Offline / server down: keep last cached server state.
         });
     }, ASK_AFTER_MS);
@@ -120,7 +150,7 @@ export default function useCheckIn(): CheckInRecalibrateResponse {
       active = false;
       clearTimeout(timer);
     };
-  }, [dayBucket, now, request]);
+  }, [dataOnlySig, dayBucket, now, request, requestSig]);
 
   return state;
 }

@@ -20,20 +20,24 @@ export function useWizardSlide() {
 
   const entering = (values: EntryAnimationsValues): LayoutAnimation => {
     "worklet";
+    const targetX = Math.round(values.targetOriginX);
+    const width = Math.ceil(values.windowWidth);
     return {
       initialValues: {
-        originX: values.targetOriginX + values.windowWidth * direction.value,
+        originX: targetX + width * direction.value,
       },
-      animations: { originX: withTiming(values.targetOriginX) },
+      animations: { originX: withTiming(targetX) },
     };
   };
 
   const exiting = (values: ExitAnimationsValues): LayoutAnimation => {
     "worklet";
+    const startX = Math.round(values.currentOriginX);
+    const width = Math.ceil(values.windowWidth);
     return {
-      initialValues: { originX: values.currentOriginX },
+      initialValues: { originX: startX },
       animations: {
-        originX: withTiming(values.currentOriginX + values.windowWidth * direction.value * -1),
+        originX: withTiming(startX + width * direction.value * -1),
       },
     };
   };

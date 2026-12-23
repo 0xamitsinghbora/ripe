@@ -41,7 +41,7 @@ export default function OnboardingSectionLayout({
   const { color } = useColors();
   return (
     <View style={styles.container}>
-      <SafeArea edges={[]}>{children}</SafeArea>
+      <SafeArea edges={[]} style={styles.stage}>{children}</SafeArea>
       {/* Rides above the keyboard, so a typed answer (a weight, a height)
           doesn't hide the button that moves on. The footer's bottom inset is
           under the keyboard then, so it's taken back. */}
@@ -73,6 +73,9 @@ export default function OnboardingSectionLayout({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  stage: {
+    overflow: "hidden",
   },
   footer: {
     flexDirection: "column",

@@ -79,7 +79,7 @@ export default function OnboardingStepLayout({
           hasStickyFooter
           scrollViewProps={{
             onScroll,
-            showsVerticalScrollIndicator: true,
+            showsVerticalScrollIndicator: false,
             ...(keyboardShouldPersistTaps ? { keyboardShouldPersistTaps } : {}),
           }}
           safeAreaProps={{ edges: contentEdges, style: styles.content }}

@@ -32,7 +32,7 @@ import useWeightUnit from "@/lib/units/useWeightUnit";
 import { formatLocalDate } from "@/lib/units/temporal";
 import { WEEK_MS } from "@/shared/math";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
@@ -75,6 +75,9 @@ export default function HomeCheckIn() {
   const nudges = allNudges.filter((nudge) => nudge.kind !== "meal");
   const [isLogging, setIsLogging] = useState(false);
   const [narrated, setNarrated] = useState<{ key: string; text: string } | null>(null);
+  // Avoids re-calling `/v1/nutrition/checkin/narrate` back-to-back for the same summary
+  // when the server returns a non-model fallback (which isn't persisted in the AI cache).
+  const attemptedNarrateKeysRef = useRef<Set<string>>(new Set());
   const hasLogged = useAllMeals().some((m) => m.status === "done");
   // Asked after the first logged meal, when a reminder clearly means something.
   const [asksReminders, setAsksReminders] = useState(() => !hasAskedForNotifications());
@@ -100,12 +103,16 @@ export default function HomeCheckIn() {
       setNarrated({ key: noticeKey, text: cached });
       return;
     }
+    if (attemptedNarrateKeysRef.current.has(noticeKey)) return;
+    attemptedNarrateKeysRef.current.add(noticeKey);
     let active = true;
     void narrateCheckIn({ summary: activeSummary, unit })
       .then((res) => {
         if (active && res.narrative.trim()) setNarrated({ key: noticeKey, text: res.narrative.trim() });
       })
-      .catch(() => undefined);
+      .catch(() => {
+        attemptedNarrateKeysRef.current.delete(noticeKey);
+      });
     return () => {
       active = false;
     };
