@@ -15,7 +15,8 @@ export type FlowGroup =
   | "mealPlan"
   | "workout"
   | "coach"
-  | "settings";
+  | "settings"
+  | "skin";
 
 export type FlowDefinition = {
   /** Filename stem under `.maestro/audit/` (without `.yaml`). */
@@ -368,11 +369,21 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
   {
     id: "74-settings-skin",
     group: "settings",
-    routes: ["app/app/(settings)/skin.tsx"],
+    routes: ["app/app/(settings)/skin.tsx", "app/app/(skin)/index.tsx"],
   },
   {
     id: "75-onboarding-skin-skip",
     group: "onboarding",
     routes: ["components/onboarding/steps/basics/OnboardingSkin.tsx", "components/onboarding/planSteps.tsx"],
+  },
+  {
+    id: "76-skin-ingredient-scan",
+    group: "skin",
+    routes: ["app/app/(skin)/scan.tsx"],
+  },
+  {
+    id: "77-skin-check-in",
+    group: "skin",
+    routes: ["app/app/(skin)/check-in.tsx"],
   },
 ];

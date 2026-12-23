@@ -6,7 +6,7 @@ appId: com.ripe.app
     env:
       FIXTURES: "onboarded"
       TO: "/app/(settings)/skin"
-      SCREEN: "screen-settings-skin"
+      SCREEN: "screen-skin-index"
 - extendedWaitUntil:
     visible: "(See Ripe Pro|Add skin concerns)"
     timeout: 15000

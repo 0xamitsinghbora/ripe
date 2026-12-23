@@ -1,0 +1,12 @@
+# Skin Sense: guided daylight photo check-in screen.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(skin)/check-in"
+      SCREEN: "screen-skin-check-in"
+- extendedWaitUntil:
+    visible: "(Daylight photo check-in|See Ripe Pro)"
+    timeout: 15000

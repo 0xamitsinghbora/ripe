@@ -1,0 +1,16 @@
+# Skin Sense: offline INCI ingredient checker.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(skin)/scan"
+      SCREEN: "screen-skin-scan"
+- extendedWaitUntil:
+    visible: "Check ingredients"
+    timeout: 15000
+- tapOn: "Try example"
+- extendedWaitUntil:
+    visible: ".*ingredients matched offline.*"
+    timeout: 10000
