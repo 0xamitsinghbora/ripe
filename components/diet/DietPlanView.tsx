@@ -1,7 +1,7 @@
 import { format, isSameDay, startOfDay } from "date-fns";
 import { useRouter } from "expo-router";
 import { ChartColumnIcon, EllipsisIcon, MoonStarIcon, RefreshCwIcon, UsersIcon, XIcon } from "lucide-react-native";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Share, StyleSheet, View } from "react-native";
 import { eatPlanMealWithFeedback } from "@/components/mealPlan/eatPlanMeal";
 import Button from "@/components/ui/Button";
@@ -61,17 +61,32 @@ export default function DietPlanView({ plan, screenTitle, notice }: Props) {
 
   const { day, targetMacros, dayTargetChange } = usePlanDayNutrition(plan, shown, planDayRefFor(plan, shown));
   const log = usePlanDay(dayKey(shown));
-  const loggedToday = isToday ? mealsLoggedOnDay(meals, today) : [];
-  const coverage = isToday
-    ? planMealCoverage(day.meals, log, loggedToday)
-    : new Map<string, PlanMealCoverageEntry<(typeof meals)[number]>>();
+  const dayKeyMs = startOfDay(shown).getTime();
+  const loggedToday = useMemo(
+    () => (isToday ? mealsLoggedOnDay(meals, new Date(dayKeyMs)) : []),
+    [isToday, meals, dayKeyMs],
+  );
+  const coverage = useMemo(
+    () =>
+      isToday
+        ? planMealCoverage(day.meals, log, loggedToday)
+        : new Map<string, PlanMealCoverageEntry<(typeof meals)[number]>>(),
+    [isToday, day.meals, log, loggedToday],
+  );
 
-  const keys = day.meals.map((meal, index) => planMealKey(meal, index));
+  const keys = useMemo(() => day.meals.map((meal, index) => planMealKey(meal, index)), [day.meals]);
   const targetKcal = Math.round(macrosToKcal(targetMacros));
-  const rebalanced = isToday
-    ? todayPortions({ meals: day.meals, log, logged: meals, targets: targetMacros, today })
-    : { meals: day.meals, scale: 1 };
-  const summary = reconcilePlanDay({ isToday, meals: rebalanced.meals, coverage, loggedToday, targetKcal });
+  const rebalanced = useMemo(
+    () =>
+      isToday
+        ? todayPortions({ meals: day.meals, log, logged: meals, targets: targetMacros, today: new Date(dayKeyMs) })
+        : { meals: day.meals, scale: 1 },
+    [isToday, day.meals, log, meals, targetMacros, dayKeyMs],
+  );
+  const summary = useMemo(
+    () => reconcilePlanDay({ isToday, meals: rebalanced.meals, coverage, loggedToday, targetKcal }),
+    [isToday, rebalanced.meals, coverage, loggedToday, targetKcal],
+  );
   const hasSkipped = [...coverage.values()].some((entry) => entry.status === "skipped");
   const startMs = profile.data?.phaseStartedAt ?? plan.createdAt;
   const isBeforeStart = startMs !== undefined && startOfDay(shown).getTime() < startOfDay(startMs).getTime();

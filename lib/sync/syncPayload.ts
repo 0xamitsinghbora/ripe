@@ -128,18 +128,26 @@ function readJsonSafe(store: StorageLike, key: string): unknown {
   }
 }
 
-function readPrefixedJson(
+function readAllPrefixedJson(
   store: StorageLike & { getAllKeys?: () => string[] },
-  prefix: string,
-): Record<string, unknown> | undefined {
-  if (typeof store.getAllKeys !== "function") return undefined;
-  const entries: Record<string, unknown> = {};
+): { hydrationLogs?: Record<string, unknown>; planLogs?: Record<string, unknown> } {
+  if (typeof store.getAllKeys !== "function") return {};
+  const hydrationLogs: Record<string, unknown> = {};
+  const planLogs: Record<string, unknown> = {};
+  // Single key enumeration pass instead of scanning MMKV twice per sync cycle.
   for (const key of store.getAllKeys()) {
-    if (!key.startsWith(prefix)) continue;
-    const value = readJsonSafe(store, key);
-    if (value !== undefined) entries[key] = value;
+    if (key.startsWith("hydration_log_")) {
+      const value = readJsonSafe(store, key);
+      if (value !== undefined) hydrationLogs[key] = value;
+    } else if (key.startsWith("plan_log_")) {
+      const value = readJsonSafe(store, key);
+      if (value !== undefined) planLogs[key] = value;
+    }
   }
-  return Object.keys(entries).length > 0 ? entries : undefined;
+  return {
+    ...(Object.keys(hydrationLogs).length > 0 ? { hydrationLogs } : {}),
+    ...(Object.keys(planLogs).length > 0 ? { planLogs } : {}),
+  };
 }
 
 export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => string[] }): SyncStatePayload {
@@ -152,8 +160,7 @@ export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => strin
   const mealPlan = readJsonSafe(store, "active_meal_plan");
   const workoutPlan = readJsonSafe(store, "active_workout_plan");
   const foodMemory = readJsonSafe(store, "food_memory");
-  const hydrationLogs = readPrefixedJson(store, "hydration_log_");
-  const planLogs = readPrefixedJson(store, "plan_log_");
+  const { hydrationLogs, planLogs } = readAllPrefixedJson(store);
 
   const firstDay = store.getString("first_day_of_week_preference");
   const timeFormat = store.getString("time_format_preference");
@@ -183,6 +190,12 @@ function hashSyncSection(value: unknown): string {
   return fnv1a32(JSON.stringify(value ?? null)).toString(36);
 }
 
+// Per-store memo of raw section strings so unchanged multi-MB blobs skip JSON.parse/stringify/hash.
+const rawSyncSnapshotCache = new WeakMap<
+  StorageLike,
+  { rawSignature: string; knownHashes: string; result: { payload: SyncStatePayload; hasChanges: boolean } }
+>();
+
 /** Records hashes of synced sections so unchanged JSONB blobs are skipped on future pushes. */
 export function recordSyncedSectionHashes(store: StorageLike, synced: SyncStatePayload): void {
   const prev = (readJsonSafe(store, SYNC_SECTION_HASHES_KEY) ?? {}) as Partial<Record<SyncSection, string>>;
@@ -193,6 +206,7 @@ export function recordSyncedSectionHashes(store: StorageLike, synced: SyncStateP
     }
   }
   store.set(SYNC_SECTION_HASHES_KEY, JSON.stringify(next));
+  rawSyncSnapshotCache.delete(store);
 }
 
 /**
@@ -202,6 +216,32 @@ export function recordSyncedSectionHashes(store: StorageLike, synced: SyncStateP
 export function buildDeltaSyncPayload(
   store: StorageLike & { getAllKeys?: () => string[] },
 ): { payload: SyncStatePayload; hasChanges: boolean } {
+  const knownRaw = store.getString(SYNC_SECTION_HASHES_KEY) ?? "";
+  // Fast path: hash only the raw key strings before parsing multi-MB arrays.
+  const rawParts: string[] = [];
+  for (const key of SYNCED_STORAGE_KEYS) {
+    const raw = store.getString(key);
+    rawParts.push(raw ? `${raw.length}:${fnv1a32(raw)}` : "0");
+  }
+  const foodMemoryRaw = store.getString("food_memory");
+  rawParts.push(foodMemoryRaw ? `${foodMemoryRaw.length}:${fnv1a32(foodMemoryRaw)}` : "0");
+  if (typeof store.getAllKeys === "function") {
+    let prefixHash = 2166136261;
+    let prefixCount = 0;
+    for (const key of store.getAllKeys()) {
+      if (!key.startsWith("hydration_log_") && !key.startsWith("plan_log_")) continue;
+      const val = store.getString(key) ?? "";
+      prefixCount++;
+      prefixHash = Math.imul(prefixHash ^ fnv1a32(`${key}:${val}`), 16777619) >>> 0;
+    }
+    rawParts.push(`p:${prefixCount}:${prefixHash}`);
+  }
+  const rawSignature = rawParts.join("|");
+  const cached = rawSyncSnapshotCache.get(store);
+  if (cached?.rawSignature === rawSignature && cached.knownHashes === knownRaw && !cached.result.hasChanges) {
+    return cached.result;
+  }
+
   const full = buildSyncPayload(store);
   const known = (readJsonSafe(store, SYNC_SECTION_HASHES_KEY) ?? {}) as Partial<Record<SyncSection, string>>;
   const delta: SyncStatePayload = {};
@@ -215,7 +255,9 @@ export function buildDeltaSyncPayload(
       hasChanges = true;
     }
   }
-  return { payload: delta, hasChanges };
+  const result = { payload: delta, hasChanges };
+  rawSyncSnapshotCache.set(store, { rawSignature, knownHashes: knownRaw, result });
+  return result;
 }
 
 export function hasLocalProfileOnboarded(store: StorageLike): boolean {
