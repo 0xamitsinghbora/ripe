@@ -1,7 +1,7 @@
 import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import { setAttestationHeaderProvider } from "../api/client";
-import { createHmacAttestationHeaderProvider } from "./attestation";
+import { bytesToHex, createHmacAttestationHeaderProvider } from "./attestation";
 
 function getAppAttestSecret(): string | undefined {
   const extra = Constants.expoConfig?.extra as { attestSecret?: string } | undefined;
@@ -11,7 +11,7 @@ function getAppAttestSecret(): string | undefined {
 function randomHexNonce(): string {
   try {
     const bytes = Crypto.getRandomBytes(12);
-    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    return bytesToHex(bytes);
   } catch {
     return `${Math.random().toString(36).slice(2, 12)}${Date.now().toString(36)}`;
   }

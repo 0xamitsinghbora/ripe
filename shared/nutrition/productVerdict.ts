@@ -94,34 +94,52 @@ const DIET_NAMES: Record<DietaryPreference, string> = {
 };
 
 /**
- * Minimal offline safety check (diet + allergy conflicts only) when the server
- * cannot be reached. Full nutrition scoring & curated swaps live on the server.
+ * Evaluates diet, allergy, and "may contain" ingredient conflicts for a product
+ * and returns verdict reasons + concerns. Shared by the server verdict engine
+ * and the offline safety check.
  */
-export function basicOfflineProductVerdict(facts: ProductFacts, profile: VerdictProfile): ProductVerdict {
+export function evaluateIngredientConflicts(
+  facts: Pick<ProductFacts, "ingredientsText">,
+  profile: Pick<VerdictProfile, "diet" | "allergies">,
+): { concerns: VerdictConcern[]; minus: VerdictReason[]; notes: VerdictReason[] } {
   const allergies = profile.allergies ?? [];
-  const reasons: VerdictReason[] = [];
   const concerns: VerdictConcern[] = [];
+  const minus: VerdictReason[] = [];
+  const notes: VerdictReason[] = [];
 
   if (needsIngredientCheck(profile.diet, allergies)) {
     if (facts.ingredientsText?.trim()) {
       const found = ingredientConflicts(facts.ingredientsText, profile.diet, allergies);
       if (found.diet.length > 0 && profile.diet) {
         concerns.push("diet");
-        reasons.push({ kind: "minus", text: `Not ${DIET_NAMES[profile.diet]}: contains ${listWords(found.diet)}.` });
+        minus.push({ kind: "minus", text: `Not ${DIET_NAMES[profile.diet]}: contains ${listWords(found.diet)}.` });
       }
       for (const hit of found.allergies) {
         concerns.push("allergy");
-        reasons.push({ kind: "minus", text: `Contains ${listWords(hit.found)}, and you avoid ${allergyLabel(hit.allergy)}.` });
+        minus.push({ kind: "minus", text: `Contains ${listWords(hit.found)}, and you avoid ${allergyLabel(hit.allergy)}.` });
       }
       for (const trace of found.traces) {
-        reasons.push({ kind: "note", text: `May contain traces of ${allergyLabel(trace)}.` });
+        notes.push({ kind: "note", text: `May contain traces of ${allergyLabel(trace)}.` });
       }
     } else {
-      reasons.push({ kind: "note", text: "No ingredient list here, so check the pack for anything you avoid." });
+      notes.push({ kind: "note", text: "No ingredient list here, so check the pack for anything you avoid." });
     }
   }
 
-  reasons.push({ kind: "note", text: "Offline check only — reconnect for the full nutrition verdict." });
+  return { concerns, minus, notes };
+}
+
+/**
+ * Minimal offline safety check (diet + allergy conflicts only) when the server
+ * cannot be reached. Full nutrition scoring & curated swaps live on the server.
+ */
+export function basicOfflineProductVerdict(facts: ProductFacts, profile: VerdictProfile): ProductVerdict {
+  const { concerns, minus, notes } = evaluateIngredientConflicts(facts, profile);
+  const reasons: VerdictReason[] = [
+    ...minus,
+    ...notes,
+    { kind: "note", text: "Offline check only — reconnect for the full nutrition verdict." },
+  ];
   const blocking = concerns.includes("diet") || concerns.includes("allergy");
   return {
     level: blocking ? "avoid" : "okay",

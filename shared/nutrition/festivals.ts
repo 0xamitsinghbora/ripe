@@ -32,8 +32,7 @@ export const FESTIVAL_NAMES: Record<Festival, string> = {
  * Festival days ("yyyy-MM-dd"), main day first, then the day after when it is
  * eaten like one too. From the central government's gazetted holiday list
  * (DoPT, 16 Jul 2026) and panchang dates; Eids can move a day with the moon.
- * Add each new year before it starts. Missing on purpose until confirmed:
- * Pongal and Durga Puja 2027.
+ * Add each new year before it starts.
  */
 export const FESTIVAL_DATES: readonly { festival: Festival; days: readonly string[] }[] = [
   { festival: "christmas", days: ["2026-12-25"] },

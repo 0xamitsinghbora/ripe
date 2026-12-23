@@ -10,6 +10,7 @@ import { startMeasurements } from "@/lib/body/startMeasurements";
 import { useProfile } from "@/lib/db/hooks";
 import { addMeasurement, applyPlanUpdate, updateProfileData } from "@/lib/db/repositories/profileRepository";
 import { planProfile } from "@/lib/nutrition/customTargets";
+import logError from "@/lib/utils/logError";
 import type { ProfileData } from "@/shared/domain";
 
 type Props = { visible: boolean; onClose: () => void; data: ProfileData };
@@ -47,7 +48,8 @@ function TapeForm({ data, onClose }: { data: ProfileData; onClose: () => void })
         onClose();
         Toast.show({ text: "Measurements saved", variant: "success" });
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        logError("TapeSheet.recalibrateBody", err);
         // Save locally offline so measurements are never lost; plan recalibrates when online.
         updateProfileData(measured);
         if (earlier) addMeasurement(earlier);

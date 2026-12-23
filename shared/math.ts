@@ -1,5 +1,8 @@
+/** Milliseconds in one 60-second minute. */
+export const MINUTE_MS = 60 * 1000;
+
 /** Milliseconds in one 60-minute hour. */
-export const HOUR_MS = 60 * 60 * 1000;
+export const HOUR_MS = 60 * MINUTE_MS;
 
 /** Milliseconds in one 24-hour day. */
 export const DAY_MS = 24 * HOUR_MS;
@@ -46,6 +49,11 @@ export function formatMoneyWhole(currencySymbol: string, amount: number): string
 /** Clamps `value` between `min` and `max` inclusive. */
 export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
+}
+
+/** Escapes special regular-expression characters so a literal string matches safely. */
+export function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /** Arithmetic median of a non-empty numeric array (0 when empty). */

@@ -16,7 +16,7 @@ import useColors from "@/lib/ui/useColors";
 import { dayRollover } from "@/shared/domain";
 import type { DietPlanMeal, PlanMealStatus } from "@/shared/plans";
 
-export type DietMealRowStatus = PlanMealStatus["status"] | "logged";
+type DietMealRowStatus = PlanMealStatus["status"] | "logged";
 
 type Props = {
   meal: DietPlanMeal;

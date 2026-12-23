@@ -7,7 +7,6 @@ import {
   canCachePlanConstraints,
   canCacheProductSwaps,
   canCacheVoiceWorkout,
-  canCacheWorkoutConstraints,
   clearAllApiResponseCaches,
   coalesceInFlight,
   readCachedEntry,
@@ -156,7 +155,6 @@ describe("client API responseCache", () => {
     assert.equal(canCacheProductSwaps({ swaps: [], generatedByModel: true }), false);
     assert.equal(canCacheProductSwaps({ swaps: [{ name: "Chana", why: "More protein" }], generatedByModel: true }), true);
     assert.equal(canCachePlanConstraints({ avoidFoods: [], summary: "ok", generatedByModel: false }), false);
-    assert.equal(canCacheWorkoutConstraints({ injuries: [], formCues: [], summary: "ok", generatedByModel: true }), true);
     assert.equal(canCacheVoiceWorkout({ workout_date: "2026-12-17", overall_notes: null, exercises: [], ambiguities: [], generatedByModel: true }), false);
     assert.equal(
       canCacheCatalogRecipe({

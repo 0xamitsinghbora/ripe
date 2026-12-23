@@ -10,7 +10,9 @@ const server = serve({ fetch: app.fetch, port: env.PORT, hostname: "0.0.0.0" }, 
 });
 
 async function shutdown() {
-  server.close();
+  await new Promise<void>((resolve) => {
+    server.close(() => { resolve(); });
+  });
   await close();
   process.exit(0);
 }

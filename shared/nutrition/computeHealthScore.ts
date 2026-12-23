@@ -1,4 +1,5 @@
 import type { FdcRawNutrients, MacroNutrients } from "../domain";
+import { clamp } from "../math";
 import macrosToKcal from "./macrosToKcal";
 
 /**
@@ -100,7 +101,7 @@ function micronutrientPoints(nutrients: FdcRawNutrients): number {
 }
 
 /** Neutral score used when a food carries no usable nutrient data. */
-const DEFAULT_HEALTH_SCORE = 50;
+export const DEFAULT_HEALTH_SCORE = 50;
 
 /**
  * Computes a food's health score from its per-100g nutrients.
@@ -138,5 +139,5 @@ export default function computeHealthScore(
   const transFatPenalty = (nutrients.fattyAcidsTotalTrans ?? 0) > 0.5 ? 8 : 0;
 
   const raw = 55 - penalty * 1.75 + credit * 2.25 - transFatPenalty;
-  return Math.max(1, Math.min(100, Math.round(raw)));
+  return clamp(Math.round(raw), 1, 100);
 }

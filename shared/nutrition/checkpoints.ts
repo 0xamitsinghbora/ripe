@@ -1,5 +1,5 @@
 import type { ProfileData } from "../domain";
-import { round1, WEEK_MS } from "../math";
+import { clamp, round1, WEEK_MS } from "../math";
 
 /**
  * The journey cut into checkpoints, like levels in a game: each phase is split
@@ -37,7 +37,6 @@ const MAX_PER_PHASE = 4;
 const STEADY_KG = 0.5;
 /** Close enough to a checkpoint's weight to count: a day's water swing. */
 const ARRIVAL_KG = 0.3;
-const WEEK = WEEK_MS;
 
 /** Undefined when a phase has no length (the calories never get there). */
 export function getCheckpoints(startWeight: number, phases: PlanPhase[]): Checkpoint[] | undefined {
@@ -152,7 +151,7 @@ function isPassed(c: AheadCheckpoint, data: JourneySource, now: number): boolean
   // The goal is reached when the plan says so, not on one good weigh-in.
   if (c.isGoal) return false;
   if (c.steady) {
-    return data.phaseStartedAt !== undefined && now - data.phaseStartedAt >= c.phaseWeek * WEEK;
+    return data.phaseStartedAt !== undefined && now - data.phaseStartedAt >= c.phaseWeek * WEEK_MS;
   }
   return c.weight < c.fromWeight
     ? data.weight <= c.weight + ARRIVAL_KG + 1e-9
@@ -211,17 +210,17 @@ export function getJourneyView(data: JourneySource, now: number): JourneyView | 
   if (!next) return undefined;
   const total = journey.reached + journey.ahead.length;
   const step = data.stepsDone ?? 0;
-  const clamp = (v: number) => Math.max(0, Math.min(1, v));
+  const clamp01 = (v: number) => clamp(v, 0, 1);
   if (next.steady) {
     const weeksIn =
-      next.step === step && data.phaseStartedAt !== undefined ? (now - data.phaseStartedAt) / WEEK : next.fromWeek;
+      next.step === step && data.phaseStartedAt !== undefined ? (now - data.phaseStartedAt) / WEEK_MS : next.fromWeek;
     const span = Math.max(1, next.phaseWeek - next.fromWeek);
     return {
       number: journey.reached + 1,
       total,
       reached: journey.reached,
       next,
-      progress: clamp((weeksIn - next.fromWeek) / span),
+      progress: clamp01((weeksIn - next.fromWeek) / span),
       left: { kind: "weeks", amount: Math.max(1, Math.ceil(next.phaseWeek - weeksIn)) },
     };
   }
@@ -232,8 +231,8 @@ export function getJourneyView(data: JourneySource, now: number): JourneyView | 
     total,
     reached: journey.reached,
     next,
-    progress: clamp(done / span),
-    left: { kind: "kg", amount: Math.max(0.1, Math.round(Math.abs(next.weight - (next.step === step ? data.weight : next.fromWeight)) * 10) / 10) },
+    progress: clamp01(done / span),
+    left: { kind: "kg", amount: Math.max(0.1, round1(Math.abs(next.weight - (next.step === step ? data.weight : next.fromWeight)))) },
   };
 }
 
@@ -257,14 +256,14 @@ type JourneyPace = {
 export function getJourneyPace(data: JourneySource, next: AheadCheckpoint, now: number): JourneyPace {
   const step = data.stepsDone ?? 0;
   if (next.step !== step || data.phaseStartedAt === undefined) return {};
-  const dueAt = data.phaseStartedAt + next.phaseWeek * WEEK;
+  const dueAt = data.phaseStartedAt + next.phaseWeek * WEEK_MS;
   if (next.steady) return { dueAt };
   const span = Math.max(1, next.phaseWeek - next.fromWeek);
-  const weeksIn = (now - data.phaseStartedAt) / WEEK;
-  const share = Math.max(0, Math.min(1, (weeksIn - next.fromWeek) / span));
+  const weeksIn = (now - data.phaseStartedAt) / WEEK_MS;
+  const share = clamp((weeksIn - next.fromWeek) / span, 0, 1);
   const expected = next.fromWeight + (next.weight - next.fromWeight) * share;
   // Positive: further from the checkpoint than the line says.
   const gap = next.weight < next.fromWeight ? data.weight - expected : expected - data.weight;
   if (Math.abs(gap) <= ON_TRACK_KG) return { dueAt, pace: { kind: "onTrack" } };
-  return { dueAt, pace: { kind: gap > 0 ? "behind" : "ahead", kg: Math.round(Math.abs(gap) * 10) / 10 } };
+  return { dueAt, pace: { kind: gap > 0 ? "behind" : "ahead", kg: round1(Math.abs(gap)) } };
 }

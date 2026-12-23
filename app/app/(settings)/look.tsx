@@ -5,6 +5,7 @@ import { ScreenMain, ScreenMainScrollView, ScreenMainTitle } from "@/components/
 import { Toast } from "@/components/ui/Toast";
 import { recalibrateFromLook } from "@/lib/body/recalibrate";
 import { useProfile } from "@/lib/db/hooks";
+import logError from "@/lib/utils/logError";
 
 /** Asked when a step of the plan ends: one tap checks the goal weight via the server. */
 export default function LookScreen() {
@@ -29,7 +30,8 @@ export default function LookScreen() {
                 .then(() => {
                   router.back();
                 })
-                .catch(() => {
+                .catch((err: unknown) => {
+                  logError("LookScreen.recalibrateFromLook", err);
                   Toast.show({ text: "Could not reach server to update your plan. Try again online.", variant: "error" });
                 })
                 .finally(() => {

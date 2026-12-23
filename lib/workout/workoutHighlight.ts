@@ -1,4 +1,5 @@
 import type { WeightUnit } from "@/shared/domain";
+import { WEEK_MS } from "@/shared/math";
 import { lastPerformance } from "./lastPerformance";
 import { formatLoad, isTimed } from "./loads";
 import { isSetLogged, type WorkoutSession, type WorkoutSessionExercise } from "./sessionTypes";
@@ -12,7 +13,6 @@ export type WorkoutHighlight = {
   short: string;
 };
 
-const WEEK_MS = 7 * 86_400_000;
 /** Below this a timer was probably left running, or barely started. */
 const LONGEST_MAX_SECONDS = 4 * 3600;
 const LONGEST_MIN_HISTORY = 3;

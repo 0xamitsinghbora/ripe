@@ -1,4 +1,5 @@
-import type { ProfileData } from "../domain";
+import { escapeRegex } from "../math";
+import type { DietaryPreference } from "../plans";
 
 /**
  * Finds what in a packaged food's ingredient list clashes with a diet or an
@@ -6,7 +7,7 @@ import type { ProfileData } from "../domain";
  * and a miss is a missing word, easy to add.
  */
 
-export type DietaryPreference = NonNullable<ProfileData["dietaryPreference"]>;
+export type { DietaryPreference };
 
 /** A group of ingredient words, each a regex source matched as a whole word. */
 type WordGroup = readonly string[];
@@ -66,10 +67,6 @@ export type IngredientConflicts = {
 
 function wordRegex(word: string): RegExp {
   return new RegExp(`(?<![a-z])(${word})(?![a-z])`, "gi");
-}
-
-function escapeRegex(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /** Every distinct ingredient word from the groups found in the text, lowercase. */

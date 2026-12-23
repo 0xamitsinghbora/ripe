@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
-import { MEAL_COOK_LABELS, MEAL_TYPE_LABELS } from "@/components/mealPlan/planOptions";
+import { MEAL_COOK_LABELS } from "@/components/mealPlan/planOptions";
+import { MEAL_TYPE_LABELS } from "@/lib/meal/mealTypes";
 import Chip from "@/components/ui/Chip";
 import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";

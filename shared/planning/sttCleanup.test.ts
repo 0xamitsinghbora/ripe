@@ -6,11 +6,11 @@ import {
   buildWorkoutBiasingStrings,
   cleanDietSpeechText,
   cleanWorkoutSpeechText,
-  levenshteinDistance,
   parseVoiceWorkoutTranscript,
   pickBestSpeechAlternative,
   resolveCanonicalExercise,
 } from "./index";
+import { levenshteinDistance } from "./sttCleanup";
 
 describe("Zero-ML Post-STT Cleanup & Biasing Pipeline", () => {
   test("Stage 1 & 2 cleans workout fillers, spoken numbers, units, and homophones", () => {

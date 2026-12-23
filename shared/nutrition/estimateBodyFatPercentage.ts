@@ -1,4 +1,5 @@
 import type { ProfileData } from "../domain";
+import { clamp } from "../math";
 
 type TapeMeasurements = Pick<ProfileData, "neck" | "waist" | "hip">;
 
@@ -38,5 +39,5 @@ export function bmiBodyFat({ weight, height, age, sex }: Omit<Params, keyof Tape
 }
 
 export function clampBodyFat(value: number) {
-  return Math.max(minBf, Math.min(maxBf, value));
+  return clamp(value, minBf, maxBf);
 }

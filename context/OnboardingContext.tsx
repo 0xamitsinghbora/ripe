@@ -2,7 +2,7 @@ import type { ProfileData } from "@/shared/domain";
 import { birthDateForYear, birthYearRange } from "@/lib/body/birthYear";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import { getProfile } from "@/lib/db/repositories/profileRepository";
-import React, { createContext, useCallback, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 
 type Optional<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>;
 
@@ -77,36 +77,39 @@ type Props = {
 };
 
 export default function OnboardingContextProvider({ children }: Props) {
+  const [initialProfileData] = useState(() => getProfile().data);
   const [data, setData] = useState<OnboardingData>(
-    () => getProfile().data ?? defaultOnboardingData()
+    () => initialProfileData ?? defaultOnboardingData()
   );
   const [hasCreatedPlan, setHasCreatedPlan] = useState(false);
   const [hasInvalidInput, setHasInvalidInput] = useState(false);
   const [heightUnit, setHeightUnit] = useState<HeightUnit>();
-  const [picked, setPicked] = useState<Picked>(() => (getProfile().data ? ALL_PICKED : {}));
+  const [picked, setPicked] = useState<Picked>(() => (initialProfileData ? ALL_PICKED : {}));
   const markPicked = useCallback((field: PickedField) => {
     setPicked((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
   }, []);
   const markAllPicked = useCallback(() => {
     setPicked(ALL_PICKED);
   }, []);
+  const value = useMemo(
+    () => ({
+      data,
+      setData,
+      picked,
+      markPicked,
+      markAllPicked,
+      hasCreatedPlan,
+      setHasCreatedPlan,
+      hasInvalidInput,
+      setHasInvalidInput,
+      heightUnit,
+      setHeightUnit,
+    }),
+    [data, picked, markPicked, markAllPicked, hasCreatedPlan, hasInvalidInput, heightUnit],
+  );
 
   return (
-    <OnboardingContext.Provider
-      value={{
-        data,
-        setData,
-        picked,
-        markPicked,
-        markAllPicked,
-        hasCreatedPlan,
-        setHasCreatedPlan,
-        hasInvalidInput,
-        setHasInvalidInput,
-        heightUnit,
-        setHeightUnit,
-      }}
-    >
+    <OnboardingContext.Provider value={value}>
       {children}
     </OnboardingContext.Provider>
   );

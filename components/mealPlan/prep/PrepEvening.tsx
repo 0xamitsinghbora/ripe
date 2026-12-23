@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import { MEAL_TYPE_LABELS } from "@/components/mealPlan/planOptions";
+import { MEAL_TYPE_LABELS } from "@/lib/meal/mealTypes";
 import { WEEKDAY_NAMES } from "@/lib/utils/weekdays";
 import TickCircle from "@/components/mealPlan/TickCircle";
 import ListSection from "@/components/ui/ListSection";

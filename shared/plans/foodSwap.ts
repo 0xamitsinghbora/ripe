@@ -1,4 +1,5 @@
-import { normalizeName } from "../math";
+import { normalizeName, round1 } from "../math";
+import macrosToKcal from "../nutrition/macrosToKcal";
 import type { DietPlanMeal, DietPlanMealFood } from "../plans";
 import {
   findPlanFoodTemplate,
@@ -8,7 +9,6 @@ import {
   type FoodTemplate,
   type MealTime,
 } from "./regionalDatabases";
-import type { MacroNutrients } from "../domain";
 
 export type FoodSwapOption = {
   /** Ready to put in the meal in place of the old food, at about the same calories. */
@@ -31,7 +31,6 @@ type FoodSwapInput = {
   count?: number;
 };
 
-const kcalPer100 = (m: MacroNutrients) => m.protein * 4 + m.carbs * 4 + m.fat * 9;
 /** Portions further than this from the old food's calories aren't offered. */
 const CALORIE_SLACK = 0.15;
 /** A bigger serving than this isn't offered, unless the old food was about as big: 585 g of dahi is no stand-in for paneer. */
@@ -54,7 +53,7 @@ function avoided(food: FoodTemplate, terms: readonly string[]): boolean {
 export function suggestFoodSwaps(input: FoodSwapInput): FoodSwapOption[] {
   const original = findPlanFoodTemplate(input.food.name);
   if (!original) return [];
-  const targetKcal = input.food.calories ?? (input.food.grams * kcalPer100(original.macrosPer100g)) / 100;
+  const targetKcal = input.food.calories ?? (input.food.grams * macrosToKcal(original.macrosPer100g)) / 100;
   if (targetKcal <= 0) return [];
 
   const taken = new Set([original.name, ...(input.mealFoods ?? [])].map((n) => normalizeName(n)));
@@ -70,7 +69,7 @@ export function suggestFoodSwaps(input: FoodSwapInput): FoodSwapOption[] {
     if (taken.has(normalizeName(alt.name)) || taken.has(normalizeName(alt.label))) continue;
     if (!isFoodAllowed(alt, input.diet, input.allergies) || avoided(alt, input.avoid ?? [])) continue;
 
-    const per100 = kcalPer100(alt.macrosPer100g);
+    const per100 = macrosToKcal(alt.macrosPer100g);
     if (per100 <= 0) continue;
     let grams = Math.round((targetKcal / per100) * 100 / 5) * 5;
     if (alt.maxGrams) grams = Math.min(grams, alt.maxGrams);
@@ -80,11 +79,11 @@ export function suggestFoodSwaps(input: FoodSwapInput): FoodSwapOption[] {
 
     const scale = grams / 100;
     const macros = {
-      protein: Math.round(alt.macrosPer100g.protein * scale * 10) / 10,
-      carbs: Math.round(alt.macrosPer100g.carbs * scale * 10) / 10,
-      fat: Math.round(alt.macrosPer100g.fat * scale * 10) / 10,
+      protein: round1(alt.macrosPer100g.protein * scale),
+      carbs: round1(alt.macrosPer100g.carbs * scale),
+      fat: round1(alt.macrosPer100g.fat * scale),
     };
-    const fiber = Math.round(alt.profile.fiber * scale * 10) / 10;
+    const fiber = round1(alt.profile.fiber * scale);
 
     const why: string[] = [];
     const proteinGain = Math.round(macros.protein - oldProtein);
@@ -108,8 +107,7 @@ export function suggestFoodSwaps(input: FoodSwapInput): FoodSwapOption[] {
     .map(({ score: _score, ...option }) => option);
 }
 
-const kcalOfFood = (f: DietPlanMealFood) => f.calories ?? Math.round(kcalPer100(f.macros));
-const round1 = (n: number) => Math.round(n * 10) / 10;
+const kcalOfFood = (f: DietPlanMealFood) => f.calories ?? Math.round(macrosToKcal(f.macros));
 
 /**
  * The meal with one food swapped, totals recomputed. The meal's name follows

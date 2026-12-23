@@ -1,11 +1,12 @@
 import buildNutritionInputs from "@/shared/nutrition/buildNutritionInputs";
+import { kcalPerKg, MAX_WEEKLY_LOSS_KG } from "@/shared/nutrition/computeCalorieTarget";
 import { computeEnergy } from "@/shared/nutrition/computeNutritionTargets";
 import { maternityOf, type ProfileData } from "@/shared/domain";
 import { getAge } from "@/shared/math";
 
 const ADULT_AGE = 18;
 /** Faster than any plan goes, so the safety limits decide. */
-const FASTEST_KG = 1.5;
+const FASTEST_KG = MAX_WEEKLY_LOSS_KG;
 
 export type CalorieRange = {
   /** The least a day can be set to. */
@@ -32,5 +33,5 @@ export function calorieRange(data: ProfileData, now = Date.now()): CalorieRange 
 
 /** kg a week these calories move the weight by; negative is loss. */
 export function weeklyChangeKg(calories: number, maintenance: number): number {
-  return ((calories - maintenance) * 7) / 7700;
+  return ((calories - maintenance) * 7) / kcalPerKg;
 }

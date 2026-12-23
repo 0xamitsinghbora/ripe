@@ -49,17 +49,8 @@ export function createPhotoStore(deps: { db: Db; directory?: string; s3?: S3Phot
   const s3PresignClient = s3 ? makeS3Client(s3, s3.publicEndpoint ?? s3.endpoint) : null;
 
   return {
-    supportsPresign: Boolean(s3PresignClient && s3),
-
     async save(bytes: Uint8Array, contentType: string, userId?: string): Promise<string> {
       const storageKey = s3 ? `photos/${randomUUID()}.img` : null;
-      const row = one(
-        await db
-          .insert(photos)
-          .values({ userId: userId ?? null, storageKey, contentType, bytes: bytes.byteLength })
-          .returning({ id: photos.id }),
-      );
-
       if (s3 && s3Client && storageKey) {
         await s3Client.send(
           new PutObjectCommand({
@@ -70,12 +61,30 @@ export function createPhotoStore(deps: { db: Db; directory?: string; s3?: S3Phot
             Expires: new Date(Date.now() + PHOTO_RETENTION_MS),
           }),
         );
+        const row = one(
+          await db
+            .insert(photos)
+            .values({ userId: userId ?? null, storageKey, contentType, bytes: bytes.byteLength })
+            .returning({ id: photos.id }),
+        );
         return row.id;
       }
 
+      const row = one(
+        await db
+          .insert(photos)
+          .values({ userId: userId ?? null, storageKey, contentType, bytes: bytes.byteLength })
+          .returning({ id: photos.id }),
+      );
+
       if (directory) {
         await mkdir(directory, { recursive: true });
-        await writeFile(fileOf(directory, row.id), bytes);
+        try {
+          await writeFile(fileOf(directory, row.id), bytes);
+        } catch (err) {
+          await db.delete(photos).where(eq(photos.id, row.id)).catch(() => undefined);
+          throw err;
+        }
       } else {
         await db.insert(photoBlobs).values({ photoId: row.id, data: Buffer.from(bytes) });
       }
@@ -121,7 +130,7 @@ export function createPhotoStore(deps: { db: Db; directory?: string; s3?: S3Phot
       if (Date.now() - row.createdAt.getTime() > PHOTO_RETENTION_MS) {
         return null;
       }
-      if (row.userId && row.userId !== requesterUserId) {
+      if (row.userId !== (requesterUserId ?? null)) {
         throw new ApiError("forbidden", "You do not have access to this photo");
       }
 

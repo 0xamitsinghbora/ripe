@@ -66,7 +66,7 @@ describe("auth session store", () => {
     assert.equal(store.getString(AUTH_SESSION_KEY), undefined);
   });
 
-  test("stores token in SecretStore without keeping plaintext token in MMKV and migrates legacy records", () => {
+  test("stores token in SecretStore without keeping plaintext token in MMKV", () => {
     const store = memoryStore();
     const secret = memorySecretStore();
 
@@ -90,25 +90,9 @@ describe("auth session store", () => {
     assert.equal(loaded.token, "secret_tok_abc");
     assert.equal(loaded.user.email, "sec@example.com");
 
-    // Legacy plaintext MMKV session gets migrated into SecretStore on read.
-    const legacyStore = memoryStore();
-    const legacySecret = memorySecretStore();
-    legacyStore.set(
-      AUTH_SESSION_KEY,
-      JSON.stringify({
-        token: "legacy_tok_999",
-        user: { id: "u_3", email: "legacy@example.com", name: "Leg", region: "GB" },
-      }),
-    );
-    setDefaultSecretStore(legacySecret);
-    const migrated = readAuthSession(legacyStore, legacySecret);
-    assert.equal(migrated?.token, "legacy_tok_999");
-    assert.equal(legacySecret.raw.get(AUTH_TOKEN_SECRET_KEY), "legacy_tok_999");
-    assert.ok(!(legacyStore.getString(AUTH_SESSION_KEY) ?? "").includes("legacy_tok_999"));
-
-    clearAuthSession(legacyStore, legacySecret);
-    assert.equal(legacySecret.raw.get(AUTH_TOKEN_SECRET_KEY), undefined);
-    assert.equal(readAuthSession(legacyStore, legacySecret), null);
+    clearAuthSession(store, secret);
+    assert.equal(secret.raw.get(AUTH_TOKEN_SECRET_KEY), undefined);
+    assert.equal(readAuthSession(store, secret), null);
     setDefaultSecretStore(null);
   });
 

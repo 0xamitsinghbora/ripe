@@ -148,7 +148,6 @@ export default function PlateCalculatorModal({
                   <Chip
                     key={`-${s.toString()}`}
                     label={`−${s}`}
-                    unselectedTone="surface"
                     accessibilityRole="button"
                     onPress={() => { adjust(-s); }}
                   />
@@ -157,7 +156,6 @@ export default function PlateCalculatorModal({
                   <Chip
                     key={`+${s.toString()}`}
                     label={`+${s}`}
-                    unselectedTone="surface"
                     accessibilityRole="button"
                     onPress={() => { adjust(s); }}
                   />
@@ -175,8 +173,6 @@ export default function PlateCalculatorModal({
                   key={b.id}
                   label={`${b.weight} ${unit} ${BAR_KIND_LABELS[barKind(b)]}`}
                   selected={b.id === bar.id}
-                  selectedTone="accent"
-                  unselectedTone="surface"
                   accessibilityRole="radio"
                   onPress={() => { chooseBar(b); }}
                 />

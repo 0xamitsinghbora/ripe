@@ -1,4 +1,5 @@
 import type { MealStatus, MealType } from "@/shared/domain";
+import { DAY_MS } from "@/shared/math";
 import { addLocalDays, dayOf, isLogged } from "@/lib/progress/streaks";
 
 /** Days away before the app says "Good to see you again". */
@@ -39,7 +40,7 @@ export function usualMeals(
   meals: readonly LogMeal[],
   now: number,
 ): { mealType: MealType; name: string; copyFromId: string }[] {
-  const since = now - USUAL_LOOKBACK_DAYS * 86_400_000;
+  const since = now - USUAL_LOOKBACK_DAYS * DAY_MS;
   const bySlot = new Map<MealType, Map<string, { count: number; latest: LogMeal }>>();
   for (const m of meals) {
     if (!isLogged(m) || m.estimated || !m.mealType || !m.name || m.createdAt < since) continue;

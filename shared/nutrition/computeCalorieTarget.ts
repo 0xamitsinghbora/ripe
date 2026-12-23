@@ -1,5 +1,5 @@
 import { maternityOf, type ProfileData } from "../domain";
-import { getAge } from "../math";
+import { clamp, getAge } from "../math";
 import computeBmr from "./computeBmr";
 
 type Params = {
@@ -31,6 +31,13 @@ export function dayFloor(data: Pick<ProfileData, "sex" | "maternity"> | undefine
   return maternityOf(data) ? target : calorieFloor(data?.sex ?? "female");
 }
 
+export const MAX_WEEKLY_LOSS_KG = 1.5;
+const TEEN_BMR_MULTIPLIER = 1.15;
+
+export function dynamicBmrFloor(bmr: number, age: number): number {
+  return bmr * (age < 18 ? TEEN_BMR_MULTIPLIER : 1);
+}
+
 /**
  * Full safety floor for a user's daily calorie target (matching
  * `computeCalorieTargetWithMeta`): maternity holds `target` unchanged,
@@ -44,8 +51,7 @@ export function safetyCalorieFloor(
   if (maternityOf(data)) return target;
   const age = getAge(new Date(data.birthDate), new Date(now));
   const bmr = computeBmr({ sex: data.sex, weight: data.weight, height: data.height, age });
-  const minDynamic = bmr * (age < 18 ? 1.15 : 1);
-  return Math.max(calorieFloor(data.sex), Math.ceil(minDynamic));
+  return Math.max(calorieFloor(data.sex), Math.ceil(dynamicBmrFloor(bmr, age)));
 }
 
 export function computeCalorieTargetWithMeta({
@@ -57,11 +63,11 @@ export function computeCalorieTargetWithMeta({
   age,
   maxDeficitRatio = 0.3,
 }: Params): { calories: number; hitCalorieFloor: boolean } {
-  const safeRate = Math.min(Math.max(weightChangeRate, 0), 1.5);
+  const safeRate = clamp(weightChangeRate, 0, MAX_WEEKLY_LOSS_KG);
   const rateKgPerWeek = goal === "maintain" ? 0 : safeRate;
   const dailyDelta = rateKgPerWeek * (kcalPerKg / 7);
 
-  const maxDeficit = maintenanceCalories * Math.min(0.3, Math.max(0.05, maxDeficitRatio));
+  const maxDeficit = maintenanceCalories * clamp(maxDeficitRatio, 0.05, 0.3);
   const maxSurplus = maintenanceCalories * 0.2;
 
   // Healthy seniors (60+): cap daily deficit at <= 300 kcal/day to preserve muscle mass.
@@ -69,9 +75,9 @@ export function computeCalorieTargetWithMeta({
 
   let appliedDelta = 0;
   if (goal === "lose") {
-    appliedDelta = Math.max(0, Math.min(dailyDelta, capKcal));
+    appliedDelta = clamp(dailyDelta, 0, capKcal);
   } else if (goal === "gain") {
-    appliedDelta = Math.max(0, Math.min(dailyDelta, maxSurplus));
+    appliedDelta = clamp(dailyDelta, 0, maxSurplus);
   }
 
   let rawTargetCalories = maintenanceCalories;
@@ -83,7 +89,7 @@ export function computeCalorieTargetWithMeta({
 
   const minAbsolute = calorieFloor(sex);
   // Adults never go under resting needs; people still growing stay above them.
-  const minDynamic = bmr * (age < 18 ? 1.15 : 1);
+  const minDynamic = dynamicBmrFloor(bmr, age);
   const floor = Math.max(minAbsolute, minDynamic);
   const targetCalories = Math.max(floor, rawTargetCalories);
   const hitCalorieFloor = goal === "lose" && rawTargetCalories < floor && maintenanceCalories > floor;

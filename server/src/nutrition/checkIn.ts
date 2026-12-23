@@ -529,7 +529,7 @@ export function getPlanUpdate(params: {
     isTooLight || (phase !== undefined && isPhaseDone(data, phase, weight, readings, now));
   // Days 1-13 Cold-Start guard (extended to >= 21 days for clinical borderline mode).
   const isBorderline = hasLifestyleConditions(data);
-  const coldStartDays = isBorderline ? 21 : COLD_START_DAYS;
+  const coldStartDays = isBorderline ? LIFESTYLE_CALIBRATION_DAYS : COLD_START_DAYS;
   const isColdStart =
     data.phaseStartedAt !== undefined && now - data.phaseStartedAt < coldStartDays * DAY;
   if (!isDone && isColdStart) return undefined;
@@ -683,7 +683,7 @@ export function getInsufficientCheckInSummary(params: {
   if (!data || planNotice || data.goalReachedAt !== undefined || maternityOf(data)) return undefined;
   const rollover = dayRollover(data);
   const isBorderline = hasLifestyleConditions(data);
-  const coldStartDays = isBorderline ? 21 : COLD_START_DAYS;
+  const coldStartDays = isBorderline ? LIFESTYLE_CALIBRATION_DAYS : COLD_START_DAYS;
   if (data.phaseStartedAt !== undefined && now - data.phaseStartedAt < coldStartDays * DAY) {
     return undefined;
   }

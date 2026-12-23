@@ -12,7 +12,6 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { GoogleGenAI } from "@google/genai";
 import type { ProductSwapsRequest } from "../../../shared/api";
-import { fnv1a32, normalizeName } from "../../../shared/math";
 import { DEFAULT_MODEL } from "../../src/ai/model";
 import { maskApiKey, parseApiKeys, runMultiKeyBatch } from "../../src/ai/multiKeyBatcher";
 import parseModelJson from "../../src/ai/parseModelJson";
@@ -20,6 +19,7 @@ import { productSwapsPrompt } from "../../src/ai/prompts";
 import { PRODUCT_SWAPS_SCHEMA } from "../../src/ai/schemas";
 import { openDb } from "../../src/db/client";
 import { productVerdict } from "../../src/nutrition/productVerdict";
+import { swapsCacheKey } from "../../src/services/productSwaps";
 import { createLookupCache } from "../../src/services/cache";
 
 const { values: args } = parseArgs({
@@ -58,22 +58,7 @@ const COMMON_PRODUCTS: ProductSwapsRequest[] = [
 ];
 
 function cacheKeyFor(request: ProductSwapsRequest): string {
-  const verdict = productVerdict(request.product, request.profile);
-  const concerns = [...verdict.concerns].sort().join(",");
-  const allergies = [...(request.profile.allergies ?? [])].sort().join(",");
-  const conditions = [...(request.profile.conditions ?? [])].sort().join(",");
-  const fingerprint = [
-    normalizeName(request.product.name),
-    request.product.liquid ? "1" : "0",
-    normalizeName(request.product.ingredientsText ?? ""),
-    verdict.level,
-    concerns,
-    request.profile.goal ?? "",
-    request.profile.diet ?? "",
-    conditions,
-    allergies,
-  ].join("|");
-  return `product-swaps:v1:${fnv1a32(fingerprint)}`;
+  return swapsCacheKey(request, productVerdict(request.product, request.profile));
 }
 
 async function main() {

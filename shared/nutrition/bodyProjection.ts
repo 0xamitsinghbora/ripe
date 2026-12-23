@@ -1,7 +1,7 @@
 import { LEVEL_MUSCLE, type BodyAssessment } from "../body/assessBody";
-import type { PlanPhase, ProfileData } from "../domain";
-import { round1 } from "../math";
-import { kcalPerKg } from "./computeCalorieTarget";
+import { ACTIVITY_LEVELS, type PlanPhase, type ProfileData } from "../domain";
+import { clamp, round1 } from "../math";
+import { kcalPerKg, MAX_WEEKLY_LOSS_KG } from "./computeCalorieTarget";
 import { computeEnergy, type NutritionInputs } from "./computeNutritionTargets";
 import { WEEKS_PER_MONTH } from "./planTime";
 
@@ -118,8 +118,6 @@ export function getLossRate(
 ): number {
   return round3(Math.min(MAX_WEEKLY_LOSS_KG, weight * getLossShare(pace, body)));
 }
-/** The calorie target never plans more loss than this (see computeCalorieTarget). */
-const MAX_WEEKLY_LOSS_KG = 1.5;
 
 /**
  * The weekly loss at each weight on the way down an "All in" cut: it steps
@@ -234,7 +232,6 @@ export function isSlowedByFloor(projection: Projection): boolean {
 }
 
 type ActivityLevel = ProfileData["activityLevel"];
-const ACTIVITY_LEVELS: ActivityLevel[] = ["sedentary", "lightly_active", "moderately_active", "very_active"];
 /** Less gain than this isn't worth asking someone to exercise more for. */
 const MIN_WEEKS_SAVED = 2;
 
@@ -417,7 +414,7 @@ export function projectBody(params: {
     const creditShare =
       cutBodyFat >= creditFat || bodyFat <= cutBodyFat
         ? 1
-        : Math.max(0, Math.min(1, (bodyFat - creditFat) / (bodyFat - cutBodyFat)));
+        : clamp((bodyFat - creditFat) / (bodyFat - cutBodyFat), 0, 1);
     return finish(
       "recomp",
       [cut, recompPhase(cutWeight, cutFat - goalFat, (cut.weeks ?? 0) * creditShare)],

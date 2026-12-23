@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
   card: { gap: space.sm },
   top: { minHeight: 28, flexDirection: "row", alignItems: "center", gap: space.md },
   name: { flex: 1, minWidth: 0 },
-  pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.full },
+  pill: { paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radius.full },
 });

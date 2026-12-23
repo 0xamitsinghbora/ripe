@@ -7,9 +7,8 @@ import { LOW_CONFIDENCE, type Food, type MealAlternative, type MealItemInput, ty
 import { foodUnit } from "../../../shared/food/foodUnits";
 import { nutritionLabelToFood, type NutritionLabel } from "../../../shared/nutritionLabel";
 import buildMealItemInput from "../../../shared/nutrition/buildMealItemInput";
-import buildPlanMealItemInput from "../../../shared/nutrition/buildPlanMealItemInput";
 import macrosToKcal from "../../../shared/nutrition/macrosToKcal";
-import { DAY_MS, fnv1a32, normalizeName, round1, titleCase } from "../../../shared/math";
+import { DAY_MS, normalizeName, round1, titleCase } from "../../../shared/math";
 import { nutrientsOf } from "../../../shared/plans/nutrients";
 import { findPlanFoodByName, INDIAN_FOOD_DATABASE, type FoodTemplate } from "../../../shared/plans/regionalDatabases";
 import type { Ai, ModelImage } from "../ai/model";
@@ -44,6 +43,24 @@ import { coversQuery, rankAcceptableCandidates } from "../food/meal/rankCandidat
 import { cleanBarcode, fetchOpenFoodFactsProduct } from "../food/off/openFoodFacts";
 import { ApiError } from "../http";
 import { coalesceLookup, type LookupCache } from "./cache";
+import {
+  applyScaleToDetected,
+  computeMealGutHealth,
+  containerMeasures,
+  containersHashOf,
+  countableServing,
+  entryDefault,
+  itemKcal,
+  num,
+  photoCatalog,
+  photoProblems,
+  planItem,
+  readAiNutritionLabel,
+  withBox,
+  type Detected,
+} from "./foodHelpers";
+
+export { computeMealGutHealth };
 
 const LOOKUP_MAX_AGE_MS = 30 * DAY_MS;
 const MIN_CACHEABLE_PHOTO_BYTES = 1024;
@@ -55,9 +72,6 @@ const NO_FOOD_IN_TEXT = "There's no food in that. Try naming what you ate.";
 const UNIDENTIFIED_MEAL_NAME = "Untitled meal";
 const MAX_ITEM_GRAMS = 1500;
 const INDIAN_PLAN_FOODS = new Set<FoodTemplate>(INDIAN_FOOD_DATABASE);
-
-/** Past these, a photo's first answer gets a second look (see `photoProblems`). */
-const PHOTO_CHECKS = { itemGrams: 800, mealKcal: 2500, confidence: 0.45 } as const;
 
 /** How a correction was read: by the rules, or by the model when the rules couldn't. */
 type CorrectionMethod = "rules" | "model";
@@ -78,8 +92,6 @@ export type FoodService = ReturnType<typeof createFoodService>;
  * `confidence` when the photo model rated this item on its own, and
  * `unsure` when the photo's unit and gram guesses disagreed.
  */
-type Detected = DetectedItem & { id?: string; confidence?: number; box?: Box; unsure?: true };
-
 type Reference = { kind: ReferenceKind; box: Box };
 
 /** The photo's plates and katoris, read defensively. */
@@ -687,13 +699,7 @@ export function createFoodService(deps: {
       dHash?: string;
       personal?: PersonalContext;
     }): Promise<{ hit: true; analysis: MealAnalysis } | { hit: false }> {
-      const containersHash = fnv1a32(
-        JSON.stringify(
-          (request.personal?.containers ?? [])
-            .map((c) => ({ n: normalizeName(c.name), k: c.kind, m: Math.round(c.ml) }))
-            .sort((a, b) => a.n.localeCompare(b.n)),
-        ),
-      );
+      const containersHash = containersHashOf(request.personal);
       const shaKey = request.sha256 ? `photo-reply:v1:${request.sha256.toLowerCase()}:${containersHash}` : null;
       const dHashKey = request.dHash ? `photo-dhash:v1:${request.dHash.toLowerCase()}:${containersHash}` : null;
 
@@ -736,13 +742,7 @@ export function createFoodService(deps: {
       options: { locale?: string; beforeModelCall?: () => void | Promise<void> } = {}
     ): Promise<MealAnalysis> {
       const canCacheBytes = image.data.byteLength >= MIN_CACHEABLE_PHOTO_BYTES;
-      const containersHash = fnv1a32(
-        JSON.stringify(
-          (personal?.containers ?? [])
-            .map((c) => ({ n: normalizeName(c.name), k: c.kind, m: Math.round(c.ml) }))
-            .sort((a, b) => a.n.localeCompare(b.n)),
-        ),
-      );
+      const containersHash = containersHashOf(personal);
       const photoCacheKey = canCacheBytes
         ? `photo-reply:v1:${createHash("sha256").update(image.data).digest("hex")}:${containersHash}`
         : null;
@@ -840,6 +840,7 @@ export function createFoodService(deps: {
             problems
           );
           try {
+            await options.beforeModelCall?.();
             const second = readPhotoReply(
               await photoAi.json(promptFor(personal, note), {
                 systemInstruction: PHOTO_SYSTEM_PROMPT,
@@ -910,216 +911,3 @@ export function createFoodService(deps: {
   };
 }
 
-/** A meal item with the photo box of the food it came from. */
-function withBox(input: MealItemInput, item: Detected): MealItemInput {
-  return item.box ? { ...input, box: item.box } : input;
-}
-
-/** ml per measure from the user's containers (the first of each kind), for the text parser. */
-function containerMeasures(personal: PersonalContext | undefined): Record<string, number> {
-  const measures: Record<string, number> = {};
-  for (const container of personal?.containers ?? []) measures[container.kind] ??= container.ml;
-  return measures;
-}
-
-/** Default grams for a food with no weight from the model. */
-function entryDefault(name: string): number {
-  return parseDescription(name).items[0]?.grams ?? 100;
-}
-
-/** Household units INDB servings come in that can be counted on a plate. */
-const COUNTABLE_UNITS = /^(chapati|roti|parantha|paratha|poori|puri|idli|dosa|vada|piece|slice|egg|biscuit|cookie|cutlet|samosa|ladoo|kachori|pakora|uttapam|sandwich|roll|tikki|bhatura|naan)$/i;
-
-/** Canonical piece weights overriding outlier INDB mini-servings (e.g. 25 g mini idli). */
-const CANONICAL_PIECE_GRAMS: Record<string, number> = {
-  "indb:ASC144": 40,
-};
-
-/** Grams of one piece of a food, where INDB serves it by a countable unit. */
-function countableServing(food: IndiaFood): number | undefined {
-  if (food.id in CANONICAL_PIECE_GRAMS) return CANONICAL_PIECE_GRAMS[food.id];
-  return food.servingUnit && food.servingGrams && COUNTABLE_UNITS.test(food.servingUnit) ? food.servingGrams : undefined;
-}
-
-/**
- * The Indian food list the photo model picks from: one line per food, with a
- * countable serving's weight where INDB gives one ("1 idli = 25 g"), which
- * anchors the model's portion estimate. Bowl and plate servings are left out:
- * INDB's vary too much to help.
- */
-function photoCatalog(foods: IndiaFood[]): string {
-  return foods
-    .map((f) => {
-      const piece = countableServing(f);
-      const serving = piece ? ` (1 ${String(f.servingUnit)} = ${String(piece)} g)` : "";
-      return `${f.id} | ${f.name}${serving}`;
-    })
-    .join("\n");
-}
-
-/** A plan food at `grams`, with the plan's measured nutrients. */
-function planItem(name: string, per100g: { protein: number; fat: number; carbs: number }, grams: number): MealItemInput {
-  const f = grams / 100;
-  return buildPlanMealItemInput(
-    { name, grams, macros: { protein: per100g.protein * f, fat: per100g.fat * f, carbs: per100g.carbs * f } },
-    `plan:${normalizeName(name)}`
-  );
-}
-
-function nonNegNum(value: unknown): number | undefined {
-  const n = typeof value === "number" ? value : typeof value === "string" ? parseFloat(value) : NaN;
-  return Number.isFinite(n) && n >= 0 ? n : undefined;
-}
-
-const KJ_PER_KCAL = 4.184;
-
-function readAiNutritionLabel(
-  raw: unknown,
-  fallbackName: string
-): { productName: string; count: number; label: NutritionLabel } | undefined {
-  if (!raw || typeof raw !== "object") return undefined;
-  const r = raw as Record<string, unknown>;
-  const basis = r.basis === "per_serving" ? "per_serving" : "per_100g";
-  const rawServing = num(r.servingGrams);
-  const servingGrams = rawServing > 0 && rawServing <= 2000 ? rawServing : undefined;
-  const rawCount = num(r.count);
-  const count = rawCount > 0 && rawCount <= 20 ? rawCount : 1;
-  const productName =
-    (typeof r.productName === "string" && r.productName.trim()) || fallbackName.trim() || "Packaged Food";
-
-  const effectiveServing = basis === "per_serving" ? (servingGrams ?? 100) : servingGrams;
-  const scale = basis === "per_serving" && effectiveServing ? 100 / effectiveServing : 1;
-
-  const protein = (nonNegNum(r.proteinG) ?? 0) * scale;
-  const carbs = (nonNegNum(r.carbsG) ?? 0) * scale;
-  const fat = (nonNegNum(r.fatG) ?? 0) * scale;
-  const rawKcal = nonNegNum(r.energyKcal);
-  const fromMacros = 4 * protein + 4 * carbs + 9 * fat;
-  let kcal = rawKcal !== undefined ? rawKcal * scale : fromMacros;
-  if (fromMacros > 0 && Math.abs(kcal / fromMacros - KJ_PER_KCAL) < 0.6) kcal /= KJ_PER_KCAL;
-
-  if (kcal <= 0 || kcal > 950 || protein + carbs + fat > 105) return undefined;
-
-  const opt = (key: string) => {
-    const v = nonNegNum(r[key]);
-    return v !== undefined ? round1(v * scale) : undefined;
-  };
-  const sugar = opt("sugarG");
-  const addedSugar = opt("addedSugarG");
-  const fiber = opt("fiberG");
-  const saturatedFat = opt("saturatedFatG");
-  const transFat = opt("transFatG");
-  const cholesterolMg = opt("cholesterolMg");
-  const sodiumMg = opt("sodiumMg");
-
-  return {
-    productName,
-    count,
-    label: {
-      ...(effectiveServing ? { servingGrams: round1(effectiveServing) } : {}),
-      per100g: {
-        kcal: Math.round(kcal),
-        protein: round1(protein),
-        carbs: round1(carbs),
-        fat: round1(fat),
-        ...(sugar !== undefined ? { sugar } : {}),
-        ...(addedSugar !== undefined ? { addedSugar } : {}),
-        ...(fiber !== undefined ? { fiber } : {}),
-        ...(saturatedFat !== undefined ? { saturatedFat } : {}),
-        ...(transFat !== undefined ? { transFat } : {}),
-        ...(cholesterolMg !== undefined ? { cholesterolMg } : {}),
-        ...(sodiumMg !== undefined ? { sodiumMg } : {}),
-      },
-    },
-  };
-}
-
-function applyScaleToDetected<T extends { grams: number; pieces?: number; estimated?: boolean; unsure?: true; portion?: unknown }>(
-  detected: T[],
-  scaleGramsTotal: number
-): T[] {
-  if (detected.length === 0) return detected;
-  if (detected.length === 1) {
-    const { pieces: _p, unsure: _u, portion: _po, ...rest } = detected[0];
-    return [{ ...rest, grams: scaleGramsTotal, estimated: false } as T];
-  }
-  const total = detected.reduce((sum, item) => sum + item.grams, 0);
-  if (total <= 0) return detected;
-  const needsRescale = Math.abs(total - scaleGramsTotal) / scaleGramsTotal > 0.1;
-  const ratio = needsRescale ? scaleGramsTotal / total : 1;
-  return detected.map((item) => {
-    const { pieces: _p, unsure: _u, portion: _po, ...rest } = item;
-    return {
-      ...rest,
-      grams: Math.max(1, Math.round(item.grams * ratio)),
-      estimated: false,
-    } as T;
-  });
-}
-
-function num(value: unknown): number {
-  const n = typeof value === "number" ? value : typeof value === "string" ? parseFloat(value) : NaN;
-  return Number.isFinite(n) && n > 0 ? n : 0;
-}
-
-function itemKcal(item: MealItemInput): number {
-  return (item.grams * item.macrosPer100g.calories) / 100;
-}
-
-/** Sanity checks on a photo's resolved foods; each failure is a reason for a second look. */
-function photoProblems(
-  items: MealItemInput[],
-  unmatched: string[],
-  confidence: number,
-  hasScale = false
-): string[] {
-  const problems: string[] = [];
-  if (!hasScale) {
-    const heavy = items.filter((item) => item.grams > PHOTO_CHECKS.itemGrams);
-    if (heavy.length > 0) problems.push(`${heavy.map((item) => item.name).join(", ")} weighs over ${PHOTO_CHECKS.itemGrams} g`);
-  }
-  const kcal = items.reduce((sum, item) => sum + itemKcal(item), 0);
-  if (kcal > PHOTO_CHECKS.mealKcal) problems.push(`the meal comes to about ${Math.round(kcal)} kcal`);
-  // Only re-run the full vision call when half or more of the meal failed to match;
-  // single unmatched sides and clamped portions stand with their UI review flags.
-  if (unmatched.length > 0 && (items.length === 0 || unmatched.length >= items.length)) {
-    problems.push(`${unmatched.join(", ")} matched no food in the tables (use a more common name)`);
-  }
-  if (confidence < PHOTO_CHECKS.confidence) problems.push(`the first look was unsure (confidence ${confidence.toFixed(2)})`);
-  return problems;
-}
-
-const PROBIOTIC_FOOD_RE = /\b(curd|dahi|yogurt|yoghurt|kefir|buttermilk|chaas|lassi|kimchi|kanji|neeragaram|sauerkraut)\b/i;
-const PREBIOTIC_FOOD_RE = /\b(dal|daal|lentil|chana|rajma|chickpea|moong|oats|oatmeal|onion|garlic|banana|barley|flax|apple|beans?)\b/i;
-
-/** Deterministic gut-health summary across resolved meal items. */
-export function computeMealGutHealth(items: readonly MealItemInput[]): {
-  prebioticScore: number;
-  probioticCfuTier: number;
-} {
-  let prebioticScore = 0;
-  let probioticCfuTier = 0;
-  const seenPrebiotic = new Set<string>();
-  for (const item of items) {
-    const name = item.name.toLowerCase();
-    const tpl = findPlanFoodByName(item.name, { labels: true });
-    const hasProbiotic = tpl ? tpl.profile.gut.includes("probiotic") : PROBIOTIC_FOOD_RE.test(name);
-    const hasPrebiotic = tpl ? tpl.profile.gut.includes("prebiotic") : PREBIOTIC_FOOD_RE.test(name);
-    if (hasProbiotic) {
-      probioticCfuTier = Math.max(probioticCfuTier, /\b(curd|dahi|yogurt|yoghurt|kefir|kimchi|kanji|neeragaram)\b/i.test(name) ? 2 : 1);
-    }
-    if (hasPrebiotic && !seenPrebiotic.has(name)) {
-      seenPrebiotic.add(name);
-      prebioticScore += 1;
-    }
-  }
-  const totalFiber = items.reduce((s, it) => {
-    const f = it.microsPer100g.fiber;
-    return s + (f * it.grams) / 100;
-  }, 0);
-  if (totalFiber >= 5) prebioticScore += 0.5;
-  return {
-    prebioticScore: round1(prebioticScore),
-    probioticCfuTier,
-  };
-}

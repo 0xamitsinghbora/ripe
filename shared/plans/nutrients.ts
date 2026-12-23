@@ -215,8 +215,8 @@ const UPPER_LIMIT: Partial<Record<PlanNutrientKey, number>> = {
 
 /** Milligrams of sodium a day at most: WHO, and ICMR-NIN's 5 g of salt. */
 const SODIUM_MAX_MG = 2000;
-/** Milligrams of sodium in a gram of salt. */
-const SODIUM_PER_SALT_GRAM = 393;
+/** Milligrams of sodium in a gram of salt (Na / NaCl ≈ 22.99 / 58.44). */
+export const SODIUM_PER_SALT_GRAM = 393;
 /**
  * Grams of salt to cook a day's meals with, at the least (dal, sabzi, roti
  * dough): the foods' own sodium must leave room for it under the limit.
@@ -231,7 +231,7 @@ export function saltAllowance(foodSodiumMg: number): number {
 }
 
 /** Milligrams of caffeine a day at most (ICMR-NIN Dietary Guidelines for Indians, 2024). */
-const CAFFEINE_MAX_MG = 300;
+export const CAFFEINE_MAX_MG = 300;
 
 /**
  * Grams a day of the established prebiotics (inulin, FOS and GOS) to aim for:

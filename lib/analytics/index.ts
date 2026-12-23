@@ -1,10 +1,8 @@
 export {
   captureAnalyticsException,
   getAnalyticsCorrelationHeaders,
-  getAnalyticsFeatureFlag,
   getPostHogClient,
   identifyAnalyticsUser,
-  isAnalyticsFeatureEnabled,
   isAnalyticsOptedOut,
   resetAnalyticsUser,
   setAnalyticsOptOut,
@@ -14,4 +12,3 @@ export {
   trackScreen,
   useAnalyticsOptOut,
 } from "./client";
-export { useFeatureFlag, useFeatureFlagValue } from "./hooks";

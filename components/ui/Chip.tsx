@@ -2,17 +2,13 @@ import type { ReactNode } from "react";
 import { StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import PressableScale from "@/components/ui/PressableScale";
 import Text from "@/components/ui/Text";
-import { continuousCurve, minTouch, radius, shadowFor, space, type PillarKey } from "@/lib/ui/tokens";
+import { continuousCurve, minTouch, radius, shadowFor, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
 type Props = {
   label: string;
   selected?: boolean;
   onPress: () => void;
-  /** No longer has an effect: a selected chip is always ink. Kept so callers compile. */
-  selectedTone?: "text" | "accent" | PillarKey;
-  /** No longer has an effect: an idle chip is always a small card. Kept so callers compile. */
-  unselectedTone?: "fill" | "surface";
   weight?: "400" | "600" | "700";
   compact?: boolean;
   icon?: ReactNode;
@@ -31,8 +27,6 @@ export default function Chip({
   label,
   selected = false,
   onPress,
-  selectedTone: _selectedTone,
-  unselectedTone: _unselectedTone,
   weight = "600",
   compact = false,
   icon,

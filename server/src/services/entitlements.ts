@@ -464,11 +464,8 @@ export async function checkAndConsumeAiQuota(params: {
   if (used > TIER1_LIFETIME_FREE_LIMIT) {
     throw new ApiError(
       "forbidden",
-      "You've used all 3 lifetime free AI scans. Start your free trial to unlock more.",
+      `You've used all ${TIER1_LIFETIME_FREE_LIMIT} lifetime free AI scans. Start your free trial to unlock more.`,
     );
-  }
-  if (valkey) {
-    await valkey.set(key, String(used)).catch(() => undefined);
   }
   return {
     entitlement,

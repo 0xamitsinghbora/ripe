@@ -15,10 +15,10 @@ export function macroRange(targets: Targets, macro: Macro): { min: number; max: 
   const { calories } = targets;
   // The macro that gives way keeps its own minimum.
   if (macro === "carbs") {
-    const left = calories - targets.protein * 4;
+    const left = calories - targets.protein * KCAL.protein;
     return {
-      min: Math.ceil(Math.max(gramsFor(calories, "carbs", SPLIT_LIMITS.carbsMin), (left - calories * (SPLIT_LIMITS.fat.max / 100)) / 4)),
-      max: Math.floor((left - calories * (SPLIT_LIMITS.fat.min / 100)) / 4),
+      min: Math.ceil(Math.max(gramsFor(calories, "carbs", SPLIT_LIMITS.carbsMin), (left - calories * (SPLIT_LIMITS.fat.max / 100)) / KCAL.carbs)),
+      max: Math.floor((left - calories * (SPLIT_LIMITS.fat.min / 100)) / KCAL.carbs),
     };
   }
   const other = macro === "protein" ? targets.fat * KCAL.fat : targets.protein * KCAL.protein;
@@ -38,9 +38,9 @@ export function rebalanceMacros(targets: Targets, changed: { macro: Macro; grams
   const { min, max } = macroRange(targets, macro);
   const next = { ...targets, [macro]: Math.round(clamp(changed.grams, min, Math.max(min, max))) };
   if (macro === "carbs") {
-    return { ...next, fat: Math.round((next.calories - next.protein * 4 - next.carbs * 4) / 9) };
+    return { ...next, fat: Math.round((next.calories - next.protein * KCAL.protein - next.carbs * KCAL.carbs) / KCAL.fat) };
   }
-  return { ...next, carbs: Math.round((next.calories - next.protein * 4 - next.fat * 9) / 4) };
+  return { ...next, carbs: Math.round((next.calories - next.protein * KCAL.protein - next.fat * KCAL.fat) / KCAL.carbs) };
 }
 
 /**
@@ -50,9 +50,9 @@ export function rebalanceMacros(targets: Targets, changed: { macro: Macro; grams
 export function withCalories(targets: Targets, calories: number): Targets {
   const minCarbs = gramsFor(calories, "carbs", SPLIT_LIMITS.carbsMin);
   const protein = Math.min(targets.protein, Math.round(gramsFor(calories, "protein", SPLIT_LIMITS.protein.max)));
-  const fatRoom = (calories - protein * 4 - minCarbs * 4) / 9;
+  const fatRoom = (calories - protein * KCAL.protein - minCarbs * KCAL.carbs) / KCAL.fat;
   const fat = Math.round(
     Math.max(gramsFor(calories, "fat", SPLIT_LIMITS.fat.min), Math.min(targets.fat, fatRoom)),
   );
-  return { calories, protein, fat, carbs: Math.max(0, Math.round((calories - protein * 4 - fat * 9) / 4)) };
+  return { calories, protein, fat, carbs: Math.max(0, Math.round((calories - protein * KCAL.protein - fat * KCAL.fat) / KCAL.carbs)) };
 }

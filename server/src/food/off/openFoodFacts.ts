@@ -157,18 +157,13 @@ export async function fetchOpenFoodFactsProduct(
       url.searchParams.set("lc", lang);
       url.searchParams.set("fields", fields);
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => { controller.abort(); }, 4500);
-
       const response = await fetch(url.toString(), {
         headers: {
           "User-Agent": userAgent,
           Accept: "application/json",
         },
-        signal: controller.signal,
+        signal: AbortSignal.timeout(4500),
       });
-
-      clearTimeout(timeoutId);
 
       if (!response.ok) continue;
 
@@ -211,13 +206,14 @@ export async function fetchOpenFoodFactsProduct(
       // Energy calculation
       const energyKcal100g =
         nutriments["energy-kcal_100g"] ?? nutriments["energy-kcal"];
+      const parsedEnergy = parseNum(energyKcal100g);
       const caloriesPer100g =
-        typeof energyKcal100g === "number"
-          ? Math.round(energyKcal100g)
+        parsedEnergy !== undefined
+          ? Math.round(parsedEnergy)
           : Math.round(macrosToKcal(macrosPer100g));
 
       const hasNutrition =
-        parseNum(energyKcal100g) !== undefined ||
+        parsedEnergy !== undefined ||
         ["proteins", "fat", "carbohydrates"].some((k) => parseNum(nutriments[`${k}_100g`] ?? nutriments[k]) !== undefined);
 
       const servingFactor = servingGrams / 100;

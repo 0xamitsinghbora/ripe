@@ -59,3 +59,18 @@ export function getHapticsEnabled(): boolean {
 export function setHapticsEnabled(enabled: boolean): void {
   storage.set(HAPTICS_KEY, enabled);
 }
+
+// --- Theme preference --------------------------------------------------------
+
+export type ThemePreference = "system" | "light" | "dark";
+
+const THEME_PREFERENCE_KEY = "theme_preference";
+const VALID_THEME_PREFERENCES: ThemePreference[] = ["system", "light", "dark"];
+
+export function getThemePreference(): ThemePreference {
+  return readStringEnum(THEME_PREFERENCE_KEY, VALID_THEME_PREFERENCES, "dark");
+}
+
+export function setThemePreference(pref: ThemePreference): void {
+  storage.set(THEME_PREFERENCE_KEY, pref);
+}

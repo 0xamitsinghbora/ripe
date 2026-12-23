@@ -162,17 +162,3 @@ export function useAnalyticsOptOut(): [boolean, (optedOut: boolean) => void] {
   }, []);
   return [optedOut, update];
 }
-
-export function isAnalyticsFeatureEnabled(key: string, defaultValue = false): boolean {
-  if (readAnalyticsOptOut(storage)) return defaultValue;
-  const client = getPostHogClient();
-  if (!client) return defaultValue;
-  return client.isFeatureEnabled(key);
-}
-
-export function getAnalyticsFeatureFlag(key: string): string | boolean | undefined {
-  if (readAnalyticsOptOut(storage)) return undefined;
-  const client = getPostHogClient();
-  if (!client) return undefined;
-  return client.getFeatureFlag(key);
-}

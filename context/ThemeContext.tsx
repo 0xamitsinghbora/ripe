@@ -1,9 +1,11 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import { useColorScheme } from "react-native";
-import { storage } from "@/lib/storage/mmkv";
+import {
+  getThemePreference,
+  setThemePreference,
+  type ThemePreference,
+} from "@/lib/db/repositories/settingsRepository";
 import { type ColorScheme } from "@/lib/ui/getColor";
-
-type ThemePreference = "system" | "light" | "dark";
 
 type ThemeContextValue = {
   scheme: ColorScheme;
@@ -11,28 +13,20 @@ type ThemeContextValue = {
   setPreference: (pref: ThemePreference) => void;
 };
 
-const STORAGE_KEY = "theme_preference";
-
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-
-function getStoredPreference(): ThemePreference {
-  const stored = storage.getString(STORAGE_KEY);
-  if (stored === "light" || stored === "dark" || stored === "system") return stored;
-  return "dark";
-}
 
 type Props = { children: React.ReactNode };
 
 export default function ThemeProvider({ children }: Props) {
   const systemScheme = useColorScheme();
   const [preference, setPreferenceState] =
-    useState<ThemePreference>(getStoredPreference);
+    useState<ThemePreference>(getThemePreference);
 
   const scheme: ColorScheme =
     preference === "system" ? (systemScheme ?? "dark") : preference;
 
   const setPreference = (pref: ThemePreference) => {
-    storage.set(STORAGE_KEY, pref);
+    setThemePreference(pref);
     setPreferenceState(pref);
   };
 

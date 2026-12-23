@@ -116,7 +116,6 @@ export const userSyncState = pgTable("user_sync_state", {
   mealPlan: jsonb("meal_plan"),
   workoutPlan: jsonb("workout_plan"),
   settings: jsonb("settings"),
-  schemaVersion: integer("schema_version").notNull().default(1),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

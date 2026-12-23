@@ -221,7 +221,6 @@ const DislikeChip = memo(function DislikeChip({
     <Chip
       label={label}
       selected={on}
-      unselectedTone="surface"
       weight="400"
       onPress={onPress}
       icon={Icon ? <Icon size={16} color={fg} /> : undefined}

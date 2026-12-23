@@ -13,7 +13,7 @@ import { coalesceLookup, type LookupCache } from "./cache";
 const MAX_SWAPS = 3;
 const SWAPS_CACHE_MS = 30 * DAY_MS;
 
-function swapsCacheKey(request: ProductSwapsRequest, verdict: ProductVerdict): string {
+export function swapsCacheKey(request: ProductSwapsRequest, verdict: ProductVerdict): string {
   const { product, profile } = request;
   const concerns = [...verdict.concerns].sort().join(",");
   const allergies = [...(profile.allergies ?? [])].sort().join(",");

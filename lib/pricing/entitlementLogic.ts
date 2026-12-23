@@ -1,6 +1,7 @@
 import { ApiRequestError } from "@/lib/api/errors";
 import type { StorageLike } from "@/lib/storage/types";
 import type { MeResponse } from "@/shared/api";
+import { DAY_MS } from "@/shared/math";
 import { TIER_QUOTAS, isTier3Country } from "@/shared/pricing/catalog";
 
 export const ENTITLEMENT_CACHE_KEY = "pricing.entitlement_cache";
@@ -124,7 +125,7 @@ function computeFreeQuota(
 ): MeResponse["quota"] {
   const usage = readLocalAiUsage(store, nowMs);
   if (isTier3Country(countryCode)) {
-    const ageDays = Math.floor((nowMs - usage.installedAt) / 86_400_000);
+    const ageDays = Math.floor((nowMs - usage.installedAt) / DAY_MS);
     const limit =
       ageDays < TIER_QUOTAS.tier3HabitWindowDays ? TIER_QUOTAS.tier3DailyFreeLimit : 0;
     return {

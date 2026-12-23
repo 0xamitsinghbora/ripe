@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     minHeight: 64,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: space.xs,
     borderRadius: radius.md,
     paddingVertical: space.md,
     paddingStart: space.md,

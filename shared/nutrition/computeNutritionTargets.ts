@@ -13,7 +13,7 @@ import {
   PREBIOTIC_MIN_G,
 } from "../plans/nutrients";
 import computeBmr from "./computeBmr";
-import computeCalorieTarget, { calorieFloor } from "./computeCalorieTarget";
+import computeCalorieTarget, { calorieFloor, dynamicBmrFloor } from "./computeCalorieTarget";
 import computeExerciseCalories from "./computeExerciseCalories";
 import computeMacroTargets from "./computeMacroTargets";
 import computeMaintenanceCalories from "./computeMaintenanceCalories";
@@ -102,7 +102,7 @@ function finalizeTargets(data: NutritionInputs, calorieTarget: number, age: numb
 
   // Rounding grams can land a few kcal under the dynamic safety floor: top up with carbs.
   const bmr = computeBmr({ sex: data.sex, weight: data.weight, height: data.height, age });
-  const floor = Math.max(calorieFloor(data.sex), Math.ceil(bmr * (age < 18 ? 1.15 : 1)));
+  const floor = Math.max(calorieFloor(data.sex), Math.ceil(dynamicBmrFloor(bmr, age)));
   const short = floor - macrosToKcal(macroTargets);
   const macros = short > 0 ? { ...macroTargets, carbs: macroTargets.carbs + Math.ceil(short / 4) } : macroTargets;
   return {

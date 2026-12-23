@@ -1,4 +1,5 @@
 import { PortalHost } from "@rn-primitives/portal";
+import { space } from "@/lib/ui/tokens";
 import {
   Keyboard,
   Modal,
@@ -62,6 +63,6 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    paddingTop: Platform.OS === "ios" ? 20 : 0,
+    paddingTop: Platform.OS === "ios" ? space.xl : 0,
   },
 });
