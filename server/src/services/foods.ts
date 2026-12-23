@@ -205,7 +205,7 @@ export function createFoodService(deps: {
   }
 
   let cachedSemanticIndex: ReturnType<typeof createSemanticFoodIndex> | null = null;
-  function semanticSearch(query: string): Resolved | null {
+  function ensureSemanticIndex() {
     if (!cachedSemanticIndex) {
       const indiaEntries = india.photoCandidates().map((f) => ({
         id: f.id,
@@ -220,7 +220,10 @@ export function createFoodService(deps: {
       }));
       cachedSemanticIndex = createSemanticFoodIndex([...indiaEntries, ...fdcEntries]);
     }
-    const results = cachedSemanticIndex.search(query, SEMANTIC_COSINE_THRESHOLD, 1);
+    return cachedSemanticIndex;
+  }
+  function semanticSearch(query: string): Resolved | null {
+    const results = ensureSemanticIndex().search(query, SEMANTIC_COSINE_THRESHOLD, 1);
     if (results.length === 0) return null;
     const top = results[0];
     if (top.source === "india") {
@@ -563,7 +566,27 @@ export function createFoodService(deps: {
     return cached;
   }
 
+  // Bounded LRU cache for hot deterministic text analyses (no personal context, no AI call).
+  const HOT_TEXT_CACHE_MAX = 512;
+  const hotTextCache = new Map<string, MealAnalysis>();
+  function readHotText(key: string): MealAnalysis | undefined {
+    const hit = hotTextCache.get(key);
+    if (!hit) return undefined;
+    hotTextCache.delete(key);
+    hotTextCache.set(key, hit);
+    return hit;
+  }
+  function writeHotText(key: string, value: MealAnalysis): void {
+    if (hotTextCache.size >= HOT_TEXT_CACHE_MAX) {
+      const oldest = hotTextCache.keys().next().value;
+      if (oldest !== undefined) hotTextCache.delete(oldest);
+    }
+    hotTextCache.set(key, value);
+  }
+
   return {
+    warmSemanticIndex: (): number => ensureSemanticIndex().size,
+
     resolveFood: (query: string): Food | null => resolve(query)?.food ?? null,
 
     async analyzeText(
@@ -572,6 +595,12 @@ export function createFoodService(deps: {
       options?: { allowModel?: boolean; beforeModelCall?: () => void | Promise<void> },
     ): Promise<MealAnalysis> {
       if (isCoachTalk(description)) throw new ApiError("not_food", NO_FOOD_IN_TEXT);
+      const isPlainDeterministic = !personal && !options?.allowModel;
+      const hotKey = isPlainDeterministic ? normalizeName(description) : undefined;
+      if (hotKey) {
+        const cachedHot = readHotText(hotKey);
+        if (cachedHot) return cachedHot;
+      }
       const { mealName, items } = parseDescription(description, {
         containers: containerMeasures(personal),
         unitScale: personal?.unitScale,
@@ -594,7 +623,9 @@ export function createFoodService(deps: {
         gutHealth: computeMealGutHealth(pass.items),
       });
       if (firstPass.unmatched.length === 0) {
-        return buildAnalysis(name, firstPass, firstPass.maxTier);
+        const result = buildAnalysis(name, firstPass, firstPass.maxTier);
+        if (hotKey) writeHotText(hotKey, result);
+        return result;
       }
 
       // Tier-3 Text Fallback with normalized-hash global caching ($0 repeat hits, gated by paid eligibility).

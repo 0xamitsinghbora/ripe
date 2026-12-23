@@ -241,6 +241,20 @@ export async function createServer(
       ? startBackgroundMaintenance({ db, valkey, photos: photoStore })
       : null;
 
+  const foods = createFoodService({
+    store,
+    india,
+    ai,
+    photoAi,
+    scalePortions: env.PHOTO_SCALE_PORTIONS,
+    twoPassPhotoResolution: !env.AI_PHOTO_MEDIA_RESOLUTION,
+    cache,
+  });
+  // Pre-warm the contiguous Float32Array semantic index at boot so the first user miss never stalls.
+  if (env.NODE_ENV !== "test") {
+    foods.warmSemanticIndex();
+  }
+
   const app = createApp({
     db,
     ai,
@@ -285,15 +299,7 @@ export async function createServer(
     },
     minAppVersion: env.MIN_APP_VERSION,
     trustedProxy: env.TRUSTED_PROXY,
-    foods: createFoodService({
-      store,
-      india,
-      ai,
-      photoAi,
-      scalePortions: env.PHOTO_SCALE_PORTIONS,
-      twoPassPhotoResolution: !env.AI_PHOTO_MEDIA_RESOLUTION,
-      cache,
-    }),
+    foods,
     cache,
     recipeLibrary,
     photos: photoStore,
