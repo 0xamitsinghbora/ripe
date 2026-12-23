@@ -74,16 +74,36 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
     predicate?: (items: Item[]) => boolean,
     enforceCost = true,
     accept?: (draft: { items: Item[]; cost: number; protein: number; active: number }) => boolean,
-    opts: { variants?: number; target?: typeof target } = {},
+    opts: { variants?: number; target?: typeof target; maxActive?: number; cachedCtx?: Context; trimOptionalForMaxActive?: number } = {},
   ): DietPlanMeal | undefined => {
-    const ctx: Context = { req: catReq, pool: poolFor(catReq), avoid, targets: nutrientTargetsFor(catReq), weekday };
+    let ctx: Context;
+    if (opts.cachedCtx) {
+      ctx = opts.cachedCtx;
+    } else {
+      let pool = poolFor(catReq);
+      if (opts.maxActive !== undefined) {
+        const cap = opts.maxActive;
+        pool = pool.filter((f) => handsOn([{ food: f }], catReq) <= cap);
+      }
+      ctx = { req: catReq, pool, avoid, targets: nutrientTargetsFor(catReq), weekday };
+    }
+    if (ctx.pool.length === 0) return undefined;
     const sizeTo = opts.target ?? target;
     for (let variant = 1; variant <= (opts.variants ?? MAX_SWAP_VARIANTS); variant++) {
       const rng = mulberry32(hash32(`${seed}:${SEED_VERSION}:swap:${category}:${variant}`));
       const chosen = chooseMeal(ctx, slotIndex, mealType, dayFoods, rng);
       if (!chosen) continue;
-      if (predicate && !predicate(chosen.items)) continue;
-      const draft = sizeMeals([{ slotIndex, mealType, ...chosen, target: sizeTo }], null, SOLVER_SWEEPS, undefined, undefined, FIBER_PER_1000_KCAL, catReq.adaptationWeek).meals.at(0);
+      let items = chosen.items;
+      if (opts.trimOptionalForMaxActive !== undefined) {
+        const cap = opts.trimOptionalForMaxActive;
+        if (handsOn(items, catReq) > cap) {
+          // Drop optional sides (e.g. a 10-min salad) when they alone push a quick meal over its cap.
+          const trimmed = items.filter((it) => !it.optional);
+          if (trimmed.length > 0 && handsOn(trimmed, catReq) <= cap) items = trimmed;
+        }
+      }
+      if (predicate && !predicate(items)) continue;
+      const draft = sizeMeals([{ slotIndex, mealType, ...chosen, items, target: sizeTo }], null, SOLVER_SWEEPS, undefined, undefined, FIBER_PER_1000_KCAL, catReq.adaptationWeek).meals.at(0);
       if (!draft) continue;
       const draftTotals = sumFoods(draft.items.map((it) => planFood(it.food, it.grams)));
       const calories = draftTotals.calories;
@@ -113,10 +133,34 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
     const ruleTarget = rule.proteinBoost > 0
       ? { ...target, protein: target.protein + rule.proteinBoost, carbs: Math.max(0, target.carbs - rule.proteinBoost) }
       : target;
+    const isTimeFiltered = request.preference === "no_cook" || request.preference === "quicker";
+    const maxActive = request.preference === "no_cook"
+      ? NO_COOK_MINUTES
+      : request.preference === "quicker"
+        ? (rule.req.time?.weekday ?? NO_COOK_MINUTES)
+        : undefined;
+    const basePool = poolFor(rule.req);
+    const filteredPool = maxActive !== undefined
+      ? basePool.filter((f) => handsOn([{ food: f }], rule.req) <= maxActive)
+      : basePool;
+    const cachedCtx: Context = { req: rule.req, pool: filteredPool, avoid, targets: nutrientTargetsFor(rule.req), weekday };
+    const timePredicate = isTimeFiltered && maxActive !== undefined
+      ? (items: Item[]) => {
+          const active = handsOn(items, rule.req);
+          if (active > maxActive) return false;
+          if (request.preference === "quicker" && origActive !== undefined && active >= origActive) return false;
+          return true;
+        }
+      : undefined;
     const names = new Set([meal.name.toLowerCase()]);
     // Each call skips meals already offered; a repeat name with other portions is skipped too.
     for (let tries = 0; tries < count * 2 && alternatives.length < count; tries++) {
-      const found = tryCategory(rule.req, rule.category, undefined, false, rule.accept, { variants: PREFERENCE_SWAP_VARIANTS, target: ruleTarget });
+      const found = tryCategory(rule.req, rule.category, timePredicate, false, rule.accept, {
+        variants: PREFERENCE_SWAP_VARIANTS,
+        target: ruleTarget,
+        cachedCtx,
+        trimOptionalForMaxActive: isTimeFiltered ? maxActive : undefined,
+      });
       if (!found) break;
       if (names.has(found.name.toLowerCase())) continue;
       names.add(found.name.toLowerCase());

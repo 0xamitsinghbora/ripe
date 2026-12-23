@@ -96,6 +96,7 @@ export function createApp(deps: AppDeps) {
   // Shared Valkey-backed (or in-memory fallback) abuse limits.
   const aiLimit = createSharedRateLimiter({ limit: 30, windowMs: HOUR_MS, prefix: "ai", valkey });
   const planLimit = createSharedRateLimiter({ limit: 60, windowMs: HOUR_MS, prefix: "plan", valkey });
+  const swapLimit = createSharedRateLimiter({ limit: 120, windowMs: HOUR_MS, prefix: "swap", valkey });
   const foodRequestLimit = createSharedRateLimiter({ limit: 30, windowMs: DAY_MS, prefix: "foodreq", valkey });
   const foodReportLimit = createSharedRateLimiter({ limit: 50, windowMs: DAY_MS, prefix: "foodrep", valkey });
   const recipeRateLimit = createSharedRateLimiter({ limit: 20, windowMs: DAY_MS, prefix: "reciperate", valkey });
@@ -341,6 +342,7 @@ export function createApp(deps: AppDeps) {
     requireAuth,
     beforeAiCall,
     planLimit,
+    swapLimit,
     foodRequestLimit,
     foodReportLimit,
     recipeRateLimit,

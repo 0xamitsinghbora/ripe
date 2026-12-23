@@ -20,8 +20,11 @@ import { planConstraintsPrompt } from "../ai/prompts";
 import { PLAN_CONSTRAINTS_SCHEMA } from "../ai/schemas";
 import { ApiError, readJson } from "../http";
 import { getUserEntitlement } from "../services/entitlements";
-import { checkMealPlanFeasibility } from "../plans/engine";
-import { generateMealPlan, suggestMealSwaps } from "../plans/mealPlan";
+import {
+  checkMealPlanFeasibilityAsync,
+  generateMealPlanAsync,
+  suggestMealSwapsAsync,
+} from "../plans/planPool";
 import { generateWorkoutPlan } from "../plans/workoutPlan";
 import { coalesceLookup } from "../services/cache";
 import { resolveOptionalUser } from "./authAndSync";
@@ -50,6 +53,7 @@ export function registerPlanRoutes(app: Hono, ctx: AppRouteContext) {
     requireAuth,
     beforeAiCall,
     planLimit,
+    swapLimit,
     recipeRateLimit,
     aiResponseCacheMs: AI_RESPONSE_CACHE_MS,
   } = ctx;
@@ -64,20 +68,21 @@ export function registerPlanRoutes(app: Hono, ctx: AppRouteContext) {
   app.post("/v1/plans/meal", async (c) => {
     await planLimit(await planRateKey(c));
     const options = await readJson(c, MealPlanSchema);
-    const plan = generateMealPlan(options);
+    const plan = await generateMealPlanAsync(options);
     return c.json<MealPlanResponse>({ plan });
   });
 
   app.post("/v1/plans/meal/feasibility", async (c) => {
     await planLimit(await planRateKey(c));
     const options = await readJson(c, MealPlanSchema);
-    return c.json(checkMealPlanFeasibility(options));
+    return c.json(await checkMealPlanFeasibilityAsync(options));
   });
 
-  // Rules-made, so no model limit: swapping is meant to be tapped freely.
+  // Rules-made, so generous limit: swapping is meant to be tapped freely, while capping bursts.
   app.post("/v1/plans/meal/swap", async (c) => {
+    await swapLimit(await planRateKey(c));
     const request = await readJson(c, MealSwapSchema);
-    return c.json<MealSwapResponse>({ alternatives: suggestMealSwaps(request) });
+    return c.json<MealSwapResponse>({ alternatives: await suggestMealSwapsAsync(request) });
   });
 
   app.post("/v1/plans/meal/recipe", async (c) => {
