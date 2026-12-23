@@ -19,3 +19,26 @@ test("photo bytes round-trip through the database store", async () => {
     await close();
   }
 });
+
+test("presigned S3 PUT URLs omit forced CRC32 checksum query params", async () => {
+  const { db, close } = await openTestDb();
+  try {
+    const store = createPhotoStore({
+      db,
+      s3: {
+        endpoint: "http://localhost:9000",
+        region: "us-east-1",
+        bucket: "ripe-photos",
+        accessKeyId: "test-key",
+        secretAccessKey: "test-secret",
+        forcePathStyle: true,
+      },
+    });
+    const { uploadUrl } = await store.createPresignedUpload("image/jpeg", 1024);
+    const parsed = new URL(uploadUrl);
+    assert.equal(parsed.searchParams.has("x-amz-checksum-crc32"), false);
+    assert.equal(parsed.searchParams.has("x-amz-sdk-checksum-algorithm"), false);
+  } finally {
+    await close();
+  }
+});

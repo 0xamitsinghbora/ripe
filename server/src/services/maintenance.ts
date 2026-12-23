@@ -51,6 +51,9 @@ export function startBackgroundMaintenance(deps: {
       photos.purgeExpired().catch((err: unknown) => {
         console.error("[maintenance] photo purge failed", err);
       }),
+      photos.purgeOrphanPresigns().catch((err: unknown) => {
+        console.error("[maintenance] orphan presign purge failed", err);
+      }),
       purgeExpiredLookupCache(db).catch((err: unknown) => {
         console.error("[maintenance] lookup_cache purge failed", err);
       }),

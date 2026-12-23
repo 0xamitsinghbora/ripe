@@ -1,9 +1,9 @@
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { eq, inArray, lt } from "drizzle-orm";
+import { and, eq, inArray, like, lt } from "drizzle-orm";
 import { first, one, type Db } from "../db/client";
 import { photoBlobs, photos } from "../db/schema";
 import { ApiError } from "../http";
@@ -31,6 +31,8 @@ function makeS3Client(config: S3PhotoConfig, endpointOverride?: string): S3Clien
     region: config.region,
     endpoint: endpointOverride ?? config.endpoint,
     forcePathStyle: config.forcePathStyle ?? Boolean(config.endpoint),
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
     credentials: {
       accessKeyId: config.accessKeyId,
       secretAccessKey: config.secretAccessKey,
@@ -202,6 +204,37 @@ export function createPhotoStore(deps: { db: Db; directory?: string; s3?: S3Phot
 
       await db.delete(photos).where(inArray(photos.id, expired.map((r) => r.id)));
       return expired.length;
+    },
+
+    /** Deletes abandoned S3 presigned-upload metadata rows whose object never arrived. */
+    async purgeOrphanPresigns(nowMs = Date.now()): Promise<number> {
+      if (!s3 || !s3Client) return 0;
+      const cutoff = new Date(nowMs - (PRESIGN_TTL_SECONDS + 60) * 1000);
+      // Presigned keys use `photos/<userId|anon>/<uuid>.img`; direct saves use `photos/<uuid>.img`.
+      const candidates = await db
+        .select({ id: photos.id, storageKey: photos.storageKey })
+        .from(photos)
+        .where(and(like(photos.storageKey, "photos/%/%"), lt(photos.createdAt, cutoff)))
+        .limit(200);
+      if (candidates.length === 0) return 0;
+
+      const missingIds: string[] = [];
+      await Promise.all(
+        candidates.map(async (row) => {
+          if (!row.storageKey) return;
+          try {
+            await s3Client.send(new HeadObjectCommand({ Bucket: s3.bucket, Key: row.storageKey }));
+          } catch (err: unknown) {
+            const meta = (err as { $metadata?: { httpStatusCode?: number }; name?: string } | null);
+            if (meta?.$metadata?.httpStatusCode === 404 || meta?.name === "NotFound") {
+              missingIds.push(row.id);
+            }
+          }
+        }),
+      );
+      if (missingIds.length === 0) return 0;
+      await db.delete(photos).where(inArray(photos.id, missingIds));
+      return missingIds.length;
     },
   };
 }
