@@ -56,3 +56,37 @@ export function withCalories(targets: Targets, calories: number): Targets {
   );
   return { calories, protein, fat, carbs: Math.max(0, Math.round((calories - protein * KCAL.protein - fat * KCAL.fat) / KCAL.carbs)) };
 }
+
+export type CycleMacroDeltas = {
+  kcalDelta: number;
+  proteinDeltaG: number;
+  carbsDeltaG: number;
+  fatDeltaG: number;
+};
+
+/**
+ * Applies day-level calorie adjustments (festival banking, craving trims, pause)
+ * via `withCalories`, then layers cycle-phase macro deltas directly so e.g.
+ * luteal `+100 kcal · +15 g carbs · +4 g fat` matches what Cycle displays.
+ */
+export function withDayAdjustments(
+  targets: Targets,
+  dayCalories: number,
+  cycleAdjustment?: CycleMacroDeltas,
+): Targets {
+  const roundedDay = Math.round(dayCalories);
+  const baseKcal = Math.round(targets.calories);
+  if (roundedDay <= 0) return targets;
+  const nonCycleKcal = roundedDay - (cycleAdjustment?.kcalDelta ?? 0);
+  const base =
+    nonCycleKcal > 0 && nonCycleKcal !== baseKcal
+      ? withCalories({ ...targets, calories: baseKcal || nonCycleKcal }, nonCycleKcal)
+      : targets;
+  if (!cycleAdjustment) return base;
+  return {
+    calories: roundedDay,
+    protein: Math.max(0, Math.round(base.protein + cycleAdjustment.proteinDeltaG)),
+    carbs: Math.max(0, Math.round(base.carbs + cycleAdjustment.carbsDeltaG)),
+    fat: Math.max(0, Math.round(base.fat + cycleAdjustment.fatDeltaG)),
+  };
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { macroRange, rebalanceMacros, withCalories } from "./rebalanceMacros";
+import { macroRange, rebalanceMacros, withCalories, withDayAdjustments } from "./rebalanceMacros";
 
 const targets = { calories: 2100, protein: 110, fat: 70, carbs: 258 };
 const kcal = (t: typeof targets) => t.protein * 4 + t.carbs * 4 + t.fat * 9;
@@ -37,4 +37,24 @@ void test("fewer calories come out of carbs, then fat, then protein", () => {
   assert.ok(low.fat >= 20);
   assert.ok(low.carbs >= 0);
   assert.ok(Math.abs(kcal(low) - 1200) <= 6);
+});
+
+void test("withDayAdjustments applies cycle-phase macro deltas instead of dumping into carbs", () => {
+  const female = { calories: 1532, protein: 91, fat: 48, carbs: 184 };
+  const luteal = { kcalDelta: 100, proteinDeltaG: 0, carbsDeltaG: 15, fatDeltaG: 4 };
+  assert.deepEqual(withDayAdjustments(female, 1632, luteal), {
+    calories: 1632,
+    protein: 91,
+    carbs: 199,
+    fat: 52,
+  });
+  // Combined with festival banking (-100) + luteal (+100) -> net kcal unchanged, phase macros still apply
+  assert.deepEqual(withDayAdjustments(female, 1532, luteal), {
+    calories: 1532,
+    protein: 91,
+    carbs: 174,
+    fat: 52,
+  });
+  // Non-cycle day adjustment preserves existing withCalories behavior
+  assert.deepEqual(withDayAdjustments(targets, 2000), withCalories(targets, 2000));
 });

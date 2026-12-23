@@ -3,7 +3,7 @@ import { useProfile } from "@/lib/db/hooks";
 import { planTargets } from "@/lib/mealPlan/dayPortions";
 import { planDayAt, planDayFor, type PlanDayRef } from "@/lib/mealPlan/planDay";
 import planDayTotals from "@/lib/mealPlan/planDayTotals";
-import { withCalories } from "@/lib/nutrition/rebalanceMacros";
+import { withDayAdjustments } from "@/lib/nutrition/rebalanceMacros";
 import { useDayCalorieTarget } from "@/lib/nutrition/useDayCalorieTarget";
 import { dayRollover } from "@/shared/domain";
 import { dayOf } from "@/shared/math";
@@ -23,11 +23,11 @@ export default function usePlanDayNutrition(plan: DietPlan, date: Date, ref?: Pl
   const baseTargets = planTargets(plan, profile.targets);
   const dayStart = dayOf(date.getTime(), dayRollover(profile.data));
   const dayTarget = useDayCalorieTarget(dayStart);
-  const adjustedKcal = Math.round(dayTarget.calories);
-  const targetMacros =
-    adjustedKcal > 0 && adjustedKcal !== Math.round(profile.targets.calories)
-      ? withCalories({ ...baseTargets, calories: Math.round(profile.targets.calories) || adjustedKcal }, adjustedKcal)
-      : baseTargets;
+  const targetMacros = withDayAdjustments(
+    { ...baseTargets, calories: Math.round(profile.targets.calories) || Math.round(dayTarget.calories) },
+    dayTarget.calories,
+    dayTarget.cycleAdjustment,
+  );
   const totals = useMemo(() => planDayTotals(day.meals), [day.meals]);
 
   return { day, targetMacros, dayTargetChange: dayTarget.change, micros: totals.totalMicros, nutrients: totals.totalNutrients };
