@@ -290,11 +290,24 @@ function bestDay(req: NormalizedMealRequest, place: DayPlace = {}): DayResult {
   const dayKey = place.weekday === undefined ? "" : `:day${place.weekday}`;
 
   let best: DayResult | null = null;
-  // A day still breaking a hard rule (no meal shape held a probiotic food, say) gets more seeds.
-  // A fasting day draws from a smaller food pool, so macro misses also retry.
+  // Fast mathematical lower bound: skip extra budget retries when even the cheapest
+  // calories in the allowed pool cannot fit inside the daily budget (see ISSUE-0132).
+  let budgetFeasible = true;
+  if (req.dailyBudget !== undefined && ctx.pool.length > 0) {
+    let minCostPerKcal = Infinity;
+    for (const f of ctx.pool) {
+      const kcal100 = (f.macrosPer100g.protein * 4) + (f.macrosPer100g.carbs * 4) + (f.macrosPer100g.fat * 9);
+      if (kcal100 <= 0) continue;
+      const ratio = effectiveCostPer100g(f, req) / kcal100;
+      if (ratio < minCostPerKcal) minCostPerKcal = ratio;
+    }
+    if (Number.isFinite(minCostPerKcal) && minCostPerKcal * kcalOf(req.targets) > req.dailyBudget * (1 + TOLERANCE.budget)) {
+      budgetFeasible = false;
+    }
+  }
   const needsMoreAttempts = () =>
     (best?.ruleBreaks ?? 0) > 0 ||
-    (best?.overBudget ?? 0) > 0 ||
+    (budgetFeasible && (best?.overBudget ?? 0) > 0) ||
     (req.fasting === true && (best?.macroMisses ?? 0) > 0);
   for (let attempt = 0; attempt < MAX_ATTEMPTS || (needsMoreAttempts() && attempt < MAX_ATTEMPTS * 2); attempt++) {
     const rng = mulberry32(hash32(`${stableStringify(req)}:${SEED_VERSION}${dayKey}:${attempt}`));

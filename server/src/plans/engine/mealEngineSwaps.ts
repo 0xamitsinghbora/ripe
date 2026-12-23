@@ -74,7 +74,14 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
     predicate?: (items: Item[]) => boolean,
     enforceCost = true,
     accept?: (draft: { items: Item[]; cost: number; protein: number; active: number }) => boolean,
-    opts: { variants?: number; target?: typeof target; maxActive?: number; cachedCtx?: Context; trimOptionalForMaxActive?: number } = {},
+    opts: {
+      variants?: number;
+      target?: typeof target;
+      maxActive?: number;
+      cachedCtx?: Context;
+      trimOptionalForMaxActive?: number;
+      allowDropVegForNoCook?: boolean;
+    } = {},
   ): DietPlanMeal | undefined => {
     let ctx: Context;
     if (opts.cachedCtx) {
@@ -99,7 +106,14 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
         if (handsOn(items, catReq) > cap) {
           // Drop optional sides (e.g. a 10-min salad) when they alone push a quick meal over its cap.
           const trimmed = items.filter((it) => !it.optional);
-          if (trimmed.length > 0 && handsOn(trimmed, catReq) <= cap) items = trimmed;
+          if (trimmed.length > 0 && handsOn(trimmed, catReq) <= cap) {
+            items = trimmed;
+          } else if (opts.allowDropVegForNoCook) {
+            // For no-cook lunch/dinner swaps, also allow dropping a required veg side (e.g. 8-min Kachumber)
+            // so quick protein+carb+curd bowls satisfy the <=10-min assembly cap (see ISSUE-0116).
+            const noVeg = trimmed.filter((it) => it.role !== "veg_side" && it.role !== "second_protein");
+            if (noVeg.length > 0 && handsOn(noVeg, catReq) <= cap) items = noVeg;
+          }
         }
       }
       if (predicate && !predicate(items)) continue;
@@ -153,8 +167,7 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
         }
       : undefined;
     const names = new Set([meal.name.toLowerCase()]);
-    // Cap no_cook attempts so empty-pool lunch slots fail fast (<30 ms) instead of burning 40 solves.
-    const variants = request.preference === "no_cook" ? 16 : PREFERENCE_SWAP_VARIANTS;
+    const variants = request.preference === "no_cook" ? 24 : PREFERENCE_SWAP_VARIANTS;
     if (filteredPool.length === 0) return alternatives;
     // Each call skips meals already offered; a repeat name with other portions is skipped too.
     for (let tries = 0; tries < count * 2 && alternatives.length < count; tries++) {
@@ -163,6 +176,7 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
         target: ruleTarget,
         cachedCtx,
         trimOptionalForMaxActive: isTimeFiltered ? maxActive : undefined,
+        allowDropVegForNoCook: isTimeFiltered,
       });
       if (!found) break;
       if (names.has(found.name.toLowerCase())) continue;
