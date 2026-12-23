@@ -116,6 +116,83 @@ export function workoutHighlight(
   return null;
 }
 
+/**
+ * Precomputes the short highlight label for every workout session in a single
+ * chronological pass, avoiding repeated O(N² log N) re-sorts in history lists.
+ */
+export function workoutHighlightMap(
+  allHistory: readonly WorkoutSession[],
+  unit: WeightUnit,
+): Map<string, WorkoutHighlight | null> {
+  const out = new Map<string, WorkoutHighlight | null>();
+  const sorted = [...allHistory].sort((a, b) => a.startTime - b.startTime);
+  const lastBestByExercise = new Map<string, Best>();
+  const lastIncreaseAt = new Map<string, number>();
+  let longestSeconds = 0;
+
+  for (let i = 0; i < sorted.length; i++) {
+    const session = sorted[i];
+    let heavier: { name: string; now: Best; before: Best; gain: number } | undefined;
+    let longer: { name: string; now: Best; before: Best; timed: boolean } | undefined;
+    const updates: { key: string; best: Best }[] = [];
+
+    for (const ex of session.exercises) {
+      const now = bestSet(ex);
+      if (!now) continue;
+      const key = ex.exerciseName.toLowerCase();
+      updates.push({ key, best: now });
+      const before = lastBestByExercise.get(key);
+      if (!before) continue;
+      if (now.weight > before.weight && before.weight > 0) {
+        const gain = now.weight / before.weight;
+        if (!heavier || gain > heavier.gain) heavier = { name: ex.exerciseName, now, before, gain };
+      } else if (now.weight === before.weight && now.reps > before.reps) {
+        if (!longer || now.reps - before.reps > longer.now.reps - longer.before.reps) {
+          longer = { name: ex.exerciseName, now, before, timed: isTimed(ex) };
+        }
+      }
+    }
+
+    if (heavier) {
+      const { name, now, before } = heavier;
+      const prevInc = lastIncreaseAt.get(name.toLowerCase());
+      const weeks = prevInc === undefined ? undefined : Math.round((session.startTime - prevInc) / WEEK_MS);
+      out.set(session.id, {
+        title: `${name}: ${formatLoad(now.weight, unit)}, up from ${formatLoad(before.weight, unit)}`,
+        detail:
+          weeks === undefined ? "Your first increase on this one" : weeks >= 2 ? `Your first increase in ${weeks} weeks` : undefined,
+        short: `${name} +${formatLoad(now.weight - before.weight, unit)}`,
+      });
+    } else if (longer) {
+      const { name, now, before, timed } = longer;
+      const what = timed ? "seconds" : "reps";
+      out.set(session.id, {
+        title: `${name}: ${now.reps} ${what}, up from ${before.reps}`,
+        detail: now.weight > 0 ? `At the same ${formatLoad(now.weight, unit)}` : undefined,
+        short: `${name} +${now.reps - before.reps} ${now.reps - before.reps === 1 ? what.slice(0, -1) : what}`,
+      });
+    } else if (i === 0) {
+      out.set(session.id, { title: "Your first workout is in", detail: "Next time starts from today's numbers", short: "First workout" });
+    } else if (
+      i >= LONGEST_MIN_HISTORY &&
+      session.durationSeconds <= LONGEST_MAX_SECONDS &&
+      session.durationSeconds > longestSeconds + 60
+    ) {
+      out.set(session.id, { title: "Your longest workout yet", short: "Longest yet" });
+    } else {
+      out.set(session.id, null);
+    }
+
+    for (const u of updates) {
+      const prev = lastBestByExercise.get(u.key);
+      if (prev && u.best.weight > prev.weight) lastIncreaseAt.set(u.key, session.startTime);
+      lastBestByExercise.set(u.key, u.best);
+    }
+    if (session.durationSeconds > longestSeconds) longestSeconds = session.durationSeconds;
+  }
+  return out;
+}
+
 /** The weight an exercise line shows: the plan's next target, else last time's. */
 export function lineWeight(
   ex: { exerciseName: string; nextWeightKg?: number },

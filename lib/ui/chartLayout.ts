@@ -1,4 +1,5 @@
 import type { ChartDatum } from "./chartSummary";
+import { maxOf, minOf } from "@/shared/math";
 import { chartTicks } from "./chartTicks";
 import { space } from "./tokens";
 
@@ -53,13 +54,13 @@ export function chartLayout({
 
   const measured = data.map((d) => d.dot).filter((v): v is number => v != null);
   const { lo, hi, step, ticks } = chartTicks(
-    Math.min(...values, ...measured, goal ?? Infinity, band?.low ?? Infinity),
-    Math.max(...values, ...measured, goal ?? -Infinity, band?.high ?? -Infinity),
+    Math.min(minOf(values), minOf(measured), goal ?? Infinity, band?.low ?? Infinity),
+    Math.max(maxOf(values), maxOf(measured), goal ?? -Infinity, band?.high ?? -Infinity),
     wholeNumbers ? 1 : 0.1,
   );
   const fmtAxis = (t: number) => (step < 1 ? t.toFixed(1) : String(Math.round(t)));
   const tickLabels = ticks.map(fmtAxis);
-  const yLabelW = Math.max(...tickLabels.map((l) => measureAxis(l)));
+  const yLabelW = maxOf(tickLabels.map((l) => measureAxis(l)), 0);
 
   const plotLeft = yLabelW + Y_LABEL_GAP;
   const plotRight = width - PLOT_RIGHT;

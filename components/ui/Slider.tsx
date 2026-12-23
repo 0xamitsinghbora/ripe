@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { scheduleOnRN } from "react-native-worklets";
 import { minTouch, radius, shadowFor } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { clamp } from "@/shared/math";
@@ -27,17 +28,14 @@ export default function Slider({ value, onChange, step = 0.1, accessibilityLabel
     onChange(clamp((x - THUMB / 2) / room, 0, 1));
   };
   const pan = Gesture.Pan()
-    .runOnJS(true)
     .activeOffsetX([-4, 4])
     .failOffsetY([-12, 12])
     .onUpdate((e) => {
-      moveTo(e.x);
+      scheduleOnRN(moveTo, e.x);
     });
-  const tap = Gesture.Tap()
-    .runOnJS(true)
-    .onEnd((e) => {
-      moveTo(e.x);
-    });
+  const tap = Gesture.Tap().onEnd((e) => {
+    scheduleOnRN(moveTo, e.x);
+  });
 
   return (
     <GestureDetector gesture={Gesture.Race(pan, tap)}>

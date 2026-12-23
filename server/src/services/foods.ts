@@ -544,7 +544,7 @@ export function createFoodService(deps: {
         const hit = await fetchOpenFoodFactsProduct(clean, locale);
         return hit ?? { notFound: true as const };
       },
-      (hit) => hit !== null,
+      () => true,
     );
     if ("notFound" in cached) {
       // Negative cache uses a shorter 1-hour TTL so newly listed products show up quickly.

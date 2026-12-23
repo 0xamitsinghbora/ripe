@@ -1,3 +1,5 @@
+import { maxOf, minOf } from "@/shared/math";
+
 export type ChartDatum = {
   /** Shown in the scrub tooltip: "12 Nov", "Week of 3 Nov". */
   label: string;
@@ -22,5 +24,5 @@ export function chartSummary(
   if (!first || !last) return "Chart with no data yet";
   const show = (v: number) => `${format(v)}${unit ? ` ${unit}` : ""}`;
   const values = points.map((p) => p.value);
-  return `Chart of ${points.length} values, ${first.label} to ${last.label}. Latest ${show(last.value)}, lowest ${show(Math.min(...values))}, highest ${show(Math.max(...values))}.${goal === undefined ? "" : ` Goal ${show(goal)}.`}`;
+  return `Chart of ${points.length} values, ${first.label} to ${last.label}. Latest ${show(last.value)}, lowest ${show(minOf(values))}, highest ${show(maxOf(values))}.${goal === undefined ? "" : ` Goal ${show(goal)}.`}`;
 }

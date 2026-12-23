@@ -13,6 +13,7 @@ import HomeRecentlyLogged from "@/components/home/HomeRecentlyLogged";
 import HomeWorkoutCard from "@/components/home/HomeWorkoutCard";
 import SkinTodayCard from "@/components/skin/SkinTodayCard";
 import { useTabScreenBottomInset } from "@/components/tabs/constants";
+import { scheduleOnRN } from "react-native-worklets";
 import OfflineNote from "@/components/ui/OfflineNote";
 import SafeArea from "@/components/ui/SafeArea";
 import Surface from "@/components/ui/Surface";
@@ -76,13 +77,12 @@ export default function HomeScreen() {
   // Horizontal swipe on the week strip changes day (on a meal it deletes).
   // Vertical scroll wins as soon as the finger moves up/down.
   const stripSwipe = Gesture.Pan()
-      .runOnJS(true)
       .activeOffsetX([-24, 24])
       .failOffsetY([-12, 12])
       .onEnd((e) => {
         if (Math.abs(e.translationX) < 60 && Math.abs(e.velocityX) < 500) return;
         const left = e.translationX < 0;
-        stepDay(left ? 1 : -1);
+        scheduleOnRN(stepDay, left ? 1 : -1);
       });
 
   // Another day keeps the week open: it's the way back.

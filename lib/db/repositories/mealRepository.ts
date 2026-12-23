@@ -125,17 +125,40 @@ export function createMeal(params: {
   return meal;
 }
 
-/** Creates a meal, writes its items and totals, and marks it done in one step. */
+/** Creates a meal, writes its items and totals, and marks it done in one read/write per key. */
 export function logCompletedMeal(params: {
   name?: string;
   mealType?: MealType;
   items: MealItemInput[];
   servings?: number;
 }): string {
-  const meal = createMeal({ status: "processing", name: params.name, mealType: params.mealType });
-  replaceMealItems(meal.id, params.items);
-  updateMeal(meal.id, { status: "done", ...(params.servings !== undefined ? { servings: params.servings } : {}) });
-  return meal.id;
+  const now = Date.now();
+  const mealId = generateId();
+  const newItems: MealItem[] = params.items.map((input) => ({
+    ...input,
+    id: generateId(),
+    mealId,
+  }));
+  const { totalMacros, totalMicros, totalNutrients } = computeMealTotals(newItems);
+  const meal: Meal = {
+    id: mealId,
+    status: "done",
+    name: params.name,
+    mealType: params.mealType ?? mealTypeForTime(new Date(now), dayRollover(getProfile().data)),
+    ...(params.servings !== undefined ? { servings: params.servings } : {}),
+    totalMacros,
+    totalMicros,
+    totalNutrients,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const allItems = readMealItems();
+  allItems.push(...newItems);
+  writeMealItems(allItems);
+  const meals = readMeals();
+  meals.push(meal);
+  writeMeals(meals);
+  return mealId;
 }
 
 /**

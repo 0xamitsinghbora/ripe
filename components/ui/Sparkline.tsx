@@ -24,8 +24,12 @@ export default function Sparkline({ data, width, height, tone = "accent" }: Prop
   const model = useMemo(() => {
     const pts = data.flatMap((d, i) => (d.value == null ? [] : [{ i, v: d.value }]));
     if (pts.length === 0) return null;
-    const lo = Math.min(...pts.map((p) => p.v));
-    const hi = Math.max(...pts.map((p) => p.v));
+    let lo = pts[0].v;
+    let hi = pts[0].v;
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i].v < lo) lo = pts[i].v;
+      if (pts[i].v > hi) hi = pts[i].v;
+    }
     const n = Math.max(1, data.length - 1);
     const xy = pts.map(({ i, v }) => ({
       x: PAD + (i / n) * (width - PAD * 2),
