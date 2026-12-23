@@ -8,7 +8,7 @@ import { CITY_TIER_MULTIPLIER, type MacroNutrients } from "../../../../shared/do
 import { cookSpec } from "../../../../shared/plans/cookTime";
 import { foodMatchesPantry } from "../../../../shared/plans/pantry";
 import type { DietPlan, DietaryPreference, PlanWeekDay } from "../../../../shared/plans";
-import { addNutrients, emptyNutrients, PREBIOTIC_MIN_G, type PlanNutrientKey } from "../../../../shared/plans/nutrients";
+import { addPlanNutrientsInPlace, emptyNutrients, PREBIOTIC_MIN_G, type PlanNutrientKey } from "../../../../shared/plans/nutrients";
 import { adaptationStateForWeek, rampedFiberSolverBand, rampedPrebioticMinG } from "../../../../shared/plans/adaptation";
 import type { EngineDeps } from "../../../../shared/planning/deps";
 import type { FoodRole, MealType } from "./mealArchetypes";
@@ -415,7 +415,7 @@ function planWeek(req: NormalizedMealRequest): WeekResult {
     days[weekday] = day;
     diets[weekday] = dayReq.diet;
     for (const item of day.meals.flatMap((m) => m.items)) {
-      addNutrients(weeklyNutrients, foodNutrients(item.food), item.grams);
+      addPlanNutrientsInPlace(weeklyNutrients, foodNutrients(item.food), item.grams);
       if (item.leftover || repeatsFreely(item.food)) continue;
       const name = item.food.name.toLowerCase();
       counts.set(name, (counts.get(name) ?? 0) + 1);

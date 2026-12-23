@@ -183,14 +183,12 @@ export function textAnalysisCacheKey(body: {
   personal?: PersonalContext;
   allowModel?: boolean;
 }): string {
-  // t2: older entries hold foods guessed from text that wasn't food.
   const suffix = body.allowModel === false ? ":det" : "";
-  return `t2:${fnv1a32(normalizeName(body.description)).toString(36)}:${hashPersonal(body.personal)}${suffix}`;
+  return `t:${fnv1a32(normalizeName(body.description)).toString(36)}:${hashPersonal(body.personal)}${suffix}`;
 }
 
 export function checkInNarrativeCacheKey({ summary, unit }: CheckInNarrateRequest): string {
-  // c2: older entries hold the old, technical wording.
-  return `c2:${unit === "lbs" ? "lbs:" : ""}${fnv1a32(JSON.stringify(summary))}`;
+  return `c:${unit === "lbs" ? "lbs:" : ""}${fnv1a32(JSON.stringify(summary))}`;
 }
 
 export function productSwapsCacheKey(body: ProductSwapsRequest): string {
@@ -227,8 +225,7 @@ export function voiceWorkoutCacheKey(body: VoiceWorkoutParseRequest): string {
 
 export function cravingRecipeCacheKey(body: RecipeCravingRequest): string {
   const calBucket = body.targetCalories && body.targetCalories > 0 ? Math.round(body.targetCalories / 25) * 25 : 0;
-  // crv2: the dish asked for at a normal serving, not a stand-in.
-  return `crv2:${fnv1a32(
+  return `crv:${fnv1a32(
     JSON.stringify({
       p: normalizeName(body.prompt),
       m: body.mealType ?? "",

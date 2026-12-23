@@ -629,7 +629,7 @@ export function createFoodService(deps: {
       }
 
       // Tier-3 Text Fallback with normalized-hash global caching ($0 repeat hits, gated by paid eligibility).
-      const cacheKey = `text-decompose:v2:${normalizeName(description)}`;
+      const cacheKey = `text-decompose:${normalizeName(description)}`;
       type CachedTextDecompose = { mealName?: string; items: { name: string; grams: number }[] };
       let cached = await cache.get<CachedTextDecompose>(cacheKey, LOOKUP_MAX_AGE_MS);
       if (!cached && options?.allowModel) {
@@ -758,8 +758,8 @@ export function createFoodService(deps: {
       personal?: PersonalContext;
     }): Promise<{ hit: true; analysis: MealAnalysis } | { hit: false }> {
       const containersHash = containersHashOf(request.personal);
-      const shaKey = request.sha256 ? `photo-reply:v1:${request.sha256.toLowerCase()}:${containersHash}` : null;
-      const dHashKey = request.dHash ? `photo-dhash:v1:${request.dHash.toLowerCase()}:${containersHash}` : null;
+      const shaKey = request.sha256 ? `photo-reply:${request.sha256.toLowerCase()}:${containersHash}` : null;
+      const dHashKey = request.dHash ? `photo-dhash:${request.dHash.toLowerCase()}:${containersHash}` : null;
 
       let cachedReply = shaKey ? await cache.get<PhotoReply>(shaKey, LOOKUP_MAX_AGE_MS) : null;
       if (!cachedReply && dHashKey) {
@@ -802,10 +802,10 @@ export function createFoodService(deps: {
       const canCacheBytes = image.data.byteLength >= MIN_CACHEABLE_PHOTO_BYTES;
       const containersHash = containersHashOf(personal);
       const photoCacheKey = canCacheBytes
-        ? `photo-reply:v1:${createHash("sha256").update(image.data).digest("hex")}:${containersHash}`
+        ? `photo-reply:${createHash("sha256").update(image.data).digest("hex")}:${containersHash}`
         : null;
       const dHash = canCacheBytes ? computePhotoPerceptualHash(image.data) : null;
-      const photoDHashKey = dHash ? `photo-dhash:v1:${dHash}:${containersHash}` : null;
+      const photoDHashKey = dHash ? `photo-dhash:${dHash}:${containersHash}` : null;
 
       let cachedReply = photoCacheKey ? await cache.get<PhotoReply>(photoCacheKey, LOOKUP_MAX_AGE_MS) : null;
       if (!cachedReply && photoDHashKey) {
@@ -835,7 +835,12 @@ export function createFoodService(deps: {
 
       // 1. Barcode detected in the photo: resolve product from OpenFoodFacts.
       if ((first.kind === "barcode" || (first.detected.length === 0 && !first.label)) && first.barcode) {
-        const product = await lookupBarcode(first.barcode, locale).catch(() => null);
+        const product = await lookupBarcode(first.barcode, locale).catch((err: unknown) => {
+          if (!(err instanceof ApiError && err.code === "not_found")) {
+            console.warn("[foods] photo barcode lookup failed:", first.barcode, err);
+          }
+          return null;
+        });
         if (product && !product.noNutrition) {
           if (photoCacheKey && !fromCache) await cache.set(photoCacheKey, first);
           const count = first.label?.count ?? 1;

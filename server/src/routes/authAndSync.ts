@@ -11,6 +11,7 @@ import type {
   RevokeOtherSessionsResponse,
   SyncStateResponse,
 } from "../../../shared/api";
+import { isLocalDevOrigin } from "../net/devOrigin";
 import { registerBillingRoutes } from "./billingRoutes";
 import {
   getSessionUser,
@@ -165,10 +166,7 @@ function resolveOAuthRedirectUri(
   if (
     trimmed.startsWith("ripe://") ||
     trimmed.startsWith("exp://") ||
-    trimmed.startsWith("http://localhost:") ||
-    trimmed.startsWith("http://localhost/") ||
-    trimmed.startsWith("http://127.0.0.1:") ||
-    trimmed.startsWith("http://127.0.0.1/")
+    isLocalDevOrigin(trimmed)
   ) {
     return trimmed;
   }

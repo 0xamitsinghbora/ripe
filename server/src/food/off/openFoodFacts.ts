@@ -1,7 +1,12 @@
 import type { FdcRawNutrients, MacroNutrients } from "../../../../shared/domain";
 import { round1 } from "../../../../shared/math";
 import macrosToKcal from "../../../../shared/nutrition/macrosToKcal";
-import type { BarcodeProduct } from "../../../../shared/barcode";
+import { cleanBarcode, type BarcodeProduct } from "../../../../shared/barcode";
+
+const OPEN_FOOD_FACTS_PRODUCT_BASES = [
+  "https://world.openfoodfacts.org/api/v2/product",
+  "https://world.openfoodfacts.net/api/v2/product",
+] as const;
 
 function parseNum(value: unknown): number | undefined {
   if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
@@ -106,10 +111,7 @@ function extractMacrosPer100g(
   };
 }
 
-/** Strips everything but digits; returns "" for an unusable barcode. */
-export function cleanBarcode(barcode: string): string {
-  return barcode.trim().replace(/[^0-9]/g, "");
-}
+export { cleanBarcode };
 
 /**
  * Fetches a product by barcode from the Open Food Facts REST API v2
@@ -145,10 +147,7 @@ export async function fetchOpenFoodFactsProduct(
     "ingredients_text",
   ].join(",");
 
-  const endpoints = [
-    `https://world.openfoodfacts.org/api/v2/product/${clean}.json`,
-    `https://world.openfoodfacts.net/api/v2/product/${clean}.json`,
-  ];
+  const endpoints = OPEN_FOOD_FACTS_PRODUCT_BASES.map((base) => `${base}/${clean}.json`);
 
   for (const endpoint of endpoints) {
     try {

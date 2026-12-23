@@ -1,4 +1,4 @@
-import type { BarcodeProduct } from "@/shared/barcode";
+import { cleanBarcode, type BarcodeProduct } from "@/shared/barcode";
 import type { NutritionLabel } from "@/shared/nutritionLabel";
 
 /**
@@ -12,10 +12,7 @@ export type BarcodeStore = {
 
 export const BARCODE_CACHE_PREFIX = "off_product_";
 
-/** Strips non-digits from a scanned barcode. */
-export function cleanBarcode(barcode: string): string {
-  return barcode.trim().replace(/[^0-9]/g, "");
-}
+export { cleanBarcode };
 
 export function readCachedBarcode(store: BarcodeStore, barcode: string): BarcodeProduct | null {
   if (!barcode) return null;

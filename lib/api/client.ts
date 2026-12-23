@@ -76,6 +76,7 @@ import type {
   WorkoutProgressionResponse,
 } from "@/shared/api";
 import type { BarcodeProduct } from "@/shared/barcode";
+import { bytesToHex } from "@/shared/math";
 import type { DietPlan, DietPlanMeal, WorkoutPlan } from "@/shared/plans";
 import "../auth/secureTokenStorage";
 import { clearAuthSession, readAuthSession } from "../auth/sessionStore";
@@ -242,10 +243,6 @@ async function uploadToPresignedUrl(uploadUrl: string, photoUri: string): Promis
   if (!putRes.ok) {
     throw new Error(`Presigned PUT failed (${putRes.status})`);
   }
-}
-
-export function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 async function computeFileSha256(photoUri: string): Promise<string | undefined> {

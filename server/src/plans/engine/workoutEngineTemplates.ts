@@ -5,6 +5,7 @@
 import { WORKOUT_INJURIES, type WorkoutInjury } from "../../../../shared/domain";
 import type { WorkoutPlanRequest } from "../../../../shared/api";
 import { ALL_EQUIPMENT, type Equipment, type LibraryExercise, type Level } from "../../../../shared/planning/exerciseLibrary";
+import { clampInt } from "../../../../shared/math";
 
 export const WORKOUT_ENGINE_VERSION = 1;
 
@@ -263,8 +264,5 @@ export function findLastIndex<T>(items: T[], predicate: (item: T, index: number)
   return -1;
 }
 
-export function clampInt(value: number, min: number, max: number, fallback: number): number {
-  if (!Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, Math.round(value)));
-}
+export { clampInt };
 

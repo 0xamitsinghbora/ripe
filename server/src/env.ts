@@ -16,7 +16,7 @@ const optionalBool = (defaultVal?: boolean) =>
       return v === "true" || v === "1";
     });
 
-const DEV_FALLBACK_AUTH_SECRET = "ripe-local-dev-auth-secret-change-in-production-32bytes";
+const TEST_FALLBACK_AUTH_SECRET = "ripe-test-auth-secret-not-for-dev-or-prod-32bytes";
 
 const EnvSchema = z.object({
   NODE_ENV: z
@@ -222,8 +222,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
       "DATABASE_URL is required (start Postgres with `docker compose up -d` and set DATABASE_URL in server/.env)",
     );
   }
-  if (env.NODE_ENV === "production" && authRequired && !env.BETTER_AUTH_SECRET) {
-    throw new Error("BETTER_AUTH_SECRET is required in production when AUTH_REQUIRED=true");
+  if (env.NODE_ENV !== "test" && (env.NODE_ENV !== "production" || authRequired) && !env.BETTER_AUTH_SECRET) {
+    throw new Error("BETTER_AUTH_SECRET is required in development and production");
   }
   if (env.PHOTO_STORAGE === "s3" && (!env.S3_BUCKET || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY)) {
     throw new Error("PHOTO_STORAGE=s3 requires S3_BUCKET, S3_ACCESS_KEY_ID, and S3_SECRET_ACCESS_KEY");
@@ -250,7 +250,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
     ...env,
     AUTH_REQUIRED: authRequired,
     RUN_MIGRATIONS_ON_BOOT: env.RUN_MIGRATIONS_ON_BOOT ?? env.NODE_ENV !== "production",
-    BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET ?? DEV_FALLBACK_AUTH_SECRET,
+    BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET ?? TEST_FALLBACK_AUTH_SECRET,
     BETTER_AUTH_URL: env.BETTER_AUTH_URL ?? `http://localhost:${env.PORT}`,
     CORS_ORIGINS: corsOrigins,
     OTA_ENABLED: otaEnabled,

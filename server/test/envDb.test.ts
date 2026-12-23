@@ -11,18 +11,24 @@ describe("database config", () => {
   });
 
   test("rejects non-postgres DATABASE_URL values", () => {
-    assert.throws(() => loadEnv({ DATABASE_URL: "mysql://localhost:3306/ripe" }), /postgres/);
+    assert.throws(() => loadEnv({ NODE_ENV: "test", DATABASE_URL: "mysql://localhost:3306/ripe" }), /postgres/);
   });
 
   test("accepts postgres:// and postgresql:// URLs", () => {
     assert.equal(
-      loadEnv({ DATABASE_URL: "postgres://ripe:ripe@localhost:5432/ripe" }).DATABASE_URL,
+      loadEnv({ NODE_ENV: "test", DATABASE_URL: "postgres://ripe:ripe@localhost:5432/ripe" }).DATABASE_URL,
       "postgres://ripe:ripe@localhost:5432/ripe",
     );
     assert.equal(
-      loadEnv({ DATABASE_URL: "postgresql://ripe:ripe@localhost:5432/ripe" }).DATABASE_URL,
+      loadEnv({ NODE_ENV: "test", DATABASE_URL: "postgresql://ripe:ripe@localhost:5432/ripe" }).DATABASE_URL,
       "postgresql://ripe:ripe@localhost:5432/ripe",
     );
+  });
+
+  test("requires BETTER_AUTH_SECRET in development and production", () => {
+    const dbUrl = "postgres://ripe:ripe@localhost:5432/ripe";
+    assert.throws(() => loadEnv({ NODE_ENV: "development", DATABASE_URL: dbUrl }), /BETTER_AUTH_SECRET/);
+    assert.throws(() => loadEnv({ NODE_ENV: "production", DATABASE_URL: dbUrl }), /BETTER_AUTH_SECRET/);
   });
 
   test("openDb fails when databaseUrl is empty", async () => {
@@ -31,13 +37,20 @@ describe("database config", () => {
 
   test("EVERYONE_PRO is on until it is set to false", () => {
     const dbUrl = "postgres://ripe:ripe@localhost:5432/ripe";
-    assert.equal(loadEnv({ DATABASE_URL: dbUrl }).EVERYONE_PRO, true);
-    assert.equal(loadEnv({ DATABASE_URL: dbUrl, EVERYONE_PRO: "false" }).EVERYONE_PRO, false);
+    assert.equal(loadEnv({ NODE_ENV: "test", DATABASE_URL: dbUrl }).EVERYONE_PRO, true);
+    assert.equal(loadEnv({ NODE_ENV: "test", DATABASE_URL: dbUrl, EVERYONE_PRO: "false" }).EVERYONE_PRO, false);
   });
 
   test("AUTH_REQUIRED defaults to true in production and false otherwise", () => {
     const dbUrl = "postgres://ripe:ripe@localhost:5432/ripe";
-    assert.equal(loadEnv({ NODE_ENV: "development", DATABASE_URL: dbUrl }).AUTH_REQUIRED, false);
+    assert.equal(
+      loadEnv({
+        NODE_ENV: "development",
+        DATABASE_URL: dbUrl,
+        BETTER_AUTH_SECRET: "dev-secret-at-least-32-bytes-long!!",
+      }).AUTH_REQUIRED,
+      false,
+    );
     assert.equal(
       loadEnv({
         NODE_ENV: "production",

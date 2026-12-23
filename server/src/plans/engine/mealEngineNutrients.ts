@@ -3,7 +3,7 @@
  */
 import type { MacroNutrients } from "../../../../shared/domain";
 import type { DietPlanMealFood } from "../../../../shared/plans";
-import { addNutrients, emptyNutrients, FIBER_PER_1000_KCAL, LIFESTYLE_FIBER_PER_1000_KCAL, pairedAminoTargets, PLAN_NUTRIENTS, FOOD_SODIUM_MAX_MG, PREBIOTIC_MIN_G, type NutrientTargets, type PlanNutrientKey, type PlanNutrients } from "../../../../shared/plans/nutrients";
+import { addPlanNutrientsInPlace, emptyNutrients, FIBER_PER_1000_KCAL, LIFESTYLE_FIBER_PER_1000_KCAL, pairedAminoTargets, PLAN_NUTRIENTS, FOOD_SODIUM_MAX_MG, PREBIOTIC_MIN_G, type NutrientTargets, type PlanNutrientKey, type PlanNutrients } from "../../../../shared/plans/nutrients";
 import { adaptationStateForWeek, rampedFiberBand, rampedFiberPer1000Kcal } from "../../../../shared/plans/adaptation";
 import { FORTIFIABLE } from "../../../../shared/plans/foodNutrients";
 import type { FoodTemplate } from "../../../../shared/plans/regionalDatabases";
@@ -115,7 +115,7 @@ export const LIMIT_KEYS: PlanNutrientKey[] = [
 /** A sized day's tracked nutrients. */
 export function nutrientsOfItems(items: readonly Item[]): PlanNutrients {
   const nutrients = emptyNutrients();
-  for (const it of items) addNutrients(nutrients, foodNutrients(it.food), it.grams);
+  for (const it of items) addPlanNutrientsInPlace(nutrients, foodNutrients(it.food), it.grams);
   return nutrients;
 }
 

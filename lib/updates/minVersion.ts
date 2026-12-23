@@ -6,6 +6,9 @@ import * as api from "@/lib/api/client";
 import { storage } from "@/lib/storage/mmkv";
 import { HOUR_MS } from "@/shared/math";
 
+const PLAY_STORE_URL_BASE = "https://play.google.com/store/apps/details?id=";
+const APP_STORE_URL_BASE = "https://apps.apple.com/app/id";
+
 /**
  * Forced update. The server's /health reports the oldest app version still
  * allowed to run (MIN_APP_VERSION); an older native build shows a blocking
@@ -90,9 +93,9 @@ export function useUpdateRequired(): boolean {
 export function storeUrl(): string | null {
   if (Platform.OS === "android") {
     const id = Application.applicationId ?? "";
-    return id ? `https://play.google.com/store/apps/details?id=${id}` : null;
+    return id ? `${PLAY_STORE_URL_BASE}${id}` : null;
   }
   const extra: Record<string, unknown> | undefined = Constants.expoConfig?.extra;
   const appStoreId = extra?.appStoreId;
-  return typeof appStoreId === "string" && appStoreId ? `https://apps.apple.com/app/id${appStoreId}` : null;
+  return typeof appStoreId === "string" && appStoreId ? `${APP_STORE_URL_BASE}${appStoreId}` : null;
 }

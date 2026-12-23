@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -7,6 +7,7 @@ import { and, eq, inArray, like, lt } from "drizzle-orm";
 import { first, one, type Db } from "../db/client";
 import { photoBlobs, photos } from "../db/schema";
 import { ApiError } from "../http";
+import { createS3Client, type S3Config } from "./s3";
 
 const MAX_PHOTO_BYTES = 12 * 1024 * 1024;
 const PRESIGN_TTL_SECONDS = 300;
@@ -15,30 +16,7 @@ export const PHOTO_RETENTION_MS = PHOTO_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
 export { MAX_PHOTO_BYTES };
 
-export type S3PhotoConfig = {
-  endpoint?: string;
-  /** Optional public URL used in presigned URLs returned to clients (defaults to `endpoint`). */
-  publicEndpoint?: string;
-  region: string;
-  bucket: string;
-  accessKeyId: string;
-  secretAccessKey: string;
-  forcePathStyle?: boolean;
-};
-
-function makeS3Client(config: S3PhotoConfig, endpointOverride?: string): S3Client {
-  return new S3Client({
-    region: config.region,
-    endpoint: endpointOverride ?? config.endpoint,
-    forcePathStyle: config.forcePathStyle ?? Boolean(config.endpoint),
-    requestChecksumCalculation: "WHEN_REQUIRED",
-    responseChecksumValidation: "WHEN_REQUIRED",
-    credentials: {
-      accessKeyId: config.accessKeyId,
-      secretAccessKey: config.secretAccessKey,
-    },
-  });
-}
+export type S3PhotoConfig = S3Config;
 
 /**
  * Meal photo storage. Metadata lives in `photos`; bytes go to S3/R2
@@ -47,8 +25,8 @@ function makeS3Client(config: S3PhotoConfig, endpointOverride?: string): S3Clien
 export function createPhotoStore(deps: { db: Db; directory?: string; s3?: S3PhotoConfig }) {
   const { db, directory, s3 } = deps;
   const fileOf = (dir: string, photoId: string) => path.join(dir, `${photoId}.img`);
-  const s3Client = s3 ? makeS3Client(s3) : null;
-  const s3PresignClient = s3 ? makeS3Client(s3, s3.publicEndpoint ?? s3.endpoint) : null;
+  const s3Client = s3 ? createS3Client(s3) : null;
+  const s3PresignClient = s3 ? createS3Client(s3, s3.publicEndpoint ?? s3.endpoint) : null;
 
   return {
     async save(bytes: Uint8Array, contentType: string, userId?: string): Promise<string> {
@@ -171,7 +149,9 @@ export function createPhotoStore(deps: { db: Db; directory?: string; s3?: S3Phot
           if (s3 && s3Client && row.storageKey) {
             await s3Client
               .send(new DeleteObjectCommand({ Bucket: s3.bucket, Key: row.storageKey }))
-              .catch(() => undefined);
+              .catch((err: unknown) => {
+                console.warn("[photos] failed to delete S3 object:", row.storageKey, err);
+              });
           } else if (directory) {
             await rm(fileOf(directory, row.id), { force: true }).catch(() => undefined);
           }
@@ -195,7 +175,11 @@ export function createPhotoStore(deps: { db: Db; directory?: string; s3?: S3Phot
       await Promise.all(
         expired.map(async (row) => {
           if (s3 && s3Client && row.storageKey) {
-            await s3Client.send(new DeleteObjectCommand({ Bucket: s3.bucket, Key: row.storageKey })).catch(() => undefined);
+            await s3Client
+              .send(new DeleteObjectCommand({ Bucket: s3.bucket, Key: row.storageKey }))
+              .catch((err: unknown) => {
+                console.warn("[photos] failed to delete expired S3 object:", row.storageKey, err);
+              });
           } else if (directory) {
             await rm(fileOf(directory, row.id), { force: true }).catch(() => undefined);
           }

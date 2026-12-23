@@ -6,6 +6,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import type { AuthProvidersResponse, MeResponse } from "@/shared/api";
+import { bytesToHex } from "@/shared/math";
 import {
   getAnalyticsCorrelationHeaders,
   identifyAnalyticsUser,
@@ -13,7 +14,7 @@ import {
   trackEvent,
 } from "../analytics";
 import * as api from "../api/client";
-import { bytesToHex, getAttestationHeaders, notifySessionExpired } from "../api/client";
+import { getAttestationHeaders, notifySessionExpired } from "../api/client";
 import { apiConfig } from "../api/config";
 import { ApiRequestError } from "../api/errors";
 import { timeoutSignal } from "../api/timeout";
@@ -168,7 +169,9 @@ async function finalizeSession(params: {
 
   const rcIdentified = await identifyPurchasesUser(session.user.id);
   if (rcIdentified) {
-    await api.syncBillingEntitlement({ source: "revenuecat" }).catch(() => undefined);
+    await api.syncBillingEntitlement({ source: "revenuecat" }).catch((err: unknown) => {
+      console.warn("[auth] failed to sync RevenueCat entitlement:", err);
+    });
   }
   let me: MeResponse | undefined;
   try {

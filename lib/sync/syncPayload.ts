@@ -274,9 +274,7 @@ export function applySyncPayload(store: StorageLike, remote: SyncStateResponse):
     if (Array.isArray(ml.meals)) store.set("meals", JSON.stringify(ml.meals));
     if (Array.isArray(ml.mealItems)) store.set("meal_items", JSON.stringify(ml.mealItems));
   }
-  if (Array.isArray(remote.workoutLogs)) {
-    store.set("workout_history", JSON.stringify(remote.workoutLogs));
-  } else if (remote.workoutLogs && typeof remote.workoutLogs === "object") {
+  if (remote.workoutLogs && typeof remote.workoutLogs === "object" && !Array.isArray(remote.workoutLogs)) {
     const wl = remote.workoutLogs as { history?: unknown; routines?: unknown };
     if (Array.isArray(wl.history)) store.set("workout_history", JSON.stringify(wl.history));
     if (Array.isArray(wl.routines)) store.set("workout_routines", JSON.stringify(wl.routines));

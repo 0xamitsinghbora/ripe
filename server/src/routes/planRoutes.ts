@@ -154,7 +154,7 @@ export function registerPlanRoutes(app: Hono, ctx: AppRouteContext) {
       return c.json<ParsePlanConstraintsResponse>(deterministic);
     }
     try {
-      const cacheKey = `plan-constraints:v1:${fnv1a32(normalizeName(note))}`;
+      const cacheKey = `plan-constraints:${fnv1a32(normalizeName(note))}`;
       const cached = await coalesceLookup<ParsePlanConstraintsResponse | null>(
         cache,
         cacheKey,

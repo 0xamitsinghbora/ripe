@@ -21,6 +21,11 @@ export type BarcodeProduct = {
   cachedAt: number;
 };
 
+/** Strips everything except digits; returns "" for an unusable barcode. */
+export function cleanBarcode(barcode: string): string {
+  return barcode.trim().replace(/[^0-9]/g, "");
+}
+
 /** Converts a barcode product to the domain Food model. */
 export function barcodeProductToFood(product: BarcodeProduct): Food {
   return {
