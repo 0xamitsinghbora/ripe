@@ -3,7 +3,7 @@
 Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.md`).
 
 - **Last updated:** 2026-12-23
-- **Open:** 30 (`P0`: 3, `P1`: 10, `P2`: 11, `P3`: 6) · **Deferred:** 0
+- **Open:** 29 (`P0`: 3, `P1`: 10, `P2`: 10, `P3`: 6) · **Deferred:** 0
 
 ## P0
 
@@ -41,7 +41,6 @@ Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.
 | [ISSUE-0127](./issue-0127.md) | **P2** | `open` | Concurrent traffic | Single-core saturation on `/v1/analyze/text` (222 RPS cap, p99 8.35 s) & mixed traffic (p99 11.6 s) |
 | [ISSUE-0128](./issue-0128.md) | **P2** | `open` | Day 365–1,000+ users | Duplicated `nutrientsPer100g` bloat (3.68 MB = 58% of sync) & uncached `useMealDayBuckets` (36.5 ms V8) |
 | [ISSUE-0133](./issue-0133.md) | **P2** | `in_progress` | Skin-concern users | Skin Sense integration (Phase 1: routine tracker, reaction step-down, INCI scanner, `(skin)` hub + You/Today cards) |
-| [ISSUE-0138](./issue-0138.md) | **P2** | `open` | Male – Day 1 Onboarding | Recomposition reveal shows conflicting pace (`0.5 kg/wk`) and timeline (`7–12 months` for 3 kg) |
 | [ISSUE-0139](./issue-0139.md) | **P2** | `open` | Female – Day 1 (Sensitive) | Sensitive skin routine with no actives still shows `"Pause the newest active"` reaction card |
 
 ## P3
