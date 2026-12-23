@@ -11,6 +11,7 @@ import HomeMiniCards from "@/components/home/HomeMiniCards";
 import HomeQuickLog from "@/components/home/HomeQuickLog";
 import HomeRecentlyLogged from "@/components/home/HomeRecentlyLogged";
 import HomeWorkoutCard from "@/components/home/HomeWorkoutCard";
+import SkinTodayCard from "@/components/skin/SkinTodayCard";
 import { useTabScreenBottomInset } from "@/components/tabs/constants";
 import OfflineNote from "@/components/ui/OfflineNote";
 import SafeArea from "@/components/ui/SafeArea";
@@ -150,6 +151,7 @@ export default function HomeScreen() {
               {isLate ? <HomeBreakfastCard now={now} /> : null}
               {isToday && !isLate && next ? <HomeMealPlanCard next={next} /> : null}
               {isToday && !isLate ? <HomeWorkoutCard /> : null}
+              {isToday && !isLate ? <SkinTodayCard /> : null}
               <HomeRecentlyLogged
                 key={selectedDate.getTime()}
                 meals={dayMeals}

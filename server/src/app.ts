@@ -24,6 +24,7 @@ import { registerLegalRoutes } from "./routes/legal";
 import { registerMealRoutes } from "./routes/mealRoutes";
 import { registerPlanRoutes } from "./routes/planRoutes";
 import type { AppRouteContext } from "./routes/routeContext";
+import { registerSkinRoutes } from "./routes/skinRoutes";
 import { registerUpdatesRoutes } from "./routes/updatesRoutes";
 import type { ServerAnalytics } from "./services/analytics";
 import type { BillingProviderConfig } from "./services/billing";
@@ -31,6 +32,7 @@ import type { LookupCache } from "./services/cache";
 import { checkAndConsumeAiQuota, checkGlobalDailyAiBudget, getEveryonePro, getQuotaSnapshot } from "./services/entitlements";
 import type { FoodService } from "./services/foods";
 import type { PhotoStore } from "./services/photos";
+import { createProgressPhotoStore, type ProgressPhotoStore } from "./services/progressPhotos";
 import { createRecipeService, type FetchRecipePage } from "./services/recipes";
 import type { ServerSentry } from "./services/sentry";
 import type { ValkeyClient } from "./services/valkey";
@@ -41,6 +43,7 @@ type AppDeps = {
   ai: Ai;
   foods: FoodService;
   photos: PhotoStore;
+  progressPhotos?: ProgressPhotoStore;
   auth: RipeAuth;
   valkey?: ValkeyClient | null;
   authRequired?: boolean;
@@ -80,6 +83,7 @@ type AppDeps = {
 
 export function createApp(deps: AppDeps) {
   const { foods, photos, ai, db, cache, valkey, analytics, sentry, auth } = deps;
+  const progressPhotos = deps.progressPhotos ?? createProgressPhotoStore({ db });
   const recipes = createRecipeService({
     ai,
     cache,
@@ -270,6 +274,7 @@ export function createApp(deps: AppDeps) {
     db,
     valkey,
     photos,
+    progressPhotos,
     authRequired: deps.authRequired,
     authSecret: deps.authSecret,
     authProviders: deps.authProviders,
@@ -324,6 +329,7 @@ export function createApp(deps: AppDeps) {
     ai,
     foods,
     photos,
+    progressPhotos,
     auth,
     cache,
     analytics,
@@ -346,6 +352,7 @@ export function createApp(deps: AppDeps) {
   registerMealRoutes(app, routeContext);
   registerPlanRoutes(app, routeContext);
   registerCoachingRoutes(app, routeContext);
+  registerSkinRoutes(app, routeContext);
 
   return app;
 }

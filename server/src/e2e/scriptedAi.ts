@@ -8,6 +8,8 @@ import {
   PHOTO_SCHEMA,
   PRODUCT_SWAPS_SCHEMA,
   RECIPE_SCHEMA,
+  SKIN_OCR_SCHEMA,
+  SKIN_PHOTO_SCHEMA,
 } from "../ai/schemas";
 import { ApiError } from "../http";
 import { E2E_BATCH_PREP, E2E_COACH_ANSWER, E2E_CRAVING, E2E_MENU_SCAN, E2E_PHOTO, E2E_PRODUCT_SWAPS, E2E_RECIPE } from "./fixtures";
@@ -27,6 +29,26 @@ export function createScriptedAi(): Ai {
     [CRAVING_RECIPE_SCHEMA, E2E_CRAVING],
     [CRAVING_OR_IMPORT_RECIPE_SCHEMA, E2E_CRAVING],
     [BATCH_PREP_SCHEMA, E2E_BATCH_PREP],
+    [
+      SKIN_PHOTO_SCHEMA,
+      {
+        photoQuality: "ok",
+        observations: {
+          oiliness: "mild",
+          dryness: "none",
+          visibleBreakouts: "mild",
+          redness: "none",
+          unevenTone: "none",
+        },
+        suggestedConcerns: ["acne"],
+        summary: "Mild shine and a few visible blemishes in even daylight.",
+        redFlags: [],
+      },
+    ],
+    [
+      SKIN_OCR_SCHEMA,
+      { ingredients: ["Aqua", "Glycerin", "Niacinamide", "Panthenol", "Ceramide NP"] },
+    ],
   ]);
   return {
     json(_prompt, options) {

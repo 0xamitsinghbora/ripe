@@ -98,6 +98,8 @@ const EnvSchema = z.object({
   S3_FORCE_PATH_STYLE: optionalBool(false),
   /** Dedicated S3/R2 bucket for self-hosted OTA bundles & assets (no expiry rule!). */
   S3_OTA_BUCKET: optional(z.string()),
+  /** Dedicated S3/R2 bucket for persistent skin & body progress photos (no 7-day expiry!). */
+  S3_PROGRESS_BUCKET: optional(z.string()),
   /** Enables self-hosted expo-updates Protocol v1 routes at `/updates/*`. */
   OTA_ENABLED: optionalBool(false),
   /** Bearer token required by `/updates/admin/*` publish endpoints (fail closed if unset). */
@@ -162,7 +164,7 @@ export type ServerEnv = Omit<
   CORS_ORIGINS: string[];
   OTA_ENABLED: boolean;
   /** Absolute paths derived from DATA_DIR. */
-  paths: { data: string; food: string; recipes: string; photos: string; ota: string };
+  paths: { data: string; food: string; recipes: string; photos: string; progressPhotos: string; ota: string };
 };
 
 /**
@@ -242,6 +244,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
       food: path.join(data, "food"),
       recipes: path.join(data, "recipes"),
       photos: path.join(data, "photos"),
+      progressPhotos: path.join(data, "progress-photos"),
       ota: path.join(data, "ota"),
     },
   };

@@ -5,6 +5,7 @@ import type { Ai } from "../ai/model";
 import type { LookupCache } from "../services/cache";
 import type { FoodService } from "../services/foods";
 import type { PhotoStore } from "../services/photos";
+import type { ProgressPhotoStore } from "../services/progressPhotos";
 import type { RecipeService } from "../services/recipes";
 import type { ServerAnalytics } from "../services/analytics";
 import type { ValkeyClient } from "../services/valkey";
@@ -14,6 +15,7 @@ export type AppRouteContext = {
   ai: Ai;
   foods: FoodService;
   photos: PhotoStore;
+  progressPhotos: ProgressPhotoStore;
   auth: RipeAuth;
   cache: LookupCache;
   analytics?: ServerAnalytics;

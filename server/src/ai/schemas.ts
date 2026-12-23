@@ -9,7 +9,7 @@
  */
 
 import { VOICE_WORKOUT_SET_TYPES } from "../../../shared/api";
-import { WEIGHT_UNITS } from "../../../shared/domain";
+import { SKIN_CONCERNS, WEIGHT_UNITS } from "../../../shared/domain";
 import { HOUSEHOLD_UNITS, REFERENCE_KINDS, SCALE_UNITS } from "../food/meal/photoPortions";
 
 /** A JSON Schema object, as sent to the provider. */
@@ -293,4 +293,34 @@ export const COACH_ANSWER_SCHEMA = object(
     followUps: arrayOf(STRING, "Up to 3 short next questions, in the user's voice."),
   },
   ["answer"]
+);
+
+const SKIN_BAND_ENUM = enumOf(["none", "mild", "moderate", "noticeable"]);
+
+export const SKIN_PHOTO_SCHEMA = object(
+  {
+    photoQuality: enumOf(["ok", "dark", "blurry", "no_face", "occluded"]),
+    qualityHint: STRING,
+    observations: object(
+      {
+        oiliness: SKIN_BAND_ENUM,
+        dryness: SKIN_BAND_ENUM,
+        visibleBreakouts: SKIN_BAND_ENUM,
+        redness: SKIN_BAND_ENUM,
+        unevenTone: SKIN_BAND_ENUM,
+      },
+      ["oiliness", "dryness", "visibleBreakouts", "redness", "unevenTone"],
+    ),
+    suggestedConcerns: arrayOf(enumOf(SKIN_CONCERNS)),
+    summary: STRING,
+    redFlags: STRINGS,
+  },
+  ["photoQuality", "summary", "redFlags"],
+);
+
+export const SKIN_OCR_SCHEMA = object(
+  {
+    ingredients: arrayOf(STRING, "INCI ingredient names read verbatim from the label."),
+  },
+  ["ingredients"],
 );

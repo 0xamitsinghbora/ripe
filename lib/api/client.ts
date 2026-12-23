@@ -58,6 +58,10 @@ import type {
   MealFeasibilityResult,
   PersonalContext,
   PhotoAnalysis,
+  SkinCheckInsResponse,
+  SkinIngredientAnalysisResponse,
+  SkinPhotoAnalysisResponse,
+  SkinPhotoZone,
   PhotoHashCheckResponse,
   SyncEntitlementRequest,
   SyncEntitlementResponse,
@@ -702,6 +706,69 @@ export function putSyncState(body: SyncStatePayload): Promise<SyncStateResponse>
 export function photoSource(photoId: string): { uri: string; headers?: Record<string, string> } {
   const session = readAuthSession(storage);
   const path = `/v1/photos/${photoId}`;
+  const headers: Record<string, string> = {
+    ...getSyncAttestationHeaders(path),
+    ...(session?.token ? { Authorization: `Bearer ${session.token}` } : {}),
+  };
+  return {
+    uri: `${apiConfig.baseUrl}${path}`,
+    ...(Object.keys(headers).length > 0 ? { headers } : {}),
+  };
+}
+
+// --- Skin Sense (Phase 2) -----------------------------------------------------
+
+export function analyzeSkinPhoto(input: {
+  photoUri: string;
+  zone: SkinPhotoZone;
+  currentConcerns: readonly string[];
+}): Promise<SkinPhotoAnalysisResponse> {
+  const form = new FormData();
+  form.append("photo", { uri: input.photoUri, type: "image/jpeg", name: "skin.jpg" } as unknown as Blob);
+  form.append("zone", input.zone);
+  form.append("currentConcerns", JSON.stringify(input.currentConcerns));
+  return request<SkinPhotoAnalysisResponse>("/v1/skin/analyze/photo", {
+    form,
+    timeoutMs: apiConfig.uploadTimeoutMs,
+  });
+}
+
+export function analyzeSkinIngredientsPhoto(input: {
+  photoUri: string;
+  concerns: readonly string[];
+  maternity?: boolean;
+  routineActiveKeys?: readonly string[];
+}): Promise<SkinIngredientAnalysisResponse> {
+  const form = new FormData();
+  form.append("photo", { uri: input.photoUri, type: "image/jpeg", name: "inci.jpg" } as unknown as Blob);
+  form.append("concerns", JSON.stringify(input.concerns));
+  if (input.maternity) form.append("maternity", "true");
+  if (input.routineActiveKeys?.length) {
+    form.append("routineActiveKeys", JSON.stringify(input.routineActiveKeys));
+  }
+  return request<SkinIngredientAnalysisResponse>("/v1/skin/analyze/ingredients", {
+    form,
+    timeoutMs: apiConfig.uploadTimeoutMs,
+  });
+}
+
+export function getSkinCheckIns(limit = 20): Promise<SkinCheckInsResponse> {
+  return request<SkinCheckInsResponse>(`/v1/skin/check-ins?limit=${encodeURIComponent(String(limit))}`);
+}
+
+export function deleteSkinCheckIn(id: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(`/v1/skin/check-ins/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+/** Private authenticated image source for persistent progress photos (skin & body). */
+export function progressPhotoSource(progressPhotoId: string): {
+  uri: string;
+  headers?: Record<string, string>;
+} {
+  const session = readAuthSession(storage);
+  const path = `/v1/progress-photos/${progressPhotoId}`;
   const headers: Record<string, string> = {
     ...getSyncAttestationHeaders(path),
     ...(session?.token ? { Authorization: `Bearer ${session.token}` } : {}),

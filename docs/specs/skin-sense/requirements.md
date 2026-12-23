@@ -1,8 +1,8 @@
 # Requirements Spec — Skin Sense (Integrated Skincare in Ripe)
 
-> **Status:** `Draft`
+> **Status:** `Implemented (Phase 1 & Phase 2)`
 > **Origin:** Transferred and expanded from `docs/skin-sense/TODO.md` (photo/condition check-in, skincare routine, product suggestions)
-> **Issue(s):** Assign `ISSUE-XXXX` upon approval (see `docs/issues/TRACKER.md`)
+> **Issue(s):** `ISSUE-0133` (see `docs/issues/TRACKER.md`)
 > **Owner:** Product & Engineering · **Created:** `2026-12-23` · **Last Updated:** `2026-12-23`
 > **Related Docs:** [HLD](./hld.md) · [LLD](./lld.md)
 
@@ -125,7 +125,7 @@ Reference baseline targets in [`docs/architecture/HLD.md`](../architecture/HLD.m
 
 > **Hard gate:** Do **not** begin implementation or alter `shared/skin/`, `server/`, or `app/` code until a human signs off below.
 
-- **Reviewer:** `<name>`
-- **Decision:** `[ ] Approved` · `[ ] Approved with changes` · `[ ] Needs revision`
-- **Date:** `YYYY-MM-DD`
-- **Notes / Constraints Confirmed:** `<comments>`
+- **Reviewer:** Project Owner (via session approval)
+- **Decision:** `[x] Approved` · `[ ] Approved with changes` · `[ ] Needs revision`
+- **Date:** `2026-12-23`
+- **Notes / Constraints Confirmed:** Phase 1 approved first (deterministic routine tracker, 2-week ramp & reaction step-down, INCI dictionary & offline pasted-text scanner, product specs, dedicated `(skin)` hub + `You` and `Today` cards). Phase 2 (persistent `ripe-progress` bucket, Drizzle migration, `/v1/skin/*` API, Gemini photo check-in + OCR, progress timeline, and live evals) follows on top of Phase 1.

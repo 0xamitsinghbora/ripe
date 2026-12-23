@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SKIN_CONCERNS, type SkinConcern } from "../domain";
-import { skinRoutine, type SkinRoutine } from "./skinRoutine";
+import { rampStatusFor, skinRoutine, stepDownRoutine, type SkinRoutine } from "./skinRoutine";
 
 const hasRetinoid = (r: SkinRoutine) =>
   [...r.am, ...r.pm, ...r.notes.map((label) => ({ label, detail: "" }))].some((s) =>
@@ -108,4 +108,64 @@ void test("maternity swaps salicylic acid and benzoyl peroxide for azelaic acid 
   assert.doesNotMatch(pmText, /salicylic|benzoyl/i);
   assert.match(pmText, /azelaic acid/i);
   assert.ok(mat.notes.some((n) => /doctor.*pregnant or breastfeeding/i.test(n)));
+});
+
+void test("climate hint and owned products enrich routine steps without breaking invariants", () => {
+  const r = skinRoutine(["acne"], {
+    climate: "humid",
+    ownedProducts: [
+      { id: "1", stepKind: "cleanser", label: "My Gentle Gel Wash", startedAt: "2026-12-01T00:00:00Z" },
+    ],
+  });
+  assertInvariants(r, "acne+humid+owned");
+  assert.equal(r.am[0].ownedLabel, "My Gentle Gel Wash");
+  assert.ok(r.notes.some((n) => /humid/i.test(n)));
+
+  const dryR = skinRoutine(["dry"], { climate: "dry" });
+  assertInvariants(dryR, "dry+dryClimate");
+  assert.ok(dryR.notes.some((n) => /damp skin/i.test(n)));
+});
+
+void test("stepDownRoutine pauses the most recently introduced active safely", () => {
+  const res = stepDownRoutine(["acne"], {
+    reaction: "stinging",
+    ownedProducts: [
+      {
+        id: "old",
+        stepKind: "treatment",
+        label: "Niacinamide",
+        activeKey: "niacinamide",
+        startedAt: "2026-11-01T00:00:00Z",
+      },
+      {
+        id: "new",
+        stepKind: "treatment",
+        label: "Salicylic acid",
+        activeKey: "salicylic_acid",
+        startedAt: "2026-12-20T00:00:00Z",
+      },
+    ],
+  });
+  assert.equal(res.pausedActive, "salicylic_acid");
+  assert.ok(res.nextPausedActives.includes("salicylic_acid"));
+  assert.equal(res.routine.isSteppedDown, true);
+  assert.equal(res.routine.pm.some((s) => s.activeKey === "salicylic_acid"), false);
+  assertInvariants(res.routine, "stepped-down-acne");
+});
+
+void test("stepDownRoutine handles sensitive/no-active routine without crashing", () => {
+  const res = stepDownRoutine(["sensitive"], { reaction: "redness" });
+  assert.equal(res.pausedActive, null);
+  assert.equal(res.routine.isSteppedDown, true);
+  assert.equal(res.routine.am.some((s) => s.kind === "treatment"), false);
+  assert.equal(res.routine.pm.some((s) => s.kind === "treatment"), false);
+  assertInvariants(res.routine, "stepped-down-sensitive");
+});
+
+void test("rampStatusFor tracks patch-test, 14-day ramp, and settled phases", () => {
+  const base = Date.parse("2026-12-23T12:00:00Z");
+  assert.equal(rampStatusFor("2026-12-23T06:00:00Z", base).phase, "patch_test");
+  assert.equal(rampStatusFor("2026-12-18T12:00:00Z", base).phase, "ramp");
+  assert.equal(rampStatusFor("2026-12-18T12:00:00Z", base).daysRemaining, 9);
+  assert.equal(rampStatusFor("2026-12-01T12:00:00Z", base).phase, "settled");
 });

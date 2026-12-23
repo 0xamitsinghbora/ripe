@@ -7,6 +7,7 @@ import ProfilePlanRows from "@/components/profile/ProfilePlanRows";
 import ProfileQuickLog from "@/components/profile/ProfileQuickLog";
 import ProfileSettingsRows from "@/components/profile/ProfileSettingsRows";
 import ProfileTargets from "@/components/profile/ProfileTargets";
+import SkinProfileCard from "@/components/skin/SkinProfileCard";
 import { useTabScreenBottomInset } from "@/components/tabs/constants";
 import EmptyState from "@/components/ui/EmptyState";
 import SafeArea from "@/components/ui/SafeArea";
@@ -48,6 +49,7 @@ export default function ProfileScreen() {
           />
         )}
         <ProfileSettingsRows data={data} now={now} />
+        <SkinProfileCard data={data} />
         <ProfileAccountRows />
       </ScrollView>
     </SafeArea>

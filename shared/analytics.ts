@@ -137,6 +137,28 @@ export type AnalyticsEventMap = {
     count: number;
     concerns: SkinConcern[];
   };
+  skin_routine_step_logged: {
+    period: "am" | "pm";
+    step_kind: string;
+    completed: boolean;
+    completed_count: number;
+    total_count: number;
+  };
+  skin_product_scanned: {
+    method: "rules" | "ocr_plus_rules";
+    recognized_count: number;
+    caution_level: "low" | "moderate" | "high";
+    has_maternity_flag: boolean;
+    has_conflict: boolean;
+  };
+  skin_reaction_logged: {
+    kind: "stinging" | "dryness" | "breakout" | "redness";
+    paused_active: string | null;
+  };
+  skin_photo_checked: {
+    photo_quality: "ok" | "dark" | "blurry" | "no_face" | "occluded";
+    escalate_to_derm: boolean;
+  };
 
   // Health Connect
   health_connect_attempted: {

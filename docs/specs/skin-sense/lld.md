@@ -1,8 +1,8 @@
 # Low-Level Design (LLD) — Skin Sense (Integrated Skincare in Ripe)
 
-> **Status:** `Draft`
+> **Status:** `Implemented (Phase 1 & Phase 2)`
 > **Requirements:** [requirements.md](./requirements.md) · **HLD:** [hld.md](./hld.md)
-> **Issue(s):** Assign `ISSUE-XXXX` upon approval
+> **Issue(s):** `ISSUE-0133`
 > **Implementation Order:** `shared/` → `server/` → `lib/` → `components/` & `app/`
 
 ---
@@ -21,7 +21,7 @@
 | `server/` | `server/src/db/schema.ts` | `UPDATE` | Add `progressPhotos` (shared by skin & body progress photos, no 7d expiry) and `skinCheckIns` tables |
 | `server/` | `server/src/env.ts` | `UPDATE` | Add `S3_PROGRESS_BUCKET` (default `ripe-progress` in Compose; required separate from 7-day `S3_BUCKET`) |
 | `server/` | `server/src/services/progressPhotos.ts` | `NEW` | Persistent S3/disk store for **skin & body progress photos** (`S3_PROGRESS_BUCKET`, no expiry, strict `userId` ownership & delete) |
-| `server/` | `docker-compose.yml` | `UPDATE` | Create `ripe-progress` bucket in `s3-init` with **no** lifecycle expiry rule |
+| `infra/` | `docker-compose.yml` | `UPDATE` | Create `ripe-progress` bucket in `s3-init` with **no** lifecycle expiry rule |
 | `server/` | `server/drizzle/0002_*.sql` | `NEW` | Additive migration generated via `npm --prefix server run db:generate` |
 | `server/` | `server/src/ai/skinPrompts.ts` | `NEW` | Static system prompts enforcing `SKIN_COACH_RULES` for photo observation & INCI OCR |
 | `server/` | `server/src/ai/schemas.ts` | `UPDATE` | Zod/Gemini JSON schemas for `SkinPhotoObservation` & `SkinOcrResult` |
@@ -244,4 +244,4 @@ export const skinCheckIns = pgTable(
 
 ## 9. Human Review Sign-Off (Before Coding)
 
-- **Reviewer:** `<name>` · **Date:** `YYYY-MM-DD` · **Decision:** `[ ] Approved` · `[ ] Revise`
+- **Reviewer:** Project Owner (via session approval) · **Date:** `2026-12-23` · **Decision:** `[x] Approved` · `[ ] Revise`
