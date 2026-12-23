@@ -8,7 +8,7 @@ import { canCook } from "../../../../shared/plans/kitchen";
 import { getFoodDatabaseForCulinary, isFoodAllowed } from "../../../../shared/plans/regionalDatabases";
 import { foodMatchesPantry } from "../../../../shared/plans/pantry";
 import type { DietaryPreference, Texture } from "../../../../shared/plans";
-import { addNutrients, emptyNutrients, FIBER_PER_1000_KCAL, FOOD_SODIUM_MAX_MG, type NutrientTargets, type PlanNutrientKey } from "../../../../shared/plans/nutrients";
+import { addPlanNutrientsInPlace, emptyNutrients, FIBER_PER_1000_KCAL, FOOD_SODIUM_MAX_MG, type NutrientTargets, type PlanNutrientKey } from "../../../../shared/plans/nutrients";
 import { adaptationStateForWeek, rampedFiberPlentyRatio } from "../../../../shared/plans/adaptation";
 import type { BudgetTier, FoodTemplate } from "../../../../shared/plans/regionalDatabases";
 import { computeStepFloor } from "../../../../shared/planning/constraintParsers";
@@ -454,7 +454,7 @@ export function coverageOf(
   let distinctPrebiotic = 0;
   const seenPrebiotic = new Set<string>();
   for (const f of foods) {
-    addNutrients(nutrients, foodNutrients(f), f.defaultGrams);
+    addPlanNutrientsInPlace(nutrients, foodNutrients(f), f.defaultGrams);
     if (f.profile.gut.includes("prebiotic")) {
       prebioticGrams += f.defaultGrams;
       if (!seenPrebiotic.has(f.name)) {

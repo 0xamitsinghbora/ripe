@@ -1,4 +1,4 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -13,29 +13,9 @@ import {
 import { first, type Db } from "../db/client";
 import { otaAssets } from "../db/schema";
 import { ApiError } from "../http";
+import { createS3Client, type S3Config } from "../services/s3";
 
-export type S3OtaConfig = {
-  endpoint?: string;
-  region: string;
-  bucket: string;
-  accessKeyId: string;
-  secretAccessKey: string;
-  forcePathStyle?: boolean;
-};
-
-function makeS3Client(config: S3OtaConfig): S3Client {
-  return new S3Client({
-    region: config.region,
-    endpoint: config.endpoint,
-    forcePathStyle: config.forcePathStyle ?? Boolean(config.endpoint),
-    requestChecksumCalculation: "WHEN_REQUIRED",
-    responseChecksumValidation: "WHEN_REQUIRED",
-    credentials: {
-      accessKeyId: config.accessKeyId,
-      secretAccessKey: config.secretAccessKey,
-    },
-  });
-}
+export type S3OtaConfig = S3Config;
 
 export function sha256Hex(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
@@ -51,7 +31,7 @@ export function createOtaAssetStore(deps: { db: Db; directory?: string; s3?: S3O
   if (!s3 && !directory) {
     throw new Error("OtaAssetStore requires either s3 config (S3_OTA_BUCKET) or a local directory");
   }
-  const s3Client = s3 ? makeS3Client(s3) : null;
+  const s3Client = s3 ? createS3Client(s3) : null;
   const diskPath = (storageKey: string) => path.join(directory ?? "", storageKey);
 
   return {

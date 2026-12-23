@@ -369,7 +369,7 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
   {
     id: "74-settings-skin",
     group: "settings",
-    routes: ["app/app/(settings)/skin.tsx", "app/app/(skin)/index.tsx"],
+    routes: ["app/app/(skin)/index.tsx"],
   },
   {
     id: "75-onboarding-skin-skip",

@@ -322,8 +322,7 @@ export function createRecipeService(deps: {
       const mealType = request.mealType ?? "";
       return resolveCatalogRecipe({
         id: catalogRecipeId("crv", `${prefKey}:${calBucket}:${mealType}:${prompt.toLowerCase()}`),
-        // v3: free-form diet rule preserves meat/fish for non-veg and separates veg/eggetarian cache keys.
-        cacheKey: `craving:v3:${prefKey}:${calBucket}:${mealType}:${budget}:${allergies.join(",")}:${kitchen.join(",")}:${prompt.toLowerCase()}`,
+        cacheKey: `craving:${prefKey}:${calBucket}:${mealType}:${budget}:${allergies.join(",")}:${kitchen.join(",")}:${prompt.toLowerCase()}`,
         fallbackTitle: titleWords(prompt),
         rawText: prompt,
         source: "craving_generated",
@@ -373,7 +372,7 @@ export function createRecipeService(deps: {
       const id = catalogRecipeId("imp", `${sourceUrl ?? ""}|${rawText.slice(0, 300)}`);
       return resolveCatalogRecipe({
         id,
-        cacheKey: `import:v3:${prefKey}:${targetCalories ?? 0}:${id}`,
+        cacheKey: `import:${prefKey}:${targetCalories ?? 0}:${id}`,
         fallbackTitle: extractTitleFromText(rawText, sourceUrl),
         rawText,
         source: "imported",

@@ -115,8 +115,8 @@ export function nutrientsOf(foodName: string): PlanNutrients | undefined {
 export const emptyNutrients = (): PlanNutrients =>
   Object.fromEntries(PLAN_NUTRIENT_KEYS.map((k) => [k, 0])) as PlanNutrients;
 
-/** Adds `per100g` scaled to `grams` into `into`. */
-export function addNutrients(into: PlanNutrients, per100g: PlanNutrients, grams: number): void {
+/** Adds `per100g` scaled to `grams` into `into` (mutating `into` in place). */
+export function addPlanNutrientsInPlace(into: PlanNutrients, per100g: PlanNutrients, grams: number): void {
   const f = grams / 100;
   for (const k of PLAN_NUTRIENT_KEYS) into[k] += per100g[k] * f;
 }

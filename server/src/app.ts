@@ -16,6 +16,7 @@ import type { RipeAuth } from "./auth/auth";
 import { resolveClientIp, type TrustedProxy } from "./clientIp";
 import type { Db } from "./db/client";
 import { ApiError, errorHandler } from "./http";
+import { isLocalDevOrigin } from "./net/devOrigin";
 import type { RecipeLibrary } from "./plans/recipes/recipeLibrary";
 import { createSharedRateLimiter } from "./rateLimit";
 import { registerAuthAndSyncRoutes, resolveOptionalUser, type AuthRoutesDeps } from "./routes/authAndSync";
@@ -168,8 +169,7 @@ export function createApp(deps: AppDeps) {
     origin: (origin) => {
       if (!origin) return "";
       if (
-        origin.startsWith("http://localhost:") ||
-        origin.startsWith("http://127.0.0.1:") ||
+        isLocalDevOrigin(origin) ||
         origin.startsWith("ripe://") ||
         origin.startsWith("exp://") ||
         allowedCorsOrigins.has(origin)

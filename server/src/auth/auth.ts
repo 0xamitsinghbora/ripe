@@ -3,8 +3,17 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer, emailOTP } from "better-auth/plugins";
 import type { Db } from "../db/client";
 import { account, session, user, verification } from "../db/schema";
+import { isLocalDevOrigin } from "../net/devOrigin";
 import { restoreQuotaFromTombstone } from "../services/entitlements";
 import type { ValkeyClient } from "../services/valkey";
+
+const RESEND_EMAILS_URL = "https://api.resend.com/emails";
+const DEV_TRUSTED_ORIGINS = [
+  "http://localhost:8000",
+  "http://localhost:8081",
+  "http://127.0.0.1:8081",
+  "http://localhost:19006",
+] as const;
 
 export type AuthConfig = {
   db: Db;
@@ -41,7 +50,7 @@ export async function sendOtpEmail(
   params: { email: string; otp: string; type: string },
 ): Promise<void> {
   if (config.resendApiKey) {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await fetch(RESEND_EMAILS_URL, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${config.resendApiKey}`,
@@ -164,12 +173,9 @@ export function createAuth(config: AuthConfig) {
     },
     trustedOrigins: [
       "ripe://",
-      "http://localhost:8000",
-      "http://localhost:8081",
-      "http://127.0.0.1:8081",
-      "http://localhost:19006",
+      ...DEV_TRUSTED_ORIGINS,
       "exp://",
-      ...(baseOrigin ? [baseOrigin] : []),
+      ...(baseOrigin && !isLocalDevOrigin(baseOrigin) ? [baseOrigin] : []),
     ],
     advanced: {
       // Mobile native HTTP clients (iOS NSURLSession / Android OkHttp) omit Origin headers;

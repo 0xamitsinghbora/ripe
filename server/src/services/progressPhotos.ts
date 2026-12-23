@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -6,23 +6,9 @@ import { eq, inArray } from "drizzle-orm";
 import { first, one, type Db } from "../db/client";
 import { progressPhotos } from "../db/schema";
 import { ApiError } from "../http";
-import type { S3PhotoConfig } from "./photos";
+import { createS3Client, type S3Config } from "./s3";
 
 export type ProgressPhotoKind = "skin" | "body";
-
-function makeClient(config: S3PhotoConfig): S3Client {
-  return new S3Client({
-    region: config.region,
-    endpoint: config.endpoint,
-    forcePathStyle: config.forcePathStyle ?? Boolean(config.endpoint),
-    requestChecksumCalculation: "WHEN_REQUIRED",
-    responseChecksumValidation: "WHEN_REQUIRED",
-    credentials: {
-      accessKeyId: config.accessKeyId,
-      secretAccessKey: config.secretAccessKey,
-    },
-  });
-}
 
 /**
  * Persistent progress-photo storage shared by skin check-ins and body progress photos.
@@ -32,10 +18,10 @@ function makeClient(config: S3PhotoConfig): S3Client {
 export function createProgressPhotoStore(deps: {
   db: Db;
   directory?: string;
-  s3?: S3PhotoConfig;
+  s3?: S3Config;
 }) {
   const { db, directory, s3 } = deps;
-  const s3Client = s3 ? makeClient(s3) : null;
+  const s3Client = s3 ? createS3Client(s3) : null;
   const fileOf = (dir: string, id: string) => path.join(dir, `${id}.img`);
 
   return {
@@ -73,7 +59,9 @@ export function createProgressPhotoStore(deps: {
         } catch (err) {
           await s3Client
             .send(new DeleteObjectCommand({ Bucket: s3.bucket, Key: storageKey }))
-            .catch(() => undefined);
+            .catch((err: unknown) => {
+              console.warn("[progressPhotos] failed to roll back S3 object:", storageKey, err);
+            });
           throw err;
         }
       }
@@ -170,7 +158,9 @@ export function createProgressPhotoStore(deps: {
       if (s3 && s3Client && row.storageKey) {
         await s3Client
           .send(new DeleteObjectCommand({ Bucket: s3.bucket, Key: row.storageKey }))
-          .catch(() => undefined);
+          .catch((err: unknown) => {
+            console.warn("[progressPhotos] failed to delete S3 object:", row.storageKey, err);
+          });
       } else if (directory) {
         await rm(fileOf(directory, row.id), { force: true }).catch(() => undefined);
       }
@@ -191,7 +181,9 @@ export function createProgressPhotoStore(deps: {
           if (s3 && s3Client && row.storageKey) {
             await s3Client
               .send(new DeleteObjectCommand({ Bucket: s3.bucket, Key: row.storageKey }))
-              .catch(() => undefined);
+              .catch((err: unknown) => {
+                console.warn("[progressPhotos] failed to delete user S3 object:", row.storageKey, err);
+              });
           } else if (directory) {
             await rm(fileOf(directory, row.id), { force: true }).catch(() => undefined);
           }

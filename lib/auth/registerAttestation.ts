@@ -1,7 +1,8 @@
 import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
+import { bytesToHex } from "@/shared/math";
 import { setAttestationHeaderProvider } from "../api/client";
-import { bytesToHex, createHmacAttestationHeaderProvider } from "./attestation";
+import { createHmacAttestationHeaderProvider } from "./attestation";
 
 function getAppAttestSecret(): string | undefined {
   const extra = Constants.expoConfig?.extra as { attestSecret?: string } | undefined;

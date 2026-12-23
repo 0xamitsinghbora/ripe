@@ -51,6 +51,26 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+/** Rounds and clamps `value` into `[min, max]`, returning `fallback` for non-finite inputs. */
+export function clampInt(value: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+/** Encodes raw bytes as lowercase hexadecimal. */
+export function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Formats epoch milliseconds as a local `YYYY-MM-DD` calendar key. */
+export function localDayKey(ms: number): string {
+  const d = new Date(ms);
+  const y = d.getFullYear();
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  return `${y}-${m < 10 ? "0" : ""}${m}-${day < 10 ? "0" : ""}${day}`;
+}
+
 /** Stack-safe minimum over a numeric iterable (returns `initial` when empty). */
 export function minOf(values: readonly number[], initial = Infinity): number {
   let out = initial;

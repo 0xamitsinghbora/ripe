@@ -11,6 +11,10 @@
  */
 
 export const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+const YOUTUBE_EMBED_BASE = "https://www.youtube-nocookie.com/embed";
+const YOUTUBE_WATCH_BASE = "https://www.youtube.com/watch";
+const YOUTUBE_THUMB_BASE = "https://i.ytimg.com/vi";
+const YOUTUBE_SEARCH_BASE = "https://www.youtube.com/results";
 
 const ALLOWED_EMBED_HOSTS = new Set([
   "www.youtube-nocookie.com",
@@ -42,7 +46,7 @@ export type ExerciseDemo = {
 export function buildYoutubeEmbedUrl(videoId: string): string | undefined {
   const trimmed = videoId.trim();
   if (!YOUTUBE_ID_RE.test(trimmed)) return undefined;
-  return `https://www.youtube-nocookie.com/embed/${trimmed}?playsinline=1&rel=0&modestbranding=1&autoplay=1`;
+  return `${YOUTUBE_EMBED_BASE}/${trimmed}?playsinline=1&rel=0&modestbranding=1&autoplay=1`;
 }
 
 /** Allowlist check used by the inline WebView's `onShouldStartLoadWithRequest`. */
@@ -67,14 +71,14 @@ export function getExerciseDemo(exerciseId: string, exerciseName: string): Exerc
     const cleanId = rawId.trim();
     return {
       youtubeVideoId: cleanId,
-      videoUrl: `https://www.youtube.com/watch?v=${cleanId}`,
+      videoUrl: `${YOUTUBE_WATCH_BASE}?v=${cleanId}`,
       embedUrl,
-      posterUrl: `https://i.ytimg.com/vi/${cleanId}/hqdefault.jpg`,
+      posterUrl: `${YOUTUBE_THUMB_BASE}/${cleanId}/hqdefault.jpg`,
       isRipeVideo: true,
     };
   }
   return {
-    videoUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(
+    videoUrl: `${YOUTUBE_SEARCH_BASE}?search_query=${encodeURIComponent(
       `${exerciseName} proper form`,
     )}`,
     isRipeVideo: false,

@@ -173,6 +173,8 @@ export function assertSafeHttpUrl(rawUrl: string): void {
 }
 
 /** Fetches a page a user linked to; the default only reaches the public internet. */
+const YOUTUBE_OEMBED_URL = "https://www.youtube.com/oembed";
+
 export type FetchRecipePage = (url: string) => Promise<string>;
 
 export const fetchRecipePageDefault: FetchRecipePage = async (url) => (await fetchPublicPage(url)).body;
@@ -181,7 +183,7 @@ export async function fetchPublicRecipeSnippet(url: string, fetchPage: FetchReci
   const host = new URL(url).hostname.toLowerCase();
   if (host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com")) {
     try {
-      const oembed = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, {
+      const oembed = await fetch(`${YOUTUBE_OEMBED_URL}?url=${encodeURIComponent(url)}&format=json`, {
         signal: AbortSignal.timeout(4000),
       });
       if (oembed.ok) {

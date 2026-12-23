@@ -29,7 +29,7 @@ export function swapsCacheKey(request: ProductSwapsRequest, verdict: ProductVerd
     conditions,
     allergies,
   ].join("|");
-  return `product-swaps:v1:${fnv1a32(fingerprint)}`;
+  return `product-swaps:${fnv1a32(fingerprint)}`;
 }
 
 /** The model's swaps, cleaned: well-formed, short, and none the person can't have. */

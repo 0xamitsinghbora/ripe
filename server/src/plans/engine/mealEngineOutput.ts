@@ -3,7 +3,7 @@
  */
 import type { PlanLocale } from "../../../../shared/api";
 import type { DietPlanMeal, DietPlanMealFood, Flavor, Micronutrient, PlanNutrition, Texture } from "../../../../shared/plans";
-import { addNutrients, aminoAcidScore, emptyNutrients, FIBER_PER_1000_KCAL, roundNutrients, PREBIOTIC_MIN_G, saltAllowance, type NutrientTargets, type PlanNutrientKey } from "../../../../shared/plans/nutrients";
+import { addPlanNutrientsInPlace, aminoAcidScore, emptyNutrients, FIBER_PER_1000_KCAL, roundNutrients, PREBIOTIC_MIN_G, saltAllowance, type NutrientTargets, type PlanNutrientKey } from "../../../../shared/plans/nutrients";
 import { adaptationStateForWeek, rampedFiberBand, rampedPrebioticMinG, type AdaptationWeek } from "../../../../shared/plans/adaptation";
 import type { BudgetTier, FoodTemplate } from "../../../../shared/plans/regionalDatabases";
 import type { EngineDeps } from "../../../../shared/planning/deps";
@@ -103,7 +103,7 @@ export function dayNutrition(
     ...new Set(items.filter((it) => it.food.profile.gut.includes(gut)).map((it) => it.food.label)),
   ];
   const nutrients = emptyNutrients();
-  for (const it of items) addNutrients(nutrients, foodNutrients(it.food), it.grams);
+  for (const it of items) addPlanNutrientsInPlace(nutrients, foodNutrients(it.food), it.grams);
   const state = adaptationStateForWeek(adaptationWeek);
   const band = rampedFiberBand(targetKcal, fiberPer1000Kcal, state);
   const prebioticTarget = rampedPrebioticMinG(PREBIOTIC_MIN_G, state);

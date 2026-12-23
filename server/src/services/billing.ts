@@ -14,6 +14,10 @@ import { ApiError } from "../http";
 import { upsertSubscription } from "./entitlements";
 import type { ValkeyClient } from "./valkey";
 
+const RAZORPAY_PAYMENT_LINKS_URL = "https://api.razorpay.com/v1/payment_links";
+const STRIPE_API_BASE = "https://api.stripe.com/v1";
+const REVENUECAT_SUBSCRIBERS_URL = "https://api.revenuecat.com/v1/subscribers";
+
 export type BillingProviderConfig = {
   revenuecatWebhookAuth?: string;
   revenuecatApiKey?: string;
@@ -91,7 +95,7 @@ export async function createCheckoutSession(
     }
     const authToken = Buffer.from(`${config.razorpayKeyId}:${config.razorpayKeySecret}`).toString("base64");
     const expireBy = Math.floor(Date.now() / 1000) + 1800;
-    const res = await fetchFn("https://api.razorpay.com/v1/payment_links", {
+    const res = await fetchFn(RAZORPAY_PAYMENT_LINKS_URL, {
       method: "POST",
       headers: {
         Authorization: `Basic ${authToken}`,
@@ -149,7 +153,7 @@ export async function createCheckoutSession(
     cancelUrl,
   });
 
-  const res = await fetchFn("https://api.stripe.com/v1/checkout/sessions", {
+  const res = await fetchFn(`${STRIPE_API_BASE}/checkout/sessions`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${config.stripeSecretKey}`,
@@ -265,7 +269,7 @@ export async function syncRevenueCatEntitlement(params: {
   // Always look up the authenticated user's own RevenueCat app_user_id to prevent
   // cross-account subscription claims.
   const res = await fetchFn(
-    `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(params.userId)}`,
+    `${REVENUECAT_SUBSCRIBERS_URL}/${encodeURIComponent(params.userId)}`,
     {
       method: "GET",
       headers: {
@@ -335,12 +339,15 @@ export async function cancelStripeSubscription(params: {
   let subscriptionId = externalId.startsWith("sub_") ? externalId : null;
   if (!subscriptionId && externalId.startsWith("cs_")) {
     const sessionRes = await fetchFn(
-      `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(externalId)}`,
+      `${STRIPE_API_BASE}/checkout/sessions/${encodeURIComponent(externalId)}`,
       {
         method: "GET",
         headers: { Authorization: `Bearer ${stripeSecretKey}` },
       },
-    ).catch(() => null);
+    ).catch((err: unknown) => {
+      console.warn("[billing] failed to fetch Stripe checkout session:", externalId, err);
+      return null;
+    });
     if (sessionRes?.ok) {
       const data = (await sessionRes.json().catch(() => null)) as {
         subscription?: string | { id?: string } | null;
@@ -356,12 +363,15 @@ export async function cancelStripeSubscription(params: {
   if (!subscriptionId) return false;
 
   const delRes = await fetchFn(
-    `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`,
+    `${STRIPE_API_BASE}/subscriptions/${encodeURIComponent(subscriptionId)}`,
     {
       method: "DELETE",
       headers: { Authorization: `Bearer ${stripeSecretKey}` },
     },
-  ).catch(() => null);
+  ).catch((err: unknown) => {
+    console.warn("[billing] failed to cancel Stripe subscription:", subscriptionId, err);
+    return null;
+  });
 
   return Boolean(delRes && (delRes.ok || delRes.status === 404));
 }

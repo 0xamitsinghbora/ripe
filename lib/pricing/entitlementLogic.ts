@@ -1,7 +1,7 @@
 import { ApiRequestError } from "@/lib/api/errors";
 import type { StorageLike } from "@/lib/storage/types";
 import type { MeResponse } from "@/shared/api";
-import { DAY_MS } from "@/shared/math";
+import { DAY_MS, localDayKey } from "@/shared/math";
 import { TIER_QUOTAS, isTier3Country } from "@/shared/pricing/catalog";
 
 export const ENTITLEMENT_CACHE_KEY = "pricing.entitlement_cache";
@@ -29,14 +29,6 @@ export type EffectiveEntitlementState = {
   quota: MeResponse["quota"];
   isSynced: boolean;
 };
-
-function localDayKey(nowMs: number): string {
-  const d = new Date(nowMs);
-  const year = String(d.getFullYear());
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
 export function readCachedEntitlement(
   store: StorageLike,

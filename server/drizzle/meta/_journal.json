@@ -5,22 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1797953920991,
+      "when": 1798047134262,
       "tag": "0000_init",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1798020336862,
-      "tag": "0001_perfect_reptil",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1798024669349,
-      "tag": "0002_awesome_shadow_king",
       "breakpoints": true
     }
   ]

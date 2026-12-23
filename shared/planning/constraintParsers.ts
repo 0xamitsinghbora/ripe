@@ -1,5 +1,6 @@
 import { KITCHEN_APPLIANCES, type KitchenAppliance, type WorkoutInjury } from "../domain";
 import type { ParsePlanConstraintsResponse, ParseWorkoutConstraintsResponse } from "../api";
+import { clampInt } from "../math";
 import { EXERCISE_LIBRARY, isExerciseSafeForInjuries, type Pattern } from "./exerciseLibrary";
 
 export const INJURY_PATTERN_FALLBACK: Partial<Record<Pattern, Pattern[]>> = {
@@ -11,11 +12,6 @@ export const INJURY_PATTERN_FALLBACK: Partial<Record<Pattern, Pattern[]>> = {
   v_pull: ["h_pull", "iso_delt_rear"],
   h_pull: ["v_pull", "iso_delt_rear"],
 };
-
-function clampInt(value: number, min: number, max: number, fallback: number): number {
-  if (!Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, Math.round(value)));
-}
 
 /** Daily NEAT step floor paired with diet calories. */
 export function computeStepFloor(profile?: { activityLevel?: string; dailyMovement?: string }): number {
