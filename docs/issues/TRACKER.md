@@ -3,7 +3,7 @@
 Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.md`).
 
 - **Last updated:** 2026-12-23
-- **Open:** 26 (`P0`: 3, `P1`: 10, `P2`: 9, `P3`: 4) · **Deferred:** 0
+- **Open:** 34 (`P0`: 3, `P1`: 12, `P2`: 13, `P3`: 6) · **Deferred:** 0
 
 ## P0
 
@@ -27,6 +27,8 @@ Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.
 | [ISSUE-0119](./issue-0119.md) | **P1** | `open` | Day 100–1,000+ users | Monolithic `meals`/`meal_items` MMKV arrays & 10+ unshared hooks (120 ms write / 151 ms mount in V8) |
 | [ISSUE-0120](./issue-0120.md) | **P1** | `open` | Signed-in Day 1,000 users | Full-blob sync (6.38 MB), no `bodyLimit`, PG JSONB 300–727 ms writes, and 6.38 MB echo response |
 | [ISSUE-0121](./issue-0121.md) | **P1** | `open` | Consistent lifters | Unvirtualized `WorkoutHistoryScreen` + O(N² log N) `workoutHighlight()` (38.3 ms V8 at 1k plateau sessions) |
+| [ISSUE-0134](./issue-0134.md) | **P1** | `open` | Dev / QA (Windows) | `scripts/build/android-release.ts` fails with `EINVAL` spawning `gradlew.bat` on Windows Node 26 |
+| [ISSUE-0135](./issue-0135.md) | **P1** | `open` | Female – Day 21 (Luteal) | Luteal phase macro split (`+15 g carbs · +4 g fat`) ignored on Today tab (`+25 g carbs, +0 g fat`) |
 
 ## P2
 
@@ -41,6 +43,10 @@ Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.
 | [ISSUE-0127](./issue-0127.md) | **P2** | `open` | Concurrent traffic | Single-core saturation on `/v1/analyze/text` (222 RPS cap, p99 8.35 s) & mixed traffic (p99 11.6 s) |
 | [ISSUE-0128](./issue-0128.md) | **P2** | `open` | Day 365–1,000+ users | Duplicated `nutrientsPer100g` bloat (3.68 MB = 58% of sync) & uncached `useMealDayBuckets` (36.5 ms V8) |
 | [ISSUE-0133](./issue-0133.md) | **P2** | `in_progress` | Skin-concern users | Skin Sense integration (Phase 1: routine tracker, reaction step-down, INCI scanner, `(skin)` hub + You/Today cards) |
+| [ISSUE-0136](./issue-0136.md) | **P2** | `open` | Male – Day 1 (720p) | `TapeSheet` clips `HOW TO MEASURE` guide and hides Hips instructions behind `Save` |
+| [ISSUE-0137](./issue-0137.md) | **P2** | `open` | Male – Day 1 | Meal Swap sheet header shows unscaled base calories instead of scaled day portion |
+| [ISSUE-0138](./issue-0138.md) | **P2** | `open` | Male – Day 1 Onboarding | Recomposition reveal shows conflicting pace (`0.5 kg/wk`) and timeline (`7–12 months` for 3 kg) |
+| [ISSUE-0139](./issue-0139.md) | **P2** | `open` | Female – Day 1 (Sensitive) | Sensitive skin routine with no actives still shows `"Pause the newest active"` reaction card |
 
 ## P3
 
@@ -50,6 +56,8 @@ Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.
 | [ISSUE-0130](./issue-0130.md) | **P3** | `open` | Mobile users | Legacy `.runOnJS(true)` gesture calls under New Arch / Reanimated 4 (`index.tsx`, `Slider.tsx`) |
 | [ISSUE-0131](./issue-0131.md) | **P3** | `open` | Mobile users | `Food` tab is heaviest screen during scroll & switching (15.38% jank, p99 200 ms, 21 slow UI threads) |
 | [ISSUE-0132](./issue-0132.md) | **P3** | `open` | Indian veg budget users | 7-day veg + budget meal solver exhausts retries & still misses budget (`plan_quality_miss`) |
+| [ISSUE-0140](./issue-0140.md) | **P3** | `open` | Male – Day 1 | Skin Sense `"Check an ingredient list"` subtitle shows `"maternity cautions"` to male users |
+| [ISSUE-0141](./issue-0141.md) | **P3** | `open` | Female – Day 15 | Today quick-log pill reads `"Period · Day 15"` during non-period cycle phases |
 
 ## Deferred
 
