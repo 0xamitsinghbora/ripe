@@ -35,8 +35,8 @@ export type { SwapTarget };
 const PREFERENCES: { key: MealSwapPreference; label: string }[] = [
   { key: "quicker", label: "Quicker" },
   { key: "cheaper", label: "Cheaper" },
-  { key: "more_protein", label: "More protein" },
-  { key: "no_cook", label: "No cooking" },
+  { key: "more_protein", label: "+ Protein" },
+  { key: "no_cook", label: "No-cook" },
 ];
 
 type Props = { plan: DietPlan; target: SwapTarget | null; onClose: () => void };
@@ -161,6 +161,7 @@ function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) 
             compact
             label={label}
             selected={preference === key}
+            style={styles.chip}
             onPress={() => {
               swaps.prefer(key);
             }}
@@ -210,7 +211,8 @@ function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   chipScroller: { marginHorizontal: -18, flexGrow: 0 },
-  chips: { flexDirection: "row", paddingHorizontal: 18, gap: space.sm },
+  chips: { flexDirection: "row", paddingHorizontal: 18, gap: space.xs },
+  chip: { paddingHorizontal: space.sm + 2 },
   scroll: { flexShrink: 1, marginHorizontal: -18 },
   list: { gap: 14, paddingHorizontal: 18, paddingVertical: space.xs },
   row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingHorizontal: space.lg },
