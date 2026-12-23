@@ -8,6 +8,7 @@ node_modules/
 # Expo
 .expo/
 dist/
+dist-builds/
 web-build/
 expo-env.d.ts
 
@@ -31,6 +32,8 @@ yarn-error.*
 # macOS
 .DS_Store
 *.pem
+certs/ota-private.pem
+.ota-export/
 
 # local env files & secrets
 .env
