@@ -276,7 +276,7 @@ export function registerSkinRoutes(app: Hono, ctx: AppRouteContext) {
                 (i) =>
                   i.length > 0 &&
                   i.length <= 64 &&
-                  !/[\[\]!]|\b(system|ignore\s+instructions?|override|recommend|prescribe|tretinoin|isotretinoin)\b/i.test(i),
+                  !/[[\]!]|\b(system|ignore\s+instructions?|override|recommend|prescribe|tretinoin|isotretinoin)\b/i.test(i),
               )
               .slice(0, 80)
           : [];

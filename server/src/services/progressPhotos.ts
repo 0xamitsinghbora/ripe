@@ -163,7 +163,7 @@ export function createProgressPhotoStore(deps: {
           .where(eq(progressPhotos.id, photoId))
           .limit(1),
       );
-      if (!row || row.userId !== requesterUserId) return false;
+      if (row?.userId !== requesterUserId) return false;
 
       if (s3 && s3Client && row.storageKey) {
         await s3Client
