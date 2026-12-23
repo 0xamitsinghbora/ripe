@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import LogPeriodSheet from "@/components/cycle/LogPeriodSheet";
 import Chip from "@/components/ui/Chip";
-import { canLogPeriod, cyclePhase } from "@/lib/body/cycle";
+import { canLogPeriod, cyclePhase, PERIOD_DAYS } from "@/lib/body/cycle";
 import { useCycleLog } from "@/lib/body/cycleStore";
 import { useProfile } from "@/lib/db/hooks";
 import { useProgressPhotos } from "@/lib/db/repositories/progressPhotoRepository";
@@ -32,7 +32,9 @@ export default function HomeQuickLog() {
   const showPeriod = canLogPeriod(data);
   const showFacePhoto = hasSkinGoal(data, photosOfGroup(photos, "face").length);
   const phase = showPeriod && cycle.enabled ? cyclePhase(cycle.periods, now, data?.menopauseStage, cycle.usualCycleDays) : undefined;
-  const periodLabel = phase ? `Period · Day ${phase.day}` : "Log period";
+  const periodLabel = phase
+    ? `${phase.day <= PERIOD_DAYS ? "Period" : "Cycle"} · Day ${phase.day}`
+    : "Log period";
   const iconColor = color("textSecondary");
 
   return (
