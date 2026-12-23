@@ -1,5 +1,5 @@
 import { readJson, storage, writeJson } from "../../storage/mmkv";
-import { normalizeName, round1 } from "@/shared/math";
+import { fnv1a32, normalizeName, round1 } from "@/shared/math";
 import {
   addNutrients,
   addScaledMacros,
@@ -28,6 +28,25 @@ import { trackEvent } from "@/lib/analytics";
 
 export const MEALS_KEY = "meals";
 export const MEAL_ITEMS_KEY = "meal_items";
+export const MEAL_NUTRIENT_CATALOG_KEY = "meal_nutrient_catalog";
+
+type NutrientCatalog = Record<string, Nutrients>;
+type StoredMealItem = Omit<MealItem, "nutrientsPer100g"> & {
+  nutrientsPer100g?: Nutrients;
+  nutrientRef?: string;
+};
+
+/** Hydrates deduplicated `nutrientRef` pointers back into full `MealItem` objects. */
+export function hydrateMealItems(items: StoredMealItem[], catalog: NutrientCatalog): MealItem[] {
+  return items.map((item) => {
+    if (item.nutrientsPer100g) return item as MealItem;
+    const { nutrientRef, ...rest } = item;
+    return {
+      ...rest,
+      nutrientsPer100g: (nutrientRef ? catalog[nutrientRef] : undefined) ?? emptyNutrients(),
+    };
+  });
+}
 
 // --- Raw array helpers ------------------------------------------------------
 
@@ -40,11 +59,23 @@ function writeMeals(meals: Meal[]): void {
 }
 
 function readMealItems(): MealItem[] {
-  return readJson<MealItem[]>(MEAL_ITEMS_KEY, []);
+  const raw = readJson<StoredMealItem[]>(MEAL_ITEMS_KEY, []);
+  if (raw.length === 0) return [];
+  const catalog = readJson<NutrientCatalog>(MEAL_NUTRIENT_CATALOG_KEY, {});
+  return hydrateMealItems(raw, catalog);
 }
 
 function writeMealItems(items: MealItem[]): void {
-  writeJson(MEAL_ITEMS_KEY, items);
+  // Deduplicate identical per-100g nutrient snapshots across historical items (ISSUE-0128).
+  const catalog: NutrientCatalog = {};
+  const compact: StoredMealItem[] = items.map((item) => {
+    const { nutrientsPer100g, ...rest } = item;
+    const key = fnv1a32(JSON.stringify(nutrientsPer100g)).toString(36);
+    if (!(key in catalog)) catalog[key] = nutrientsPer100g;
+    return { ...rest, nutrientRef: key };
+  });
+  writeJson(MEAL_NUTRIENT_CATALOG_KEY, catalog);
+  writeJson(MEAL_ITEMS_KEY, compact);
 }
 
 // --- Totals -----------------------------------------------------------------
@@ -415,4 +446,5 @@ export function getLoggedFoodCounts(excludeMealIds?: ReadonlySet<string>): Map<s
 export function resetMeals(): void {
   storage.delete(MEALS_KEY);
   storage.delete(MEAL_ITEMS_KEY);
+  storage.delete(MEAL_NUTRIENT_CATALOG_KEY);
 }

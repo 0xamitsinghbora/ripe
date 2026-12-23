@@ -117,10 +117,15 @@ export type DailyHydrationLog = {
 };
 
 const HYDRATION_KEY_PREFIX = "hydration_log_";
+type HydrationMonthBucket = Record<string, DailyHydrationLog>;
 
-/** The storage key of a day's log, for screens that subscribe to it. */
+function monthKeyOf(dateKey: string): string {
+  return dateKey.slice(0, 7);
+}
+
+/** The monthly MMKV bucket key holding a day's log (24 keys/yr max instead of 365). */
 export function hydrationLogKey(date?: Date | string): string {
-  return `${HYDRATION_KEY_PREFIX}${getTodayKey(date)}`;
+  return `${HYDRATION_KEY_PREFIX}${monthKeyOf(getTodayKey(date))}`;
 }
 function getTodayKey(date?: Date | string): string {
   if (!date) return dayKey(new Date());
@@ -129,16 +134,17 @@ function getTodayKey(date?: Date | string): string {
 }
 
 /**
- * Get daily hydration log from MMKV.
+ * Get daily hydration log from the monthly MMKV bucket.
  */
 export function getDailyHydration(date?: Date | string): DailyHydrationLog {
   const dateKey = getTodayKey(date);
-  return readJson<DailyHydrationLog>(`${HYDRATION_KEY_PREFIX}${dateKey}`, {
+  const bucket = readJson<HydrationMonthBucket>(hydrationLogKey(dateKey), {});
+  return bucket[dateKey] ?? {
     date: dateKey,
     totalMl: 0,
     targetMl: getHydrationTarget(),
     entries: [],
-  });
+  };
 }
 
 /**
@@ -163,7 +169,9 @@ export function logHydration(
     entries: [entry, ...current.entries],
   };
 
-  writeJson(`${HYDRATION_KEY_PREFIX}${dateKey}`, updated);
+  const monthStorageKey = hydrationLogKey(dateKey);
+  const bucket = readJson<HydrationMonthBucket>(monthStorageKey, {});
+  writeJson(monthStorageKey, { ...bucket, [dateKey]: updated });
   return updated;
 }
 
@@ -186,7 +194,9 @@ export function removeHydrationLog(
     entries: current.entries.filter((e) => e.id !== entryId),
   };
 
-  writeJson(`${HYDRATION_KEY_PREFIX}${dateKey}`, updated);
+  const monthStorageKey = hydrationLogKey(dateKey);
+  const bucket = readJson<HydrationMonthBucket>(monthStorageKey, {});
+  writeJson(monthStorageKey, { ...bucket, [dateKey]: updated });
   return updated;
 }
 

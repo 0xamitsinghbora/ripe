@@ -41,8 +41,8 @@ describe("cloud sync payload builder", () => {
       weigh_ins: JSON.stringify([{ date: "2026-12-17", kg: 72.5 }]),
       cycle_log: JSON.stringify({ enabled: true, periods: [{ start: 1000 }] }),
       food_memory: JSON.stringify({ renames: {}, portions: { oats: { grams: 80, at: 1 } }, units: {} }),
-      "hydration_log_2026-12-17": JSON.stringify({ totalMl: 1250 }),
-      "plan_log_2026-12-17": JSON.stringify({ m1: { status: "eaten", at: 1 } }),
+      "hydration_log_2026-12": JSON.stringify({ "2026-12-17": { totalMl: 1250 } }),
+      "plan_log_2026-12": JSON.stringify({ "2026-12-17": { m1: { status: "eaten", at: 1 } } }),
       first_day_of_week_preference: "monday",
     });
 
@@ -62,8 +62,8 @@ describe("cloud sync payload builder", () => {
     assert.equal(JSON.parse(freshDevice.getString("weigh_ins") ?? "[]")[0].kg, 72.5);
     assert.equal(freshDevice.getString("cycle_log"), undefined);
     assert.equal(JSON.parse(freshDevice.getString("food_memory") ?? "{}").portions.oats.grams, 80);
-    assert.equal(JSON.parse(freshDevice.getString("hydration_log_2026-12-17") ?? "{}").totalMl, 1250);
-    assert.equal(JSON.parse(freshDevice.getString("plan_log_2026-12-17") ?? "{}").m1.status, "eaten");
+    assert.equal(JSON.parse(freshDevice.getString("hydration_log_2026-12") ?? "{}")["2026-12-17"].totalMl, 1250);
+    assert.equal(JSON.parse(freshDevice.getString("plan_log_2026-12") ?? "{}")["2026-12-17"].m1.status, "eaten");
   });
 
   test("delta sync omits unchanged JSONB sections and uploads only modified sections", () => {
@@ -140,8 +140,8 @@ describe("cloud sync payload builder", () => {
       workout_active_session: JSON.stringify({ id: "active_a" }),
       "api_cache:text": JSON.stringify({ k: { value: 1, at: 1 } }),
       "api_cache:last_checkin_recalibrate": JSON.stringify({ calibrationLeft: 1 }),
-      "plan_log_2026-12-17": JSON.stringify({ slot1: { status: "eaten" } }),
-      "hydration_log_2026-12-17": JSON.stringify({ totalMl: 500 }),
+      "plan_log_2026-12": JSON.stringify({ "2026-12-17": { slot1: { status: "eaten" } } }),
+      "hydration_log_2026-12": JSON.stringify({ "2026-12-17": { totalMl: 500 } }),
       day_targets: JSON.stringify({ adjustments: [{ kcal: 100 }] }),
       skipped_days: JSON.stringify([1000]),
       moments_seen: JSON.stringify({ goalReachedAt: 1000 }),
@@ -160,8 +160,8 @@ describe("cloud sync payload builder", () => {
     assert.equal(store.getString("workout_active_session"), undefined);
     assert.equal(store.getString("api_cache:text"), undefined);
     assert.equal(store.getString("api_cache:last_checkin_recalibrate"), undefined);
-    assert.equal(store.getString("plan_log_2026-12-17"), undefined);
-    assert.equal(store.getString("hydration_log_2026-12-17"), undefined);
+    assert.equal(store.getString("plan_log_2026-12"), undefined);
+    assert.equal(store.getString("hydration_log_2026-12"), undefined);
     assert.equal(store.getString("day_targets"), undefined);
     assert.equal(store.getString("skipped_days"), undefined);
     assert.equal(store.getString("moments_seen"), undefined);

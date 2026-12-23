@@ -12,6 +12,7 @@ export const SYNCED_STORAGE_KEYS = [
   "profile",
   "meals",
   "meal_items",
+  "meal_nutrient_catalog",
   "workout_history",
   "workout_routines",
   "weigh_ins",
@@ -154,6 +155,7 @@ export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => strin
   const profile = readJsonSafe(store, "profile");
   const meals = readJsonSafe(store, "meals");
   const mealItems = readJsonSafe(store, "meal_items");
+  const nutrientCatalog = readJsonSafe(store, "meal_nutrient_catalog");
   const workoutHistory = readJsonSafe(store, "workout_history");
   const workoutRoutines = readJsonSafe(store, "workout_routines");
   const weighIns = readJsonSafe(store, "weigh_ins");
@@ -168,7 +170,13 @@ export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => strin
   return {
     ...(profile !== undefined ? { profile } : {}),
     ...(meals !== undefined || mealItems !== undefined
-      ? { mealLogs: { meals: meals ?? [], mealItems: mealItems ?? [] } }
+      ? {
+          mealLogs: {
+            meals: meals ?? [],
+            mealItems: mealItems ?? [],
+            ...(nutrientCatalog !== undefined ? { nutrientCatalog } : {}),
+          },
+        }
       : {}),
     ...(workoutHistory !== undefined || workoutRoutines !== undefined
       ? { workoutLogs: { history: workoutHistory ?? [], routines: workoutRoutines ?? [] } }
@@ -270,9 +278,12 @@ export function applySyncPayload(store: StorageLike, remote: SyncStateResponse):
     store.set("profile", JSON.stringify(remote.profile));
   }
   if (remote.mealLogs && typeof remote.mealLogs === "object") {
-    const ml = remote.mealLogs as { meals?: unknown; mealItems?: unknown };
+    const ml = remote.mealLogs as { meals?: unknown; mealItems?: unknown; nutrientCatalog?: unknown };
     if (Array.isArray(ml.meals)) store.set("meals", JSON.stringify(ml.meals));
     if (Array.isArray(ml.mealItems)) store.set("meal_items", JSON.stringify(ml.mealItems));
+    if (ml.nutrientCatalog && typeof ml.nutrientCatalog === "object") {
+      store.set("meal_nutrient_catalog", JSON.stringify(ml.nutrientCatalog));
+    }
   }
   if (remote.workoutLogs && typeof remote.workoutLogs === "object" && !Array.isArray(remote.workoutLogs)) {
     const wl = remote.workoutLogs as { history?: unknown; routines?: unknown };

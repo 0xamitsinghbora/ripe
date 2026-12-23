@@ -32,6 +32,7 @@ export default function useDayWater(date: Date) {
     phaseWaterMl: cycleAdj?.waterMlDelta,
   });
   const wakingDay = dayKey(new Date(dayOf(date.getTime(), dayRollover(data))));
-  const [log] = useStoredJson<DailyHydrationLog | null>(hydrationLogKey(wakingDay), null);
+  const [bucket] = useStoredJson<Record<string, DailyHydrationLog | undefined>>(hydrationLogKey(wakingDay), {});
+  const log = bucket[wakingDay];
   return { totalMl: log?.totalMl ?? 0, targetMl, system, cycleWaterDeltaMl: cycleAdj?.waterMlDelta ?? 0 };
 }
