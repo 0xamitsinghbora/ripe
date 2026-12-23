@@ -31,7 +31,14 @@ export function mealName(meal: { archetype: MealArchetype; items: Item[] }): str
   const template = [...labels.values()].some((l) => l.includes("&"))
     ? meal.archetype.nameTemplate.replace(/ & /g, " and ")
     : meal.archetype.nameTemplate;
-  return template.replace(/\{(\w+)\}/g, (token, role: string) => labels.get(role) ?? token);
+  const rendered = template.replace(/\{(\w+)\}/g, (token, role: string) => labels.get(role) ?? "");
+  return rendered
+    .replace(/\s*(?:&|and)\s*(?=(?:$|,|&|\band\b|\bThali\b))/gi, "")
+    .replace(/,\s*(?=(?:$|&|\band\b|\bThali\b))/gi, "")
+    .replace(/\bwith\s+(?:&|and)\s*/gi, "with ")
+    .replace(/\bwith\s*$/i, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 export function planFood(food: FoodTemplate, grams: number): DietPlanMealFood {

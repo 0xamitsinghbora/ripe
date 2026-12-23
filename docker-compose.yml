@@ -18,6 +18,28 @@ services:
       retries: 10
       start_period: 5s
 
+  pgbouncer:
+    profiles: ["scale"]
+    image: edoburu/pgbouncer:latest
+    container_name: ripe-pgbouncer
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-ripe}:${POSTGRES_PASSWORD:-ripe}@postgres:5432/${POSTGRES_DB:-ripe}
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: "500"
+      DEFAULT_POOL_SIZE: "25"
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits
+    ports:
+      - "${PGBOUNCER_PORT:-6432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U ${POSTGRES_USER:-ripe}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   valkey:
     image: valkey/valkey:8-alpine
     container_name: ripe-valkey
