@@ -101,7 +101,7 @@ function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) 
 
   const option = (meal: DietPlanMeal) => {
     const numbers = `${formatInteger(meal.totalCalories)} kcal · ${Math.round(meal.totalMacros?.protein ?? 0)} g protein`;
-    const reason = swapReason(meal, original, { preference, pantry: data?.pantryStaples });
+    const reason = swapReason(meal, shownMeal, { preference, pantry: data?.pantryStaples });
     return (
       <PressableRow
         key={meal.id ?? meal.name}
