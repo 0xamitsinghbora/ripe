@@ -43,7 +43,7 @@ export default function useMealSwaps(plan: DietPlan, target: SwapTarget) {
       allergies: (plan.allergies ?? []).filter((a) => a !== "none"),
       monthlyBudget: plan.monthlyBudget ?? "moderate",
       profile: data?.travel?.active ? profileForTravel(data, data.travel) : data,
-      meal: target.meal,
+      meal: target.displayMeal ?? target.meal,
       slotIndex: target.index,
       mealsPerDay: target.mealsPerDay,
       ...(target.ref === "fasting" ? {} : { weekday: target.ref }),
