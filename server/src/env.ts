@@ -194,6 +194,16 @@ export function getProductionAuthWarnings(env: ServerEnv): string[] {
       'TRUSTED_PROXY is "none" in production; behind a load balancer or reverse proxy all users will share one rate-limit bucket. Set TRUSTED_PROXY to "cloudflare" or the proxy hop count (1-10).',
     );
   }
+  if (env.EVERYONE_PRO !== false) {
+    warnings.push(
+      "EVERYONE_PRO is true in production; every signed-in account receives paid AI quotas. Set EVERYONE_PRO=false once billing is live.",
+    );
+  }
+  if (!env.AI_DAILY_GLOBAL_LIMIT) {
+    warnings.push(
+      "AI_DAILY_GLOBAL_LIMIT is unset in production; global Gemini API spend has no daily circuit breaker.",
+    );
+  }
   return warnings;
 }
 

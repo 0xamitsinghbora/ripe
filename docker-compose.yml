@@ -22,7 +22,7 @@ services:
     image: valkey/valkey:8-alpine
     container_name: ripe-valkey
     restart: unless-stopped
-    command: ["valkey-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "volatile-lru"]
     ports:
       - "${VALKEY_PORT:-6379}:6379"
     volumes:
@@ -86,13 +86,13 @@ services:
 
   migrate:
     profiles: ["full"]
-    build:
-      context: .
-      dockerfile: server/Dockerfile
+    image: ripe-api:latest
     container_name: ripe-migrate
     depends_on:
       postgres:
         condition: service_healthy
+      api-build:
+        condition: service_completed_successfully
     env_file:
       - server/.env
     environment:
@@ -100,8 +100,18 @@ services:
     command: ["node", "dist/db/migrate.js"]
     restart: "no"
 
+  api-build:
+    profiles: ["full"]
+    image: ripe-api:latest
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    command: ["true"]
+    restart: "no"
+
   api:
     profiles: ["full"]
+    image: ripe-api:latest
     build:
       context: .
       dockerfile: server/Dockerfile

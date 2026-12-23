@@ -18,13 +18,13 @@ WORKDIR /app/server
 COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY --from=builder /app/server/dist ./dist
-COPY server/drizzle ./drizzle
-COPY server/data/food ./data/food
+COPY --chown=node:node --from=builder /app/server/dist ./dist
+COPY --chown=node:node server/drizzle ./drizzle
+COPY --chown=node:node server/data/food ./data/food
 # Prebuilt plan meal recipes (npm run recipes:prebuild); may hold only .gitkeep.
-COPY server/data/recipes ./data/recipes
+COPY --chown=node:node server/data/recipes ./data/recipes
 
-RUN mkdir -p /app/server/data/photos && chown -R node:node /app/server
+RUN mkdir -p /app/server/data/photos && chown node:node /app/server/data/photos
 
 ENV NODE_ENV=production \
     PORT=8000 \

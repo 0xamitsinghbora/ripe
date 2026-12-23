@@ -1,6 +1,7 @@
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { sql } from "drizzle-orm";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
@@ -65,6 +66,8 @@ type AppDeps = {
   recipeLibrary?: RecipeLibrary;
   /** Log each request. Off in tests. */
   logRequests?: boolean;
+  /** Production mode: log only non-2xx or slow (>=250 ms) requests as JSON, skipping /health. */
+  productionLogs?: boolean;
   /** Oldest app version allowed to run (semver); reported by /health. Empty: none. */
   minAppVersion?: string;
   /** Who may tell us the client's IP for rate limits; default: nobody (the socket address). */
@@ -217,7 +220,38 @@ export function createApp(deps: AppDeps) {
   app.notFound(() => {
     throw new ApiError("not_found", "No such endpoint");
   });
-  if (deps.logRequests) app.use(logger());
+  if (deps.logRequests) {
+    if (deps.productionLogs) {
+      app.use("*", async (c, next) => {
+        const start = performance.now();
+        await next();
+        if (c.req.path === "/health") return;
+        const ms = Math.round(performance.now() - start);
+        if (c.res.status >= 400 || ms >= 250) {
+          console.log(
+            JSON.stringify({
+              event: "http",
+              method: c.req.method,
+              path: c.req.path,
+              status: c.res.status,
+              ms,
+            }),
+          );
+        }
+      });
+    } else {
+      app.use(logger());
+    }
+  }
+  app.use(
+    "/v1/sync/state",
+    bodyLimit({
+      maxSize: 10 * 1024 * 1024,
+      onError: () => {
+        throw new ApiError("bad_request", "Sync payload exceeds the 10 MB limit");
+      },
+    }),
+  );
   const limitOtpSend: MiddlewareHandler = async (c, next) => {
     await authOtpIpLimit(requestIp(c));
     const parsed = (await c.req.raw
