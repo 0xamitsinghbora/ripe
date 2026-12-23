@@ -4,7 +4,7 @@
  * to recommend load/rep jumps or trigger a recovery deload week (-40% sets, -10% load).
  */
 import type { DeloadEvaluation, DoubleProgressionRecommendation, WorkoutProgressionSet } from "../../../shared/api";
-import { WEEK_MS } from "../../../shared/math";
+import { KG_PER_LB, WEEK_MS } from "../../../shared/math";
 import type { Muscle } from "../../../shared/planning/exerciseLibrary";
 
 type ProgressionSessionInput = {
@@ -77,7 +77,7 @@ export function evaluateDoubleProgression(input: {
   const isDumbbell = input.equipment?.toLowerCase().includes("dumbbell") === true;
   const isLbs = input.unit === "lbs";
   const weightStep = isLbs
-    ? Math.round((isLowerCompound ? 10 : 5) * 0.45359237 * 100) / 100
+    ? Math.round((isLowerCompound ? 10 : 5) * KG_PER_LB * 100) / 100
     : input.compound
       ? isLowerCompound
         ? 5
@@ -86,7 +86,7 @@ export function evaluateDoubleProgression(input: {
         ? 1
         : 2.5;
   const roundStep = isLbs
-    ? 5 * 0.45359237
+    ? 5 * KG_PER_LB
     : input.compound || !(isDumbbell && latestWeight < 10)
       ? 2.5
       : 1;

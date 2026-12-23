@@ -1,3 +1,4 @@
+import { DAY_MS, HOUR_MS } from "@/shared/math";
 import type { NotificationKind } from "./planner";
 
 /**
@@ -7,15 +8,12 @@ import type { NotificationKind } from "./planner";
  */
 export type Delivery = { kind: NotificationKind; at: number };
 
-const HOUR = 60 * 60 * 1000;
-const DAY = 24 * HOUR;
-
 /** How long the record of deliveries and app opens is kept. */
-export const ENGAGEMENT_HISTORY_MS = 14 * DAY;
+export const ENGAGEMENT_HISTORY_MS = 14 * DAY_MS;
 /** A reminder counts as answered if the app was opened within this time after it. */
-const ANSWER_WINDOW_MS = HOUR;
+const ANSWER_WINDOW_MS = HOUR_MS;
 /** Look back this far when deciding a kind is ignored. */
-const IGNORE_WINDOW_MS = 7 * DAY;
+const IGNORE_WINDOW_MS = 7 * DAY_MS;
 /** At least this many unanswered reminders of one kind in the window, and none answered. */
 const MIN_IGNORED = 4;
 

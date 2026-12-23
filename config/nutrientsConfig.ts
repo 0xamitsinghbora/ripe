@@ -1,4 +1,5 @@
 import { Nutrients } from "@/shared/domain";
+import { CAFFEINE_MAX_MG } from "@/shared/plans/nutrients";
 
 export type NutrientMetric = {
   id: string;
@@ -36,7 +37,9 @@ const metric = (id: string, label: string, unit: string, target: [number, number
  * ICMR-NIN "Nutrient Requirements for Indians" (2020), as in meal plans
  * (shared/plans/nutrients.ts): the higher of the male and female RDA, up to
  * the tolerable upper limit where one is set. Amino acids are the WHO/FAO/UNU
- * (2007) needs adopted by ICMR-NIN, for a 60 kg adult.
+ * (2007) needs adopted by ICMR-NIN, computed for a 60 kg adult (midpoint of
+ * ICMR-NIN 2020's 65 kg male / 55 kg female reference weights in
+ * `shared/plans/nutrients.ts`).
  */
 export const nutrientsData: NutrientCategory[] = [
   {
@@ -150,7 +153,7 @@ export const nutrientsData: NutrientCategory[] = [
     categoryLabel: "Other",
     metrics: [
       metric("water", "Water", "ml", [2000, 3500], 5000),
-      metric("caffeine", "Caffeine", "mg", [0, 400], 600),
+      metric("caffeine", "Caffeine", "mg", [0, CAFFEINE_MAX_MG], 600),
       metric("alcohol", "Alcohol", "g", [0, 15], 100),
     ],
   },

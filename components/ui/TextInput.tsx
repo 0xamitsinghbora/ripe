@@ -29,7 +29,7 @@ import { fontFamilyFor } from "@/lib/ui/fonts";
 const AnimatedCard = Animated.createAnimatedComponent(Surface);
 const AnimatedText = Animated.createAnimatedComponent(Text);
 
-export type TextInputHandle = {
+type TextInputHandle = {
   focus: () => void;
   flashError: () => void;
 };

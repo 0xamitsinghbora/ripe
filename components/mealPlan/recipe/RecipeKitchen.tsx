@@ -9,6 +9,7 @@ import ModalSheet from "@/components/ui/ModalSheet";
 import Text from "@/components/ui/Text";
 import { useProfile } from "@/lib/db/hooks";
 import { updateProfileData } from "@/lib/db/repositories/profileRepository";
+import { space } from "@/lib/ui/tokens";
 import type { KitchenAppliance } from "@/shared/domain";
 
 /** The tools the recipe is written for. Changing them writes it again. */
@@ -58,4 +59,4 @@ export default function RecipeKitchen() {
   );
 }
 
-const styles = StyleSheet.create({ button: { paddingTop: 8 } });
+const styles = StyleSheet.create({ button: { paddingTop: space.sm } });

@@ -36,6 +36,6 @@ export default function SectionProgress({ total, current, label }: Props) {
 
 const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md },
-  bars: { flex: 1, flexDirection: "row", gap: 4 },
+  bars: { flex: 1, flexDirection: "row", gap: space.xs },
   bar: { flex: 1, height: 4, borderRadius: radius.full },
 });

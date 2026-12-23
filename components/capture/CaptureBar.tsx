@@ -215,7 +215,7 @@ export default function CaptureBar({ hints, training, focused, onFocusChange }: 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 6 },
   ways: { gap: space.sm, paddingBottom: space.sm },
-  pill: { flexDirection: "row", alignItems: "center", borderRadius: radius.full, padding: 4, paddingStart: 18 },
+  pill: { flexDirection: "row", alignItems: "center", borderRadius: radius.full, padding: space.xs, paddingStart: 18 },
   input: {
     flex: 1,
     minWidth: 0,

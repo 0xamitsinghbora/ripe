@@ -1,7 +1,8 @@
 import { isLogged } from "@/lib/progress/streaks";
 import type { Meal, MealType } from "@/shared/domain";
+import { DAY_MS } from "@/shared/math";
 
-const WINDOW_MS = 14 * 86_400_000;
+const WINDOW_MS = 14 * DAY_MS;
 /** Logged this often in two weeks, a meal is the usual one. */
 const MIN_TIMES = 3;
 

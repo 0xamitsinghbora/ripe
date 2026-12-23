@@ -119,7 +119,11 @@ export function hmacSha256Hex(secret: string, message: string): string {
   outerInput.set(innerHash, blockSize);
   const digest = sha256Bytes(outerInput);
 
-  return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+  return bytesToHex(digest);
+}
+
+export function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function defaultNonce(): string {
@@ -127,7 +131,7 @@ function defaultNonce(): string {
   if (cryptoApi?.getRandomValues) {
     const bytes = new Uint8Array(12);
     cryptoApi.getRandomValues(bytes);
-    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    return bytesToHex(bytes);
   }
   return `${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`.slice(0, 24);
 }

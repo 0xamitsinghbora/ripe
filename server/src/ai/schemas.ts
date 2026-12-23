@@ -230,11 +230,6 @@ export const SEASONAL_DROPS_SCHEMA = object(
   ["recipes"]
 );
 
-export const WORKOUT_CONSTRAINTS_SCHEMA = object(
-  { injuries: STRINGS, sessionMinutes: NUMBER, swapExercise: STRING, formCues: STRINGS, summary: STRING },
-  ["injuries", "formCues", "summary"]
-);
-
 const NULLABLE_NUMBER = { type: ["number", "null"] };
 const NULLABLE_STRING = { type: ["string", "null"] };
 

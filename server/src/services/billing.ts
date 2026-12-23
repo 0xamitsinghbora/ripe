@@ -3,7 +3,6 @@ import {
   PRO_ENTITLEMENT_ID,
   SKU_IDS,
   findMarketPlanBySku,
-  getPaywallOffering,
   getSkuDurationDays,
   resolvePricingMarket,
   type PricingPlan,
@@ -257,7 +256,6 @@ export async function syncRevenueCatEntitlement(params: {
   db: Db;
   valkey?: ValkeyClient | null;
   userId: string;
-  rcAppUserId?: string;
   revenuecatApiKey?: string;
   fetchImpl?: typeof fetch;
 }): Promise<"revenuecat_api" | "database"> {
@@ -265,11 +263,9 @@ export async function syncRevenueCatEntitlement(params: {
 
   const fetchFn = params.fetchImpl ?? fetch;
   // Always look up the authenticated user's own RevenueCat app_user_id to prevent
-  // cross-account subscription claims via client-supplied rcAppUserId values.
-  const requestedId = params.rcAppUserId?.trim();
-  const appUserId = requestedId === params.userId ? requestedId : params.userId;
+  // cross-account subscription claims.
   const res = await fetchFn(
-    `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(appUserId)}`,
+    `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(params.userId)}`,
     {
       method: "GET",
       headers: {
@@ -309,7 +305,7 @@ export async function syncRevenueCatEntitlement(params: {
   await upsertSubscription(params.db, params.valkey, {
     userId: params.userId,
     source: "revenuecat",
-    externalId: appUserId,
+    externalId: params.userId,
     productId,
     status,
     expiresAt,
@@ -317,10 +313,6 @@ export async function syncRevenueCatEntitlement(params: {
   });
 
   return "revenuecat_api";
-}
-
-export function buildOfferingForCountry(countryCode?: string | null) {
-  return getPaywallOffering(countryCode);
 }
 
 export function resolveFallbackExpiry(productId: string, now = Date.now()): Date {

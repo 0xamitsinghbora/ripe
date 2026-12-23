@@ -1,6 +1,4 @@
-import { DAY_MS, HOUR_MS } from "@/shared/math";
-
-const MINUTE_MS = 60_000;
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "@/shared/math";
 
 /** "just now", "4 minutes ago", "2 hours ago", "3 days ago". */
 export function timeAgo(at: number, now: number): string {

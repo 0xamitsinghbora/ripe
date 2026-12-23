@@ -15,7 +15,6 @@ export {
   minTouch,
   pillarColors,
   type PillarKey,
-  routineColors,
   shadows,
   shadowFor,
   families,

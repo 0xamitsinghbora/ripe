@@ -1,6 +1,6 @@
 import Text, { type TextProps } from "./Text";
 
-export type TitleProps = TextProps & {
+type TitleProps = TextProps & {
   /** `screen` = title1 (30/36); `question` = 28/34, for onboarding and full-screen questions. */
   size?: "screen" | "question";
 };

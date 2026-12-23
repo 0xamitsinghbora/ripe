@@ -14,7 +14,6 @@ import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenM
 import { handleAuthRequiredError } from "@/lib/auth/authModalBus";
 import { useMeal, useProfile } from "@/lib/db/hooks";
 import { applyCorrection, previewCorrection, type CorrectionPreview } from "@/lib/meal/analyzeMeal";
-import { mealConfig } from "@/lib/meal/config";
 import { mealTypeLabel } from "@/lib/meal/mealTypes";
 import { useVoiceInput } from "@/lib/meal/useVoiceInput";
 import { getPaywallGateReason } from "@/lib/pricing/entitlementStore";
@@ -100,7 +99,7 @@ export default function FixMealScreen() {
               value={text}
               onChangeText={change}
               multiline
-              maxLength={mealConfig.maxUserInputLength}
+              maxLength={500}
             />
             <VoiceInputButton label="Say it instead" isListening={voice.isListening} onPress={() => void voice.toggle(text)} />
             {preview ? <CorrectionCard diff={preview.diff} /> : null}

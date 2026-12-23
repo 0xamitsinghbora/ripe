@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useProfile } from "@/lib/db/hooks";
 import { getUserLocaleInfo } from "@/lib/units/localization";
 import type { MealSwapPreference } from "@/shared/api";
-import type { CulinaryPreference, DietPlan, DietPlanMeal } from "@/shared/plans";
+import type { DietPlan, DietPlanMeal } from "@/shared/plans";
 import { profileForTravel } from "@/shared/plans/travel";
 import { dietOfDay, planDayAt, type PlanDayKind, type PlanDayRef } from "./planDay";
 import { mealSwapsFor } from "./planSource";
@@ -37,7 +37,7 @@ export default function useMealSwaps(plan: DietPlan, target: SwapTarget) {
       // A fast keeps the plan's diet; the server narrows it to fasting foods.
       dietaryPreference: isFast ? (plan.dietaryPreference ?? "none") : dietOfDay(plan, target.kind),
       ...(isFast ? { fast: "fasting" as const } : {}),
-      culinaryPreference: (plan.culinaryPreference ?? data?.culinaryPreference) as CulinaryPreference | undefined,
+      culinaryPreference: plan.culinaryPreference ?? data?.culinaryPreference,
       allergies: (plan.allergies ?? []).filter((a) => a !== "none"),
       monthlyBudget: plan.monthlyBudget ?? "moderate",
       profile: data?.travel?.active ? profileForTravel(data, data.travel) : data,

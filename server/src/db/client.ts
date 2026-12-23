@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
@@ -22,43 +22,7 @@ function resolveMigrationsDir(): string {
 }
 
 /** The migrations drizzle-kit writes into `drizzle/`. */
-export const MIGRATIONS_DIR = resolveMigrationsDir();
-
-function readLatestJournalTimestamp(migrationsDir: string): number | null {
-  const journalPath = path.join(migrationsDir, "meta", "_journal.json");
-  if (!existsSync(journalPath)) return null;
-  try {
-    const raw = JSON.parse(readFileSync(journalPath, "utf8")) as {
-      entries?: { when?: number }[];
-    };
-    const entries = raw.entries ?? [];
-    if (entries.length === 0) return 0;
-    return entries.reduce((max, e) => (typeof e.when === "number" && e.when > max ? e.when : max), 0);
-  } catch {
-    return null;
-  }
-}
-
-async function hasPendingMigrations(
-  client: postgres.Sql,
-  migrationsDir: string,
-): Promise<boolean> {
-  const latestJournalWhen = readLatestJournalTimestamp(migrationsDir);
-  if (latestJournalWhen === 0) return false;
-  if (latestJournalWhen === null) return true;
-
-  try {
-    const rows = await client<{ latest: string | number | null }[]>`
-      SELECT MAX(created_at) AS latest FROM drizzle.__drizzle_migrations
-    `;
-    const applied = rows.at(0)?.latest;
-    if (applied === null || applied === undefined) return true;
-    return Number(applied) < latestJournalWhen;
-  } catch {
-    // Table/schema does not exist yet on a fresh database.
-    return true;
-  }
-}
+const MIGRATIONS_DIR = resolveMigrationsDir();
 
 async function applyPendingMigrations(
   databaseUrl: string,
@@ -75,9 +39,6 @@ async function applyPendingMigrations(
     connection: { client_min_messages: "warning" },
   });
   try {
-    if (!(await hasPendingMigrations(migrationClient, migrationsDir))) {
-      return;
-    }
     const migrationDb = drizzle(migrationClient, { schema });
     await migrate(migrationDb, { migrationsFolder: migrationsDir });
   } finally {

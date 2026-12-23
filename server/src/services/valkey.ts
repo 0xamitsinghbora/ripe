@@ -4,7 +4,6 @@ export type ValkeyClient = Redis;
 
 export type ValkeyHandle = {
   client: ValkeyClient;
-  ping: () => Promise<boolean>;
   close: () => Promise<void>;
 };
 
@@ -30,14 +29,6 @@ export async function createValkeyClient(valkeyUrl?: string): Promise<ValkeyHand
   }
   return {
     client,
-    async ping() {
-      try {
-        const res: string = await client.ping();
-        return res === "PONG";
-      } catch {
-        return false;
-      }
-    },
     async close() {
       try {
         await client.quit();

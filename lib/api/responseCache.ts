@@ -7,8 +7,6 @@ import type {
   MealRecipeRequest,
   ParsePlanConstraintsRequest,
   ParsePlanConstraintsResponse,
-  ParseWorkoutConstraintsRequest,
-  ParseWorkoutConstraintsResponse,
   PersonalContext,
   ProductCheckRequest,
   ProductCheckResponse,
@@ -39,7 +37,6 @@ export const API_CACHE_BUCKETS = {
   checkin: "api_cache:checkin",
   swaps: "api_cache:swaps",
   planConstraints: "api_cache:plan_constraints",
-  workoutConstraints: "api_cache:workout_constraints",
   voiceWorkout: "api_cache:voice_workout",
   recipeCatalog: "api_cache:recipe_catalog",
   workoutEval: "api_cache:workout_eval",
@@ -216,10 +213,6 @@ export function planConstraintsCacheKey(body: ParsePlanConstraintsRequest): stri
   return `pc:${fnv1a32(`${normalizeName(body.note)}|${body.isIndianRegion ?? true ? "1" : "0"}`)}`;
 }
 
-export function workoutConstraintsCacheKey(body: ParseWorkoutConstraintsRequest): string {
-  return `wc:${fnv1a32(`${normalizeName(body.note)}|${normalizeName(body.currentExercise ?? "")}`)}`;
-}
-
 export function voiceWorkoutCacheKey(body: VoiceWorkoutParseRequest): string {
   return `vw:${fnv1a32(
     JSON.stringify({
@@ -302,10 +295,6 @@ export function canCacheProductSwaps(res: ProductSwapsResponse): boolean {
 }
 
 export function canCachePlanConstraints(res: ParsePlanConstraintsResponse): boolean {
-  return res.generatedByModel;
-}
-
-export function canCacheWorkoutConstraints(res: ParseWorkoutConstraintsResponse): boolean {
   return res.generatedByModel;
 }
 

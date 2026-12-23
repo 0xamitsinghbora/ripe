@@ -155,7 +155,6 @@ CREATE TABLE "user_sync_state" (
 	"meal_plan" jsonb,
 	"workout_plan" jsonb,
 	"settings" jsonb,
-	"schema_version" integer DEFAULT 1 NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

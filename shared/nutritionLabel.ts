@@ -1,5 +1,6 @@
 import type { FdcRawNutrients, Food } from "./domain";
 import { round1 } from "./math";
+import { SODIUM_PER_SALT_GRAM } from "./plans/nutrients";
 
 /**
  * Reads a printed nutrition table from OCR text lines, one line per
@@ -32,7 +33,7 @@ export type NutritionLabel = {
 
 type Field = keyof NutritionLabel["per100g"];
 
-const KJ_PER_KCAL = 4.184;
+export const KJ_PER_KCAL = 4.184;
 
 /** Row keyword → field. Checked in order; the first match names the row. */
 const ROWS: { field: Field; match: RegExp }[] = [
@@ -116,8 +117,8 @@ function energyKcal(text: string, vals: Value[], index: number): number | undefi
 
 function inMg(field: Field, value: Value, isSalt: boolean): number {
   const mg = value.unit === "g" ? value.n * 1000 : value.unit === "mcg" || value.unit === "µg" ? value.n / 1000 : value.n;
-  // Salt is 40% sodium.
-  if (field === "sodiumMg" && isSalt) return value.unit === "mg" ? mg * 0.4 : value.n * 400;
+  // Convert table salt to elemental sodium using the shared Na/NaCl ratio (393 mg/g).
+  if (field === "sodiumMg" && isSalt) return value.unit === "mg" ? mg * (SODIUM_PER_SALT_GRAM / 1000) : value.n * SODIUM_PER_SALT_GRAM;
   return mg;
 }
 

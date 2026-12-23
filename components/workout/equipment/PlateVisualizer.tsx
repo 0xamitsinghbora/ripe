@@ -113,8 +113,8 @@ const styles = StyleSheet.create({
     ...continuousCurve,
   },
   plateLabel: {
-    fontSize: 9,
-    lineHeight: 11,
+    fontSize: 11,
+    lineHeight: 13,
     transform: [{ rotate: "-90deg" }],
     width: 40,
     textAlign: "center",

@@ -7,7 +7,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-export type OverlayItem = {
+type OverlayItem = {
   id: string;
   name: string;
   /** [ymin, xmin, ymax, xmax], each 0-1000 of the photo. */

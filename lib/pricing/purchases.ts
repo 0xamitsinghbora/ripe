@@ -230,7 +230,6 @@ export async function purchasePaywallPlan(params: {
           const synced = await api.syncBillingEntitlement({
             source: "revenuecat",
             productId: plan.skuId,
-            rcAppUserId: result.customerInfo.originalAppUserId,
           });
           writeCachedEntitlement(storage, {
             entitlement: synced.entitlement,

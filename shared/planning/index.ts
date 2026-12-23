@@ -9,7 +9,6 @@ import {
   buildWorkoutBiasingStrings,
   cleanDietSpeechText,
   cleanWorkoutSpeechText,
-  levenshteinDistance,
   pickBestSpeechAlternative,
 } from "./sttCleanup";
 import {
@@ -19,7 +18,6 @@ import {
   type LiveShorthandResult,
 } from "./voiceWorkoutParser";
 
-export type { EngineDeps } from "./deps";
 export {
   MAX_BIASING_STRINGS,
   buildDietBiasingStrings,
@@ -27,7 +25,6 @@ export {
   cleanDietSpeechText,
   cleanWorkoutSpeechText,
   computeStepFloor,
-  levenshteinDistance,
   parseLiveSetShorthand,
   parsePlanConstraintNote,
   parseVoiceWorkoutTranscript,

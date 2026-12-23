@@ -1,4 +1,5 @@
 import type { MealType } from "@/shared/domain";
+import { MINUTE_MS, WEEK_MS } from "@/shared/math";
 
 /** A meal saved while offline, waiting to be read by the server. */
 export type QueuedTextMeal = {
@@ -14,11 +15,10 @@ export type QueuedTextMeal = {
   lastTriedAt?: number;
 };
 
-const MINUTE = 60_000;
 /** Waits between tries: 1, 5, 15 minutes, then hourly. */
-const BACKOFF_MS = [MINUTE, 5 * MINUTE, 15 * MINUTE, 60 * MINUTE];
+const BACKOFF_MS = [MINUTE_MS, 5 * MINUTE_MS, 15 * MINUTE_MS, 60 * MINUTE_MS];
 /** After this long the entry stops retrying and the meal shows the error to retry by hand. */
-export const QUEUE_GIVE_UP_MS = 7 * 24 * 60 * MINUTE;
+export const QUEUE_GIVE_UP_MS = WEEK_MS;
 
 /**
  * Entries due for another try now, oldest first. `isBackOnline` skips the

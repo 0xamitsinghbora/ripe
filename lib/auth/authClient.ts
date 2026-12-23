@@ -499,19 +499,27 @@ async function signOutNativeGoogle(): Promise<void> {
   }
 }
 
+function clearLocalAuthState(clearAllSync: boolean, clearMilestones: boolean): void {
+  clearCachedEntitlement(storage);
+  if (clearAllSync) {
+    clearSyncMetadata(storage);
+  } else {
+    storage.delete(SYNC_SECTION_HASHES_KEY);
+    storage.delete(SYNCED_AT_KEY);
+  }
+  void resetPurchasesUser();
+  void signOutNativeGoogle();
+  clearAuthSession(storage);
+  resetAnalyticsUser({ clearMilestones });
+}
+
 export async function signOut(reason: "user" | "reset" = "user"): Promise<void> {
   const session = readAuthSession(storage);
   trackEvent("auth_signed_out", { reason });
   if (session?.token) {
     await authPostRaw("/api/auth/sign-out", {}, session.token).catch(() => undefined);
   }
-  clearCachedEntitlement(storage);
-  storage.delete(SYNC_SECTION_HASHES_KEY);
-  storage.delete(SYNCED_AT_KEY);
-  void resetPurchasesUser();
-  void signOutNativeGoogle();
-  clearAuthSession(storage);
-  resetAnalyticsUser({ clearMilestones: reason === "reset" });
+  clearLocalAuthState(false, reason === "reset");
 }
 
 export async function revokeOtherSessions(): Promise<number> {
@@ -522,12 +530,7 @@ export async function revokeOtherSessions(): Promise<number> {
 export async function deleteAccount(): Promise<void> {
   await api.deleteAccount();
   trackEvent("account_deleted", { source: "client" });
-  clearCachedEntitlement(storage);
-  clearSyncMetadata(storage);
-  void resetPurchasesUser();
-  void signOutNativeGoogle();
-  clearAuthSession(storage);
-  resetAnalyticsUser({ clearMilestones: true });
+  clearLocalAuthState(true, true);
 }
 
 /** Whether someone is signed in right now; `useAuthSession` follows changes. */

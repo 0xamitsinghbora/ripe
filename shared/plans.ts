@@ -138,7 +138,7 @@ export type DietPlan = {
   id?: string;
   createdAt?: number;
   dietaryPreference?: DietaryPreference;
-  culinaryPreference?: string;
+  culinaryPreference?: CulinaryPreference;
   allergies?: string[];
   monthlyBudget?: string;
   /**

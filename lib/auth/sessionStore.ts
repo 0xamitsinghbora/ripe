@@ -111,25 +111,16 @@ export function readAuthSession(
     const user = parsed?.user;
     if (!user?.id || !user.email) return null;
 
-    if (typeof parsed?.token === "string" && parsed.token) {
-      // Migrate legacy plaintext MMKV token into SecureStore when available.
-      if (secretStore) {
-        try {
-          secretStore.setItem(AUTH_TOKEN_SECRET_KEY, parsed.token);
-          store.set(AUTH_SESSION_KEY, JSON.stringify({ user, tokenInSecureStore: true }));
-        } catch {
-          // Keep MMKV fallback if SecureStore write fails.
-        }
-      }
-      cachedToken = parsed.token;
-      return { token: parsed.token, user };
-    }
-
     if (parsed?.tokenInSecureStore) {
       const token = cachedToken ?? secretStore?.getItem(AUTH_TOKEN_SECRET_KEY) ?? null;
       if (!token) return null;
       cachedToken = token;
       return { token, user };
+    }
+
+    if (typeof parsed?.token === "string" && parsed.token && !secretStore) {
+      cachedToken = parsed.token;
+      return { token: parsed.token, user };
     }
 
     return null;

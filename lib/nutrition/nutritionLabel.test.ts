@@ -54,7 +54,7 @@ void test("kJ-only energy is converted, and salt becomes sodium", () => {
   const label = parseNutritionLabel(["Per 100 g", "Energy (kJ) 1674", "Protein 10 g", "Carbohydrate 60 g", "Fat 8 g", "Salt 1.2 g"]);
   assert.ok(label);
   assert.equal(label.per100g.kcal, 400);
-  assert.equal(label.per100g.sodiumMg, 480);
+  assert.equal(label.per100g.sodiumMg, 471.6);
 });
 
 void test("energy printed as kJ and kcal on one row uses the kcal figure", () => {

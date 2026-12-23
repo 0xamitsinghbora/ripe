@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { evaluateWorkoutProgression, readCachedWorkoutProgression } from "@/lib/api/client";
 import { useProfile, useWorkoutPlan } from "@/lib/db/hooks";
 import { useWorkoutSession } from "@/context/WorkoutSessionContext";
+import { WEEK_MS } from "@/shared/math";
 import { EXERCISE_LIBRARY } from "@/shared/planning/exerciseLibrary";
 import type { DeloadEvaluation, DoubleProgressionRecommendation, WorkoutProgressionRequest } from "@/shared/api";
 import useWeightUnit from "@/lib/units/useWeightUnit";
@@ -15,8 +16,6 @@ const DEFAULT_DELOAD: DeloadEvaluation = {
   loadScale: 1,
   stagnantPrimaryLifts: 0,
 };
-
-const WEEK_MS = 7 * 86_400_000;
 
 /**
  * The workout plan's days as routines, today's first, so the Routines list

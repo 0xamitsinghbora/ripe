@@ -1,6 +1,6 @@
 import type { MealPlanRequest } from "@/shared/api";
 import { type ProfileData, dayRollover } from "@/shared/domain";
-import type { CulinaryPreference, DietaryPreference, DietPlan, PlanDayMeals } from "@/shared/plans";
+import type { DietaryPreference, DietPlan, PlanDayMeals } from "@/shared/plans";
 import { applyTravelMealOptions } from "../travel/travelMode";
 import { profileForTravel } from "@/shared/plans/travel";
 import { mealPlanFor } from "./planSource";
@@ -68,7 +68,7 @@ function fastingDayRequest(plan: DietPlan, profile: ProfileData | undefined): Me
   const macros = plan.targetMacros;
   return {
     dietaryPreference: plan.dietaryPreference ?? "vegetarian",
-    culinaryPreference: plan.culinaryPreference as CulinaryPreference | undefined,
+    culinaryPreference: plan.culinaryPreference,
     allergies: (plan.allergies ?? []).filter((a) => a !== "none"),
     monthlyBudget: plan.monthlyBudget ?? "moderate",
     mealsPerDay: plan.days[0]?.meals.length,

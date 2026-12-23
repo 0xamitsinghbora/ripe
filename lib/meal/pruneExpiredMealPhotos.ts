@@ -1,4 +1,6 @@
-export const MEAL_PHOTO_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+import { WEEK_MS } from "@/shared/math";
+
+export const MEAL_PHOTO_RETENTION_MS = WEEK_MS;
 
 export type PruneMealPhotosDeps = {
   clearExpired?: (cutoffMs: number) => { clearedUris: string[]; clearedCount: number };

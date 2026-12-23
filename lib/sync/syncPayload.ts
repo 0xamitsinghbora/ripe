@@ -3,8 +3,6 @@ import { fnv1a32 } from "@/shared/math";
 import { API_CACHE_BUCKETS, LAST_RECALIBRATE_KEY } from "../api/responseCache";
 import type { StorageLike } from "../storage/types";
 
-const SYNC_SCHEMA_VERSION = 1;
-
 export const SYNC_SECTION_HASHES_KEY = "sync_section_hashes";
 export const SYNC_OWNER_USER_ID_KEY = "sync_owner_user_id";
 /** When this phone and the cloud last held the same data, epoch ms. */
@@ -178,7 +176,6 @@ export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => strin
       ...(hydrationLogs !== undefined ? { hydrationLogs } : {}),
       ...(planLogs !== undefined ? { planLogs } : {}),
     },
-    schemaVersion: SYNC_SCHEMA_VERSION,
   };
 }
 
@@ -207,7 +204,7 @@ export function buildDeltaSyncPayload(
 ): { payload: SyncStatePayload; hasChanges: boolean } {
   const full = buildSyncPayload(store);
   const known = (readJsonSafe(store, SYNC_SECTION_HASHES_KEY) ?? {}) as Partial<Record<SyncSection, string>>;
-  const delta: SyncStatePayload = { schemaVersion: full.schemaVersion };
+  const delta: SyncStatePayload = {};
   let hasChanges = false;
   for (const key of SYNC_SECTIONS) {
     const val = full[key];

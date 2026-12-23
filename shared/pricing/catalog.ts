@@ -7,6 +7,8 @@
  *  - `03_paywall_retention_ai_cost_engineering.md` (sequenced friction & 90/10 AI caps)
  */
 
+import { formatMoneyWhole } from "../math";
+
 export const PRO_ENTITLEMENT_ID = "pro" as const;
 
 export const SKU_IDS = {
@@ -14,7 +16,6 @@ export const SKU_IDS = {
   proAnnual: "healthos_pro_annual_v1",
   proAnnualTrial14d: "healthos_pro_annual_14dtrial_v1",
   squadMonthly: "healthos_squad_monthly_v1",
-  proStudentMonthly: "healthos_pro_student_monthly_v1",
   indiaIntro3m: "healthos_india_intro_3m_v1",
   indiaPrepaidAnnual: "healthos_india_prepaid_annual_v1",
   uaeIntro1m: "healthos_uae_intro_1m_v1",
@@ -109,7 +110,6 @@ export type PricingMarket = {
   annualPrice: number;
   squadMonthlyPrice: number;
   squadSeats: number;
-  studentMonthlyPrice: number;
   introOffer?: {
     skuId: SkuId;
     title: string;
@@ -160,7 +160,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 139.99,
     squadMonthlyPrice: 32.99,
     squadSeats: 4,
-    studentMonthlyPrice: 9.99,
     trustNotes: [
       "14-day free trial · cancel any time",
       "Clean, ad-free experience",
@@ -181,7 +180,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 149.99,
     squadMonthlyPrice: 34.99,
     squadSeats: 4,
-    studentMonthlyPrice: 10.99,
     trustNotes: [
       "14-day free trial · cancel any time",
       "Clean, ad-free experience",
@@ -202,7 +200,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 129.99,
     squadMonthlyPrice: 29.99,
     squadSeats: 4,
-    studentMonthlyPrice: 8.99,
     trustNotes: [
       "14-day free trial · cancel any time",
       "Downloadable receipts for Wellness Spending Accounts",
@@ -223,7 +220,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 89.99,
     squadMonthlyPrice: 18.99,
     squadSeats: 3,
-    studentMonthlyPrice: 5.99,
     introOffer: {
       skuId: SKU_IDS.ukEuIntro3m,
       title: "90-Day Habit Pass",
@@ -253,7 +249,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 119.99,
     squadMonthlyPrice: 28.99,
     squadSeats: 4,
-    studentMonthlyPrice: 7.99,
     trustNotes: [
       "14-day free trial · cancel any time",
       "Built for 3-second hawker & restaurant meal logging",
@@ -274,7 +269,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 119.99,
     squadMonthlyPrice: 24.99,
     squadSeats: 4,
-    studentMonthlyPrice: 6.99,
     trustNotes: [
       "HSA / FSA pre-tax eligible on web checkout",
       "14-day free trial · cancel any time",
@@ -296,7 +290,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 399,
     squadMonthlyPrice: 89,
     squadSeats: 4,
-    studentMonthlyPrice: 25,
     introOffer: {
       skuId: SKU_IDS.uaeIntro1m,
       title: "1st Month Intro",
@@ -326,7 +319,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 109.99,
     squadMonthlyPrice: 22.99,
     squadSeats: 3,
-    studentMonthlyPrice: 6.99,
     trustNotes: [
       "Ad-free · Zero data selling · Swiss & GDPR privacy",
       "14-day free trial · cancel any time",
@@ -347,7 +339,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 99.99,
     squadMonthlyPrice: 21.99,
     squadSeats: 3,
-    studentMonthlyPrice: 6.49,
     trustNotes: [
       "Ad-free · Zero data selling · GDPR-compliant",
       "Employer wellness allowance receipts supported",
@@ -368,7 +359,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 99.99,
     squadMonthlyPrice: 19.99,
     squadSeats: 3,
-    studentMonthlyPrice: 6.49,
     introOffer: {
       skuId: SKU_IDS.ukEuIntro3m,
       title: "90-Day Habit Pass",
@@ -399,7 +389,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 12800,
     squadMonthlyPrice: 2800,
     squadSeats: 3,
-    studentMonthlyPrice: 800,
     trustNotes: [
       "14-day free trial · cancel anytime",
       "Precision local meal & convenience store nutrition",
@@ -421,7 +410,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 119000,
     squadMonthlyPrice: 26000,
     squadSeats: 3,
-    studentMonthlyPrice: 7500,
     trustNotes: [
       "14-day free trial · cancel anytime",
       "Works with Health Connect & Samsung Health",
@@ -443,7 +431,6 @@ const MARKETS: Record<PricingMarketId, PricingMarket> = {
     annualPrice: 1299,
     squadMonthlyPrice: 249,
     squadSeats: 3,
-    studentMonthlyPrice: 59,
     introOffer: {
       skuId: SKU_IDS.indiaIntro3m,
       title: "90-Day Habit Pack",
@@ -494,12 +481,7 @@ export function formatMoney(
   market: Pick<PricingMarket, "currencySymbol" | "zeroDecimalCurrency" | "id">,
 ): string {
   if (market.zeroDecimalCurrency) {
-    const rounded = Math.round(amount);
-    const formatted =
-      market.id === "IN"
-        ? rounded.toLocaleString("en-IN")
-        : rounded.toLocaleString("en-US");
-    return `${market.currencySymbol}${formatted}`;
+    return formatMoneyWhole(market.currencySymbol, amount);
   }
   return `${market.currencySymbol}${amount.toFixed(2)}`;
 }

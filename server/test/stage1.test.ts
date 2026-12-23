@@ -187,7 +187,6 @@ describe("Stage 1 auth, quotas, billing webhooks, and cloud sync", () => {
       {
         profile: { targets: { calories: 2200, protein: 160, carbs: 220, fat: 70 }, hasCompletedOnboarding: true },
         mealLogs: [{ id: "m1", name: "Oats" }],
-        schemaVersion: 1,
       },
       authHeader,
     );

@@ -1,6 +1,6 @@
 import type { CoachAskRequest, CoachContext } from "../../../shared/api";
 import type { ProductFacts, ProductVerdict, VerdictProfile } from "../../../shared/nutrition/productVerdict";
-import { KITCHEN_APPLIANCES, normalizeSkinConcerns, WORKOUT_INJURIES, type KitchenAppliance, type LifestyleCondition, type WeightUnit } from "../../../shared/domain";
+import { KITCHEN_APPLIANCES, normalizeSkinConcerns, type KitchenAppliance, type LifestyleCondition, type WeightUnit } from "../../../shared/domain";
 import { shouldMentionPcosForAcne, SKIN_COACH_RULES, SKIN_DERM_LINE } from "../../../shared/skin/skinSafety";
 import { ALLERGENS, isDefaultKitchen, type KitchenToken, type RecipeDiet } from "../plans/recipes/recipeKey";
 
@@ -182,22 +182,6 @@ Constraints:
  * How to cook one planned meal. The plan already fixes the foods and their
  * cooked weights; the model only explains how to get there, for one person.
  *
- * The recipe is cached for everyone eating these foods (plans/recipes), so it
- * is written in English with every amount a number tied to the food it is
- * for: portions are scaled and the words translated on serving.
- */
-export function mealRecipePrompt(input: {
-  name: string;
-  mealType?: string;
-  foods: { name: string; grams: number }[];
-  diet: RecipeDiet;
-  kitchen: readonly KitchenToken[];
-  /** Allergies to leave out (known allergens as ALLERGENS ids, or the user's own words). */
-  allergies: readonly string[];
-}): string {
-  return `${mealRecipeSystemPrompt()}\n\n${mealRecipeUserPrompt(input)}`;
-}
-
 /** Synthesizes the week's core recipes into one parallelized 60–90 min Sunday prep timeline. */
 export function batchPrepPrompt(input: {
   meals: { name: string; mealType?: string; days: number; foods: { name: string; grams: number }[] }[];
@@ -403,27 +387,6 @@ Rules:
 - Include vegetarian, eggetarian, and non-veg Indian options across breakfast, lunch, dinner, and snack.
 - Use standard searchable ingredient names ("paneer", "moong dal", "curd", "oats", "palak", "chicken breast", "whole eggs", "whole wheat roti") with gram weights.
 - Return ONLY JSON matching {"recipes": [{"name": "...", "mealTimes": ["lunch"], "costTier": "budget"|"moderate"|"premium", "ingredients": [{"name": "...", "grams": number}]}]}.`;
-}
-
-/** Parses natural-language workout constraints & generates concise form cues. */
-export function workoutConstraintsPrompt(
-  note: string,
-  currentExercise?: string,
-): string {
-  return `Extract structured workout constraints and concise form cues from the user's note.
-
-User note: "${note}"${currentExercise ? `\nCurrent exercise: "${currentExercise}"` : ""}
-
-Allowed injury tokens: ${WORKOUT_INJURIES.join(", ")}.
-
-Rules:
-- "injuries": array of matching injury tokens from the allowed list (empty if none).
-- "sessionMinutes": optional integer 20-120 ONLY if the user states a time limit (e.g. "35 mins" -> 35).
-- "swapExercise": optional safer substitute exercise name if an exercise is aggravated.
-- "formCues": 1-2 short, actionable biomechanical cues in English.
-- "summary": one crisp 1-sentence confirmation in English.
-
-Respond with ONLY valid JSON matching {"injuries": [...], "sessionMinutes": ..., "swapExercise": "...", "formCues": [...], "summary": "..."}:`;
 }
 
 /** Static rules + canonical exercise library for voice workout parsing (prefix-cached). */

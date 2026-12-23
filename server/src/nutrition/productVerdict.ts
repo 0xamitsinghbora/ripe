@@ -2,18 +2,13 @@ import type { FdcRawNutrients, LifestyleCondition } from "../../../shared/domain
 import { round1 } from "../../../shared/math";
 import computeHealthScore from "../../../shared/nutrition/computeHealthScore";
 import {
-  allergyLabel,
-  ingredientConflicts,
-  needsIngredientCheck,
-  type DietaryPreference,
-} from "../../../shared/nutrition/ingredientConflicts";
-import type {
-  ProductFacts,
-  ProductVerdict,
-  VerdictConcern,
-  VerdictLevel,
-  VerdictProfile,
-  VerdictReason,
+  evaluateIngredientConflicts,
+  type ProductFacts,
+  type ProductVerdict,
+  type VerdictConcern,
+  type VerdictLevel,
+  type VerdictProfile,
+  type VerdictReason,
 } from "../../../shared/nutrition/productVerdict";
 
 /** [medium, high] per 100 g of food; drinks use half. */
@@ -64,25 +59,11 @@ function amount(value: number, unit: "g" | "mg", liquid: boolean): string {
   return `${String(unit === "mg" ? Math.round(value) : round1(value))} ${unit} per 100 ${liquid ? "ml" : "g"}`;
 }
 
-function listWords(words: string[]): string {
-  if (words.length <= 1) return words.join("");
-  return `${words.slice(0, -1).join(", ")} and ${words.at(-1) ?? ""}`;
-}
-
-const DIET_NAMES: Record<DietaryPreference, string> = {
-  none: "",
-  vegetarian: "vegetarian",
-  eggetarian: "eggetarian",
-  vegan: "vegan",
-  jain: "Jain",
-};
-
 /** Server-authoritative packaged product verdict and nutrition evaluation. */
 export function productVerdict(facts: ProductFacts, profile: VerdictProfile): ProductVerdict {
   const p = facts.per100g;
   const liquid = facts.liquid === true;
   const conditions = profile.conditions ?? [];
-  const allergies = profile.allergies ?? [];
   const sugarSensitive = conditions.some((c) => SUGAR_SENSITIVE.includes(c));
   const minus: VerdictReason[] = [];
   const plus: VerdictReason[] = [];
@@ -97,22 +78,10 @@ export function productVerdict(facts: ProductFacts, profile: VerdictProfile): Pr
   };
 
   // What's in it: diet and allergies come first, they decide on their own.
-  if (needsIngredientCheck(profile.diet, allergies)) {
-    if (facts.ingredientsText?.trim()) {
-      const found = ingredientConflicts(facts.ingredientsText, profile.diet, allergies);
-      if (found.diet.length > 0 && profile.diet) {
-        against("diet", `Not ${DIET_NAMES[profile.diet]}: contains ${listWords(found.diet)}.`);
-      }
-      for (const hit of found.allergies) {
-        against("allergy", `Contains ${listWords(hit.found)}, and you avoid ${allergyLabel(hit.allergy)}.`);
-      }
-      for (const trace of found.traces) {
-        notes.push({ kind: "note", text: `May contain traces of ${allergyLabel(trace)}.` });
-      }
-    } else {
-      notes.push({ kind: "note", text: "No ingredient list here, so check the pack for anything you avoid." });
-    }
-  }
+  const ingredients = evaluateIngredientConflicts(facts, profile);
+  for (const c of ingredients.concerns) concerns.add(c);
+  minus.push(...ingredients.minus);
+  notes.push(...ingredients.notes);
 
   const sugar = Math.max(p.sugar ?? 0, p.addedSugar ?? 0);
   const sugarBand = band(sugar, SUGAR_G, liquid);

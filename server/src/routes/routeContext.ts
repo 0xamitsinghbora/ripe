@@ -1,0 +1,35 @@
+import type { Context } from "hono";
+import type { RipeAuth } from "../auth/auth";
+import type { Db } from "../db/client";
+import type { Ai } from "../ai/model";
+import type { LookupCache } from "../services/cache";
+import type { FoodService } from "../services/foods";
+import type { PhotoStore } from "../services/photos";
+import type { RecipeService } from "../services/recipes";
+import type { ServerAnalytics } from "../services/analytics";
+import type { ValkeyClient } from "../services/valkey";
+
+export type AppRouteContext = {
+  db: Db;
+  ai: Ai;
+  foods: FoodService;
+  photos: PhotoStore;
+  auth: RipeAuth;
+  cache: LookupCache;
+  analytics?: ServerAnalytics;
+  valkey?: ValkeyClient | null;
+  authRequired?: boolean;
+  recipes: RecipeService;
+  requestIp: (c: Context) => string;
+  requireAuth: (c: Context) => Promise<Awaited<ReturnType<typeof import("./authAndSync").resolveOptionalUser>>>;
+  beforeAiCall: (c: Context, endpoint?: string) => () => Promise<void>;
+  planLimit: (key: string) => Promise<void>;
+  foodRequestLimit: (key: string) => Promise<void>;
+  foodReportLimit: (key: string) => Promise<void>;
+  recipeRateLimit: (key: string) => Promise<void>;
+  aiResponseCacheMs: number;
+  voiceWorkoutSystem: string;
+  coachSystem: string;
+  menuScanSystem: string;
+  isSupportedImage: (type: string) => type is import("../ai/model").SupportedImageType;
+};

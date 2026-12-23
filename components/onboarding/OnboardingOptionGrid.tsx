@@ -4,7 +4,7 @@ import Text from "@/components/ui/Text";
 import { continuousCurve, radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 
-export type GridOption = {
+type GridOption = {
   key: string;
   title: string;
   subtitle?: string;

@@ -1,3 +1,4 @@
+import { HOUR_MS } from "@/shared/math";
 import type { LastPerformance } from "./lastPerformance";
 import { firstTarget, isTimed, repsAfterSwap } from "./loads";
 import type { WorkoutSession, WorkoutSessionExercise, WorkoutSet } from "./sessionTypes";
@@ -36,7 +37,7 @@ export function restLeft(endsAt: number, now: number): number {
 }
 
 /** This long without a set done means the workout was forgotten, not still going. */
-const FORGOTTEN_MS = 60 * 60 * 1000;
+const FORGOTTEN_MS = HOUR_MS;
 
 /** When a workout finished now really ended: at its last set, if it was then forgotten. */
 export function workoutEnd(session: Pick<WorkoutSession, "startTime" | "lastSetAt">, now: number): number {

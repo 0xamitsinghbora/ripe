@@ -707,7 +707,6 @@ export type SyncStatePayload = {
   mealPlan?: unknown;
   workoutPlan?: unknown;
   settings?: unknown;
-  schemaVersion?: number;
 };
 
 export type SyncStateResponse = SyncStatePayload & {
@@ -896,7 +895,6 @@ export type CreateCheckoutResponse = {
 export type SyncEntitlementRequest = {
   source?: "revenuecat" | "stripe" | "razorpay";
   productId?: string;
-  rcAppUserId?: string;
 };
 
 export type SyncEntitlementResponse = {

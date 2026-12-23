@@ -7,7 +7,7 @@ import { useReducedMotion, useSharedValue, withSpring } from "react-native-reani
 import CircularProgress from "./CircularProgress";
 import Text from "./Text";
 
-export type ProgressSegment = {
+type ProgressSegment = {
   value: number;
   color?: string;
   tone?: ColorName;

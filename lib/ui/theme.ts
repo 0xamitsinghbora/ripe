@@ -345,16 +345,3 @@ export const pressScale = 0.97;
 
 /** Opacity applied to pressables while pressed. */
 export const pressOpacity = 0.92;
-
-/**
- * Tag colours a user can pick for a workout routine: the six family data colours.
- * Stored with the routine, so these are fixed hex values.
- */
-export const routineColors = [
-  "#A086D2", // train lavender
-  "#68A86A", // fibre sage
-  "#5E9AD8", // fat blue
-  "#BF8C3E", // carbs honey
-  "#D47880", // protein rose
-  "#2FA6C0", // water aqua
-] as const;

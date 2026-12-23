@@ -1,4 +1,5 @@
 import type { Href } from "expo-router";
+import { WEEK_MS } from "@/shared/math";
 
 export type CoachNudgeKind = "prep" | "meal" | "log" | "protein" | "water" | "weigh" | "period";
 
@@ -11,8 +12,6 @@ export type CoachNudge = {
   /** Where its button goes, or a question it asks the coach. */
   action?: { label: string; href: Href } | { label: string; ask: string };
 };
-
-const WEEK_MS = 7 * 86_400_000;
 
 /** What the nudges need, read from the phone. */
 export type NudgeFacts = {

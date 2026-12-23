@@ -41,8 +41,6 @@ export const MEAL_COOK_LABELS: Record<MealCook, string> = {
   tiffin: "Tiffin service",
 };
 
-export { MEAL_TYPE_LABELS } from "@/lib/meal/mealTypes";
-
 /** Option lists for the meal-plan preferences flow (`app/app/(mealPlan)/generate.tsx`). */
 
 const ALLERGY_OPTIONS: Pick<SelectOption, "name" | "Icon">[] = [
@@ -129,7 +127,7 @@ export function getAllergyOptions(diet?: DietaryPreference): SelectOption[] {
 }
 
 /** "all" stands for no region: food from all over India. */
-export type RegionChoice = IndianRegion | "all";
+type RegionChoice = IndianRegion | "all";
 
 /** Diets that never see fish, so a region's examples shouldn't be fish dishes. */
 const NO_FISH: readonly DietaryPreference[] = ["vegetarian", "vegan", "jain", "eggetarian"];

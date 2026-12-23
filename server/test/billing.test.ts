@@ -437,7 +437,7 @@ describe("Billing config, web checkout, sync, and webhooks", () => {
       });
       assert.equal(staleHook.status, 401);
 
-      // 3. POST /v1/billing/sync ignores a foreign rcAppUserId and looks up the signed-in userId.
+      // 3. POST /v1/billing/sync ignores an unknown/foreign rcAppUserId field and looks up the signed-in userId.
       await server.call("POST", "/v1/billing/sync", { source: "revenuecat", rcAppUserId: "victim-user-id" }, headers);
       assert.equal(lookedUpUrls.length, 1);
       assert.ok(

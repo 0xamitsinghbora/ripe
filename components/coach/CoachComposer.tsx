@@ -73,7 +73,7 @@ export default function CoachComposer({ busy, onSend }: { busy: boolean; onSend:
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.sm },
-  pill: { flexDirection: "row", alignItems: "flex-end", borderRadius: radius.xl, padding: 4, paddingStart: 18 },
+  pill: { flexDirection: "row", alignItems: "flex-end", borderRadius: radius.xl, padding: space.xs, paddingStart: 18 },
   input: {
     flex: 1,
     minWidth: 0,
