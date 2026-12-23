@@ -120,7 +120,8 @@ export function createApp(deps: AppDeps) {
   const beforeAiCall = (c: Context, endpoint = c.req.path) => async () => {
     const user = await requireAuth(c);
     setAiContextUser({ userId: user?.id, endpoint });
-    await aiLimit(requestIp(c));
+    // Key signed-in users by user.id so CGNAT/proxy peers never collide on AI limits.
+    await aiLimit(user ? `user:${user.id}` : `ip:${requestIp(c)}`);
     await checkGlobalDailyAiBudget({ valkey, limit: deps.globalDailyAiLimit });
     if (user) {
       try {

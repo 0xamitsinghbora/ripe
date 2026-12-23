@@ -189,6 +189,11 @@ export function getProductionAuthWarnings(env: ServerEnv): string[] {
       "VALKEY_URL is unset in production; OAuth handoff codes and auth rate limits are stored in-memory per worker.",
     );
   }
+  if (env.TRUSTED_PROXY === "none") {
+    warnings.push(
+      'TRUSTED_PROXY is "none" in production; behind a load balancer or reverse proxy all users will share one rate-limit bucket. Set TRUSTED_PROXY to "cloudflare" or the proxy hop count (1-10).',
+    );
+  }
   return warnings;
 }
 

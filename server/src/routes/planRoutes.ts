@@ -24,6 +24,7 @@ import { checkMealPlanFeasibility } from "../plans/engine";
 import { generateMealPlan, suggestMealSwaps } from "../plans/mealPlan";
 import { generateWorkoutPlan } from "../plans/workoutPlan";
 import { coalesceLookup } from "../services/cache";
+import { resolveOptionalUser } from "./authAndSync";
 import type { AppRouteContext } from "./routeContext";
 import {
   BatchPrepSchema,
@@ -41,6 +42,7 @@ export function registerPlanRoutes(app: Hono, ctx: AppRouteContext) {
   const {
     db,
     ai,
+    auth,
     cache,
     valkey,
     recipes,
@@ -52,17 +54,22 @@ export function registerPlanRoutes(app: Hono, ctx: AppRouteContext) {
     aiResponseCacheMs: AI_RESPONSE_CACHE_MS,
   } = ctx;
 
+  const planRateKey = async (c: Parameters<typeof requestIp>[0]) => {
+    const user = await resolveOptionalUser(c, auth);
+    return user ? `user:${user.id}` : `ip:${requestIp(c)}`;
+  };
+
   // --- Plans ----------------------------------------------------------------
 
   app.post("/v1/plans/meal", async (c) => {
-    await planLimit(requestIp(c));
+    await planLimit(await planRateKey(c));
     const options = await readJson(c, MealPlanSchema);
     const plan = generateMealPlan(options);
     return c.json<MealPlanResponse>({ plan });
   });
 
   app.post("/v1/plans/meal/feasibility", async (c) => {
-    await planLimit(requestIp(c));
+    await planLimit(await planRateKey(c));
     const options = await readJson(c, MealPlanSchema);
     return c.json(checkMealPlanFeasibility(options));
   });
@@ -187,7 +194,7 @@ export function registerPlanRoutes(app: Hono, ctx: AppRouteContext) {
   });
 
   app.post("/v1/plans/workout", async (c) => {
-    await planLimit(requestIp(c));
+    await planLimit(await planRateKey(c));
     const options = await readJson(c, WorkoutPlanSchema);
     const plan = generateWorkoutPlan(options);
     return c.json<WorkoutPlanResponse>({ plan });

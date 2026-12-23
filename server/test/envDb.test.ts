@@ -56,10 +56,11 @@ describe("database config", () => {
       BETTER_AUTH_SECRET: "prod-secret-at-least-32-bytes-long!!",
     });
     const warnings = getProductionAuthWarnings(incomplete);
-    assert.equal(warnings.length, 3);
+    assert.equal(warnings.length, 4);
     assert.ok(warnings.some((w) => w.includes("BETTER_AUTH_URL")));
     assert.ok(warnings.some((w) => w.includes("RESEND_API_KEY")));
     assert.ok(warnings.some((w) => w.includes("VALKEY_URL")));
+    assert.ok(warnings.some((w) => w.includes("TRUSTED_PROXY")));
 
     const complete = loadEnv({
       NODE_ENV: "production",
@@ -68,6 +69,7 @@ describe("database config", () => {
       BETTER_AUTH_URL: "https://api.ripe.app",
       RESEND_API_KEY: "re_test_123",
       VALKEY_URL: "redis://valkey:6379",
+      TRUSTED_PROXY: "1",
       CORS_ORIGINS: "https://app.ripe.app, https://admin.ripe.app",
     });
     assert.deepEqual(getProductionAuthWarnings(complete), []);
