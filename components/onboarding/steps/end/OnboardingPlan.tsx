@@ -107,12 +107,13 @@ export default function OnboardingPlan() {
   const gap = target - maintenance;
   const weeklyRate = Math.abs(phases.at(0)?.weeklyRateKg ?? 0);
   const shownRateKg = displayedWeeklyRateKg(weeklyRate, gap);
+  const hasMultiplePhases = phases.length > 1;
   const gapLabel =
     phases.at(0)?.plan === "recomp" || shownRateKg < 0.05
       ? gap < 0
         ? "To lose fat"
         : "To build muscle"
-      : `To ${gap < 0 ? "lose" : "gain"} about ${formatWeight(shownRateKg, data.measurementSystem, true)} a week`;
+      : `${hasMultiplePhases ? "Phase 1 · " : "To "}${gap < 0 ? "lose" : "gain"} about ${formatWeight(shownRateKg, data.measurementSystem, true)} a week`;
   const goalPhase = phases.at(-1);
   const goalWeight = goalPhase?.targetWeight;
   const netToGo = goalWeight === undefined ? 0 : shownWholeDelta(data.weight, goalWeight, data.measurementSystem);
@@ -169,7 +170,7 @@ export default function OnboardingPlan() {
               title={`Reach ${formatKg(goalWeight)}`}
               detail={[
                 Math.abs(netToGo) >= 1
-                  ? `${Math.abs(netToGo)} ${unitLabel} to ${netToGo < 0 ? "lose" : "gain"}`
+                  ? `${Math.abs(netToGo)} ${unitLabel} ${hasMultiplePhases ? "net change" : `to ${netToGo < 0 ? "lose" : "gain"}`}`
                   : "Less fat, more muscle",
                 arrival ?? planTime,
               ]
