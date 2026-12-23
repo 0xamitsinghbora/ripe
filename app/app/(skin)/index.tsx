@@ -13,6 +13,7 @@ import ListSection from "@/components/ui/ListSection";
 import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
+import { useProfile } from "@/lib/db/hooks";
 import { useEntitlementState } from "@/lib/pricing/entitlementStore";
 import useSkin from "@/lib/skin/useSkin";
 import useSkinRoutineTracker from "@/lib/skin/useSkinRoutineTracker";
@@ -33,6 +34,7 @@ const CLIMATE_OPTIONS: readonly { value: SkinClimate; label: string }[] = [
  */
 export default function SkinHubScreen() {
   const router = useRouter();
+  const { data: profileData } = useProfile();
   const { isPaid } = useEntitlementState();
   const {
     hasAnswer,
@@ -160,7 +162,11 @@ export default function SkinHubScreen() {
             />
             <ListRow
               title="Check an ingredient list"
-              subtitle="Flag fragrance, maternity cautions & overlaps offline"
+              subtitle={
+                profileData?.sex === "male"
+                  ? "Flag fragrance, irritants & routine overlaps offline"
+                  : "Flag fragrance, maternity cautions & overlaps offline"
+              }
               icon={FlaskConicalIcon}
               onPress={() => {
                 router.push("/app/(skin)/scan");
