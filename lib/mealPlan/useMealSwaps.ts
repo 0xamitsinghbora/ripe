@@ -9,6 +9,8 @@ import { mealSwapsFor } from "./planSource";
 
 export type SwapTarget = {
   meal: DietPlanMeal;
+  /** Scaled meal displayed on the day list when logged meals rebalance portions. */
+  displayMeal?: DietPlanMeal;
   index: number;
   /** The plan day the meal is on. */
   ref: PlanDayRef;

@@ -64,7 +64,8 @@ function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) 
   const recipes = useRecipes();
   const swaps = useMealSwaps(plan, target);
   const { found, preference } = swaps;
-  const { meal: original } = target;
+  const { meal: original, displayMeal } = target;
+  const shownMeal = displayMeal ?? original;
   const [ownDish, setOwnDish] = useState("");
   const slot = planMealLabel(original, target.index, dayRollover(data));
   // Saved recipes for this slot first, each at one serving; they can't be filtered.
@@ -133,7 +134,7 @@ function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) 
     <>
       <View>
         <Text variant="caption" tone="textSecondary" numeric>
-          {`${slot} · ${Math.round(original.totalCalories)} kcal · ${Math.round(original.totalMacros?.protein ?? 0)} g protein`}
+          {`${slot} · ${Math.round(shownMeal.totalCalories)} kcal · ${Math.round(shownMeal.totalMacros?.protein ?? 0)} g protein`}
         </Text>
         <Text variant="title2" weight="800" accessibilityRole="header" numberOfLines={3}>
           {`Swap ${original.name} for`}
