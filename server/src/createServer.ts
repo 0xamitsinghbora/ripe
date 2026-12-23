@@ -302,6 +302,7 @@ export async function createServer(
     analytics,
     sentry,
     logRequests: env.NODE_ENV !== "test",
+    productionLogs: env.NODE_ENV === "production",
     fetchRecipePage: outbound?.fetchRecipePage,
   });
 

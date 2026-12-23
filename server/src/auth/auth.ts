@@ -109,6 +109,10 @@ export function createAuth(config: AuthConfig) {
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
+      cookieCache: {
+        enabled: true,
+        maxAge: 120,
+      },
     },
     trustedOrigins: [
       "ripe://",

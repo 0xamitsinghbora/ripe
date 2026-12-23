@@ -498,21 +498,9 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
       })
       .returning();
     const saved = savedRows.at(0);
-    if (!saved) {
-      return c.json<SyncStateResponse>({
-        updatedAt: now.toISOString(),
-      });
-    }
-
+    // Return only the timestamp — echoing the full multi-MB JSONB row wastes bandwidth & GC.
     return c.json<SyncStateResponse>({
-      profile: saved.profile ?? undefined,
-      mealLogs: saved.mealLogs ?? undefined,
-      workoutLogs: saved.workoutLogs ?? undefined,
-      bodyweightLogs: saved.bodyweightLogs ?? undefined,
-      mealPlan: saved.mealPlan ?? undefined,
-      workoutPlan: saved.workoutPlan ?? undefined,
-      settings: saved.settings ?? undefined,
-      updatedAt: saved.updatedAt.toISOString(),
+      updatedAt: (saved?.updatedAt ?? now).toISOString(),
     });
   });
 

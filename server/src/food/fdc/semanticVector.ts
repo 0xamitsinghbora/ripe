@@ -79,47 +79,58 @@ type SemanticEntry = {
   name: string;
   source: "india" | "fdc";
   fdcId?: number;
-  vector: readonly number[];
   tokens: readonly string[];
 };
 
 type SemanticMatch = SemanticEntry & {
+  vector: readonly number[];
   cosine: number;
   bm25Overlap: number;
   hybridScore: number;
 };
 
 /**
- * Indexes catalog names into an in-memory vector space.
+ * Indexes catalog names into a contiguous Float32Array vector space for lower
+ * heap overhead and faster dot products during linear fallback scans.
  */
 export function createSemanticFoodIndex(
   entries: readonly { id: string; name: string; source: "india" | "fdc"; fdcId?: number }[],
 ) {
-  const indexed: SemanticEntry[] = entries.map((e) => {
+  const n = entries.length;
+  const matrix = new Float32Array(n * SEMANTIC_VECTOR_DIM);
+  const indexed: SemanticEntry[] = entries.map((e, idx) => {
     const norm = normalizeVectorText(e.name);
+    const vec = embedFoodText(e.name);
+    const base = idx * SEMANTIC_VECTOR_DIM;
+    for (let d = 0; d < SEMANTIC_VECTOR_DIM; d++) matrix[base + d] = vec[d];
     return {
       ...e,
-      vector: embedFoodText(e.name),
       tokens: norm ? norm.split(" ") : [],
     };
   });
 
   return {
-    size: indexed.length,
+    size: n,
     search(query: string, minCosine = SEMANTIC_COSINE_THRESHOLD, limit = 5): SemanticMatch[] {
       const normQ = normalizeVectorText(query);
       if (!normQ) return [];
       const qTokens = normQ.split(" ").filter(Boolean);
-      const qVec = embedFoodText(query);
+      const qArr = embedFoodText(query);
+      const qVec = Float32Array.from(qArr);
 
       const hits: SemanticMatch[] = [];
-      for (const entry of indexed) {
-        const cosine = cosineSimilarity(qVec, entry.vector);
+      for (let i = 0; i < n; i++) {
+        const base = i * SEMANTIC_VECTOR_DIM;
+        let dot = 0;
+        for (let d = 0; d < SEMANTIC_VECTOR_DIM; d++) dot += qVec[d] * matrix[base + d];
+        const cosine = Math.max(-1, Math.min(1, dot));
         if (cosine < minCosine) continue;
+        const entry = indexed[i];
         const overlapCount = qTokens.filter((t) => entry.tokens.some((et) => et === t || et.startsWith(t) || t.startsWith(et))).length;
         const bm25Overlap = qTokens.length > 0 ? overlapCount / Math.max(qTokens.length, entry.tokens.length) : 0;
         const hybridScore = 0.65 * cosine + 0.35 * bm25Overlap;
-        hits.push({ ...entry, cosine: Math.round(cosine * 1000) / 1000, bm25Overlap: Math.round(bm25Overlap * 1000) / 1000, hybridScore });
+        const vector = Array.from(matrix.subarray(base, base + SEMANTIC_VECTOR_DIM));
+        hits.push({ ...entry, vector, cosine: Math.round(cosine * 1000) / 1000, bm25Overlap: Math.round(bm25Overlap * 1000) / 1000, hybridScore });
       }
       hits.sort((a, b) => b.hybridScore - a.hybridScore || b.cosine - a.cosine);
       return hits.slice(0, limit);

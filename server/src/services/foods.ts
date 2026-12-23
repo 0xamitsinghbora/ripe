@@ -535,15 +535,32 @@ export function createFoodService(deps: {
     if (!clean) throw new ApiError("bad_request", "Barcode must contain digits");
 
     const cacheKey = `barcode:${clean}`;
-    const product = await coalesceLookup(
+    const MISS_TTL_MS = 60 * 60 * 1000;
+    const cached = await coalesceLookup<BarcodeProduct | { notFound: true }>(
       cache,
       cacheKey,
       LOOKUP_MAX_AGE_MS,
-      () => fetchOpenFoodFactsProduct(clean, locale),
+      async () => {
+        const hit = await fetchOpenFoodFactsProduct(clean, locale);
+        return hit ?? { notFound: true as const };
+      },
       (hit) => hit !== null,
     );
-    if (!product) throw new ApiError("not_found", "No product found for this barcode");
-    return product;
+    if ("notFound" in cached) {
+      // Negative cache uses a shorter 1-hour TTL so newly listed products show up quickly.
+      const miss = await cache.get<{ notFound: true }>(cacheKey, MISS_TTL_MS);
+      if (miss && "notFound" in miss) {
+        throw new ApiError("not_found", "No product found for this barcode");
+      }
+      const retried = await fetchOpenFoodFactsProduct(clean, locale);
+      if (!retried) {
+        await cache.set(cacheKey, { notFound: true as const });
+        throw new ApiError("not_found", "No product found for this barcode");
+      }
+      await cache.set(cacheKey, retried);
+      return retried;
+    }
+    return cached;
   }
 
   return {
@@ -679,7 +696,17 @@ export function createFoodService(deps: {
 
     /** A name the user picked: logged as named (no renames), at their usual portion when the amount is a guess. */
     analyzeLabel(label: string, personal?: PersonalContext): Promise<MealAnalysis> {
-      const resolvedLabel = toMealItems(detectedForName(label), { personal: { portions: personal?.portions } });
+      // Strip OCR nutrition-facts boilerplate (numbers/units/per-serving clauses) and cap tokens before FDC search.
+      const cleaned = label
+        .replace(/\b\d+(?:\.\d+)?\s*(?:kcal|cal|kj|mg|mcg|ug|iu|g|ml|oz|%)?\b/gi, " ")
+        .replace(/\b(?:nutrition\s*facts|serving\s*size|servings?\s*per|calories|total\s*fat|saturated\s*fat|trans\s*fat|cholesterol|sodium|total\s*carbohydrate|dietary\s*fiber|total\s*sugars|added\s*sugars|protein|vitamin|calcium|iron|potassium|daily\s*value)\b/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .split(" ")
+        .slice(0, 8)
+        .join(" ");
+      const searchLabel = cleaned || label.slice(0, 48);
+      const resolvedLabel = toMealItems(detectedForName(searchLabel), { personal: { portions: personal?.portions } });
       return Promise.resolve({
         name: titleCase(label),
         items: resolvedLabel.items,
