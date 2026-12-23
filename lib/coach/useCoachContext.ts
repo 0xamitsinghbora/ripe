@@ -8,7 +8,7 @@ import planMealLabel from "@/lib/mealPlan/planMealLabel";
 import useFoodName from "@/lib/mealPlan/useFoodName";
 import { useNotificationSettings } from "@/lib/notifications/notifications";
 import { calculateDayTotals } from "@/lib/nutrition/calculateDayTotals";
-import { withCalories } from "@/lib/nutrition/rebalanceMacros";
+import { withDayAdjustments } from "@/lib/nutrition/rebalanceMacros";
 import { useDayCalorieTarget } from "@/lib/nutrition/useDayCalorieTarget";
 import useDayWater from "@/lib/nutrition/useDayWater";
 import { dayOf } from "@/lib/progress/streaks";
@@ -39,20 +39,11 @@ export default function useCoachContext(): CoachContext {
 
   const totals = calculateDayTotals(meals).macros;
   const round = (n: number) => Math.round(n);
-  const adjustedKcal = round(dayTarget.calories);
-  const baseKcal = round(profile.targets.calories);
-  const effectiveMacros =
-    adjustedKcal > 0 && adjustedKcal !== baseKcal
-      ? withCalories(
-          {
-            calories: baseKcal || adjustedKcal,
-            protein: profile.targets.protein,
-            carbs: profile.targets.carbs,
-            fat: profile.targets.fat,
-          },
-          adjustedKcal,
-        )
-      : profile.targets;
+  const effectiveMacros = withDayAdjustments(
+    profile.targets,
+    dayTarget.calories,
+    dayTarget.cycleAdjustment,
+  );
   const targetsObj = {
     kcal: round(effectiveMacros.calories),
     proteinG: round(effectiveMacros.protein),

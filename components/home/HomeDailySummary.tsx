@@ -10,7 +10,7 @@ import Text from "@/components/ui/Text";
 import { useProfile } from "@/lib/db/hooks";
 import { isGoodDay } from "@/lib/home/greeting";
 import { dayTargetNote } from "@/lib/nutrition/dayTargetNote";
-import { withCalories } from "@/lib/nutrition/rebalanceMacros";
+import { withDayAdjustments } from "@/lib/nutrition/rebalanceMacros";
 import { useDayCalorieTarget } from "@/lib/nutrition/useDayCalorieTarget";
 import { space } from "@/lib/ui/tokens";
 import type { Macros } from "@/shared/domain";
@@ -32,7 +32,7 @@ export default function HomeDailySummary({ totalMacros, date, isFirstDay = false
   const { targets } = useProfile();
   const dayTarget = useDayCalorieTarget(date.getTime());
   const target = Math.round(dayTarget.calories);
-  const shownTargets = target !== Math.round(targets.calories) ? withCalories(targets, target) : targets;
+  const shownTargets = withDayAdjustments(targets, target, dayTarget.cycleAdjustment);
   const left = target - Math.round(totalMacros.calories);
   const ratio = target > 0 ? totalMacros.calories / target : 0;
   const percent = Math.round(ratio * 100);
