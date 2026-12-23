@@ -3,6 +3,7 @@
  * `npm run db:generate` writes a migration into `drizzle/` applied by
  * `npm run db:migrate` (or in dev on boot when RUN_MIGRATIONS_ON_BOOT=true).
  */
+import { sql } from "drizzle-orm";
 import {
   boolean,
   customType,
@@ -10,6 +11,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -278,4 +280,43 @@ export const familyMembers = pgTable(
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("family_members_family_idx").on(t.familyId)],
+);
+
+// --- Self-Hosted OTA Updates (expo-updates Protocol v1) -----------------------
+
+/** Content-addressed JS bundles and static assets for self-hosted OTA updates. */
+export const otaAssets = pgTable(
+  "ota_assets",
+  {
+    platform: text("platform").notNull(), // "ios" | "android"
+    sha256: text("sha256").notNull(), // lowercase 64-char hex digest
+    storageKey: text("storage_key").notNull(),
+    contentType: text("content_type").notNull(),
+    fileExtension: text("file_extension").notNull().default(""),
+    bytes: integer("bytes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.platform, t.sha256] })],
+);
+
+/** Published OTA update manifests, scoped by (channel, platform, runtimeVersion). */
+export const otaUpdates = pgTable(
+  "ota_updates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    channel: text("channel").notNull(), // "development" | "preview" | "production"
+    platform: text("platform").notNull(), // "ios" | "android"
+    runtimeVersion: text("runtime_version").notNull(),
+    launchAssetSha256: text("launch_asset_sha256").notNull(),
+    assets: jsonb("assets").notNull(), // OtaAssetInput[]
+    metadata: jsonb("metadata"), // { message?, gitCommit?, expoClient? }
+    isActive: boolean("is_active").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("ota_updates_lookup_idx").on(t.channel, t.platform, t.runtimeVersion, t.isActive),
+    uniqueIndex("ota_updates_one_active_uidx")
+      .on(t.channel, t.platform, t.runtimeVersion)
+      .where(sql`${t.isActive} = true`),
+  ],
 );

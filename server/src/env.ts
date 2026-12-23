@@ -96,6 +96,20 @@ const EnvSchema = z.object({
   S3_ACCESS_KEY_ID: optional(z.string()),
   S3_SECRET_ACCESS_KEY: optional(z.string()),
   S3_FORCE_PATH_STYLE: optionalBool(false),
+  /** Dedicated S3/R2 bucket for self-hosted OTA bundles & assets (no expiry rule!). */
+  S3_OTA_BUCKET: optional(z.string()),
+  /** Enables self-hosted expo-updates Protocol v1 routes at `/updates/*`. */
+  OTA_ENABLED: optionalBool(false),
+  /** Bearer token required by `/updates/admin/*` publish endpoints (fail closed if unset). */
+  OTA_PUBLISH_TOKEN: optional(z.string().min(16, "OTA_PUBLISH_TOKEN must be at least 16 characters")),
+  /** RSA private key PEM (raw or base64) used to sign Expo update manifests. */
+  OTA_SIGNING_PRIVATE_KEY: optional(z.string()),
+  /** Optional path to the RSA private key PEM file for local development. */
+  OTA_SIGNING_PRIVATE_KEY_PATH: optional(z.string()),
+  /** Code-signing key identifier matching `updates.codeSigningMetadata.keyid`. */
+  OTA_SIGNING_KEY_ID: optional(z.string().min(1).max(64)),
+  /** Optional public HTTPS CDN base URL (e.g. Cloudflare R2) for serving OTA assets directly. */
+  OTA_ASSET_PUBLIC_URL: optional(z.url("OTA_ASSET_PUBLIC_URL must be a valid URL")),
   /**
    * Gives every signed-in user Ripe Pro. On until a payment gateway is live:
    * set it to false then, and plans and free limits apply again.
@@ -139,15 +153,16 @@ const EnvSchema = z.object({
 
 export type ServerEnv = Omit<
   z.infer<typeof EnvSchema>,
-  "RUN_MIGRATIONS_ON_BOOT" | "AUTH_REQUIRED" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL" | "CORS_ORIGINS"
+  "RUN_MIGRATIONS_ON_BOOT" | "AUTH_REQUIRED" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL" | "CORS_ORIGINS" | "OTA_ENABLED"
 > & {
   RUN_MIGRATIONS_ON_BOOT: boolean;
   AUTH_REQUIRED: boolean;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
   CORS_ORIGINS: string[];
+  OTA_ENABLED: boolean;
   /** Absolute paths derived from DATA_DIR. */
-  paths: { data: string; food: string; recipes: string; photos: string };
+  paths: { data: string; food: string; recipes: string; photos: string; ota: string };
 };
 
 /**
@@ -196,6 +211,19 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
   if (env.PHOTO_STORAGE === "s3" && (!env.S3_BUCKET || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY)) {
     throw new Error("PHOTO_STORAGE=s3 requires S3_BUCKET, S3_ACCESS_KEY_ID, and S3_SECRET_ACCESS_KEY");
   }
+  const otaEnabled = env.OTA_ENABLED ?? false;
+  if (otaEnabled) {
+    if (!env.OTA_SIGNING_PRIVATE_KEY && !env.OTA_SIGNING_PRIVATE_KEY_PATH) {
+      throw new Error(
+        "OTA_ENABLED=true requires OTA_SIGNING_PRIVATE_KEY or OTA_SIGNING_PRIVATE_KEY_PATH (run `npm run ota:keygen` for local dev)",
+      );
+    }
+    if (env.PHOTO_STORAGE === "s3" && !env.S3_OTA_BUCKET) {
+      throw new Error(
+        "OTA_ENABLED=true with PHOTO_STORAGE=s3 requires S3_OTA_BUCKET (separate from S3_BUCKET so 7-day meal photo expiry cannot delete OTA bundles)",
+      );
+    }
+  }
   const data = path.resolve(env.DATA_DIR);
   const corsOrigins = (env.CORS_ORIGINS ?? "")
     .split(",")
@@ -208,11 +236,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
     BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET ?? DEV_FALLBACK_AUTH_SECRET,
     BETTER_AUTH_URL: env.BETTER_AUTH_URL ?? `http://localhost:${env.PORT}`,
     CORS_ORIGINS: corsOrigins,
+    OTA_ENABLED: otaEnabled,
     paths: {
       data,
       food: path.join(data, "food"),
       recipes: path.join(data, "recipes"),
       photos: path.join(data, "photos"),
+      ota: path.join(data, "ota"),
     },
   };
 }
