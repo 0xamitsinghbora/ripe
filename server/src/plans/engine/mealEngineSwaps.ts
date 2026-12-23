@@ -153,10 +153,13 @@ export function suggestRulesMealSwaps(request: MealSwapRequest, deps: EngineDeps
         }
       : undefined;
     const names = new Set([meal.name.toLowerCase()]);
+    // Cap no_cook attempts so empty-pool lunch slots fail fast (<30 ms) instead of burning 40 solves.
+    const variants = request.preference === "no_cook" ? 16 : PREFERENCE_SWAP_VARIANTS;
+    if (filteredPool.length === 0) return alternatives;
     // Each call skips meals already offered; a repeat name with other portions is skipped too.
     for (let tries = 0; tries < count * 2 && alternatives.length < count; tries++) {
       const found = tryCategory(rule.req, rule.category, timePredicate, false, rule.accept, {
-        variants: PREFERENCE_SWAP_VARIANTS,
+        variants,
         target: ruleTarget,
         cachedCtx,
         trimOptionalForMaxActive: isTimeFiltered ? maxActive : undefined,

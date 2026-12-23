@@ -106,6 +106,54 @@ export function createAuth(config: AuthConfig) {
       provider: "pg",
       schema: { user, session, account, verification },
     }),
+    ...(config.valkey
+      ? {
+          secondaryStorage: {
+            get: async (key: string) => {
+              try {
+                return (await config.valkey?.get(`ba:${key}`)) ?? null;
+              } catch {
+                return null;
+              }
+            },
+            set: async (key: string, value: string, ttl?: number) => {
+              try {
+                if (ttl && ttl > 0) await config.valkey?.set(`ba:${key}`, value, "EX", ttl);
+                else await config.valkey?.set(`ba:${key}`, value);
+              } catch {
+                // Non-fatal: Better Auth falls back to Postgres.
+              }
+            },
+            delete: async (key: string) => {
+              try {
+                await config.valkey?.del(`ba:${key}`);
+              } catch {
+                // Non-fatal.
+              }
+            },
+            getAndDelete: async (key: string) => {
+              try {
+                const v = config.valkey;
+                if (!v) return null;
+                const full = `ba:${key}`;
+                const res = await v.multi().get(full).del(full).exec();
+                const val = res?.[0]?.[1];
+                return typeof val === "string" ? val : null;
+              } catch {
+                return null;
+              }
+            },
+            increment: async (key: string, ttl?: number) => {
+              const v = config.valkey;
+              if (!v) return 1;
+              const full = `ba:${key}`;
+              const count = await v.incr(full);
+              if (count === 1 && ttl && ttl > 0) await v.expire(full, ttl);
+              return count;
+            },
+          },
+        }
+      : {}),
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,

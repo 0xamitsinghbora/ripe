@@ -46,6 +46,20 @@ export function registerMealRoutes(app: Hono, ctx: AppRouteContext) {
   } = ctx;
   const deps = { authRequired };
   const MENU_SCAN_SYSTEM = menuScanSystem;
+  // Concurrency bulkhead bounding in-memory multipart photo buffers per worker (ISSUE-0113).
+  const MAX_CONCURRENT_UPLOADS = 8;
+  let activeUploads = 0;
+  async function withUploadSlot<T>(fn: () => Promise<T>): Promise<T> {
+    if (activeUploads >= MAX_CONCURRENT_UPLOADS) {
+      throw new ApiError("rate_limited", "Photo uploads are busy. Please retry in a moment.");
+    }
+    activeUploads++;
+    try {
+      return await fn();
+    } finally {
+      activeUploads--;
+    }
+  }
 
   // --- Meal analysis --------------------------------------------------------
 
@@ -55,27 +69,29 @@ export function registerMealRoutes(app: Hono, ctx: AppRouteContext) {
     async (c) => {
       const user = await resolveOptionalUser(c, auth);
       if (deps.authRequired && !user) throw new ApiError("unauthorized", "Sign in required");
-      const form = await c.req.formData().catch(() => {
-        throw new ApiError("bad_request", "Expected multipart form data");
+      return withUploadSlot(async () => {
+        const form = await c.req.formData().catch(() => {
+          throw new ApiError("bad_request", "Expected multipart form data");
+        });
+        const photo = form.get("photo");
+        if (!(photo instanceof File) || !isSupportedImage(photo.type)) {
+          throw new ApiError("bad_request", "Field 'photo' must be a JPEG, PNG, GIF or WebP image");
+        }
+        const mediaType = photo.type;
+        const bytes = new Uint8Array(await photo.arrayBuffer());
+        const personal = readPersonalField(form.get("personal"));
+        const rawLocale = form.get("locale");
+        const locale = typeof rawLocale === "string" && /^[a-z]{2}(?:-[A-Z]{2})?$/i.test(rawLocale.trim())
+          ? rawLocale.trim()
+          : undefined;
+        const analysis = await foods.analyzePhoto({ data: bytes, mediaType }, personal, {
+          locale,
+          beforeModelCall: beforeAiCall(c, "/v1/analyze/photo"),
+        });
+        const ephemeral = c.req.query("ephemeral") === "1";
+        const photoId = ephemeral ? undefined : await photos.save(bytes, mediaType, user?.id);
+        return c.json<PhotoAnalysis>({ ...analysis, ...(photoId ? { photoId } : {}) });
       });
-      const photo = form.get("photo");
-      if (!(photo instanceof File) || !isSupportedImage(photo.type)) {
-        throw new ApiError("bad_request", "Field 'photo' must be a JPEG, PNG, GIF or WebP image");
-      }
-      const mediaType = photo.type;
-      const bytes = new Uint8Array(await photo.arrayBuffer());
-      const personal = readPersonalField(form.get("personal"));
-      const rawLocale = form.get("locale");
-      const locale = typeof rawLocale === "string" && /^[a-z]{2}(?:-[A-Z]{2})?$/i.test(rawLocale.trim())
-        ? rawLocale.trim()
-        : undefined;
-      const analysis = await foods.analyzePhoto({ data: bytes, mediaType }, personal, {
-        locale,
-        beforeModelCall: beforeAiCall(c, "/v1/analyze/photo"),
-      });
-      const ephemeral = c.req.query("ephemeral") === "1";
-      const photoId = ephemeral ? undefined : await photos.save(bytes, mediaType, user?.id);
-      return c.json<PhotoAnalysis>({ ...analysis, ...(photoId ? { photoId } : {}) });
     }
   );
 
@@ -88,24 +104,26 @@ export function registerMealRoutes(app: Hono, ctx: AppRouteContext) {
       if (!user) throw new ApiError("unauthorized", "Sign in to scan menus");
       const entitlement = await getUserEntitlement(db, valkey, user.id);
       if (!entitlement.isPaid) throw new ApiError("forbidden", "Menu scan is part of Ripe Pro.");
-      const form = await c.req.formData().catch(() => {
-        throw new ApiError("bad_request", "Expected multipart form data");
+      return withUploadSlot(async () => {
+        const form = await c.req.formData().catch(() => {
+          throw new ApiError("bad_request", "Expected multipart form data");
+        });
+        const photo = form.get("photo");
+        if (!(photo instanceof File) || !isSupportedImage(photo.type)) {
+          throw new ApiError("bad_request", "Field 'photo' must be a JPEG, PNG, GIF or WebP image");
+        }
+        const rawContext = form.get("context");
+        const parsed = MenuScanContextSchema.safeParse(parseJsonField(rawContext));
+        if (!parsed.success) throw new ApiError("bad_request", "Field 'context' must be a menu scan context");
+        await beforeAiCall(c, "/v1/analyze/menu")();
+        const raw = await ai.json(menuScanUserPrompt(parsed.data), {
+          systemInstruction: MENU_SCAN_SYSTEM,
+          images: [{ data: new Uint8Array(await photo.arrayBuffer()), mediaType: photo.type }],
+          schema: MENU_SCAN_SCHEMA,
+          maxOutputTokens: 2048,
+        });
+        return c.json<MenuScanResponse>(readMenuScan(raw));
       });
-      const photo = form.get("photo");
-      if (!(photo instanceof File) || !isSupportedImage(photo.type)) {
-        throw new ApiError("bad_request", "Field 'photo' must be a JPEG, PNG, GIF or WebP image");
-      }
-      const rawContext = form.get("context");
-      const parsed = MenuScanContextSchema.safeParse(parseJsonField(rawContext));
-      if (!parsed.success) throw new ApiError("bad_request", "Field 'context' must be a menu scan context");
-      await beforeAiCall(c, "/v1/analyze/menu")();
-      const raw = await ai.json(menuScanUserPrompt(parsed.data), {
-        systemInstruction: MENU_SCAN_SYSTEM,
-        images: [{ data: new Uint8Array(await photo.arrayBuffer()), mediaType: photo.type }],
-        schema: MENU_SCAN_SCHEMA,
-        maxOutputTokens: 2048,
-      });
-      return c.json<MenuScanResponse>(readMenuScan(raw));
     }
   );
 
