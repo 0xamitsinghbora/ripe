@@ -58,6 +58,7 @@ export default function SkinHubScreen() {
 
   const showEmptyPrompt = !isEditing && concerns.length === 0;
   const activeBudget = extras.budgetTier ?? "budget";
+  const activeClimate = extras.climate ?? "temperate";
 
   return (
     <ScreenMain edges={[]}>
@@ -137,11 +138,11 @@ export default function SkinHubScreen() {
                       key={option.value}
                       compact
                       label={option.label}
-                      selected={extras.climate === option.value}
+                      selected={activeClimate === option.value}
                       accessibilityRole="radio"
                       onPress={() => {
                         updateExtras({
-                          climate: extras.climate === option.value ? undefined : option.value,
+                          climate: option.value === "temperate" ? undefined : option.value,
                         });
                       }}
                     />
