@@ -26,6 +26,7 @@ export type AppRouteContext = {
   requireAuth: (c: Context) => Promise<Awaited<ReturnType<typeof import("./authAndSync").resolveOptionalUser>>>;
   beforeAiCall: (c: Context, endpoint?: string) => () => Promise<void>;
   planLimit: (key: string) => Promise<void>;
+  swapLimit: (key: string) => Promise<void>;
   foodRequestLimit: (key: string) => Promise<void>;
   foodReportLimit: (key: string) => Promise<void>;
   recipeRateLimit: (key: string) => Promise<void>;

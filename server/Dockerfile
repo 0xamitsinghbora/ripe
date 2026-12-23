@@ -9,7 +9,7 @@ RUN npm ci
 COPY shared /app/shared
 COPY server/tsconfig.json ./tsconfig.json
 COPY server/src ./src
-RUN npx esbuild src/index.ts src/db/migrate.ts \
+RUN npx esbuild src/index.ts src/db/migrate.ts src/plans/planWorker.ts \
   --bundle --platform=node --format=esm --outdir=dist --packages=external --sourcemap
 
 FROM node:22-slim AS runner
