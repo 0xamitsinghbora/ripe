@@ -3,7 +3,7 @@ import Text from "@/components/ui/Text";
 import WheelPicker, { WHEEL_ROW_HEIGHT } from "@/components/ui/WheelPicker";
 import { space } from "@/lib/ui/tokens";
 import { cmToIn, inToCm } from "@/lib/units/conversions";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 type TapeKey = "neck" | "waist" | "hip";
 
@@ -25,6 +25,8 @@ type Props = {
 
 /** Neck, waist and hip wheels side by side, with where to measure. */
 export default function TapeFields({ values, isMetric, isFemale, isEstimate = false, onChange }: Props) {
+  const { height: windowHeight } = useWindowDimensions();
+  const visibleRows = windowHeight < 760 ? 3 : 5;
   const unit = isMetric ? "cm" : "in";
   const toUnit = (cm: number) => Math.round(isMetric ? cm : cmToIn(cm));
 
@@ -52,7 +54,7 @@ export default function TapeFields({ values, isMetric, isFemale, isEstimate = fa
 
   return (
     <View style={styles.container}>
-      <Surface padding="lg" style={styles.wheelsCard}>
+      <Surface padding="md" style={styles.wheelsCard}>
         {isEstimate ? (
           <Text variant="caption" tone="textTertiary" style={styles.centered}>
             Starting from estimates — adjust any wheel to match your tape
@@ -68,11 +70,12 @@ export default function TapeFields({ values, isMetric, isFemale, isEstimate = fa
                 <Text variant="overline" tone="textSecondary" style={styles.centered}>
                   {label}
                 </Text>
-                <View style={styles.wheel}>
+                <View style={[styles.wheel, { height: WHEEL_ROW_HEIGHT * visibleRows }]}>
                   <WheelPicker
                     data={Array.from({ length: max - min + 1 }, (_, i) => `${min + i} ${unit}`)}
                     initialValue={`${value} ${unit}`}
                     accessibilityLabel={label}
+                    visibleRows={visibleRows}
                     onValueChange={(text) => {
                       const picked = parseInt(text, 10);
                       onChange(key, isMetric ? picked : Math.round(inToCm(picked)));
@@ -115,7 +118,7 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   wheelsCard: {
-    paddingVertical: space.lg,
+    paddingVertical: space.md,
     gap: space.sm,
   },
   wheels: {
@@ -126,9 +129,7 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: space.sm,
   },
-  wheel: {
-    height: WHEEL_ROW_HEIGHT * 5,
-  },
+  wheel: {},
   centered: {
     textAlign: "center",
   },
