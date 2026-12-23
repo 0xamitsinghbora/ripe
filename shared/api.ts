@@ -940,3 +940,50 @@ export type DeleteAccountResponse = {
 export type RevokeOtherSessionsResponse = {
   revokedCount: number;
 };
+
+// --- Skin Sense (Phase 2) -----------------------------------------------------
+
+export type SkinPhotoZone = "full_face" | "cheeks" | "forehead" | "chin" | "other";
+
+export type SkinPhotoQuality = "ok" | "dark" | "blurry" | "no_face" | "occluded";
+
+export type SkinObservationBand = "none" | "mild" | "moderate" | "noticeable";
+
+export type SkinObservations = {
+  oiliness: SkinObservationBand;
+  dryness: SkinObservationBand;
+  visibleBreakouts: SkinObservationBand;
+  redness: SkinObservationBand;
+  unevenTone: SkinObservationBand;
+};
+
+export type SkinPhotoAnalysisResponse = {
+  checkInId: string | null;
+  progressPhotoId: string | null;
+  photoQuality: SkinPhotoQuality;
+  qualityHint?: string;
+  observations: SkinObservations | null;
+  suggestedConcerns: import("./domain").SkinConcern[];
+  summary: string;
+  redFlags: string[];
+  escalateToDerm: boolean;
+  disclaimer: string;
+};
+
+export type SkinCheckInSummary = {
+  id: string;
+  zone: SkinPhotoZone;
+  progressPhotoId: string | null;
+  observations: SkinObservations;
+  suggestedConcerns: import("./domain").SkinConcern[];
+  redFlags: string[];
+  escalateToDerm: boolean;
+  summary: string;
+  createdAt: string;
+};
+
+export type SkinCheckInsResponse = {
+  checkIns: SkinCheckInSummary[];
+};
+
+export type { SkinIngredientAnalysisResponse } from "./skin/ingredients";
