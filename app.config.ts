@@ -68,6 +68,7 @@ export default (): ExpoConfig => ({
     ],
   },
   plugins: [
+    "./plugins/withAndroidShareTarget",
     "expo-router",
     "expo-localization",
     "expo-asset",

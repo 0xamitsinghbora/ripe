@@ -220,8 +220,40 @@ export default function WorkoutScreen() {
                     Save a workout you repeat, and start it in one tap.
                   </Text>
                 ) : null}
+                <TileRow
+                  family="train"
+                  icon={DumbbellIcon}
+                  title="Check a shared workout"
+                  subtitle="Paste a Short, Reel, or list to check, customize & save"
+                  onPress={() => {
+                    router.push("/app/(workout)/import");
+                  }}
+                />
               </ListSection>
             </View>
+
+            {week.routines.some(({ routine }) => routine.sourcePlatform && routine.includeInSuggestions !== false) ? (
+              <View style={styles.section}>
+                <SectionHead title="Suggested from your saves" />
+                <ListSection>
+                  {week.routines
+                    .filter(({ routine }) => Boolean(routine.sourcePlatform && routine.includeInSuggestions !== false))
+                    .slice(0, 3)
+                    .map(({ routine, detail }) => (
+                      <TileRow
+                        key={`sug-${routine.id}`}
+                        family="train"
+                        icon={DumbbellIcon}
+                        title={routine.title}
+                        subtitle={detail}
+                        onPress={() => {
+                          openPreview(routine.id);
+                        }}
+                      />
+                    ))}
+                </ListSection>
+              </View>
+            ) : null}
 
             {workoutHistory.length > 0 ? (
               <View style={styles.section}>

@@ -49,9 +49,15 @@ import type {
   RevokeOtherSessionsResponse,
   RecipeCatalogResponse,
   RecipeCravingRequest,
+  RecipeImportResponse,
   RecipeImportUrlRequest,
   RecipeRateRequest,
   RecipeRateResponse,
+  InstagramWatchAnalyzeResponse,
+  InstagramWatchLookupRequest,
+  InstagramWatchLookupResponse,
+  WorkoutImportRequest,
+  WorkoutImportResponse,
   FoodRequest,
   FoodReportRequest,
   HealthResponse,
@@ -533,6 +539,48 @@ export function importRecipeUrl(body: RecipeImportUrlRequest): Promise<RecipeCat
     maxEntries: 40,
     shouldCache: canCacheCatalogRecipe,
     fetcher: () => request<RecipeCatalogResponse>("/v1/recipes/import-url", { body, timeoutMs: apiConfig.planTimeoutMs }),
+  });
+}
+
+/** Share-aware recipe import supporting `status: "needs_input"` and YouTube URL watching. */
+export function importRecipeShare(body: RecipeImportUrlRequest): Promise<RecipeImportResponse> {
+  return request<RecipeImportResponse>("/v1/recipes/import-url", { body, timeoutMs: apiConfig.planTimeoutMs });
+}
+
+export function importWorkoutDebunk(body: WorkoutImportRequest): Promise<WorkoutImportResponse> {
+  return request<WorkoutImportResponse>("/v1/workouts/import-debunk", { body, timeoutMs: apiConfig.planTimeoutMs });
+}
+
+export function lookupInstagramShare(
+  body: InstagramWatchLookupRequest,
+): Promise<InstagramWatchLookupResponse> {
+  return request<InstagramWatchLookupResponse>("/v1/share/instagram/lookup", {
+    body,
+    timeoutMs: apiConfig.planTimeoutMs,
+  });
+}
+
+export function analyzeInstagramMedia(input: {
+  url: string;
+  caption?: string;
+  mediaType: "video" | "images" | "caption_only";
+  videoUri?: string;
+  imageUris?: string[];
+}): Promise<InstagramWatchAnalyzeResponse> {
+  const form = new FormData();
+  form.append("url", input.url);
+  form.append("mediaType", input.mediaType);
+  if (input.caption) form.append("caption", input.caption);
+  if (input.mediaType === "video" && input.videoUri) {
+    form.append("video", { uri: input.videoUri, type: "video/mp4", name: "reel.mp4" } as unknown as Blob);
+  } else if (input.mediaType === "images" && input.imageUris?.length) {
+    input.imageUris.forEach((uri, idx) => {
+      form.append("images", { uri, type: "image/jpeg", name: `slide_${idx}.jpg` } as unknown as Blob);
+    });
+  }
+  return request<InstagramWatchAnalyzeResponse>("/v1/share/instagram/analyze", {
+    form,
+    timeoutMs: 130_000,
   });
 }
 

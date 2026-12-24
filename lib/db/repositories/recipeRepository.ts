@@ -4,7 +4,7 @@ import type { Macros, MealItemInput, MealType } from "@/shared/domain";
 import { readJson, storage, writeJson } from "../../storage/mmkv";
 import generateId from "../id";
 import buildPlanMealItemInput from "@/shared/nutrition/buildPlanMealItemInput";
-import type { RecipeCatalogSource } from "@/shared/api";
+import type { RecipeCatalogSource, SavedRecipeCandidate, SharePlatform } from "@/shared/api";
 import { catalogPlanMeal, type CatalogRecipe } from "@/lib/mealPlan/catalogMeal";
 import type { DietPlanMeal } from "@/shared/plans";
 import { recordMealLoggedEvent } from "@/lib/meal/trackMeal";
@@ -38,6 +38,12 @@ export type Recipe = {
   sourcePlanMeal?: string;
   catalogId?: string;
   source?: RecipeCatalogSource;
+  sourceUrl?: string;
+  sourcePlatform?: SharePlatform;
+  cookMinutes?: number;
+  dietTags?: string[];
+  allergens?: string[];
+  includeInDiet?: boolean;
   averageRating?: number;
   ratingCount?: number;
   createdAt: number;
@@ -144,7 +150,11 @@ export function savePlanMealAsRecipe(meal: DietPlanMeal): Recipe | null {
  * nutrition the server worked out. Returns the recipe (the existing one if it
  * was saved before), or null when its nutrition isn't known.
  */
-export function saveCatalogRecipe(catalog: CatalogRecipe, mealType?: MealType): Recipe | null {
+export function saveCatalogRecipe(
+  catalog: CatalogRecipe,
+  mealType?: MealType,
+  meta?: Pick<Recipe, "sourceUrl" | "sourcePlatform" | "cookMinutes" | "dietTags" | "allergens" | "includeInDiet">,
+): Recipe | null {
   const existing = readRecipes().find((r) => r.catalogId === catalog.id);
   if (existing) return existing;
   const dish = catalogPlanMeal(catalog, undefined)?.foods[0];
@@ -160,6 +170,8 @@ export function saveCatalogRecipe(catalog: CatalogRecipe, mealType?: MealType): 
     timesLogged: 0,
     catalogId: catalog.id,
     source: catalog.source,
+    ...meta,
+    includeInDiet: meta?.includeInDiet ?? true,
     averageRating: catalog.averageRating,
     ratingCount: catalog.ratingCount,
     createdAt: now,
@@ -167,6 +179,46 @@ export function saveCatalogRecipe(catalog: CatalogRecipe, mealType?: MealType): 
   };
   writeRecipes([...readRecipes(), recipe]);
   return recipe;
+}
+
+export function findRecipeBySourceUrl(canonicalUrl: string): Recipe | null {
+  return readRecipes().find((r) => r.sourceUrl === canonicalUrl) ?? null;
+}
+
+/** Compact candidate payloads for deterministic meal-plan injection (`POST /v1/plans/meal`). */
+export function toSavedRecipeCandidates(recipes: readonly Recipe[] = readRecipes()): SavedRecipeCandidate[] {
+  return recipes
+    .filter((r) => r.includeInDiet !== false && r.totalMacros.calories >= 50 && r.items.length > 0)
+    .slice(0, 30)
+    .map((r) => {
+      const mealTypes: SavedRecipeCandidate["mealTypes"] =
+        r.mealType === "breakfast" || r.mealType === "lunch" || r.mealType === "dinner" || r.mealType === "snack"
+          ? [r.mealType]
+          : ["lunch", "dinner"];
+      return {
+        id: r.id,
+        name: r.name,
+        mealTypes,
+        calories: Math.round(r.totalMacros.calories),
+        protein: round1(r.totalMacros.protein),
+        carbs: round1(r.totalMacros.carbs),
+        fat: round1(r.totalMacros.fat),
+        ...(r.cookMinutes !== undefined ? { cookMinutes: r.cookMinutes } : {}),
+        ...(r.dietTags?.length ? { dietTags: r.dietTags } : {}),
+        ...(r.allergens?.length ? { allergens: r.allergens } : {}),
+        foods: r.items.slice(0, 20).map((item) => {
+          const factor = item.grams / 100;
+          return {
+            name: item.name,
+            grams: Math.round(item.grams),
+            calories: Math.round(item.macrosPer100g.calories * factor),
+            protein: round1(item.macrosPer100g.protein * factor),
+            carbs: round1(item.macrosPer100g.carbs * factor),
+            fat: round1(item.macrosPer100g.fat * factor),
+          };
+        }),
+      };
+    });
 }
 
 /** A saved recipe as a plan meal, to swap into a plan slot (one serving). */

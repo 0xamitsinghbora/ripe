@@ -77,6 +77,10 @@ export type WorkoutRoutine = {
   id: string;
   title: string;
   description?: string;
+  sourceUrl?: string;
+  sourcePlatform?: string;
+  auditVerdict?: "good_fit" | "modify" | "skip_or_caution";
+  includeInSuggestions?: boolean;
   exercises: RoutineExerciseTemplate[];
   lastPerformed?: number; // Timestamp ms
   color?: string;

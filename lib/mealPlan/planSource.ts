@@ -2,6 +2,7 @@ import type { MealPlanRequest, MealSwapRequest, WorkoutPlanRequest } from "@/sha
 import macrosToKcal from "@/shared/nutrition/macrosToKcal";
 import type { DietPlan, DietPlanMeal, WorkoutPlan } from "@/shared/plans";
 import * as api from "../api/client";
+import { toSavedRecipeCandidates } from "../db/repositories/recipeRepository";
 import generateId from "../db/id";
 import { getActiveMealPlan } from "../db/repositories/mealPlanRepository";
 import { getActiveWorkoutPlan } from "../db/repositories/workoutPlanRepository";
@@ -83,9 +84,11 @@ function basicOfflineWorkoutPlan(request: WorkoutPlanRequest): WorkoutPlan {
  * when diet, allergies, or fasting rules cannot be guaranteed offline).
  */
 export function mealPlanFor(request: MealPlanRequest): Promise<DietPlan> {
+  const savedRecipes = request.savedRecipes ?? toSavedRecipeCandidates();
+  const payload = savedRecipes.length > 0 ? { ...request, savedRecipes } : request;
   return withDeviceFallback(
-    () => api.generateMealPlan(request),
-    () => basicOfflineMealPlan(request),
+    () => api.generateMealPlan(payload),
+    () => basicOfflineMealPlan(payload),
   );
 }
 
