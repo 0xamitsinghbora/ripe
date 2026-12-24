@@ -22,6 +22,7 @@ const ROUTE_RECORD: Record<Exclude<NotificationRoute, "/app">, Href> = {
   "/app/(mealPlan)/prep": "/app/(mealPlan)/prep",
   "/app/(home)/weekly-report": "/app/(home)/weekly-report",
   "/app/(settings)/pro": "/app/(settings)/pro",
+  "/app/(share)/intake": "/app/(share)/intake",
 };
 
 const NOTIFICATION_ROUTES = new Map<string, Href>(Object.entries(ROUTE_RECORD));
@@ -61,7 +62,7 @@ export default function useNotificationRoutes(isReady: boolean): void {
       }
       // A cold start can deliver one tap both ways, and the background task may have answered it.
       if (!claimTap(tapKey(identifier, response.notification.date))) return;
-      const { url, mealId, slot } = content.data;
+      const { url, mealId, slot, shareUrl } = content.data;
       if (response.actionIdentifier === OTHER_MEAL_ACTION) {
         typeInstead(router);
         return;
@@ -74,6 +75,10 @@ export default function useNotificationRoutes(isReady: boolean): void {
           void Notifications.dismissNotificationAsync(identifier);
           return;
         }
+      }
+      if (url === "/app/(share)/intake" && typeof shareUrl === "string" && shareUrl.trim()) {
+        router.push({ pathname: "/app/(share)/intake", params: { url: shareUrl } });
+        return;
       }
       const target = typeof url === "string" ? NOTIFICATION_ROUTES.get(url) : undefined;
       if (target) router.push(target);

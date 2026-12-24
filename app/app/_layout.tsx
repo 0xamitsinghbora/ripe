@@ -3,6 +3,7 @@ import { Redirect } from "expo-router";
 import { Stack } from "expo-router/stack";
 import HealthConsentGate from "@/components/account/HealthConsentGate";
 import MomentWatcher from "@/components/moments/MomentWatcher";
+import InstagramWatchHost from "@/components/share/InstagramWatchHost";
 import { useTheme } from "@/context/ThemeContext";
 import { useProfile } from "@/lib/db/hooks";
 import useNotificationRoutes from "@/lib/notifications/useNotificationRoutes";
@@ -44,6 +45,7 @@ export default function AppLayout() {
   return (
     <ThemeProvider value={navigationTheme}>
       <MomentWatcher />
+      <InstagramWatchHost />
       <HealthConsentGate />
       <Stack screenOptions={screenOptions} screenLayout={screenLayout}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
