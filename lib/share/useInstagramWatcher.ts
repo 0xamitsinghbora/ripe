@@ -65,6 +65,7 @@ export function useInstagramWatcher(input: {
 }) {
   const { canonicalUrl, initialCaption, enabled } = input;
   const [state, setState] = useState<InstagramWatcherState>({ status: "idle" });
+  const [retryKey, setRetryKey] = useState(0);
   const startedRef = useRef<string | null>(null);
   const cancelledRef = useRef(false);
   const isCancelled = () => cancelledRef.current;
@@ -72,11 +73,13 @@ export function useInstagramWatcher(input: {
 
   const cancel = useCallback(() => {
     cancelledRef.current = true;
-    setState({
-      status: "needs_input",
-      reason: "Paste the Reel caption or ingredients below.",
-      caption: publicCaptionRef.current,
-    });
+    setState({ status: "idle" });
+  }, []);
+
+  const retry = useCallback(() => {
+    startedRef.current = null;
+    cancelledRef.current = false;
+    setRetryKey((k) => k + 1);
   }, []);
 
   const submitCaptionFallback = useCallback(
@@ -150,7 +153,7 @@ export function useInstagramWatcher(input: {
         setState(toErrorState(err));
       }
     })();
-  }, [enabled, canonicalUrl, initialCaption]);
+  }, [enabled, canonicalUrl, initialCaption, retryKey]);
 
   const handleEmbedResult = useCallback(
     async (embed: InstagramEmbedMedia) => {
@@ -161,7 +164,7 @@ export function useInstagramWatcher(input: {
       if (embed.kind === "login_wall") {
         setState({
           status: "needs_input",
-          reason: "This post isn't publicly visible. Paste the caption instead.",
+          reason: "This Instagram post isn't public, so Ripe can't watch it.",
           caption,
         });
         return;
@@ -174,7 +177,7 @@ export function useInstagramWatcher(input: {
         }
         setState({
           status: "needs_input",
-          reason: "Couldn't read this Instagram post automatically. Paste the caption below.",
+          reason: "Couldn't load this Instagram post right now. Try sharing it again.",
           caption,
         });
         return;
@@ -196,7 +199,7 @@ export function useInstagramWatcher(input: {
             }
             setState({
               status: "needs_input",
-              reason: "This Reel is too large to watch automatically. Paste the caption or ingredients.",
+              reason: "This Reel is too large to watch automatically.",
               caption,
             });
             return;
@@ -246,7 +249,7 @@ export function useInstagramWatcher(input: {
 
         setState({
           status: "needs_input",
-          reason: "Couldn't read media from this post. Paste the caption below.",
+          reason: "Couldn't read media from this post. Try sharing it again.",
           caption,
         });
       } catch (err) {
@@ -266,7 +269,7 @@ export function useInstagramWatcher(input: {
 
   handleEmbedResultRef.current = handleEmbedResult;
 
-  return { state, cancel, handleEmbedResult };
+  return { state, cancel, retry, handleEmbedResult };
 }
 
 function toErrorState(error: unknown): InstagramWatcherState {
@@ -284,6 +287,6 @@ function toErrorState(error: unknown): InstagramWatcherState {
   const message =
     error instanceof ApiRequestError && error.message
       ? error.message
-      : "Couldn't watch this Reel right now. Paste the caption instead.";
+      : "Couldn't watch this Reel right now. Try again in a moment.";
   return { status: "error", message };
 }

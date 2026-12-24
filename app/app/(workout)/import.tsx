@@ -19,7 +19,7 @@ import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import type { WorkoutAuditFlag } from "@/shared/planning/workoutAudit";
 
-/** Import a shared workout (YouTube Shorts, IG Reels, web, text, screenshot), flag issues, customize, and save/suggest in Train. */
+/** Import a shared workout (YouTube Shorts, IG Reels, web), flag issues, customize, and save/suggest in Train. */
 export default function ImportWorkoutScreen() {
   const router = useRouter();
   const { color } = useColors();
@@ -36,13 +36,10 @@ export default function ImportWorkoutScreen() {
     saveCurrentRoutine,
   } = useWorkoutImport();
   const [link, setLink] = useState(params.url ?? "");
-  const [caption, setCaption] = useState((params.text ?? "").replace(/\s*\|\s*/g, "\n"));
-  const [wantsCaption, setWantsCaption] = useState(Boolean(params.text));
   const [includeInSuggestions, setIncludeInSuggestions] = useState(true);
 
   const isLoading = state.status === "loading";
   const needsInput = state.status === "needs_input";
-  const showsCaption = wantsCaption || needsInput;
   const linkInfo = link ? resolveShareInput({ url: link }) : null;
 
   const autoChecked = useRef(false);
@@ -69,19 +66,16 @@ export default function ImportWorkoutScreen() {
   const runCheck = () => {
     Keyboard.dismiss();
     const url = normalizeInputUrl(link) ?? undefined;
-    const rawText = caption.trim() || undefined;
-    if (!url && !rawText) {
-      Toast.show({ text: "Paste a workout link or exercise list.", variant: "error" });
+    if (!url) {
+      Toast.show({ text: "Share or paste a workout link.", variant: "error" });
       return;
     }
-    if (url && !rawText) {
-      const ig = instagramEmbedUrl(url);
-      if (ig) {
-        router.replace({ pathname: "/app/(share)/intake", params: { url: ig.canonicalUrl } });
-        return;
-      }
+    const ig = instagramEmbedUrl(url);
+    if (ig) {
+      router.replace({ pathname: "/app/(share)/intake", params: { url: ig.canonicalUrl } });
+      return;
     }
-    void check({ url, rawText });
+    void check({ url });
   };
 
   const handleSave = () => {
@@ -113,31 +107,10 @@ export default function ImportWorkoutScreen() {
             value={link}
             onChangeText={setLink}
             label="Workout link"
-            placeholder="Paste a YouTube Short, Reel, or web link"
+            placeholder="Share a YouTube Short, Reel, or web link"
             autoCapitalize="none"
             autoCorrect={false}
           />
-          {showsCaption ? (
-            <TextInput
-              multiline
-              value={caption}
-              onChangeText={setCaption}
-              label="Caption or exercises"
-              placeholder={"Squat 3x10\nPush-Up 3x12\nInverted Row 3x10"}
-              textAlignVertical="top"
-              style={styles.caption}
-            />
-          ) : (
-            <Button
-              variant="text"
-              size="sm"
-              onPress={() => {
-                setWantsCaption(true);
-              }}
-            >
-              Paste the caption or exercises instead
-            </Button>
-          )}
           <View style={styles.actions}>
             <Button variant={state.status === "done" ? "secondary" : "primary"} disabled={isLoading} onPress={runCheck}>
               {isLoading ? "Checking…" : state.status === "done" ? "Check again" : "Check workout"}
@@ -147,7 +120,7 @@ export default function ImportWorkoutScreen() {
 
         {needsInput ? (
           <Surface style={styles.card}>
-            <Text weight="700">Need a bit more info</Text>
+            <Text weight="700">Couldn&apos;t read this link</Text>
             <Text tone="textSecondary">{state.reason}</Text>
           </Surface>
         ) : null}
@@ -201,7 +174,6 @@ export default function ImportWorkoutScreen() {
                       pathname: "/app/(mealPlan)/import",
                       params: {
                         ...(state.canonicalUrl ? { url: state.canonicalUrl } : {}),
-                        ...(caption.trim() ? { text: caption.trim() } : {}),
                       },
                     });
                   }}
@@ -327,7 +299,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 0 },
   content: { paddingTop: space.sm, gap: space["2xl"] },
   group: { gap: space.md },
-  caption: { minHeight: 88 },
   actions: { gap: space.sm },
   inline: { flexDirection: "row", alignItems: "center", gap: space.xs },
   card: { gap: space.xs },

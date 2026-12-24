@@ -71,7 +71,7 @@ export default function useRecipeMaker(diet?: DietaryPreference, initialState?: 
         setState({
           status: "error",
           reason: "unreadable",
-          message: "Couldn't read that recipe. Try pasting the caption or ingredients.",
+          message: "Couldn't read that recipe from the link. Try sharing it again.",
         });
         return;
       }
@@ -109,7 +109,7 @@ function failure(error: unknown, mode: RecipeAsk["mode"]): RecipeMakerState {
     return { status: "error", reason: "not_food", message: error.message || "That doesn't look like a dish. Try its name." };
   }
   if (mode === "import" && error instanceof ApiRequestError && error.code === "bad_request") {
-    return { status: "error", reason: "unreadable", message: "Couldn't read that link. Paste the caption text instead." };
+    return { status: "error", reason: "unreadable", message: "Couldn't read that link. Check the link and try again." };
   }
   return { status: "error", reason: "failed", message: "Couldn't get a recipe. Check your connection and try again." };
 }

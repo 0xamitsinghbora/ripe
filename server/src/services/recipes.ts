@@ -393,8 +393,8 @@ export function createRecipeService(deps: {
           sourceBasis: "insufficient_text",
           reason:
             platform === "instagram" || platform === "tiktok"
-              ? "This post didn't expose public recipe text. Paste the caption here to save it."
-              : "Couldn't read a recipe from that link. Paste the caption or ingredients here.",
+              ? "This post didn't expose public recipe content."
+              : "Couldn't read a recipe from that link.",
           suggestedInputs: ["caption"],
         };
       }
@@ -462,7 +462,7 @@ export function createRecipeService(deps: {
           targetCalories,
           allergies,
           allowModel,
-          proMessage: "Reading a recipe from a link or video is part of Ripe Pro. Paste the ingredients, one per line, to read them free.",
+          proMessage: "Reading a recipe from a link or video is part of Ripe Pro.",
           beforeModelCall,
           promptModel: () =>
             ai.json(
@@ -491,7 +491,7 @@ export function createRecipeService(deps: {
             canonicalUrl,
             sourceBasis: "insufficient_text",
             reason:
-              "Couldn't watch that YouTube link directly (it may be private, age-restricted, or blocked). Paste the ingredients here instead.",
+              "Couldn't watch that YouTube link directly (it may be private, age-restricted, or blocked).",
             suggestedInputs: ["caption"],
           };
         }

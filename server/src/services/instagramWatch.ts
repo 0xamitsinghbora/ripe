@@ -255,7 +255,7 @@ export function createInstagramWatchService(deps: {
           platform: "instagram",
           canonicalUrl: target.canonicalUrl,
           canonicalId: target.canonicalId,
-          reason: "Automatic Reel watching is temporarily paused. Paste the caption here instead.",
+          reason: "Automatic Reel watching is temporarily paused. Try again later.",
         };
       }
 
@@ -349,7 +349,7 @@ export function createInstagramWatchService(deps: {
           platform: "instagram",
           canonicalUrl: target.canonicalUrl,
           canonicalId: target.canonicalId,
-          reason: "Automatic Reel watching is temporarily paused. Paste the caption here instead.",
+          reason: "Automatic Reel watching is temporarily paused. Try again later.",
         };
       }
 
@@ -373,14 +373,14 @@ export function createInstagramWatchService(deps: {
           platform: "instagram",
           canonicalUrl: target.canonicalUrl,
           canonicalId: target.canonicalId,
-          reason: "Couldn't read media or caption from this Instagram post. Paste the caption here.",
+          reason: "Couldn't read media from this Instagram post.",
         };
       }
 
       if (!allowModel) {
         throw new ApiError(
           "forbidden",
-          "Watching Instagram Reels and posts uses Ripe Pro. Paste the ingredients or exercises to check them free.",
+          "Watching Instagram Reels and posts uses Ripe Pro.",
         );
       }
 
@@ -413,7 +413,7 @@ export function createInstagramWatchService(deps: {
           platform: "instagram",
           canonicalUrl: target.canonicalUrl,
           canonicalId: target.canonicalId,
-          reason: "Couldn't read a clear recipe or workout from this post. Paste the caption to try again.",
+          reason: "Couldn't spot a clear recipe or workout in this post.",
         };
       }
 
@@ -437,7 +437,7 @@ export function createInstagramWatchService(deps: {
             platform: "instagram",
             canonicalUrl: target.canonicalUrl,
             canonicalId: target.canonicalId,
-            reason: "Spotted a recipe, but couldn't extract ingredients. Paste the caption instead.",
+            reason: "Spotted a recipe, but couldn't extract ingredients from this post.",
           };
         }
         const entry: CachedIgEntry = {
@@ -459,7 +459,7 @@ export function createInstagramWatchService(deps: {
             platform: "instagram",
             canonicalUrl: target.canonicalUrl,
             canonicalId: target.canonicalId,
-            reason: "Spotted a workout, but couldn't list exercises. Paste the caption instead.",
+            reason: "Spotted a workout, but couldn't list exercises from this post.",
           };
         }
         const entry: CachedIgEntry = {

@@ -260,8 +260,8 @@ export function createWorkoutImportService(deps: {
           sourceBasis: "insufficient_text",
           reason:
             platform === "instagram" || platform === "tiktok"
-              ? "This post didn't expose public workout text. Paste the caption here to check and save it."
-              : "Couldn't read enough workout text from that link. Paste the exercises here.",
+              ? "This post didn't expose public workout content."
+              : "Couldn't read a workout from that link.",
           suggestedInputs: ["caption"],
         };
       }
@@ -295,7 +295,7 @@ export function createWorkoutImportService(deps: {
       if (!allowModel) {
         throw new ApiError(
           "forbidden",
-          "Watching workout videos or reading messy captions uses Ripe Pro. Paste exercises one per line (e.g. Squat 3x10) to check them free.",
+          "Watching workout videos is part of Ripe Pro.",
         );
       }
 
@@ -338,7 +338,7 @@ export function createWorkoutImportService(deps: {
             canonicalUrl,
             sourceBasis: "insufficient_text",
             reason:
-              "Couldn't watch that YouTube link directly (it may be private, age-restricted, or blocked). Paste the exercises here instead.",
+              "Couldn't watch that YouTube link directly (it may be private, age-restricted, or blocked).",
             suggestedInputs: ["caption"],
           };
         }

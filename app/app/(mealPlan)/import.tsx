@@ -29,17 +29,15 @@ import { space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
 import { auditRecipeFit, type RecipeFitFlag } from "@/shared/nutrition/recipeFitAudit";
 
-/** FD-12: shared recipe from a link/caption/screenshot, checked for goal fit, customizable, and suggested in diet. */
+/** FD-12: shared recipe from a link, checked for goal fit, customizable, and suggested in diet. */
 export default function ImportRecipeScreen() {
   const router = useRouter();
   const { data, targets } = useProfile();
   const params = useLocalSearchParams<{ url?: string; text?: string }>();
   const { state, make, setState } = useRecipeMaker();
   const [link, setLink] = useState(params.url ?? "");
-  const [caption, setCaption] = useState((params.text ?? "").replace(/\s*\|\s*/g, "\n"));
   const [customNote, setCustomNote] = useState("");
   const [includeInDiet, setIncludeInDiet] = useState(true);
-  const [wantsCaption, setWantsCaption] = useState(Boolean(params.text));
 
   useEffect(() => {
     const preloaded = consumeInstagramWatchResult("recipe", params.url);
@@ -53,8 +51,6 @@ export default function ImportRecipeScreen() {
     });
   }, [params.url, setState]);
   const isLoading = state.status === "loading";
-  const isUnreadable = state.status === "error" && state.reason === "unreadable";
-  const showsCaption = wantsCaption || isUnreadable;
   const recipe = state.status === "done" ? state.recipe : undefined;
   const linkInfo = link ? resolveShareInput({ url: link }) : null;
 
@@ -81,10 +77,6 @@ export default function ImportRecipeScreen() {
       return;
     }
     void make({ mode: "import", url });
-  };
-  const readCaption = () => {
-    Keyboard.dismiss();
-    void make({ mode: "import", url: recipeLink(link) ?? undefined, rawText: caption.trim() });
   };
 
   const customize = (addon: string) => {
@@ -149,44 +141,15 @@ export default function ImportRecipeScreen() {
             onSend={readLink}
             label="Recipe link"
             sendLabel="Read the link"
-            placeholder="Paste a link"
+            placeholder="Share or paste a link"
             disabled={isLoading}
             isLink
           />
-          {showsCaption ? (
-            <>
-              <TextInput
-                multiline
-                value={caption}
-                onChangeText={setCaption}
-                label="Caption or ingredients"
-                placeholder="2 cups rajma, 1 onion, 2 tomatoes…"
-                textAlignVertical="top"
-                style={styles.caption}
-              />
-              <Button variant="secondary" disabled={isLoading || caption.trim() === ""} onPress={readCaption}>
-                Read the caption
-              </Button>
-            </>
-          ) : recipe ? null : (
-            <Button
-              variant="text"
-              size="sm"
-              onPress={() => {
-                setWantsCaption(true);
-              }}
-            >
-              Paste the caption instead
-            </Button>
-          )}
         </View>
 
         <RecipeMakerStatus
           state={state}
-          onRetry={() => {
-            if (caption.trim()) readCaption();
-            else readLink();
-          }}
+          onRetry={readLink}
         />
 
         {recipe ? (
@@ -212,7 +175,6 @@ export default function ImportRecipeScreen() {
                         pathname: "/app/(workout)/import",
                         params: {
                           ...(state.canonicalUrl ? { url: state.canonicalUrl } : {}),
-                          ...(caption.trim() ? { text: caption.trim() } : {}),
                         },
                       });
                     }}
@@ -370,7 +332,7 @@ function Found({ recipe }: { recipe: CatalogRecipe }) {
           {recipe.name}
         </Text>
         <Text variant="subhead" weight="500" tone="textSecondary">
-          Check the amounts. Captions are often vague.
+          Check the amounts before saving.
         </Text>
       </View>
       {nutrition ? (
@@ -392,7 +354,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 0 },
   content: { paddingTop: space.sm, gap: space["2xl"] },
   group: { gap: space.md },
-  caption: { minHeight: 72 },
   found: { gap: space.xs, paddingHorizontal: space.xs },
   foundLabel: { flexDirection: "row", alignItems: "center", gap: space.xs },
   serving: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm },
