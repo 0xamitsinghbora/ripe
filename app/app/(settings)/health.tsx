@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppState, Platform, StyleSheet, View } from "react-native";
 import { CheckIcon, HeartPulseIcon } from "lucide-react-native";
+import DailyInputsSheet from "@/components/progress/DailyInputsSheet";
 import Button from "@/components/ui/Button";
 import IconTile from "@/components/ui/IconTile";
 import ListRow from "@/components/ui/ListRow";
@@ -10,6 +11,8 @@ import Surface from "@/components/ui/Surface";
 import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
+import { useProfile } from "@/lib/db/hooks";
+import { dayKeyFromDate } from "@/lib/db/repositories/dailyInputsRepository";
 import {
   connectHealth,
   disconnectHealth,
@@ -24,6 +27,7 @@ import {
 } from "@/lib/health/healthConnect";
 import { space } from "@/lib/ui/tokens";
 import { timeAgo } from "@/lib/utils/timeAgo";
+import { dayRollover } from "@/shared/domain";
 import { formatNumber } from "@/shared/math";
 
 const CONNECT_ERRORS: Record<string, string> = {
@@ -36,9 +40,12 @@ const CONNECT_ERRORS: Record<string, string> = {
 export default function HealthScreen() {
   const { connected } = useHealthState();
   const today = useHealthToday();
+  const { data } = useProfile();
   const [isBusy, setIsBusy] = useState(false);
+  const [isManualOpen, setIsManualOpen] = useState(false);
   const [shared, setShared] = useState<HealthKind[]>([]);
   const updatedAt = today?.updatedAt;
+  const todayKey = dayKeyFromDate(Date.now() - dayRollover(data) * 60_000);
 
   const refresh = useCallback(async () => {
     setShared(await sharedHealthKinds());
@@ -178,8 +185,25 @@ export default function HealthScreen() {
               meals. You choose each one, and can switch it off here any time.
             </Text>
           ) : null}
+
+          <ListSection title="Fallback">
+            <ListRow
+              title="Adjust today or log stress"
+              subtitle="Override today's steps/sleep or add a 1–5 stress rating"
+              onPress={() => {
+                setIsManualOpen(true);
+              }}
+            />
+          </ListSection>
         </View>
       </ScreenMainScrollView>
+      <DailyInputsSheet
+        visible={isManualOpen}
+        day={todayKey}
+        onClose={() => {
+          setIsManualOpen(false);
+        }}
+      />
     </ScreenMain>
   );
 }

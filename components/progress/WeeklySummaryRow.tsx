@@ -59,6 +59,12 @@ function WeeklySummaryRow({
         <Metric label="Upper waist" value={fmtM(row.upperWaistCm)} />
         <Metric label="Lower waist" value={fmtM(row.lowerWaistCm)} />
       </View>
+
+      {row.avgStress !== undefined ? (
+        <Text variant="caption" tone="textSecondary" numeric>
+          {`Avg stress: ${row.avgStress.toFixed(1)} / 5`}
+        </Text>
+      ) : null}
     </Surface>
   );
 }

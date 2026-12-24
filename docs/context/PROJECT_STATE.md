@@ -3,14 +3,15 @@
 > **Purpose:** Keep fresh agent sessions grounded in < 60 lines without re-reading git history or dozens of files.
 > **Update rule:** Refresh at the end of every merged milestone/feature (and whenever an architectural decision or major risk changes). Prune resolved items — git history keeps the archive.
 
-- **Last Updated:** `2026-12-23` · **Base Commit:** `2023bd9` · **Active Branch:** `main`
+- **Last Updated:** `2026-12-25` · **Base Commit:** `af7677e` · **Active Branch:** `fix/fitness-os-ep-1-gaps`
 
 ---
 
 ## Current Milestone
-- Deep audit cleanup (`refactor/audit-cleanup` → `6b37c7f`), server scaling (`fix/remaining-server-scale` → `5ac18d7`), and client scaling (`fix/remaining-client-scale` → `2023bd9`) merged on `main`.
+- Fitness OS Ep 1 parity (`af7677e`) merged on `main`, with gap-fix pass on `fix/fitness-os-ep-1-gaps`: auto-set steps/sleep targets with feedback, Health Connect `Steps` + `SleepSession` monthly history (`daily_inputs_YYYY-MM`, manual-wins, `READ_SLEEP` added in `app.config.ts`), `DailyInputsSheet` fallback + 1–5 stress rating, upper/lower waist split, blood/cardio/VO₂ max markers (with delete + undo), 52-week summary (`useSyncExternalStore` live reactivity), lifestyle conditions on Progress, and non-PII PostHog events.
 - Recent merged work:
-  - Squashed Drizzle migrations into single `0000_init.sql` (21 tables), removed legacy shims (`(settings)/skin.tsx`, `Array.isArray(remote.workoutLogs)`), normalized cache key prefixes, restricted `DEV_FALLBACK_AUTH_SECRET` to `NODE_ENV=test`, and DRYed shared helpers (`createS3Client`, `bytesToHex`, `localDayKey`, `cleanBarcode`, `clampInt`, `isLocalDevOrigin`, `recentIntakeAverages`, `addPlanNutrientsInPlace`).
+  - Instagram Reel/Post watcher and share targets (`5ee3cd1`, `8c51dfa`).
+  - Squashed Drizzle migrations into `0000_init.sql` (21 tables) + additive `0001_groovy_big_bertha.sql` (`daily_inputs`, `health_markers` on `user_sync_state`).
   - Scaling hardening: Valkey `secondaryStorage` + `cookieCache`, Node `cluster` (`WEB_CONCURRENCY`), optional `pgbouncer` (`--profile scale`), 64-bucket gzipped `recipeLibrary` (`heapUsed: 8.7 MB`), upload bulkhead (`MAX_CONCURRENT_UPLOADS = 8`), `analyze/text` 512-entry LRU, `no_cook`/`quicker` lunch swap support, cost-per-kcal lower bound on budget retries.
   - Client storage scaling: monthly MMKV buckets (`hydration_log_YYYY-MM`, `plan_log_YYYY-MM`), `meal_nutrient_catalog` dedup, single-pass sync key scan + raw hash memo, `DietMealRow` / `DietPlanView` memoization.
   - All 26 QA/scaling/Skin-Sense issues (`ISSUE-0108`–`ISSUE-0143`) resolved, deleted, and cleared from [`docs/issues/TRACKER.md`](../issues/TRACKER.md).

@@ -160,12 +160,29 @@ export type AnalyticsEventMap = {
     escalate_to_derm: boolean;
   };
 
-  // Health Connect
+  // Health Connect & Fitness OS
   health_connect_attempted: {
     result: "connected" | "denied" | "unavailable" | "needs_update";
   };
   health_connect_connected: { platform: string };
   health_connect_disconnected: Record<string, never>;
+  daily_input_logged: {
+    source: "manual" | "health_connect";
+    has_steps: boolean;
+    has_sleep: boolean;
+    has_stress: boolean;
+  };
+  health_marker_logged: {
+    key: string;
+    group: "blood" | "cardio";
+  };
+  weekly_summary_viewed: {
+    weeks_with_data: number;
+  };
+  fitness_target_updated: {
+    target: "steps" | "sleep";
+    feedback: "too_high" | "easy";
+  };
 
   // Paywall, Billing & Revenue
   paywall_viewed: {

@@ -4,7 +4,7 @@ import type { Permission } from "react-native-health-connect";
 import { readJson, storage, useStoredJson, writeJson } from "@/lib/storage/mmkv";
 import { DAY_MS, HOUR_MS, round1 } from "@/shared/math";
 import { addWeighIns, getWeighIns } from "@/lib/db/repositories/bodyweightRepository";
-import { dayKeyFromDate, upsertHealthConnectDay } from "@/lib/db/repositories/dailyInputsRepository";
+import { dayKeyFromDate, getDailyInput, upsertHealthConnectDay } from "@/lib/db/repositories/dailyInputsRepository";
 import { getAllMeals } from "@/lib/db/repositories/mealRepository";
 import type { Meal, MealType } from "@/shared/domain";
 import { trackEvent } from "@/lib/analytics";
@@ -325,8 +325,11 @@ async function importDailyHistory(can: Set<string>): Promise<void> {
     }
   }
 
+  let changedSteps = false;
+  let changedSleep = false;
   for (const [dayKey, patch] of byDay) {
-    upsertHealthConnectDay(
+    const before = getDailyInput(dayKey);
+    const after = upsertHealthConnectDay(
       dayKey,
       {
         ...(patch.steps !== undefined ? { steps: Math.round(patch.steps) } : {}),
@@ -334,6 +337,16 @@ async function importDailyHistory(can: Set<string>): Promise<void> {
       },
       now,
     );
+    if (before?.steps !== after.steps) changedSteps = true;
+    if (before?.sleepHours !== after.sleepHours) changedSleep = true;
+  }
+  if (changedSteps || changedSleep) {
+    trackEvent("daily_input_logged", {
+      source: "health_connect",
+      has_steps: changedSteps,
+      has_sleep: changedSleep,
+      has_stress: false,
+    });
   }
 
   const todayKey = dayKeyFromDate(now);

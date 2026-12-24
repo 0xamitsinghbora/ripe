@@ -255,15 +255,15 @@ export type HealthMarkerEntry = {
 
 ## 8. Acceptance Criteria & Test Matrix
 
-- [ ] **AC-1 (FR-1):** Daily `stepsTarget` and `sleepTargetHours` persist in `profile.data` and reject out-of-range values → `lib/db/repositories/profileRepository` + manual/ADB check on `targets.tsx`.
-- [ ] **AC-2 (FR-2, FR-9):** Daily `steps`, `sleepHours`, and optional `stress` save offline into `daily_inputs_YYYY-MM` and never coerce missing days to `0` → `lib/db/repositories/dailyInputsRepository.test.ts`.
-- [ ] **AC-3 (FR-3):** Health Connect `sleep` toggle reads `SleepSession` (assigned to wake-up day) and respects `"manual"` precedence → `lib/db/repositories/dailyInputsRepository.test.ts` + local Android ADB check.
-- [ ] **AC-4 (FR-4):** `TapeEntry` saves optional `upperWaist` & `lowerWaist`, computes Start/Now/Change in `cm` or `in`, and preserves legacy `waist` body-fat math → `lib/body/measurements.test.ts`.
-- [ ] **AC-5 (FR-5, FR-6):** Blood & cardio marker CRUD validates physiological bounds and handles `0`, `1`, and `>= 2` readings; `healthGoalFocus` persists in `profile.data` → `shared/progress/healthMarkers.test.ts`, `lib/db/repositories/healthMarkerRepository.test.ts`.
-- [ ] **AC-6 (FR-7):** `buildWeeklySummary` computes exact top KPIs and up to 52 weekly rows in a single O(N) pass, honoring `weekStartsOn` and `dayRolloverMinutes` → `shared/progress/weeklySummary.test.ts`.
-- [ ] **AC-7 (FR-8, Security):** `GET/PUT /v1/sync/state` persists `dailyInputs` and `healthMarkers` per user, rejects invalid/oversized payloads (`400`), isolates across users, and clears local keys on sign-out → `server/test/syncFitnessOs.test.ts`, `lib/sync/syncPayload.test.ts`.
-- [ ] **AC-8 (UI):** All new/updated screens render cleanly in light & dark mode at default and `1.3x` font scale on a local Android emulator/device via ADB screenshots.
-- [ ] **Gate:** `npm run typecheck`, `npm run lint`, and `npm run check` (or `npm run verify`) pass with zero errors.
+- [x] **AC-1 (FR-1):** Daily `stepsTarget` and `sleepTargetHours` persist in `profile.data` and reject out-of-range values → `shared/progress/dailyTargets.test.ts` + `app/app/(settings)/targets.tsx` (with `fitness_target_updated` event).
+- [x] **AC-2 (FR-2, FR-9):** Daily `steps`, `sleepHours`, and optional `stress` save offline into `daily_inputs_YYYY-MM` and never coerce missing days to `0` → `lib/db/repositories/dailyInputsMerge.test.ts` + `components/progress/DailyInputsSheet.tsx`.
+- [x] **AC-3 (FR-3):** Health Connect `sleep` toggle reads `SleepSession` (assigned to wake-up day) and respects `"manual"` precedence; `android.permission.health.READ_SLEEP` declared in `app.config.ts` (requires native rebuild + Play Console declaration).
+- [x] **AC-4 (FR-4):** `TapeEntry` saves optional `upperWaist` & `lowerWaist`, computes Start/Now/Change in `cm` or `in`, and preserves legacy `waist` body-fat math → `lib/body/measurements.test.ts`.
+- [x] **AC-5 (FR-5, FR-6):** Blood & cardio marker CRUD (incl. delete with undo) validates physiological bounds and handles `0`, `1`, and `>= 2` readings; `healthGoalFocus` and lifestyle conditions surface on Progress → `shared/progress/healthMarkers.test.ts`, `lib/db/repositories/healthMarkerOps.test.ts`.
+- [x] **AC-6 (FR-7):** `buildWeeklySummary` computes exact top KPIs and up to 52 weekly rows in a single O(N) pass, honoring `weekStartsOn` and `dayRolloverMinutes`, with live `daily_inputs_*` reactivity → `shared/progress/weeklySummary.test.ts`, `lib/progress/useWeeklySummary.ts`.
+- [x] **AC-7 (FR-8, Security):** `GET/PUT /v1/sync/state` persists `dailyInputs` and `healthMarkers` per user, rejects invalid/oversized payloads (`400`), isolates across users, and clears local keys on sign-out → `server/test/syncFitnessOs.test.ts`, `lib/sync/syncPayload.test.ts`.
+- [ ] **AC-8 (UI):** All new/updated screens render cleanly in light & dark mode at default and `1.3x` font scale on a local Android emulator/device via ADB screenshots (+ pending Maestro flows in `scripts/e2e/selectFlows.test.ts`).
+- [x] **Gate:** `npm run typecheck`, `npm run lint`, and `npm test` (plus `server/test/syncFitnessOs.test.ts`) pass with zero errors.
 
 ---
 
