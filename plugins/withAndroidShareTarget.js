@@ -35,7 +35,13 @@ function addShareIntentFilter(config) {
 function rewriteMainActivityShareIntent(config) {
   return withMainActivity(config, (mod) => {
     let contents = mod.modResults.contents;
-    if (contents.includes("rewriteRipeShareIntent")) return mod;
+    if (contents.includes("rewriteRipeShareIntent")) {
+      // Idempotently fix older prebuilds that used the Expo Router group segment.
+      if (contents.includes('.path("/(share)/intake")')) {
+        mod.modResults.contents = contents.replace('.path("/(share)/intake")', '.path("/intake")');
+      }
+      return mod;
+    }
 
     const isKotlin = mod.modResults.language === "kt";
     if (!isKotlin) return mod;
