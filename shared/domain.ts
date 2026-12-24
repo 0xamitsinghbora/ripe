@@ -596,6 +596,12 @@ export type ProfileData = {
   lifestyleConditions?: LifestyleCondition[];
   /** Skin concerns: food-first plan nudges and a simple product-type routine. Kept separate from medical conditions. */
   skinConcerns?: SkinConcern[];
+  /** Auto-computed daily steps target adjusted by user feasibility feedback (1,000–50,000). */
+  stepsTarget?: number;
+  /** Auto-computed daily sleep target in hours adjusted by user feasibility feedback (4–12). */
+  sleepTargetHours?: number;
+  /** Optional primary health-marker outcome focus shown alongside physique goals. */
+  healthGoalFocus?: HealthGoalFocus;
 };
 
 export type PhysiqueArchetypeKey =
@@ -766,8 +772,76 @@ export type WeeklyCheckInSummary =
       weekly_rate_kg?: number;
     });
 
-/** One time with the tape, cm. */
-export type TapeEntry = { at: number; neck: number; waist: number; hip: number };
+/** Optional health-marker outcome focus (does not override calorie/macro physique targets). */
+export const HEALTH_GOAL_FOCUSES = [
+  "blood_sugar",
+  "cholesterol",
+  "vitamins",
+  "blood_pressure",
+  "fatty_liver",
+  "pcos",
+] as const;
+export type HealthGoalFocus = (typeof HEALTH_GOAL_FOCUSES)[number];
+
+/** Provenance of a daily step or sleep value; manual overrides always beat Health Connect sync. */
+export type DailyInputSource = "manual" | "health_connect";
+
+/** Daily Fitness OS recovery & activity inputs (primary source: Health Connect / wearable / phone). */
+export type DailyInputEntry = {
+  /** Local waking-day key "YYYY-MM-DD". */
+  day: string;
+  steps?: number;
+  stepsSource?: DailyInputSource;
+  sleepHours?: number;
+  sleepSource?: DailyInputSource;
+  /** Optional subjective stress rating: 1 (calm) .. 5 (very high). */
+  stress?: 1 | 2 | 3 | 4 | 5;
+  updatedAt: number;
+};
+
+/** One monthly MMKV bucket (`daily_inputs_YYYY-MM`), keyed by "YYYY-MM-DD". */
+export type DailyInputMonth = Record<string, DailyInputEntry>;
+
+/** Standard blood & cardiovascular output marker keys. */
+export const HEALTH_MARKER_KEYS = [
+  "fasting_glucose",
+  "hba1c",
+  "total_cholesterol",
+  "ldl",
+  "hdl",
+  "triglycerides",
+  "vitamin_d",
+  "vitamin_b12",
+  "ferritin",
+  "blood_pressure_systolic",
+  "blood_pressure_diastolic",
+  "resting_heart_rate",
+  "vo2_max",
+] as const;
+export type HealthMarkerKey = (typeof HEALTH_MARKER_KEYS)[number];
+
+/** One recorded blood, cardiovascular, or cardio-fitness reading. */
+export type HealthMarkerEntry = {
+  id: string;
+  key: HealthMarkerKey;
+  value: number;
+  unit: string;
+  /** Epoch millis when measured/tested. */
+  at: number;
+  note?: string;
+};
+
+/** One time with the tape, cm. Upper & lower waist are optional for backwards compatibility. */
+export type TapeEntry = {
+  at: number;
+  neck: number;
+  waist: number;
+  hip: number;
+  /** Optional upper waist circumference in cm (narrowest point below ribs). */
+  upperWaist?: number;
+  /** Optional lower waist circumference in cm (around/below navel). */
+  lowerWaist?: number;
+};
 
 export type Profile = {
   targets: Targets;

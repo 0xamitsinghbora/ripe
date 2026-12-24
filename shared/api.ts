@@ -768,6 +768,8 @@ export type SyncStatePayload = {
   mealPlan?: unknown;
   workoutPlan?: unknown;
   settings?: unknown;
+  dailyInputs?: unknown;
+  healthMarkers?: unknown;
 };
 
 export type SyncStateResponse = SyncStatePayload & {
