@@ -4,6 +4,7 @@ import type { Permission } from "react-native-health-connect";
 import { readJson, storage, useStoredJson, writeJson } from "@/lib/storage/mmkv";
 import { DAY_MS, HOUR_MS, round1 } from "@/shared/math";
 import { addWeighIns, getWeighIns } from "@/lib/db/repositories/bodyweightRepository";
+import { dayKeyFromDate, upsertHealthConnectDay } from "@/lib/db/repositories/dailyInputsRepository";
 import { getAllMeals } from "@/lib/db/repositories/mealRepository";
 import type { Meal, MealType } from "@/shared/domain";
 import { trackEvent } from "@/lib/analytics";
@@ -38,6 +39,8 @@ type HealthState = {
   connected: boolean;
   /** Last weight import; later imports start here. */
   weightsImportedUntil?: number;
+  /** Last daily steps/sleep history import; later imports start here. */
+  dailyImportedUntil?: number;
   /** Health Connect record ids already imported, so none is added twice. */
   importedWeightIds?: string[];
   /** Kinds the user switched off here, though Health Connect may still allow them. */
@@ -45,7 +48,7 @@ type HealthState = {
 };
 
 /** What each switch on the Health screen covers. */
-export type HealthKind = "steps" | "workouts" | "weight" | "meals";
+export type HealthKind = "steps" | "sleep" | "workouts" | "weight" | "meals";
 
 type HealthToday = {
   /** Local midnight these numbers belong to. */
@@ -53,11 +56,13 @@ type HealthToday = {
   steps: number;
   activeKcal: number;
   workoutMinutes: number;
+  sleepHours?: number;
   updatedAt: number;
 };
 
 const PERMISSIONS: Permission[] = [
   { accessType: "read", recordType: "Steps" },
+  { accessType: "read", recordType: "SleepSession" },
   { accessType: "read", recordType: "ActiveCaloriesBurned" },
   { accessType: "read", recordType: "ExerciseSession" },
   { accessType: "read", recordType: "Weight" },
@@ -69,6 +74,7 @@ const KIND_PERMISSIONS: Record<HealthKind, Permission[]> = {
     { accessType: "read", recordType: "Steps" },
     { accessType: "read", recordType: "ActiveCaloriesBurned" },
   ],
+  sleep: [{ accessType: "read", recordType: "SleepSession" }],
   workouts: [{ accessType: "read", recordType: "ExerciseSession" }],
   weight: [{ accessType: "read", recordType: "Weight" }],
   meals: [{ accessType: "write", recordType: "Nutrition" }],
@@ -249,6 +255,97 @@ async function readToday(can: Set<string>): Promise<void> {
     updatedAt: Date.now(),
   };
   writeJson(TODAY_KEY, today);
+  if (can.has("read:Steps")) {
+    upsertHealthConnectDay(dayKeyFromDate(day), { steps: today.steps });
+  }
+}
+
+/**
+ * Persists daily steps and sleep history from Health Connect (wearable or phone)
+ * into monthly `daily_inputs_YYYY-MM` buckets. Manual edits always win.
+ */
+async function importDailyHistory(can: Set<string>): Promise<void> {
+  const canSteps = can.has("read:Steps");
+  const canSleep = can.has("read:SleepSession");
+  if (!canSteps && !canSleep) return;
+
+  const api = hc();
+  const state = getHealthState();
+  const now = Date.now();
+  // Always re-read at least the last 2 days so overnight sleep & late syncs settle.
+  const twoDaysAgo = new Date();
+  twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+  twoDaysAgo.setHours(0, 0, 0, 0);
+  const since = Math.min(state.dailyImportedUntil ?? now - BACKFILL_DAYS * DAY_MS, twoDaysAgo.getTime());
+
+  const byDay = new Map<string, { steps?: number; sleepHours?: number }>();
+  const ensure = (dayKey: string) => {
+    let entry = byDay.get(dayKey);
+    if (!entry) {
+      entry = {};
+      byDay.set(dayKey, entry);
+    }
+    return entry;
+  };
+
+  if (canSteps) {
+    const start = new Date(since);
+    start.setHours(0, 0, 0, 0);
+    const { records } = await api.readRecords("Steps", {
+      timeRangeFilter: {
+        operator: "between",
+        startTime: start.toISOString(),
+        endTime: new Date(now).toISOString(),
+      },
+    });
+    for (const r of records) {
+      const key = dayKeyFromDate(new Date(r.endTime));
+      const entry = ensure(key);
+      entry.steps = (entry.steps ?? 0) + r.count;
+    }
+  }
+
+  if (canSleep) {
+    const { records } = await api.readRecords("SleepSession", {
+      timeRangeFilter: {
+        operator: "between",
+        startTime: new Date(since).toISOString(),
+        endTime: new Date(now).toISOString(),
+      },
+    });
+    for (const r of records) {
+      const startMs = new Date(r.startTime).getTime();
+      const endMs = new Date(r.endTime).getTime();
+      const hours = (endMs - startMs) / HOUR_MS;
+      if (!Number.isFinite(hours) || hours <= 0 || hours > 24) continue;
+      // Assign sleep to the wake-up local day (`endTime`).
+      const key = dayKeyFromDate(endMs);
+      const entry = ensure(key);
+      entry.sleepHours = (entry.sleepHours ?? 0) + hours;
+    }
+  }
+
+  for (const [dayKey, patch] of byDay) {
+    upsertHealthConnectDay(
+      dayKey,
+      {
+        ...(patch.steps !== undefined ? { steps: Math.round(patch.steps) } : {}),
+        ...(patch.sleepHours !== undefined ? { sleepHours: round1(patch.sleepHours) } : {}),
+      },
+      now,
+    );
+  }
+
+  const todayKey = dayKeyFromDate(now);
+  const todaySleep = byDay.get(todayKey)?.sleepHours;
+  if (todaySleep !== undefined) {
+    const prev = readJson<HealthToday | null>(TODAY_KEY, null);
+    if (prev?.day === new Date().setHours(0, 0, 0, 0)) {
+      writeJson(TODAY_KEY, { ...prev, sleepHours: round1(todaySleep) });
+    }
+  }
+
+  setHealthState({ dailyImportedUntil: now });
 }
 
 /** Imports weigh-ins made by other apps since the last import. */
@@ -404,6 +501,7 @@ async function doSync(): Promise<HealthSyncResult> {
       return "off";
     }
     await readToday(can);
+    await importDailyHistory(can);
     if (can.has("read:Weight")) await importWeights();
     if (can.has("write:Nutrition")) await writeMeals();
     return "synced";

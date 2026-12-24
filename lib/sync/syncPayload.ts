@@ -16,6 +16,7 @@ export const SYNCED_STORAGE_KEYS = [
   "workout_history",
   "workout_routines",
   "weigh_ins",
+  "health_markers",
   "active_meal_plan",
   "active_workout_plan",
   "first_day_of_week_preference",
@@ -45,7 +46,7 @@ const USER_LOCAL_ONLY_KEYS = [
   ...Object.values(API_CACHE_BUCKETS),
 ] as const;
 
-const USER_LOCAL_KEY_PREFIXES = ["plan_log_", "hydration_log_"] as const;
+const USER_LOCAL_KEY_PREFIXES = ["plan_log_", "hydration_log_", "daily_inputs_"] as const;
 
 export type SignInSyncAction =
   | "restore"
@@ -116,6 +117,8 @@ const SYNC_SECTIONS = [
   "mealPlan",
   "workoutPlan",
   "settings",
+  "dailyInputs",
+  "healthMarkers",
 ] as const;
 type SyncSection = (typeof SYNC_SECTIONS)[number];
 
@@ -131,11 +134,16 @@ function readJsonSafe(store: StorageLike, key: string): unknown {
 
 function readAllPrefixedJson(
   store: StorageLike & { getAllKeys?: () => string[] },
-): { hydrationLogs?: Record<string, unknown>; planLogs?: Record<string, unknown> } {
+): {
+  hydrationLogs?: Record<string, unknown>;
+  planLogs?: Record<string, unknown>;
+  dailyInputs?: Record<string, unknown>;
+} {
   if (typeof store.getAllKeys !== "function") return {};
   const hydrationLogs: Record<string, unknown> = {};
   const planLogs: Record<string, unknown> = {};
-  // Single key enumeration pass instead of scanning MMKV twice per sync cycle.
+  const dailyInputs: Record<string, unknown> = {};
+  // Single key enumeration pass instead of scanning MMKV repeatedly per sync cycle.
   for (const key of store.getAllKeys()) {
     if (key.startsWith("hydration_log_")) {
       const value = readJsonSafe(store, key);
@@ -143,11 +151,21 @@ function readAllPrefixedJson(
     } else if (key.startsWith("plan_log_")) {
       const value = readJsonSafe(store, key);
       if (value !== undefined) planLogs[key] = value;
+    } else if (key.startsWith("daily_inputs_")) {
+      const monthKey = key.slice("daily_inputs_".length);
+      if (/^\d{4}-\d{2}$/.test(monthKey)) {
+        const value = readJsonSafe(store, key);
+        if (value !== undefined) dailyInputs[monthKey] = value;
+      }
     }
   }
+  const boundedMonths = Object.keys(dailyInputs).sort().slice(-36);
+  const trimmedDailyInputs: Record<string, unknown> = {};
+  for (const mk of boundedMonths) trimmedDailyInputs[mk] = dailyInputs[mk];
   return {
     ...(Object.keys(hydrationLogs).length > 0 ? { hydrationLogs } : {}),
     ...(Object.keys(planLogs).length > 0 ? { planLogs } : {}),
+    ...(boundedMonths.length > 0 ? { dailyInputs: trimmedDailyInputs } : {}),
   };
 }
 
@@ -159,10 +177,11 @@ export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => strin
   const workoutHistory = readJsonSafe(store, "workout_history");
   const workoutRoutines = readJsonSafe(store, "workout_routines");
   const weighIns = readJsonSafe(store, "weigh_ins");
+  const healthMarkers = readJsonSafe(store, "health_markers");
   const mealPlan = readJsonSafe(store, "active_meal_plan");
   const workoutPlan = readJsonSafe(store, "active_workout_plan");
   const foodMemory = readJsonSafe(store, "food_memory");
-  const { hydrationLogs, planLogs } = readAllPrefixedJson(store);
+  const { hydrationLogs, planLogs, dailyInputs } = readAllPrefixedJson(store);
 
   const firstDay = store.getString("first_day_of_week_preference");
   const timeFormat = store.getString("time_format_preference");
@@ -182,6 +201,8 @@ export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => strin
       ? { workoutLogs: { history: workoutHistory ?? [], routines: workoutRoutines ?? [] } }
       : {}),
     ...(weighIns !== undefined ? { bodyweightLogs: weighIns } : {}),
+    ...(healthMarkers !== undefined ? { healthMarkers } : {}),
+    ...(dailyInputs !== undefined ? { dailyInputs } : {}),
     ...(mealPlan !== undefined ? { mealPlan } : {}),
     ...(workoutPlan !== undefined ? { workoutPlan } : {}),
     settings: {
@@ -237,7 +258,13 @@ export function buildDeltaSyncPayload(
     let prefixHash = 2166136261;
     let prefixCount = 0;
     for (const key of store.getAllKeys()) {
-      if (!key.startsWith("hydration_log_") && !key.startsWith("plan_log_")) continue;
+      if (
+        !key.startsWith("hydration_log_") &&
+        !key.startsWith("plan_log_") &&
+        !key.startsWith("daily_inputs_")
+      ) {
+        continue;
+      }
       const val = store.getString(key) ?? "";
       prefixCount++;
       prefixHash = Math.imul(prefixHash ^ fnv1a32(`${key}:${val}`), 16777619) >>> 0;
@@ -292,6 +319,16 @@ export function applySyncPayload(store: StorageLike, remote: SyncStateResponse):
   }
   if (remote.bodyweightLogs !== undefined) {
     store.set("weigh_ins", JSON.stringify(remote.bodyweightLogs));
+  }
+  if (remote.healthMarkers !== undefined && Array.isArray(remote.healthMarkers)) {
+    store.set("health_markers", JSON.stringify(remote.healthMarkers));
+  }
+  if (remote.dailyInputs && typeof remote.dailyInputs === "object" && !Array.isArray(remote.dailyInputs)) {
+    for (const [monthKey, monthData] of Object.entries(remote.dailyInputs as Record<string, unknown>)) {
+      if (/^\d{4}-\d{2}$/.test(monthKey) && monthData && typeof monthData === "object") {
+        store.set(`daily_inputs_${monthKey}`, JSON.stringify(monthData));
+      }
+    }
   }
   if (remote.mealPlan !== undefined) {
     store.set("active_meal_plan", JSON.stringify(remote.mealPlan));

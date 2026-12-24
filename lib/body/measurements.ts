@@ -4,22 +4,57 @@ import { cmToIn } from "@/lib/units/conversions";
 export const TAPE_KEYS = ["waist", "neck", "hip"] as const;
 export type TapeKey = (typeof TAPE_KEYS)[number];
 
-export const TAPE_LABELS: Record<TapeKey, string> = { waist: "Waist", neck: "Neck", hip: "Hips" };
+export const OPTIONAL_WAIST_KEYS = ["upperWaist", "lowerWaist"] as const;
+export type OptionalWaistKey = (typeof OPTIONAL_WAIST_KEYS)[number];
+export type AnyTapeKey = TapeKey | OptionalWaistKey;
+
+export const TAPE_LABELS: Record<AnyTapeKey, string> = {
+  waist: "Waist",
+  neck: "Neck",
+  hip: "Hips",
+  upperWaist: "Upper waist",
+  lowerWaist: "Lower waist",
+};
 
 const shortDay = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
 
 const inUnit = (cm: number, system: MeasurementSystem | undefined) => Math.round(system === "imperial" ? cmToIn(cm) : cm);
 
-/** Change from the first time with the tape to the last, in whole cm or inches. Undefined with only one. */
+/** Change from the first time with the tape to the last, in whole cm or inches. Undefined with < 2 readings. */
 export function tapeChange(
   entries: readonly TapeEntry[],
-  key: TapeKey,
+  key: AnyTapeKey,
   system: MeasurementSystem | undefined,
 ): number | undefined {
-  const first = entries.at(0);
-  const last = entries.at(-1);
-  if (!first || !last || entries.length < 2) return undefined;
-  return inUnit(last[key], system) - inUnit(first[key], system);
+  const withKey = entries.filter((e) => e[key] !== undefined);
+  const first = withKey.at(0);
+  const last = withKey.at(-1);
+  if (!first || !last || withKey.length < 2) return undefined;
+  const startVal = first[key];
+  const endVal = last[key];
+  if (startVal === undefined || endVal === undefined) return undefined;
+  return inUnit(endVal, system) - inUnit(startVal, system);
+}
+
+/** Start, now, and change for an optional upper or lower waist site. */
+export function waistSiteStats(
+  entries: readonly TapeEntry[],
+  key: OptionalWaistKey,
+  system: MeasurementSystem | undefined,
+): { start?: number; now?: number; change?: number } {
+  const withKey = entries
+    .filter((e): e is TapeEntry & Record<OptionalWaistKey, number> => e[key] !== undefined)
+    .sort((a, b) => a.at - b.at);
+  const first = withKey.at(0);
+  const last = withKey.at(-1);
+  if (!first || !last) return {};
+  const start = first[key];
+  const now = last[key];
+  return {
+    start,
+    now,
+    change: withKey.length >= 2 ? inUnit(now, system) - inUnit(start, system) : undefined,
+  };
 }
 
 /** "−1", "+2", "0". */

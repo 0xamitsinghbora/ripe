@@ -43,6 +43,8 @@ describe("cloud sync payload builder", () => {
       food_memory: JSON.stringify({ renames: {}, portions: { oats: { grams: 80, at: 1 } }, units: {} }),
       "hydration_log_2026-12": JSON.stringify({ "2026-12-17": { totalMl: 1250 } }),
       "plan_log_2026-12": JSON.stringify({ "2026-12-17": { m1: { status: "eaten", at: 1 } } }),
+      "daily_inputs_2026-12": JSON.stringify({ "2026-12-17": { day: "2026-12-17", steps: 8500, sleepHours: 7.5, updatedAt: 1 } }),
+      health_markers: JSON.stringify([{ id: "h1", key: "hba1c", value: 5.5, unit: "%", at: 1 }]),
       first_day_of_week_preference: "monday",
     });
 
@@ -64,6 +66,8 @@ describe("cloud sync payload builder", () => {
     assert.equal(JSON.parse(freshDevice.getString("food_memory") ?? "{}").portions.oats.grams, 80);
     assert.equal(JSON.parse(freshDevice.getString("hydration_log_2026-12") ?? "{}")["2026-12-17"].totalMl, 1250);
     assert.equal(JSON.parse(freshDevice.getString("plan_log_2026-12") ?? "{}")["2026-12-17"].m1.status, "eaten");
+    assert.equal(JSON.parse(freshDevice.getString("daily_inputs_2026-12") ?? "{}")["2026-12-17"].steps, 8500);
+    assert.equal(JSON.parse(freshDevice.getString("health_markers") ?? "[]")[0].key, "hba1c");
   });
 
   test("delta sync omits unchanged JSONB sections and uploads only modified sections", () => {
@@ -142,6 +146,8 @@ describe("cloud sync payload builder", () => {
       "api_cache:last_checkin_recalibrate": JSON.stringify({ calibrationLeft: 1 }),
       "plan_log_2026-12": JSON.stringify({ "2026-12-17": { slot1: { status: "eaten" } } }),
       "hydration_log_2026-12": JSON.stringify({ "2026-12-17": { totalMl: 500 } }),
+      "daily_inputs_2026-12": JSON.stringify({ "2026-12-17": { day: "2026-12-17", steps: 9000, updatedAt: 1 } }),
+      health_markers: JSON.stringify([{ id: "h1", key: "ldl", value: 90, unit: "mg/dL", at: 1 }]),
       day_targets: JSON.stringify({ adjustments: [{ kcal: 100 }] }),
       skipped_days: JSON.stringify([1000]),
       moments_seen: JSON.stringify({ goalReachedAt: 1000 }),
@@ -162,6 +168,8 @@ describe("cloud sync payload builder", () => {
     assert.equal(store.getString("api_cache:last_checkin_recalibrate"), undefined);
     assert.equal(store.getString("plan_log_2026-12"), undefined);
     assert.equal(store.getString("hydration_log_2026-12"), undefined);
+    assert.equal(store.getString("daily_inputs_2026-12"), undefined);
+    assert.equal(store.getString("health_markers"), undefined);
     assert.equal(store.getString("day_targets"), undefined);
     assert.equal(store.getString("skipped_days"), undefined);
     assert.equal(store.getString("moments_seen"), undefined);
