@@ -118,6 +118,8 @@ export const userSyncState = pgTable("user_sync_state", {
   mealPlan: jsonb("meal_plan"),
   workoutPlan: jsonb("workout_plan"),
   settings: jsonb("settings"),
+  dailyInputs: jsonb("daily_inputs"),
+  healthMarkers: jsonb("health_markers"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
