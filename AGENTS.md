@@ -85,7 +85,10 @@ npm --prefix server run eval:photos  # live Gemini weighed-plate photo eval
 - **No silent breakage:** Never swallow errors, weaken assertions, or invent mock/fallback data that hides real API/DB failures.
 - **No blind dependencies:** Never add an npm dependency without stating clear justification and getting approval.
 - **Local-only Android verification:** **Never** use Expo cloud builds/emulators (EAS Simulator, `@expo/agent-cli`, or `smoke`). Use local Android emulators or physical devices over ADB (`adb exec-out screencap -p > /tmp/screen.png`).
-- **Environment safety:** `EVERYONE_PRO=true` is **dev only**; prod runs Coolify on Hetzner VPS + Cloudflare R2 with `AUTH_REQUIRED=true` and `EVERYONE_PRO=false`. Never run destructive migrations, secret changes, or prod deploys autonomously (see [`.ai/SECURITY.md`](.ai/SECURITY.md)).
+- **Environment safety (2-track setup):**
+  - **Development:** Everything local — Docker (`postgres`, `valkey`, RustFS `s3` with `ripe-photos`, `ripe-ota`, `ripe-progress`), local Android emulator over ADB, and `EVERYONE_PRO=true` (all Pro features enabled, no payment setup).
+  - **Production:** Coolify on Hetzner VPS + Cloudflare R2 (`S3_BUCKET`, `S3_OTA_BUCKET`, `S3_PROGRESS_BUCKET`) + payments configured, with `AUTH_REQUIRED=true`, `EVERYONE_PRO=false`, and `RUN_MIGRATIONS_ON_BOOT=false`.
+  - Never run destructive migrations, secret changes, or prod deploys autonomously (see [`.ai/SECURITY.md`](.ai/SECURITY.md)), and never block local dev tasks on prod R2/Coolify/payment setup.
 - **UI discipline:** Plus Jakarta Sans only, one ink `accent` CTA per screen, six semantic families via `useColorFamily`, no hard-coded colors, no gradients, no `✦` AI sparkles. Full rules in [`docs/context/frontend.md`](docs/context/frontend.md).
 - **Context hygiene — NEVER read:** `node_modules/`, `android/`, `ios/`, `package-lock.json`, `server/fdc-data/`, `server/data/`, `server/scripts/india-foods/sources/*.csv`, `server/test/fixtures/`, `assets/images/`, `.maestro/baselines/`, `.env`, `server/.env`, `server/keys.env`.
 - **File size:** Split any new file approaching ~400 lines. Keep one feature = one folder across layers.

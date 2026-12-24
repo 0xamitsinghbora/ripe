@@ -3,7 +3,7 @@
 > **Purpose:** Keep fresh agent sessions grounded in < 60 lines without re-reading git history or dozens of files.
 > **Update rule:** Refresh at the end of every merged milestone/feature (and whenever an architectural decision or major risk changes). Prune resolved items — git history keeps the archive.
 
-- **Last Updated:** `2026-12-25` · **Base Commit:** `179f211` · **Active Branch:** `main`
+- **Last Updated:** `2026-12-25` · **Base Commit:** `23554eb` · **Active Branch:** `main`
 
 ---
 
@@ -21,7 +21,10 @@
 - **Stack:** Expo SDK 54 / RN 0.81.5 (`expo-router` v6, MMKV, React Compiler) + Hono 4 / Drizzle / PostgreSQL 16 / Valkey 8 / S3 (RustFS local, Cloudflare R2 prod) / Better Auth / Gemini.
 - **Prod hosting:** Coolify on Hetzner VPS + Cloudflare R2; **EAS production-only update channel** (evaluating self-hosted OTA update replacement to avoid EAS Update costs).
 - **Scale/SLO targets:** 100k MAU; non-AI p95 `< 150 ms`; AI p95 `< 3.5 s` text / `< 6 s` photo; `99.9%` uptime; bounded Gemini cost/MAU/mo via `TIER_QUOTAS` + `AI_DAILY_GLOBAL_LIMIT`.
-- **Env separation:** `EVERYONE_PRO=true` strictly **dev only**; prod enforces `AUTH_REQUIRED=true` and `EVERYONE_PRO=false`.
+- **Two-track setup (`AGENTS.md`, `infra.md`):**
+  1. **Development:** Everything local — Docker (`postgres`, `valkey`, RustFS S3 buckets incl. `ripe-progress`), local Android emulator, `EVERYONE_PRO=true` (all Pro features unlocked, no payment setup).
+  2. **Production:** Coolify on Hetzner VPS + Cloudflare R2 (`ripe-photos`, `ripe-ota`, `ripe-progress`) + payments configured, with `AUTH_REQUIRED=true` and `EVERYONE_PRO=false`.
+- **Env separation:** Never block local dev tasks on prod R2/Coolify/payment setup. Note: `EVERYONE_PRO` defaults to `true` in `server/src/env.ts`.
 - **AI evals:** Live Gemini only (never mocked quality evals). Photo eval lives in `server/scripts/eval-photos/`; text/coach/voice/menu/recipe/injection runner lives in `evals/`.
 - **Agent tooling:** Claude (VS Code) + Antigravity IDE (AGY).
 

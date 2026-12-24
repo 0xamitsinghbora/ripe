@@ -2,7 +2,6 @@
 
 > **Status:** `Implemented (Phase 1 & Phase 2)`
 > **Requirements:** [requirements.md](./requirements.md) · **HLD:** [hld.md](./hld.md)
-> **Issue(s):** `ISSUE-0133`
 > **Implementation Order:** `shared/` → `server/` → `lib/` → `components/` & `app/`
 
 ---
@@ -87,6 +86,7 @@
     summary: string; // plain non-diagnostic summary, sanitized
     redFlags: string[];
     escalateToDerm: boolean;
+    confidence?: number; // 0-1 lighting & visible detail clarity
     disclaimer: string; // SKIN_DERM_LINE when escalateToDerm, else short non-diagnostic note
   };
   ```

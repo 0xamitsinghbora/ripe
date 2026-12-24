@@ -479,6 +479,59 @@ export async function checkAndConsumeAiQuota(params: {
   };
 }
 
+async function decrementDurableQuota(db: Db, key: string): Promise<void> {
+  await db
+    .update(quotaUsage)
+    .set({
+      count: sql`GREATEST(${quotaUsage.count} - 1, 0)`,
+      updatedAt: new Date(),
+    })
+    .where(eq(quotaUsage.key, key));
+}
+
+async function decrementDailyCounter(
+  db: Db,
+  valkey: ValkeyClient | null | undefined,
+  key: string,
+): Promise<void> {
+  if (valkey) {
+    try {
+      const next = await valkey.decr(key);
+      if (next < 0) await valkey.set(key, "0", "EX", 86_400);
+      return;
+    } catch {
+      // Fall back to Postgres if Valkey is unreachable.
+    }
+  }
+  await decrementDurableQuota(db, key);
+}
+
+/**
+ * Releases one consumed AI quota unit (floored at 0) when a vision call rejects
+ * a capture as unusable (e.g. dark/blurry/no-face skin photo) so bad captures
+ * don't waste the user's allowance. IP rate limits and global daily budget still apply.
+ */
+export async function refundAiQuota(params: {
+  db: Db;
+  valkey?: ValkeyClient | null;
+  user: AuthSessionUser;
+  now?: Date;
+}): Promise<void> {
+  const { db, valkey, user } = params;
+  const now = params.now ?? new Date();
+  const entitlement = await getUserEntitlement(db, valkey, user.id);
+
+  if (entitlement.isPaid) {
+    await decrementDailyCounter(db, valkey, `quota:paid:${user.id}:${quotaDayKey(user.region, now)}`);
+    return;
+  }
+  if (isTier3Region(user.region)) {
+    await decrementDailyCounter(db, valkey, `quota:tier3:${user.id}:${quotaDayKey(user.region, now)}`);
+    return;
+  }
+  await decrementDurableQuota(db, `quota:lifetime:${user.id}`);
+}
+
 const AI_USAGE_BUFFER_KEY = "ai_usage:buffer";
 const AI_USAGE_FLUSH_THRESHOLD = 25;
 

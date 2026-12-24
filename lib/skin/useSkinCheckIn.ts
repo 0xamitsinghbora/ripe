@@ -59,7 +59,11 @@ export type SkinQualityWarning = {
  * pre-upload local brightness/blur gating, AI photo observation requests,
  * and the user's server-backed check-in timeline (with offline delete queue).
  */
-export default function useSkinCheckIn(concerns: readonly SkinConcern[]) {
+export default function useSkinCheckIn(
+  concerns: readonly SkinConcern[],
+  options?: { onRedFlagEscalation?: () => void },
+) {
+  const onRedFlagEscalation = options?.onRedFlagEscalation;
   const [zone, setZone] = useState<SkinPhotoZone>("full_face");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
@@ -132,6 +136,9 @@ export default function useSkinCheckIn(concerns: readonly SkinConcern[]) {
           photo_quality: response.photoQuality,
           escalate_to_derm: response.escalateToDerm,
         });
+        if (response.escalateToDerm) {
+          onRedFlagEscalation?.();
+        }
         if (response.checkInId) {
           upsertSkinLocalTimeline({
             checkInId: response.checkInId,
@@ -151,7 +158,7 @@ export default function useSkinCheckIn(concerns: readonly SkinConcern[]) {
         setIsAnalyzing(false);
       }
     },
-    [concerns, loadHistory, zone],
+    [concerns, loadHistory, onRedFlagEscalation, zone],
   );
 
   const analyzeCapturedUri = useCallback(
@@ -285,6 +292,7 @@ export default function useSkinCheckIn(concerns: readonly SkinConcern[]) {
     latest,
     qualityWarning,
     history,
+    isOfflineHistory,
     localUriByCheckInId,
     error,
     analyzeCapturedUri,

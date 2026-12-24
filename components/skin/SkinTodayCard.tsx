@@ -22,7 +22,11 @@ import { radius, space } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
 import useColors from "@/lib/ui/useColors";
 import { maternityOf, normalizeSkinConcerns } from "@/shared/domain";
-import { skinRoutine, type SkinOwnedProduct } from "@/shared/skin/skinRoutine";
+import {
+  inferSkinClimate,
+  skinRoutine,
+  type SkinOwnedProduct,
+} from "@/shared/skin/skinRoutine";
 
 /**
  * Compact AM/PM routine check-off card shown on Today whenever the user has
@@ -52,7 +56,12 @@ export default function SkinTodayCard() {
 
   const routine = skinRoutine(concerns, {
     maternity: Boolean(maternityOf(profile.data)),
-    climate: extras.climate,
+    climate:
+      extras.climate ??
+      inferSkinClimate({
+        indianRegion: profile.data?.indianRegion,
+        country: profile.data?.country,
+      }),
     ownedProducts,
     pausedActives,
   });

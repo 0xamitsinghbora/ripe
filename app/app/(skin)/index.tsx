@@ -50,6 +50,7 @@ export default function SkinHubScreen() {
     concerns,
     maternity,
     extras,
+    effectiveClimate,
     ownedProducts,
     focus,
     routine,
@@ -64,7 +65,7 @@ export default function SkinHubScreen() {
     concerns,
     routine,
     maternity,
-    climate: extras.climate,
+    climate: effectiveClimate,
     toneBand: extras.toneBand,
     fragranceFree: extras.fragranceFree,
   });
@@ -72,7 +73,7 @@ export default function SkinHubScreen() {
 
   const showEmptyPrompt = !isEditing && concerns.length === 0;
   const activeBudget = extras.budgetTier ?? "budget";
-  const activeClimate = extras.climate ?? "temperate";
+  const activeClimate = effectiveClimate;
 
   return (
     <ScreenMain edges={[]}>
@@ -156,9 +157,7 @@ export default function SkinHubScreen() {
                       selected={activeClimate === option.value}
                       accessibilityRole="radio"
                       onPress={() => {
-                        updateExtras({
-                          climate: option.value === "temperate" ? undefined : option.value,
-                        });
+                        updateExtras({ climate: option.value });
                       }}
                     />
                   ))}

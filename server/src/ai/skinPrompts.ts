@@ -27,6 +27,7 @@ export function skinPhotoSystemPrompt(): string {
     "- Otherwise set photoQuality='ok' and fill observations conservatively ('none' | 'mild' | 'moderate' | 'noticeable').",
     "",
     "If visible features suggest possible painful/deep nodules, scarring, spreading rash, or a bleeding/changing mole, include a brief neutral entry in redFlags and advise seeing a dermatologist calmly in summary.",
+    "Include confidence (0 to 1) reflecting lighting clarity and visibility.",
     "Keep summary to 1–2 calm, neutral sentences describing only visible traits.",
   ].join("\n");
 }

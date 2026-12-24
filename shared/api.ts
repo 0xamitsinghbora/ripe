@@ -1030,6 +1030,8 @@ export type SkinPhotoAnalysisResponse = {
   summary: string;
   redFlags: string[];
   escalateToDerm: boolean;
+  /** Model confidence in the visual observation, 0-1. */
+  confidence?: number;
   disclaimer: string;
 };
 

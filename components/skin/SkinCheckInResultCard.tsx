@@ -61,6 +61,16 @@ export default function SkinCheckInResultCard({ result, onApplyConcerns }: Props
         <Text variant="subhead" tone="textSecondary">
           {result.summary}
         </Text>
+        {result.confidence !== undefined ? (
+          <Text variant="caption" tone="textTertiary">
+            Photo detail clarity:{" "}
+            {result.confidence >= 0.75
+              ? "High"
+              : result.confidence >= 0.45
+                ? "Moderate"
+                : "Low — try brighter daylight for clearer detail"}
+          </Text>
+        ) : null}
         <View style={styles.obsList}>
           {rows.map((row) => (
             <View key={row.label} style={styles.obsRow}>

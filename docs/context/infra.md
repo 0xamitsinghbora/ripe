@@ -9,6 +9,18 @@ Load this file when touching Docker, Coolify, environment variables, EAS config,
 - CI workflows: `.github/workflows/ci.yml`, `.github/workflows/security.yml`, `.github/workflows/e2e-ui-matrix.yml`
 - Observability: `server/src/services/sentry.ts`, `server/src/services/analytics.ts`, `lib/analytics/`
 
+## Two-Track Environment Model
+
+All work splits strictly into two environments — never block **Development** tasks on **Production** infra (Cloudflare R2, Coolify, or payment setup):
+
+1. **Development (local-only):**
+   - Backend & storage run locally in Docker Compose (`postgres`, `valkey`, RustFS `s3` + `s3-init` creating `ripe-photos` 7d expiry, `ripe-ota` no expiry, and `ripe-progress` no expiry).
+   - Mobile runs on local Android emulator / device over ADB (`RIPE_E2E=1` for Maestro).
+   - `EVERYONE_PRO=true` — all Pro features allowed, no payment setup required.
+2. **Production (Coolify VPS):**
+   - Backend runs on Coolify (Hetzner VPS) behind Cloudflare, storage on Cloudflare R2 (`ripe-photos`, `ripe-ota`, `ripe-progress`).
+   - `AUTH_REQUIRED=true`, `EVERYONE_PRO=false`, `RUN_MIGRATIONS_ON_BOOT=false`, payments configured (RevenueCat / Stripe / Razorpay).
+
 ## Target Deployment Topology
 - **Production backend:** **Coolify** on a **Hetzner VPS** behind **Cloudflare** (DNS / TLS / WAF / `TRUSTED_PROXY=cloudflare`).
   - API runs compiled JS (`server/Dockerfile` multi-stage `esbuild` → `node dist/index.js`, non-root `USER node`, `/health` check).

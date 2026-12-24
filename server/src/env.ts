@@ -247,6 +247,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
       );
     }
   }
+  if (env.PHOTO_STORAGE === "s3" && !env.S3_PROGRESS_BUCKET) {
+    throw new Error(
+      "PHOTO_STORAGE=s3 requires S3_PROGRESS_BUCKET (separate from S3_BUCKET so 7-day meal photo expiry cannot delete progress photos)",
+    );
+  }
   const data = path.resolve(env.DATA_DIR);
   const corsOrigins = (env.CORS_ORIGINS ?? "")
     .split(",")

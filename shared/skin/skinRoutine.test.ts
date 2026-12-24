@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SKIN_CONCERNS, type SkinConcern } from "../domain";
-import { rampStatusFor, skinRoutine, stepDownRoutine, type SkinRoutine } from "./skinRoutine";
+import {
+  inferSkinClimate,
+  rampStatusFor,
+  skinRoutine,
+  stepDownRoutine,
+  type SkinRoutine,
+} from "./skinRoutine";
 
 const hasRetinoid = (r: SkinRoutine) =>
   [...r.am, ...r.pm, ...r.notes.map((label) => ({ label, detail: "" }))].some((s) =>
@@ -168,4 +174,12 @@ void test("rampStatusFor tracks patch-test, 14-day ramp, and settled phases", ()
   assert.equal(rampStatusFor("2026-12-18T12:00:00Z", base).phase, "ramp");
   assert.equal(rampStatusFor("2026-12-18T12:00:00Z", base).daysRemaining, 9);
   assert.equal(rampStatusFor("2026-12-01T12:00:00Z", base).phase, "settled");
+});
+
+void test("inferSkinClimate returns humid for south/east India and temperate otherwise", () => {
+  assert.equal(inferSkinClimate({ indianRegion: "south" }), "humid");
+  assert.equal(inferSkinClimate({ indianRegion: "east" }), "humid");
+  assert.equal(inferSkinClimate({ indianRegion: "north" }), "temperate");
+  assert.equal(inferSkinClimate({ indianRegion: "west" }), "temperate");
+  assert.equal(inferSkinClimate(undefined), "temperate");
 });
