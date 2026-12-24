@@ -5,7 +5,9 @@ import { hydrateMealItems, MEAL_ITEMS_KEY, MEAL_NUTRIENT_CATALOG_KEY, MEALS_KEY 
 import { ACTIVE_MEAL_PLAN_KEY } from "./repositories/mealPlanRepository";
 import { ACTIVE_WORKOUT_PLAN_KEY } from "./repositories/workoutPlanRepository";
 import { WEIGH_INS_KEY, type WeighIn } from "./repositories/bodyweightRepository";
-import { type Meal, type MealItem, type MealWithItems, type Nutrients, type Profile, dayRollover } from "@/shared/domain";
+import { HEALTH_MARKERS_KEY } from "./repositories/healthMarkerRepository";
+import { bucketKey, monthKeyOfDay } from "./repositories/dailyInputsRepository";
+import { type DailyInputEntry, type DailyInputMonth, type HealthMarkerEntry, type Meal, type MealItem, type MealWithItems, type Nutrients, type Profile, dayRollover } from "@/shared/domain";
 import type { DietPlan, PlanDayLog, WorkoutPlan } from "@/shared/plans";
 import { planLogMonthKey, type PlanMonthBucket } from "./repositories/planLogRepository";
 import { RECIPES_KEY, sortRecipes, type Recipe } from "./repositories/recipeRepository";
@@ -38,6 +40,7 @@ export function useAllMeals(): Meal[] {
 
 const NO_CATALOG: Record<string, Nutrients> = {};
 const NO_PLAN_MONTH: PlanMonthBucket = {};
+const NO_DAILY_MONTH: DailyInputMonth = {};
 
 export function useAllMealItems(): MealItem[] {
   const [raw] = useStoredJson<MealItem[]>(MEAL_ITEMS_KEY, NONE);
@@ -142,6 +145,18 @@ export function usePlanDay(key: string): PlanDayLog {
 export function useWeighIns(): WeighIn[] {
   const [weighIns] = useStoredJson<WeighIn[]>(WEIGH_INS_KEY, NONE);
   return useMemo(() => [...weighIns].sort((a, b) => a.at - b.at), [weighIns]);
+}
+
+/** All recorded blood & cardiovascular health markers, oldest first. */
+export function useHealthMarkers(): HealthMarkerEntry[] {
+  const [entries] = useStoredJson<HealthMarkerEntry[]>(HEALTH_MARKERS_KEY, NONE);
+  return useMemo(() => [...entries].sort((a, b) => a.at - b.at), [entries]);
+}
+
+/** One day's Health Connect / recovery input (key: yyyy-MM-dd), read from monthly bucket. */
+export function useDailyInput(day: string): DailyInputEntry | undefined {
+  const [bucket] = useStoredJson<DailyInputMonth>(bucketKey(monthKeyOfDay(day)), NO_DAILY_MONTH);
+  return bucket[day];
 }
 
 /** Saved recipes, most recently used first. */

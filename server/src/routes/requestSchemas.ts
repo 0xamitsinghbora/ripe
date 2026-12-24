@@ -7,6 +7,7 @@ import {
 } from "../../../shared/api";
 import {
   CHECK_IN_HOLD_REASONS,
+  HEALTH_MARKER_KEYS,
   KITCHEN_APPLIANCES,
   LIFESTYLE_CONDITIONS,
   LEARNED_UNITS,
@@ -588,6 +589,38 @@ export const InstagramLookupSchema = z.object({
   url: z.string().trim().min(1).max(2048),
   caption: z.string().trim().max(6000).optional(),
 });
+
+const dayKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const monthKeySchema = z.string().regex(/^\d{4}-\d{2}$/);
+
+const dailyInputEntrySchema = z.object({
+  day: dayKeySchema,
+  steps: z.number().int().min(0).max(150_000).optional(),
+  stepsSource: z.enum(["manual", "health_connect"]).optional(),
+  sleepHours: z.number().min(0).max(24).optional(),
+  sleepSource: z.enum(["manual", "health_connect"]).optional(),
+  stress: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]).optional(),
+  updatedAt: z.number().int().nonnegative(),
+});
+
+export const dailyInputsSyncSchema = z
+  .record(monthKeySchema, z.record(dayKeySchema, dailyInputEntrySchema))
+  .refine((obj) => Object.keys(obj).length <= 36, "Too many daily input months")
+  .refine(
+    (obj) => Object.values(obj).every((m) => Object.keys(m).length <= 31),
+    "Too many days in month bucket",
+  );
+
+const healthMarkerEntrySchema = z.object({
+  id: z.string().min(1).max(64),
+  key: z.enum(HEALTH_MARKER_KEYS),
+  value: z.number().min(0).max(10_000),
+  unit: z.string().min(1).max(24),
+  at: z.number().int().nonnegative(),
+  note: z.string().max(240).optional(),
+});
+
+export const healthMarkersSyncSchema = z.array(healthMarkerEntrySchema).max(1000);
 
 export const RecipeRateSchema = z.object({
   recipeId: z.string().trim().min(1).max(120),

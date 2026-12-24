@@ -13,6 +13,7 @@ import type {
 } from "../../../shared/api";
 import { isLocalDevOrigin } from "../net/devOrigin";
 import { registerBillingRoutes } from "./billingRoutes";
+import { dailyInputsSyncSchema, healthMarkersSyncSchema } from "./requestSchemas";
 import {
   getSessionUser,
   getSessionWithToken,
@@ -75,6 +76,8 @@ const SyncStateSchema = z.object({
   mealPlan: z.unknown().optional(),
   workoutPlan: z.unknown().optional(),
   settings: z.unknown().optional(),
+  dailyInputs: dailyInputsSyncSchema.optional(),
+  healthMarkers: healthMarkersSyncSchema.optional(),
 });
 
 const PresignSchema = z.object({
@@ -459,6 +462,8 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
       mealPlan: row.mealPlan ?? undefined,
       workoutPlan: row.workoutPlan ?? undefined,
       settings: row.settings ?? undefined,
+      dailyInputs: row.dailyInputs ?? undefined,
+      healthMarkers: row.healthMarkers ?? undefined,
       updatedAt: row.updatedAt.toISOString(),
     });
   });
@@ -479,6 +484,8 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
         mealPlan: body.mealPlan ?? null,
         workoutPlan: body.workoutPlan ?? null,
         settings: body.settings ?? null,
+        dailyInputs: body.dailyInputs ?? null,
+        healthMarkers: body.healthMarkers ?? null,
         updatedAt: now,
       })
       .onConflictDoUpdate({
@@ -491,6 +498,8 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
           ...(body.mealPlan !== undefined ? { mealPlan: body.mealPlan } : {}),
           ...(body.workoutPlan !== undefined ? { workoutPlan: body.workoutPlan } : {}),
           ...(body.settings !== undefined ? { settings: body.settings } : {}),
+          ...(body.dailyInputs !== undefined ? { dailyInputs: body.dailyInputs } : {}),
+          ...(body.healthMarkers !== undefined ? { healthMarkers: body.healthMarkers } : {}),
           updatedAt: now,
         },
       })
