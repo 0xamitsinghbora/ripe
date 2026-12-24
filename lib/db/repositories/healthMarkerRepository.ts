@@ -1,10 +1,15 @@
 import { createJsonStore } from "@/lib/storage/mmkv";
 import generateId from "@/lib/db/id";
 import type { HealthMarkerEntry, HealthMarkerKey } from "@/shared/domain";
-import { HEALTH_MARKER_META, validateHealthMarkerValue } from "@/shared/progress/healthMarkers";
+import {
+  appendHealthMarker,
+  buildHealthMarkerEntry,
+  deleteHealthMarkerById,
+  MAX_HEALTH_MARKERS,
+} from "./healthMarkerOps";
 
 export const HEALTH_MARKERS_KEY = "health_markers";
-export const MAX_HEALTH_MARKERS = 1000;
+export { MAX_HEALTH_MARKERS };
 
 const store = createJsonStore<HealthMarkerEntry[]>(HEALTH_MARKERS_KEY, []);
 
@@ -20,24 +25,19 @@ export function addHealthMarker(input: {
   at?: number;
   note?: string;
 }): { ok: true; entry: HealthMarkerEntry } | { ok: false; message: string } {
-  const checked = validateHealthMarkerValue(input.key, input.value);
-  if (!checked.ok) return checked;
-  const trimmedNote = input.note?.trim().slice(0, 240);
-  const entry: HealthMarkerEntry = {
-    id: generateId(),
-    key: input.key,
-    value: checked.value,
-    unit: HEALTH_MARKER_META[input.key].unit,
-    at: input.at ?? Date.now(),
-    ...(trimmedNote ? { note: trimmedNote } : {}),
-  };
-  const next = [...getHealthMarkers(), entry].sort((a, b) => a.at - b.at).slice(-MAX_HEALTH_MARKERS);
-  store.save(next);
-  return { ok: true, entry };
+  const built = buildHealthMarkerEntry({ id: generateId(), ...input });
+  if (!built.ok) return built;
+  store.save(appendHealthMarker(getHealthMarkers(), built.entry, MAX_HEALTH_MARKERS));
+  return { ok: true, entry: built.entry };
 }
 
 export function removeHealthMarker(id: string): void {
-  store.save(getHealthMarkers().filter((e) => e.id !== id));
+  store.save(deleteHealthMarkerById(getHealthMarkers(), id));
+}
+
+export function restoreHealthMarker(entry: HealthMarkerEntry): void {
+  const existing = getHealthMarkers().filter((e) => e.id !== entry.id);
+  store.save(appendHealthMarker(existing, entry, MAX_HEALTH_MARKERS));
 }
 
 export const resetHealthMarkers = store.clear;

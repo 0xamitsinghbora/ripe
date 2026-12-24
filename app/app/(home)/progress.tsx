@@ -20,7 +20,14 @@ import { photoSummary } from "@/lib/progress/photoSummary";
 import { photosOfGroup } from "@/lib/progress/progressPhotos";
 import { useVisitTime } from "@/lib/progress/useProgress";
 import { hasSkinGoal } from "@/lib/skin/hasSkinGoal";
+import { activeLifestyleConditions, type LifestyleCondition } from "@/shared/domain";
 import { HEALTH_GOAL_FOCUS_LABELS } from "@/shared/progress/healthMarkers";
+
+const CONDITION_LABELS: Record<LifestyleCondition, string> = {
+  pcos: "PCOS",
+  hypothyroidism: "Thyroid",
+  prediabetes: "Prediabetes",
+};
 
 /** TD-20: the weight line, the way to the goal, and everything else that moves. */
 export default function ProgressScreen() {
@@ -97,7 +104,12 @@ export default function ProgressScreen() {
             <ListRow
               title="Health markers"
               value={data?.healthGoalFocus ? HEALTH_GOAL_FOCUS_LABELS[data.healthGoalFocus] : undefined}
-              subtitle="Blood tests, blood pressure & resting HR"
+              subtitle={(() => {
+                const conditions = activeLifestyleConditions(data).map((c) => CONDITION_LABELS[c]);
+                return conditions.length > 0
+                  ? `${conditions.join(" · ")} · Blood tests, BP & resting HR`
+                  : "Blood tests, blood pressure & resting HR";
+              })()}
               onPress={() => {
                 router.push("/app/(settings)/health-markers" as Href);
               }}

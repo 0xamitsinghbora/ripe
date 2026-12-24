@@ -12,6 +12,7 @@ import Surface from "@/components/ui/Surface";
 import Switch from "@/components/ui/Switch";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
+import { trackEvent } from "@/lib/analytics";
 import { useProfile } from "@/lib/db/hooks";
 import {
   resetTargets,
@@ -94,12 +95,14 @@ export default function TargetsScreen() {
   const onStepsFeedback = (feedback: TargetFeedback) => {
     const next = adjustStepsTarget(stepsTarget, feedback);
     updateProfileData({ ...data, stepsTarget: next });
+    trackEvent("fitness_target_updated", { target: "steps", feedback });
     haptic.selection();
     Toast.show({ text: `Daily steps adjusted to ${formatInteger(next)}` });
   };
   const onSleepFeedback = (feedback: TargetFeedback) => {
     const next = adjustSleepTarget(sleepTarget, feedback);
     updateProfileData({ ...data, sleepTargetHours: next });
+    trackEvent("fitness_target_updated", { target: "sleep", feedback });
     haptic.selection();
     Toast.show({ text: `Sleep target adjusted to ${next.toFixed(1)} h` });
   };
