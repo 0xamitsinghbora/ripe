@@ -44,6 +44,11 @@ describe("cloud sync payload builder", () => {
       "hydration_log_2026-12": JSON.stringify({ "2026-12-17": { totalMl: 1250 } }),
       "plan_log_2026-12": JSON.stringify({ "2026-12-17": { m1: { status: "eaten", at: 1 } } }),
       "daily_inputs_2026-12": JSON.stringify({ "2026-12-17": { day: "2026-12-17", steps: 8500, sleepHours: 7.5, updatedAt: 1 } }),
+      skin_routine_logs_v1: JSON.stringify({ "2026-12-17": { am: ["cleanser"], pm: ["moisturiser"] } }),
+      skin_owned_products_v1: JSON.stringify([{ id: "p1", stepKind: "treatment", label: "Retinol 0.3%", activeKey: "retinoid", startedAt: "2026-12-10T00:00:00Z" }]),
+      skin_reactions_v1: JSON.stringify([{ id: "rx1", dateKey: "2026-12-17", kind: "stinging", pausedActive: "retinoid", createdAt: "2026-12-17T08:00:00Z" }]),
+      skin_paused_actives_v1: JSON.stringify(["retinoid"]),
+      skin_profile_extras_v1: JSON.stringify({ climate: "humid", toneBand: "medium", budgetTier: "mid", fragranceFree: true }),
       health_markers: JSON.stringify([{ id: "h1", key: "hba1c", value: 5.5, unit: "%", at: 1 }]),
       first_day_of_week_preference: "monday",
     });
@@ -67,6 +72,17 @@ describe("cloud sync payload builder", () => {
     assert.equal(JSON.parse(freshDevice.getString("hydration_log_2026-12") ?? "{}")["2026-12-17"].totalMl, 1250);
     assert.equal(JSON.parse(freshDevice.getString("plan_log_2026-12") ?? "{}")["2026-12-17"].m1.status, "eaten");
     assert.equal(JSON.parse(freshDevice.getString("daily_inputs_2026-12") ?? "{}")["2026-12-17"].steps, 8500);
+    assert.deepEqual(
+      JSON.parse(freshDevice.getString("skin_routine_logs_v1") ?? "{}")["2026-12-17"],
+      { am: ["cleanser"], pm: ["moisturiser"] },
+    );
+    assert.equal(JSON.parse(freshDevice.getString("skin_owned_products_v1") ?? "[]")[0].activeKey, "retinoid");
+    assert.equal(JSON.parse(freshDevice.getString("skin_reactions_v1") ?? "[]")[0].kind, "stinging");
+    assert.deepEqual(JSON.parse(freshDevice.getString("skin_paused_actives_v1") ?? "[]"), ["retinoid"]);
+    assert.deepEqual(
+      JSON.parse(freshDevice.getString("skin_profile_extras_v1") ?? "{}"),
+      { climate: "humid", toneBand: "medium", budgetTier: "mid", fragranceFree: true },
+    );
     assert.equal(JSON.parse(freshDevice.getString("health_markers") ?? "[]")[0].key, "hba1c");
   });
 
@@ -147,6 +163,8 @@ describe("cloud sync payload builder", () => {
       "plan_log_2026-12": JSON.stringify({ "2026-12-17": { slot1: { status: "eaten" } } }),
       "hydration_log_2026-12": JSON.stringify({ "2026-12-17": { totalMl: 500 } }),
       "daily_inputs_2026-12": JSON.stringify({ "2026-12-17": { day: "2026-12-17", steps: 9000, updatedAt: 1 } }),
+      skin_routine_logs_v1: JSON.stringify({ "2026-12-17": { am: ["cleanser"], pm: [] } }),
+      skin_local_timeline_v1: JSON.stringify([{ checkInId: "c1", localUri: "file:///a.jpg", zone: "full_face", createdAt: "2026-12-17T10:00:00Z" }]),
       health_markers: JSON.stringify([{ id: "h1", key: "ldl", value: 90, unit: "mg/dL", at: 1 }]),
       day_targets: JSON.stringify({ adjustments: [{ kcal: 100 }] }),
       skipped_days: JSON.stringify([1000]),
@@ -169,6 +187,8 @@ describe("cloud sync payload builder", () => {
     assert.equal(store.getString("plan_log_2026-12"), undefined);
     assert.equal(store.getString("hydration_log_2026-12"), undefined);
     assert.equal(store.getString("daily_inputs_2026-12"), undefined);
+    assert.equal(store.getString("skin_routine_logs_v1"), undefined);
+    assert.equal(store.getString("skin_local_timeline_v1"), undefined);
     assert.equal(store.getString("health_markers"), undefined);
     assert.equal(store.getString("day_targets"), undefined);
     assert.equal(store.getString("skipped_days"), undefined);

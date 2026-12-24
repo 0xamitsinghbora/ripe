@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { ProUpgradeBanner } from "@/components/pricing/ProUpgradeBanner";
 import SkinCheckInResultCard from "@/components/skin/SkinCheckInResultCard";
-import SkinPhotoConsentSheet from "@/components/skin/SkinPhotoConsentSheet";
+import SkinPhotoCompareCard from "@/components/skin/SkinPhotoCompareCard";
+import AlertDialog from "@/components/ui/AlertDialog";
 import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import ErrorBanner from "@/components/ui/ErrorBanner";
@@ -37,13 +38,9 @@ export default function SkinCheckInScreen() {
   const { isPaid } = useEntitlementState();
   const { concerns, saveConcerns } = useSkin();
   const checkIn = useSkinCheckIn(concerns);
-  const [pendingSource, setPendingSource] = useState<"camera" | "library" | null>(null);
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
 
   const startCapture = (source: "camera" | "library") => {
-    if (!checkIn.consented) {
-      setPendingSource(source);
-      return;
-    }
     void checkIn.captureAndAnalyze(source);
   };
 
@@ -127,14 +124,36 @@ export default function SkinCheckInScreen() {
 
           {checkIn.history.length > 0 ? (
             <View style={styles.timelineSection}>
-              <Text variant="headline" weight="700">
-                Progress timeline
-              </Text>
-              {checkIn.history.map((item) => (
+              <SkinPhotoCompareCard
+                history={checkIn.history}
+                localUriByCheckInId={checkIn.localUriByCheckInId}
+              />
+              <View style={styles.timelineHeader}>
+                <Text variant="headline" weight="700" style={styles.flex}>
+                  Progress timeline
+                </Text>
+                <Chip
+                  compact
+                  label="Delete all"
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete all skin photos"
+                  onPress={() => {
+                    setConfirmDeleteAll(true);
+                  }}
+                />
+              </View>
+              {checkIn.history.map((item) => {
+                const localUri = checkIn.localUriByCheckInId[item.id];
+                const thumbSource = localUri
+                  ? { uri: localUri }
+                  : item.progressPhotoId
+                    ? progressPhotoSource(item.progressPhotoId)
+                    : undefined;
+                return (
                 <Surface key={item.id} padding="md" style={styles.historyCard}>
-                  {item.progressPhotoId ? (
+                  {thumbSource ? (
                     <Image
-                      source={progressPhotoSource(item.progressPhotoId)}
+                      source={thumbSource}
                       style={styles.thumb}
                       contentFit="cover"
                       accessibilityLabel={`Skin check-in photo from ${item.zone}`}
@@ -161,22 +180,26 @@ export default function SkinCheckInScreen() {
                     }}
                   />
                 </Surface>
-              ))}
+                );
+              })}
             </View>
           ) : null}
         </View>
       </ScreenMainScrollView>
 
-      <SkinPhotoConsentSheet
-        visible={pendingSource !== null}
-        onClose={() => {
-          setPendingSource(null);
-        }}
-        onAccept={() => {
-          const source = pendingSource;
-          setPendingSource(null);
-          checkIn.acceptConsent();
-          if (source) void checkIn.captureAndAnalyze(source);
+      <AlertDialog
+        open={confirmDeleteAll}
+        onOpenChange={setConfirmDeleteAll}
+        destructive
+        title="Delete all skin photos?"
+        description="Every check-in photo will be removed from your account and this phone. This can't be undone."
+        confirmText="Delete all"
+        cancelText="Keep"
+        onConfirm={() => {
+          setConfirmDeleteAll(false);
+          void checkIn.removeAllCheckIns().then((ok) => {
+            if (ok) Toast.show({ text: "All skin photos deleted", variant: "success" });
+          });
         }}
       />
     </ScreenMain>
@@ -196,6 +219,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
   },
   timelineSection: { gap: space.sm },
+  timelineHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
   historyCard: { flexDirection: "row", alignItems: "center", gap: space.md },
   thumb: { width: 56, height: 56, borderRadius: radius.sm },
   flex: { flex: 1, minWidth: 0, gap: 2 },

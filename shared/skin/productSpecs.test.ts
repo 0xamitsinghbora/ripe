@@ -29,3 +29,12 @@ void test("productSpecsFor never emits whitening/bleaching claims", () => {
   const text = JSON.stringify(all);
   assert.doesNotMatch(text, /fairness|bleach|skin whitening/i);
 });
+
+void test("productSpecsFor honors deep toneBand and fragranceFree preference", () => {
+  const specs = productSpecsFor(["pigmentation"], { toneBand: "deep", fragranceFree: true });
+  const cleanser = specs.find((s) => s.stepKind === "cleanser");
+  const sunscreen = specs.find((s) => s.stepKind === "sunscreen");
+  assert.ok(cleanser?.lookFor.some((x) => /fragrance-free/i.test(x)));
+  assert.ok(sunscreen?.lookFor.some((x) => /invisible|sheer/i.test(x)));
+  assert.doesNotMatch(JSON.stringify(specs), /fairness|bleach|skin whitening/i);
+});

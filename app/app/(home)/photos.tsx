@@ -12,7 +12,7 @@ import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
 import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
 import { deleteProgressPhoto, useProgressPhotos } from "@/lib/db/repositories/progressPhotoRepository";
-import { captureProgressPhoto } from "@/lib/progress/captureProgressPhoto";
+import { captureProgressPhoto, syncPendingProgressPhotos } from "@/lib/progress/captureProgressPhoto";
 import {
   comparePair,
   isPhotoPose,
@@ -30,7 +30,7 @@ import logError from "@/lib/utils/logError";
 const POSE_LABELS: Record<PhotoPose, string> = { front: "Front", side: "Side", back: "Back", face: "Face" };
 const poseOf = (label: string) => PHOTO_POSES.find((p) => POSE_LABELS[p] === label) ?? "front";
 
-/** NF-03: progress photos (body and face/skin), kept on this phone, compared side by side. */
+/** NF-03: progress photos (body and face/skin), saved locally and automatically backed up to cloud. */
 export default function ProgressPhotosScreen() {
   const { color } = useColors();
   const { pose: poseParam } = useLocalSearchParams<{ pose?: string }>();
@@ -41,6 +41,10 @@ export default function ProgressPhotosScreen() {
   const [activeSlot, setActiveSlot] = useState<CompareSlot>("after");
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<ProgressPhoto | null>(null);
+
+  useEffect(() => {
+    void syncPendingProgressPhotos();
+  }, []);
 
   useEffect(() => {
     if (isPhotoPose(poseParam)) {
@@ -64,7 +68,7 @@ export default function ProgressPhotosScreen() {
         haptic.success();
         // A new photo is the "after" by default.
         setPicked((p) => ({ beforeId: p.beforeId }));
-        Toast.show({ text: "Photo saved on this phone", variant: "success" });
+        Toast.show({ text: "Photo saved & backing up", variant: "success" });
       } else if (result.status === "no_permission") {
         Toast.show({
           text: "Ripe needs the camera to take a photo.",
@@ -87,7 +91,7 @@ export default function ProgressPhotosScreen() {
           <View style={styles.privacy}>
             <LockIcon size={16} color={color("textSecondary")} />
             <Text variant="caption" tone="textSecondary" style={styles.privacyText}>
-              Photos stay on this phone. They&apos;re never uploaded or synced.
+              Photos are automatically backed up privately to your account.
             </Text>
           </View>
 
@@ -145,7 +149,7 @@ export default function ProgressPhotosScreen() {
         }}
         destructive
         title="Delete this photo?"
-        description="It's deleted from this phone and can't be brought back."
+        description="It's removed from your phone and cloud backup and can't be brought back."
         confirmText="Delete photo"
         cancelText="Keep"
         onConfirm={() => {

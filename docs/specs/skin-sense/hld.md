@@ -37,7 +37,7 @@ flowchart LR
 | `server/src/ai/skinPrompts.ts` + schemas | Static prefix-cacheable system prompt enforcing `SKIN_COACH_RULES`, strict JSON output schema, post-model safety sanitizer | `shared/skin/skinSafety.ts`, `zod` | Unvalidated free-form advice |
 | `lib/db/repositories/skinRepository.ts` | Local-first MMKV persistence: skin profile extras, daily AM/PM step logs (`YYYY-MM-DD`), owned products, active ramp dates, reaction log, on-device photo timeline URIs | `lib/storage/mmkv.ts`, `shared/skin/` | JSX, direct `fetch` |
 | `lib/skin/` | Hooks (`useSkin`, `useSkinRoutineTracker`, `useSkinCheckIn`, `useSkinScan`), photo compression helper, sync adapter | `shared/skin/`, `lib/api/client.ts`, `skinRepository.ts` | JSX, `server/` |
-| `components/skin/` & `app/app/(skin)/` | Dedicated Skin Sense hub (`index`, `check-in`, `scan`), surfaced via **You** (`profile.tsx`) and active routine card on **Today** (`index.tsx`); `app/app/(settings)/skin.tsx` redirects to hub | `lib/skin/`, `components/ui/`, `lib/ui/` | Business logic, direct MMKV, raw `fetch` |
+| `components/skin/` & `app/app/(skin)/` | Dedicated Skin Sense hub (`index`, `check-in`, `scan`), surfaced via **You** (`profile.tsx`) and active routine card on **Today** (`index.tsx`); legacy `app/app/(settings)/skin.tsx` shim removed in `21dec66` | `lib/skin/`, `components/ui/`, `lib/ui/` | Business logic, direct MMKV, raw `fetch` |
 
 ---
 
@@ -50,7 +50,7 @@ flowchart LR
 4. If user taps **"Report irritation / reaction"**, deterministic `stepDownRoutine()` in `shared/skin/` pauses the most recently introduced active, records the event in `skinRepository`, and switches UI to the gentle barrier-repair routine immediately (zero server call needed).
 
 ### Flow B — Guided Photo Check-In (Online, AI-Assisted, Safety-Gated)
-1. User reviews one-time privacy notice (consent stored in MMKV) and takes a daylight photo in `SkinCheckInScreen`.
+1. User takes a daylight photo in `SkinCheckInScreen` (no consent/opt-in gate; automatic private cloud backup to `ripe-progress`).
 2. Client compresses image (`<= 1024 px`, JPEG ~0.75) and uploads via `lib/api/client.ts` to `POST /v1/skin/analyze/photo` (reuses `multipart/form-data` / S3 store — mindful of `ISSUE-0115` presigned PUT bug).
 3. Server enforces `requireAuth`, `aiLimit`, `checkGlobalDailyAiBudget`, `checkAndConsumeAiQuota`.
 4. Server calls Gemini Flash-Lite (`mediaResolution: "medium"`, strict JSON schema) with `SKIN_COACH_RULES` system instruction to return **visible, non-diagnostic observations** (`shine`, `dryness`, `breakoutCountBand`, `redness`, `unevenTone`), `photoQuality` (`ok` | `dark` | `blurry` | `no_face`), `suggestedConcerns`, and `redFlags`.
@@ -95,7 +95,7 @@ flowchart LR
 - **Dev environment:** Local Docker stack (`postgres`, `valkey`, `s3`/RustFS), `EVERYONE_PRO=true`, scripted AI responses in `server/src/e2e/scriptedAi.ts` for Maestro flows, live Gemini evals in `evals/`.
 - **Prod environment:** Coolify + Hetzner VPS + Cloudflare R2 (`ripe-photos` 7-day expiry) + `AUTH_REQUIRED=true` + `EVERYONE_PRO=false`.
 - **Feature flag / rollout:** Gate entry points behind a lightweight flag or Pro entitlement banner (`feature="skin"`). Roll out Phase 1 (routine tracker + reaction step-down + INCI pasted-text scanner — zero AI!) before Phase 2 (AI photo check-in + bottle OCR).
-- **Rollback plan:** Hide Skin Sense entry card via flag / OTA update (self-hosted `expo-updates`!) without breaking existing `app/app/(settings)/skin.tsx` or meal-plan `skinFoodFocus()`.
+- **Rollback plan:** Hide Skin Sense entry card via flag / OTA update (self-hosted `expo-updates`!) without breaking meal-plan `skinFoodFocus()`.
 
 ---
 
@@ -135,7 +135,7 @@ flowchart LR
 
 ## 8. Security & Verification Strategy
 
-- **Threat model notes:** Medical/diagnosis liability (mitigated by `SKIN_COACH_RULES` + deterministic post-filter + red-flag escalation), biometric photo exposure (mitigated by consent gate + 7d expiry + user-scoped auth + account deletion wipe), prompt injection via bottle OCR text (mitigated by untrusted-input delimiting + JSON schema + deterministic checker), quota abuse (mitigated by `aiLimit` + `TIER_QUOTAS` + `AI_DAILY_GLOBAL_LIMIT`).
+- **Threat model notes:** Medical/diagnosis liability (mitigated by `SKIN_COACH_RULES` + deterministic post-filter + red-flag escalation), biometric photo exposure (mitigated by private `ripe-progress` bucket + user-scoped auth + account deletion wipe), prompt injection via bottle OCR text (mitigated by untrusted-input delimiting + JSON schema + deterministic checker), quota abuse (mitigated by `aiLimit` + `TIER_QUOTAS` + `AI_DAILY_GLOBAL_LIMIT`).
 - **Verification plan:**
   - Unit tests: `shared/skin/*.test.ts` (routine conflicts, reaction step-down, INCI dictionary, fragrance/maternity/conflict flags, post-model safety sanitizer).
   - Server integration tests: `server/test/skinRoutes.test.ts` (auth/IDOR isolation, quota enforcement, red-flag handling, non-skin photo rejection, account deletion cleanup).

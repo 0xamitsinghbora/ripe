@@ -64,6 +64,9 @@ import type {
   MealFeasibilityResult,
   PersonalContext,
   PhotoAnalysis,
+  ProgressPhotoKind,
+  ProgressPhotosListResponse,
+  ProgressPhotoSummary,
   SkinCheckInsResponse,
   SkinIngredientAnalysisResponse,
   SkinPhotoAnalysisResponse,
@@ -782,12 +785,14 @@ export function analyzeSkinIngredientsPhoto(input: {
   photoUri: string;
   concerns: readonly string[];
   maternity?: boolean;
+  fragranceFree?: boolean;
   routineActiveKeys?: readonly string[];
 }): Promise<SkinIngredientAnalysisResponse> {
   const form = new FormData();
   form.append("photo", { uri: input.photoUri, type: "image/jpeg", name: "inci.jpg" } as unknown as Blob);
   form.append("concerns", JSON.stringify(input.concerns));
   if (input.maternity) form.append("maternity", "true");
+  if (input.fragranceFree) form.append("fragranceFree", "true");
   if (input.routineActiveKeys?.length) {
     form.append("routineActiveKeys", JSON.stringify(input.routineActiveKeys));
   }
@@ -803,6 +808,30 @@ export function getSkinCheckIns(limit = 20): Promise<SkinCheckInsResponse> {
 
 export function deleteSkinCheckIn(id: string): Promise<{ deleted: boolean }> {
   return request<{ deleted: boolean }>(`/v1/skin/check-ins/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export function uploadProgressPhoto(input: {
+  photoUri: string;
+  kind: ProgressPhotoKind;
+}): Promise<ProgressPhotoSummary> {
+  const form = new FormData();
+  form.append("photo", { uri: input.photoUri, type: "image/jpeg", name: "progress.jpg" } as unknown as Blob);
+  form.append("kind", input.kind);
+  return request<ProgressPhotoSummary>("/v1/progress-photos", {
+    form,
+    timeoutMs: apiConfig.uploadTimeoutMs,
+  });
+}
+
+export function listProgressPhotos(kind?: ProgressPhotoKind): Promise<ProgressPhotosListResponse> {
+  const qs = kind ? `?kind=${encodeURIComponent(kind)}` : "";
+  return request<ProgressPhotosListResponse>(`/v1/progress-photos${qs}`);
+}
+
+export function deleteProgressPhotoRemote(id: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(`/v1/progress-photos/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
 }

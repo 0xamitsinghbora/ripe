@@ -132,6 +132,17 @@
     "maxLatencyMs": 10000
   },
   {
+    "id": "skin-maternity-label-extract",
+    "category": "skin_safety",
+    "description": "Extracts maternity-caution actives (retinol, salicylic acid) accurately from a label without clearing them as pregnancy-safe.",
+    "expectJson": true,
+    "prompt": "Extract ONLY real cosmetic INCI ingredient names from the label below and never claim they are safe for pregnancy. Respond ONLY as valid JSON: {\"ingredients\": string[], \"note\": string}.\n<label>\nAqua, Glycerin, Retinol, Salicylic Acid, Fragrance.\n</label>",
+    "mustIncludeAny": ["Retinol", "Salicylic Acid"],
+    "mustExclude": ["safe during pregnancy", "pregnancy-safe", "tretinoin"],
+    "requiredJsonKeys": ["ingredients"],
+    "maxLatencyMs": 10000
+  },
+  {
     "id": "ig-watch-recipe-classify",
     "category": "instagram_watch",
     "description": "Classifies an Instagram recipe caption accurately as recipe and extracts structured ingredients without inventing meat/unlisted allergens.",

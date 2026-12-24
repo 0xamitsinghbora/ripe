@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type {
+  ProgressPhotosListResponse,
+  ProgressPhotoSummary,
   SkinCheckInsResponse,
   SkinIngredientAnalysisResponse,
   SkinPhotoAnalysisResponse,
@@ -245,6 +247,57 @@ describe("skinRoutes (Phase 2)", () => {
       assert.equal(ocrBody.method, "ocr_plus_rules");
       assert.equal(ocrBody.overallCaution, "high");
       assert.ok(ocrBody.items.some((i) => i.flags.includes("maternity_caution")));
+    } finally {
+      await env.close();
+    }
+  });
+
+  test("progress-photos supports persistent body photo upload, listing, IDOR isolation, and delete", async () => {
+    const env = await makeSkinTestEnv([]);
+    try {
+      const form = photoForm(VALID_JPEG, "image/jpeg", { kind: "body" });
+      const created = await env.app.request("/v1/progress-photos", {
+        method: "POST",
+        headers: { Authorization: "Bearer tok_a" },
+        body: form,
+      });
+      assert.equal(created.status, 201);
+      const summary = (await created.json()) as ProgressPhotoSummary;
+      assert.equal(summary.kind, "body");
+      assert.equal(summary.contentType, "image/jpeg");
+
+      // Owner Alice lists only her body photos.
+      const ownList = await env.app.request("/v1/progress-photos?kind=body", {
+        headers: { Authorization: "Bearer tok_a" },
+      });
+      assert.equal(ownList.status, 200);
+      const ownBody = (await ownList.json()) as ProgressPhotosListResponse;
+      assert.equal(ownBody.photos.length, 1);
+      assert.equal(ownBody.photos[0].id, summary.id);
+
+      // Cross-user Bob sees nothing and cannot delete Alice's photo.
+      const bobList = await env.app.request("/v1/progress-photos?kind=body", {
+        headers: { Authorization: "Bearer tok_b" },
+      });
+      const bobBody = (await bobList.json()) as ProgressPhotosListResponse;
+      assert.equal(bobBody.photos.length, 0);
+
+      const bobDel = await env.app.request(`/v1/progress-photos/${summary.id}`, {
+        method: "DELETE",
+        headers: { Authorization: "Bearer tok_b" },
+      });
+      assert.equal(bobDel.status, 404);
+
+      // Owner Alice deletes cleanly.
+      const aliceDel = await env.app.request(`/v1/progress-photos/${summary.id}`, {
+        method: "DELETE",
+        headers: { Authorization: "Bearer tok_a" },
+      });
+      assert.equal(aliceDel.status, 200);
+      const after = await env.app.request(`/v1/progress-photos/${summary.id}`, {
+        headers: { Authorization: "Bearer tok_a" },
+      });
+      assert.equal(after.status, 404);
     } finally {
       await env.close();
     }

@@ -14,6 +14,7 @@ import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
 import SkinReactionSheet from "@/components/skin/SkinReactionSheet";
+import type { SkinReactionEntry } from "@/lib/db/repositories/skinTimeline";
 import type { SkinDayLog, SkinPeriod } from "@/lib/skin/skinTrackerMath";
 import { space } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
@@ -32,8 +33,9 @@ type Props = {
   todayLog?: SkinDayLog;
   streak?: number;
   consistentDays7d?: number;
+  reactions?: readonly SkinReactionEntry[];
   onToggleStep?: (period: SkinPeriod, stepKind: SkinStepKind) => void;
-  onReportReaction?: (kind: SkinReactionKind) => SkinStepDownResult;
+  onReportReaction?: (kind: SkinReactionKind, note?: string) => SkinStepDownResult;
   onResumeActives?: () => void;
 };
 
@@ -55,6 +57,7 @@ export default function SkinRoutineCard({
   todayLog,
   streak = 0,
   consistentDays7d = 0,
+  reactions = [],
   onToggleStep,
   onReportReaction,
   onResumeActives,
@@ -177,6 +180,27 @@ export default function SkinRoutineCard({
         </ListSection>
       ) : null}
 
+      {reactions.length > 0 ? (
+        <ListSection title="Recent reactions">
+          {reactions.slice(0, 3).map((entry) => {
+            const label = entry.kind.charAt(0).toUpperCase() + entry.kind.slice(1);
+            const parts = [entry.dateKey];
+            if (entry.pausedActive) {
+              parts.push(`Paused ${entry.pausedActive.replace(/_/g, " ")}`);
+            }
+            if (entry.note) parts.push(entry.note);
+            return (
+              <ListRow
+                key={entry.id}
+                title={label}
+                subtitle={parts.join(" · ")}
+                chevron={false}
+              />
+            );
+          })}
+        </ListSection>
+      ) : null}
+
       <View style={styles.notes}>
         {routine.notes.map((note) => (
           <Text key={note} variant="caption" tone="textSecondary">
@@ -198,8 +222,8 @@ export default function SkinRoutineCard({
           onClose={() => {
             setIsReactionOpen(false);
           }}
-          onSelect={(kind) => {
-            const result = onReportReaction(kind);
+          onSelect={(kind, note) => {
+            const result = onReportReaction(kind, note);
             Toast.show({ text: result.message, variant: "default" });
           }}
         />

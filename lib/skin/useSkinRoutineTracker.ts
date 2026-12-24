@@ -30,6 +30,7 @@ import {
   type SkinReactionKind,
   type SkinRoutine,
   type SkinStepKind,
+  type SkinToneBand,
 } from "@/shared/skin/skinRoutine";
 
 /**
@@ -41,8 +42,10 @@ export default function useSkinRoutineTracker(params: {
   routine: SkinRoutine;
   maternity?: boolean;
   climate?: SkinClimate;
+  toneBand?: SkinToneBand;
+  fragranceFree?: boolean;
 }) {
-  const { concerns, routine, maternity, climate } = params;
+  const { concerns, routine, maternity, climate, toneBand, fragranceFree } = params;
   const [logs, setLogs] = useStoredJson<SkinRoutineLogs>(SKIN_ROUTINE_LOGS_KEY, EMPTY_ROUTINE_LOGS);
   const [ownedProducts] = useStoredJson<SkinOwnedProduct[]>(
     SKIN_OWNED_PRODUCTS_KEY,
@@ -103,6 +106,8 @@ export default function useSkinRoutineTracker(params: {
       const result = stepDownRoutine(concerns, {
         maternity,
         climate,
+        toneBand,
+        fragranceFree,
         ownedProducts,
         pausedActives,
         reaction: kind,
@@ -124,7 +129,7 @@ export default function useSkinRoutineTracker(params: {
       });
       return result;
     },
-    [climate, concerns, maternity, ownedProducts, pausedActives, setPausedActives, todayKey],
+    [climate, concerns, fragranceFree, maternity, ownedProducts, pausedActives, setPausedActives, todayKey, toneBand],
   );
 
   return {

@@ -8,10 +8,22 @@ import {
 } from "@/lib/api/client";
 import { ApiRequestError } from "@/lib/api/errors";
 import {
-  hasSkinPhotoConsent,
-  setSkinPhotoConsent,
+  clearSkinPendingDeletes,
+  EMPTY_LOCAL_TIMELINE,
+  getSkinLocalTimeline,
+  getSkinPendingDeletes,
+  queueSkinPendingDeletes,
+  removeSkinLocalTimeline,
+  SKIN_LOCAL_TIMELINE_KEY,
+  upsertSkinLocalTimeline,
+  type SkinLocalTimelineEntry,
 } from "@/lib/db/repositories/skinRepository";
+import {
+  localTimelineUriMap,
+  offlineCheckInsFromLocalTimeline,
+} from "@/lib/db/repositories/skinTimeline";
 import { manipulateImageToJpeg } from "@/lib/image/manipulateImage";
+import { useStoredJson } from "@/lib/storage/mmkv";
 import type {
   SkinCheckInSummary,
   SkinPhotoAnalysisResponse,
@@ -36,25 +48,56 @@ function userMessageForError(err: unknown): string {
 }
 
 /**
- * Manages one-time consent, guided image capture + compression (`<= 1024 px` JPEG),
+ * Manages guided image capture + compression (`<= 1024 px` JPEG),
  * AI photo observation requests, and the user's server-backed check-in timeline.
  */
 export default function useSkinCheckIn(concerns: readonly SkinConcern[]) {
-  const [consented, setConsented] = useState<boolean>(() => hasSkinPhotoConsent());
   const [zone, setZone] = useState<SkinPhotoZone>("full_face");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [latest, setLatest] = useState<SkinPhotoAnalysisResponse | null>(null);
   const [history, setHistory] = useState<SkinCheckInSummary[]>([]);
+  const [isOfflineHistory, setIsOfflineHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [localTimeline] = useStoredJson<SkinLocalTimelineEntry[]>(
+    SKIN_LOCAL_TIMELINE_KEY,
+    EMPTY_LOCAL_TIMELINE,
+  );
+  const localUriByCheckInId = localTimelineUriMap(localTimeline);
 
   const loadHistory = useCallback(async () => {
     setIsLoadingHistory(true);
     try {
+      const pending = getSkinPendingDeletes();
       const res = await getSkinCheckIns(20);
-      setHistory(res.checkIns);
+      if (pending.length > 0) {
+        const outcomes = await Promise.allSettled(pending.map((id) => deleteSkinCheckIn(id)));
+        const resolved: string[] = [];
+        outcomes.forEach((outcome, index) => {
+          const id = pending[index];
+          if (!id) return;
+          if (outcome.status === "fulfilled") {
+            resolved.push(id);
+          } else if (
+            outcome.reason instanceof ApiRequestError &&
+            outcome.reason.code === "not_found"
+          ) {
+            resolved.push(id);
+          }
+        });
+        if (resolved.length > 0) clearSkinPendingDeletes(resolved);
+      }
+      const stillPending = new Set(getSkinPendingDeletes());
+      setHistory(
+        stillPending.size > 0
+          ? res.checkIns.filter((item) => !stillPending.has(item.id))
+          : res.checkIns,
+      );
+      setIsOfflineHistory(false);
     } catch {
-      // Unauthenticated or offline users simply see an empty server timeline.
+      // Unauthenticated or offline users fall back to cached on-device check-ins.
+      setHistory(offlineCheckInsFromLocalTimeline(getSkinLocalTimeline()));
+      setIsOfflineHistory(true);
     } finally {
       setIsLoadingHistory(false);
     }
@@ -63,11 +106,6 @@ export default function useSkinCheckIn(concerns: readonly SkinConcern[]) {
   useEffect(() => {
     void loadHistory();
   }, [loadHistory]);
-
-  const acceptConsent = useCallback(() => {
-    setSkinPhotoConsent(true);
-    setConsented(true);
-  }, []);
 
   const captureAndAnalyze = useCallback(
     async (source: "camera" | "library") => {
@@ -115,6 +153,14 @@ export default function useSkinCheckIn(concerns: readonly SkinConcern[]) {
           escalate_to_derm: response.escalateToDerm,
         });
         if (response.checkInId) {
+          upsertSkinLocalTimeline({
+            checkInId: response.checkInId,
+            localUri: compressedUri,
+            zone,
+            createdAt: new Date().toISOString(),
+            summary: response.summary,
+            ...(response.observations ? { observations: response.observations } : {}),
+          });
           void loadHistory();
         }
         return response;
@@ -128,30 +174,71 @@ export default function useSkinCheckIn(concerns: readonly SkinConcern[]) {
     [concerns, loadHistory, zone],
   );
 
-  const removeCheckIn = useCallback(async (id: string) => {
-    try {
-      await deleteSkinCheckIn(id);
-      setHistory((prev) => prev.filter((item) => item.id !== id));
-      setLatest((prev) => (prev?.checkInId === id ? null : prev));
+  const removeCheckIn = useCallback(
+    async (id: string) => {
+      try {
+        if (isOfflineHistory) {
+          queueSkinPendingDeletes([id]);
+        } else {
+          await deleteSkinCheckIn(id);
+        }
+        removeSkinLocalTimeline(id);
+        setHistory((prev) => prev.filter((item) => item.id !== id));
+        setLatest((prev) => (prev?.checkInId === id ? null : prev));
+        return true;
+      } catch (err) {
+        setError(userMessageForError(err));
+        return false;
+      }
+    },
+    [isOfflineHistory],
+  );
+
+  const removeAllCheckIns = useCallback(async () => {
+    const ids = history.map((item) => item.id);
+    if (ids.length === 0) return true;
+    if (isOfflineHistory) {
+      queueSkinPendingDeletes(ids);
+      for (const id of ids) removeSkinLocalTimeline(id);
+      setHistory([]);
+      setLatest(null);
       return true;
-    } catch (err) {
-      setError(userMessageForError(err));
+    }
+    const outcomes = await Promise.allSettled(ids.map((id) => deleteSkinCheckIn(id)));
+    const deletedIds = new Set<string>();
+    let firstError: unknown = null;
+    outcomes.forEach((outcome, index) => {
+      const id = ids[index];
+      if (outcome.status === "fulfilled" && id) {
+        deletedIds.add(id);
+        removeSkinLocalTimeline(id);
+      } else if (outcome.status === "rejected" && firstError === null) {
+        firstError = outcome.reason;
+      }
+    });
+    if (deletedIds.size > 0) {
+      setHistory((prev) => prev.filter((item) => !deletedIds.has(item.id)));
+      setLatest((prev) => (prev?.checkInId && deletedIds.has(prev.checkInId) ? null : prev));
+    }
+    if (firstError !== null) {
+      setError(userMessageForError(firstError));
       return false;
     }
-  }, []);
+    return true;
+  }, [history, isOfflineHistory]);
 
   return {
-    consented,
-    acceptConsent,
     zone,
     setZone,
     isAnalyzing,
     isLoadingHistory,
     latest,
     history,
+    localUriByCheckInId,
     error,
     captureAndAnalyze,
     removeCheckIn,
+    removeAllCheckIns,
     refreshHistory: loadHistory,
   };
 }

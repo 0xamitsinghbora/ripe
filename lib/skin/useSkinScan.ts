@@ -19,9 +19,10 @@ import type { SkinConcern } from "@/shared/domain";
 export default function useSkinScan(params: {
   concerns: readonly SkinConcern[];
   maternity?: boolean;
+  fragranceFree?: boolean;
   routineActiveKeys?: readonly string[];
 }) {
-  const { concerns, maternity, routineActiveKeys } = params;
+  const { concerns, maternity, fragranceFree, routineActiveKeys } = params;
   const [rawText, setRawText] = useState("");
   const [isScanning, setIsScanning] = useState(false);
   const [result, setResult] = useState<SkinIngredientAnalysisResponse | null>(null);
@@ -41,6 +42,7 @@ export default function useSkinScan(params: {
         method: "rules",
         concerns,
         maternity,
+        fragranceFree,
         routineActiveKeys,
       });
       if (analyzed.items.length === 0) {
@@ -58,7 +60,7 @@ export default function useSkinScan(params: {
       });
       return analyzed;
     },
-    [concerns, maternity, rawText, routineActiveKeys],
+    [concerns, fragranceFree, maternity, rawText, routineActiveKeys],
   );
 
   const scanBottlePhoto = useCallback(
@@ -93,6 +95,7 @@ export default function useSkinScan(params: {
           photoUri: compressedUri,
           concerns,
           maternity,
+          fragranceFree,
           routineActiveKeys,
         });
         setResult(analyzed);
@@ -117,7 +120,7 @@ export default function useSkinScan(params: {
         setIsScanning(false);
       }
     },
-    [concerns, maternity, routineActiveKeys],
+    [concerns, fragranceFree, maternity, routineActiveKeys],
   );
 
   const clear = useCallback(() => {

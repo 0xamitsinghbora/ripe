@@ -25,6 +25,8 @@ export type AnalyzeIngredientsInput = {
   method?: "rules" | "ocr_plus_rules";
   concerns?: readonly SkinConcern[];
   maternity?: boolean;
+  /** Raises high caution when fragrance or essential oils are present. */
+  fragranceFree?: boolean;
   /** Active keys already in the user's AM/PM routine (e.g. `salicylic_acid`, `niacinamide`). */
   routineActiveKeys?: readonly string[];
 };
@@ -110,6 +112,7 @@ export function analyzeIngredients(input: AnalyzeIngredientsInput): SkinIngredie
 
   const concerns = new Set(input.concerns ?? []);
   const isSensitive = concerns.has("sensitive");
+  const isFragranceFree = isSensitive || input.fragranceFree === true;
   const isAcneOrOily = concerns.has("acne") || concerns.has("oily");
   const isMaternity = input.maternity === true;
   const routineActives = new Set(
@@ -168,11 +171,15 @@ export function analyzeIngredients(input: AnalyzeIngredientsInput): SkinIngredie
       );
     }
 
+    if (isFragranceFree && (flags.has("fragrance") || flags.has("essential_oil"))) {
+      highRisk = true;
+      warnings.add(
+        isSensitive
+          ? "Contains fragrance or essential oil, which commonly irritates sensitive skin."
+          : "Contains fragrance or essential oil, which conflicts with your fragrance-free preference.",
+      );
+    }
     if (isSensitive) {
-      if (flags.has("fragrance") || flags.has("essential_oil")) {
-        highRisk = true;
-        warnings.add("Contains fragrance or essential oil, which commonly irritates sensitive skin.");
-      }
       if (flags.has("drying_alcohol")) {
         moderateRisk = true;
         warnings.add("Contains drying alcohol, which may sting or weaken a sensitive skin barrier.");
@@ -182,7 +189,7 @@ export function analyzeIngredients(input: AnalyzeIngredientsInput): SkinIngredie
         warnings.add("Contains an active ingredient while your profile includes sensitive skin.");
       }
     } else {
-      if (flags.has("fragrance") || flags.has("essential_oil")) {
+      if (!isFragranceFree && (flags.has("fragrance") || flags.has("essential_oil"))) {
         moderateRisk = true;
         warnings.add("Contains fragrance or essential oil — patch test if your skin reacts easily.");
       }

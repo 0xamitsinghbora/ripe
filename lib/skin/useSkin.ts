@@ -56,14 +56,22 @@ export default function useSkin() {
       skinRoutine(concerns, {
         maternity,
         climate: extras.climate,
+        toneBand: extras.toneBand,
+        fragranceFree: extras.fragranceFree,
         ownedProducts,
         pausedActives,
       }),
-    [concerns, maternity, extras.climate, ownedProducts, pausedActives],
+    [concerns, maternity, extras.climate, extras.toneBand, extras.fragranceFree, ownedProducts, pausedActives],
   );
   const productSpecs = useMemo(
-    () => productSpecsFor(concerns, { maternity, climate: extras.climate }),
-    [concerns, maternity, extras.climate],
+    () =>
+      productSpecsFor(concerns, {
+        maternity,
+        climate: extras.climate,
+        toneBand: extras.toneBand,
+        fragranceFree: extras.fragranceFree,
+      }),
+    [concerns, maternity, extras.climate, extras.toneBand, extras.fragranceFree],
   );
 
   const saveConcerns = useCallback((next: readonly SkinConcern[] | undefined) => {

@@ -1,9 +1,11 @@
 import { Directory, File, Paths } from "expo-file-system";
+import { deleteProgressPhotoRemote } from "@/lib/api/client";
+import { mergeRemoteProgressPhotos, type PhotoPose, type ProgressPhoto } from "@/lib/progress/progressPhotos";
+import logError from "@/lib/utils/logError";
 import { readJson, useStoredJson, writeJson } from "../../storage/mmkv";
 import generateId from "../id";
-import type { PhotoPose, ProgressPhoto } from "@/lib/progress/progressPhotos";
 
-/** Not in the cloud sync list on purpose: progress photos never leave the phone. */
+/** Local metadata index for progress photos (automatically backed up to `ripe-progress`). */
 export const PROGRESS_PHOTOS_KEY = "progress_photos";
 
 export function getProgressPhotos(): ProgressPhoto[] {
@@ -27,14 +29,41 @@ export function addProgressPhoto(sourceUri: string, pose: PhotoPose, weightKg?: 
   return photo;
 }
 
-/** Deletes the record and the file. */
+/** Records the server `progress_photos.id` after automatic background backup succeeds. */
+export function setProgressPhotoRemoteId(localId: string, remoteId: string): void {
+  const photos = getProgressPhotos();
+  const idx = photos.findIndex((p) => p.id === localId);
+  if (idx === -1 || photos[idx]?.remoteId === remoteId) return;
+  const next = photos.map((p, i) => (i === idx ? { ...p, remoteId } : p));
+  writeJson(PROGRESS_PHOTOS_KEY, next);
+}
+
+/** Merges server-backed progress photos into the local index without duplicating existing items. */
+export function mergeProgressPhotosFromRemote(
+  remote: readonly { id: string; kind: "skin" | "body"; createdAt: string }[],
+): void {
+  const current = getProgressPhotos();
+  const merged = mergeRemoteProgressPhotos(current, remote);
+  if (merged.length !== current.length) {
+    writeJson(PROGRESS_PHOTOS_KEY, merged);
+  }
+}
+
+/** Deletes the record, the local file, and the remote cloud backup when present. */
 export function deleteProgressPhoto(id: string): void {
   const photos = getProgressPhotos();
   const target = photos.find((p) => p.id === id);
   writeJson(PROGRESS_PHOTOS_KEY, photos.filter((p) => p.id !== id));
   if (!target) return;
-  const file = new File(target.uri);
-  if (file.exists) file.delete();
+  if (target.uri) {
+    const file = new File(target.uri);
+    if (file.exists) file.delete();
+  }
+  if (target.remoteId) {
+    void deleteProgressPhotoRemote(target.remoteId).catch((error: unknown) => {
+      logError("delete remote progress photo", error);
+    });
+  }
 }
 
 /** Deletes every progress photo and its file: for a full app reset. */

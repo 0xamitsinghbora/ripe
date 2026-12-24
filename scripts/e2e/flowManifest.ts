@@ -362,11 +362,6 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     routes: ["app/app/(tabs)/index.tsx"],
   },
   {
-    id: "73-health-consent",
-    group: "settings",
-    routes: ["app/app/_layout.tsx", "app/app/(settings)/account.tsx"],
-  },
-  {
     id: "74-settings-skin",
     group: "settings",
     routes: ["app/app/(skin)/index.tsx"],
@@ -385,5 +380,10 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     id: "77-skin-check-in",
     group: "skin",
     routes: ["app/app/(skin)/check-in.tsx"],
+  },
+  {
+    id: "78-skin-routine-tracker",
+    group: "skin",
+    routes: ["app/app/(skin)/index.tsx", "components/skin/SkinRoutineCard.tsx", "components/skin/SkinReactionSheet.tsx"],
   },
 ];
