@@ -1,4 +1,5 @@
 import { StyleSheet, View } from "react-native";
+import Chip from "@/components/ui/Chip";
 import FestivalPicker from "@/components/goal/FestivalPicker";
 import MacroTargetRow from "@/components/goal/MacroTargetRow";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
@@ -28,6 +29,13 @@ import { proteinReason, targetsNote } from "@/lib/nutrition/targetReasons";
 import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
 import { formatInteger } from "@/shared/math";
+import {
+  adjustSleepTarget,
+  adjustStepsTarget,
+  resolveSleepTarget,
+  resolveStepsTarget,
+  type TargetFeedback,
+} from "@/shared/progress/dailyTargets";
 
 const KCAL_STEP = 50;
 const kcal = (n: number) => formatInteger(n);
@@ -79,6 +87,21 @@ export default function TargetsScreen() {
         },
       },
     });
+  };
+
+  const stepsTarget = resolveStepsTarget(data);
+  const sleepTarget = resolveSleepTarget(data);
+  const onStepsFeedback = (feedback: TargetFeedback) => {
+    const next = adjustStepsTarget(stepsTarget, feedback);
+    updateProfileData({ ...data, stepsTarget: next });
+    haptic.selection();
+    Toast.show({ text: `Daily steps adjusted to ${formatInteger(next)}` });
+  };
+  const onSleepFeedback = (feedback: TargetFeedback) => {
+    const next = adjustSleepTarget(sleepTarget, feedback);
+    updateProfileData({ ...data, sleepTargetHours: next });
+    haptic.selection();
+    Toast.show({ text: `Sleep target adjusted to ${next.toFixed(1)} h` });
   };
 
   return (
@@ -134,6 +157,63 @@ export default function TargetsScreen() {
               range={macroRange(shown, "fat")}
               onChange={stepMacro("fat")}
             />
+          </ListSection>
+
+          <ListSection title="Activity & recovery (auto-set)">
+            <View style={styles.autoRow}>
+              <View style={styles.autoHead}>
+                <View style={styles.number}>
+                  <Text weight="700">Daily steps</Text>
+                  <Text variant="caption" tone="textSecondary">
+                    {data.stepsTarget === undefined ? "Set automatically from your goal" : "Adjusted from your feedback"}
+                  </Text>
+                </View>
+                <Text variant="headline" weight="800" numeric>
+                  {formatInteger(stepsTarget)}
+                </Text>
+              </View>
+              <View style={styles.feedbackChips}>
+                <Chip
+                  label="Not possible"
+                  onPress={() => {
+                    onStepsFeedback("too_high");
+                  }}
+                />
+                <Chip
+                  label="Too easy"
+                  onPress={() => {
+                    onStepsFeedback("easy");
+                  }}
+                />
+              </View>
+            </View>
+            <View style={styles.autoRow}>
+              <View style={styles.autoHead}>
+                <View style={styles.number}>
+                  <Text weight="700">Sleep</Text>
+                  <Text variant="caption" tone="textSecondary">
+                    {data.sleepTargetHours === undefined ? "Set automatically for recovery" : "Adjusted from your feedback"}
+                  </Text>
+                </View>
+                <Text variant="headline" weight="800" numeric>
+                  {`${sleepTarget.toFixed(1)} h`}
+                </Text>
+              </View>
+              <View style={styles.feedbackChips}>
+                <Chip
+                  label="Not possible"
+                  onPress={() => {
+                    onSleepFeedback("too_high");
+                  }}
+                />
+                <Chip
+                  label="Need more"
+                  onPress={() => {
+                    onSleepFeedback("easy");
+                  }}
+                />
+              </View>
+            </View>
           </ListSection>
 
           {/* Nothing moves calories around while pregnant or breastfeeding. */}
@@ -193,4 +273,7 @@ const styles = StyleSheet.create({
   stack: { gap: space.md },
   calories: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
   number: { flex: 1, minWidth: 0 },
+  autoRow: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.sm },
+  autoHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
+  feedbackChips: { flexDirection: "row", flexWrap: "wrap", gap: space.xs },
 });

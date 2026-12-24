@@ -1,9 +1,11 @@
-import { useRouter } from "expo-router";
+import { type Href, useRouter } from "expo-router";
 import { CheckIcon, DumbbellIcon, HeartIcon, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import WeeklyOneThing from "@/components/progress/WeeklyOneThing";
 import IconTile from "@/components/ui/IconTile";
+import ListRow from "@/components/ui/ListRow";
+import ListSection from "@/components/ui/ListSection";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
@@ -131,6 +133,16 @@ export default function WeeklyReportScreen() {
               </Text>
             </Surface>
           ) : null}
+
+          <ListSection>
+            <ListRow
+              title="52-week summary"
+              subtitle="All weeks side by side with steps, sleep & waist"
+              onPress={() => {
+                router.push("/app/(home)/weekly-summary" as Href);
+              }}
+            />
+          </ListSection>
         </View>
       </ScreenMainScrollView>
     </ScreenMain>

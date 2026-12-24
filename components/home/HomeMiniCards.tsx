@@ -8,6 +8,9 @@ import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import LogWeightModal from "@/components/weight/LogWeightModal";
 import { useProfile, useWeighIns } from "@/lib/db/hooks";
+import { useHealthToday } from "@/lib/health/healthConnect";
+import { formatNumber } from "@/shared/math";
+import { resolveSleepTarget, resolveStepsTarget } from "@/shared/progress/dailyTargets";
 import { formatFluid, formatFluidParts, getDailyHydration, removeHydrationLog } from "@/lib/nutrition/hydration";
 import useDayWater from "@/lib/nutrition/useDayWater";
 import { weekWeightChange } from "@/lib/progress/trendWeight";
@@ -168,13 +171,60 @@ function WeightCard() {
   );
 }
 
-/** Water and weight, one tap each. Weight only for today: it is always "now". */
+/** Read-only strip of today's auto-synced steps & sleep from phone/wearable via Health Connect. */
+function ActivityStrip() {
+  const router = useRouter();
+  const today = useHealthToday();
+  const { data } = useProfile();
+  if (!today || (today.steps <= 0 && today.sleepHours === undefined)) return null;
+  const stepsTarget = resolveStepsTarget(data);
+  const sleepTarget = resolveSleepTarget(data);
+
+  return (
+    <PressableScale
+      feedback="light"
+      accessibilityRole="button"
+      accessibilityLabel={`Steps ${formatNumber(today.steps)} of ${formatNumber(stepsTarget)}${today.sleepHours !== undefined ? `, sleep ${today.sleepHours.toFixed(1)} of ${sleepTarget.toFixed(1)} hours` : ""}`}
+      onPress={() => {
+        router.push("/app/(settings)/health");
+      }}
+    >
+      <Surface padding="none" style={styles.activityStrip}>
+        <View style={styles.activityCell}>
+          <Text variant="caption" tone="textSecondary">
+            Steps
+          </Text>
+          <Text variant="subhead" weight="800" numeric>
+            {formatNumber(today.steps)}
+            <Text variant="caption" tone="textSecondary" numeric>{` / ${formatNumber(stepsTarget)}`}</Text>
+          </Text>
+        </View>
+        {today.sleepHours !== undefined ? (
+          <View style={styles.activityCell}>
+            <Text variant="caption" tone="textSecondary">
+              Sleep
+            </Text>
+            <Text variant="subhead" weight="800" numeric>
+              {today.sleepHours.toFixed(1)}
+              <Text variant="caption" tone="textSecondary" numeric>{` / ${sleepTarget.toFixed(1)} h`}</Text>
+            </Text>
+          </View>
+        ) : null}
+      </Surface>
+    </PressableScale>
+  );
+}
+
+/** Water and weight, one tap each; synced steps & sleep strip below when available. */
 export default function HomeMiniCards({ date, isToday }: { date: Date; isToday: boolean }) {
   return (
-    <StackRow gap={10}>
-      <WaterCard date={date} />
-      {isToday ? <WeightCard /> : null}
-    </StackRow>
+    <View style={styles.wrap}>
+      <StackRow gap={10}>
+        <WaterCard date={date} />
+        {isToday ? <WeightCard /> : null}
+      </StackRow>
+      {isToday ? <ActivityStrip /> : null}
+    </View>
   );
 }
 
@@ -198,4 +248,15 @@ const styles = StyleSheet.create({
   button: { width: 34, height: 34, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
   weight: { flexDirection: "column", alignItems: "stretch", justifyContent: "center", gap: 0, paddingEnd: space.md },
   weightTop: { flexDirection: "row", justifyContent: "space-between", gap: space.xs },
+  wrap: { gap: space.sm },
+  activityStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.md,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  activityCell: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.xs },
 });

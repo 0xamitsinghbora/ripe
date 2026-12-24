@@ -25,7 +25,8 @@ import { MATERNITY_GOAL_NOTE } from "@/lib/body/maternityCopy";
 import { goalChanges } from "@/lib/nutrition/goalChanges";
 import { haptic } from "@/lib/ui/haptics";
 import { space } from "@/lib/ui/tokens";
-import { maternityOf, type Profile, type ProfileData } from "@/shared/domain";
+import { HEALTH_GOAL_FOCUSES, maternityOf, type HealthGoalFocus, type Profile, type ProfileData } from "@/shared/domain";
+import { HEALTH_GOAL_FOCUS_LABELS } from "@/shared/progress/healthMarkers";
 import { formatInteger } from "@/shared/math";
 
 const DIRECTION_LABELS: Record<GoalDirection, string> = {
@@ -60,6 +61,7 @@ function GoalForm({ profile, data }: { profile: Profile; data: ProfileData }) {
   const savedPace = data.pace ?? "standard";
   const [pickedKey, setPickedKey] = useState<GoalKey>(saved.key);
   const [pace, setPace] = useState<Pace>(savedPace);
+  const [healthFocus, setHealthFocus] = useState<HealthGoalFocus | undefined>(data.healthGoalFocus);
 
   const picked = options.find((o) => o.key === pickedKey) ?? saved;
   const direction = directionOf(picked.key);
@@ -75,12 +77,13 @@ function GoalForm({ profile, data }: { profile: Profile; data: ProfileData }) {
     goalOption: picked.key,
     goalBodyFat: picked.bodyFat,
     goalExtraMuscle: picked.extraMuscle,
+    healthGoalFocus: healthFocus,
     adaptationStartedAt: data.adaptationStartedAt ?? data.phaseStartedAt ?? now,
     // A new goal: any goal already reached is behind it.
     goalReachedAt: undefined,
   };
   const preview = planProfileFor(profile, { data: next }, now);
-  const isSame = picked.key === saved.key && (isKeeping || pace === savedPace);
+  const isSame = picked.key === saved.key && (isKeeping || pace === savedPace) && healthFocus === data.healthGoalFocus;
   const kcal = formatInteger(preview.targets.calories);
 
   const save = () => {
@@ -174,6 +177,24 @@ function GoalForm({ profile, data }: { profile: Profile; data: ProfileData }) {
               }
             />
           )}
+
+          <View style={styles.pace}>
+            <Text variant="caption" weight="700">
+              Health marker focus (optional)
+            </Text>
+            <View style={styles.chips}>
+              {HEALTH_GOAL_FOCUSES.map((focus) => (
+                <Chip
+                  key={focus}
+                  label={HEALTH_GOAL_FOCUS_LABELS[focus]}
+                  selected={healthFocus === focus}
+                  onPress={() => {
+                    setHealthFocus((prev) => (prev === focus ? undefined : focus));
+                  }}
+                />
+              ))}
+            </View>
+          </View>
 
           <ListSection>
             <ListRow

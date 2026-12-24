@@ -19,6 +19,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="skin" options={{ title: "Skin" }} />
       <Stack.Screen name="generateMacroTargets" options={{ headerShown: false }} />
       <Stack.Screen name="health" options={{ title: Platform.OS === "ios" ? "Apple Health" : "Health Connect" }} />
+      <Stack.Screen name="health-markers" options={{ title: "Health markers" }} />
       <Stack.Screen name="family" options={{ title: "Family" }} />
       <Stack.Screen name="household" options={{ title: "Household" }} />
       {/* The screen's own big question is its title; the bar just holds Back. */}

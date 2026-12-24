@@ -141,7 +141,14 @@ export default function HealthScreen() {
                   "Steps",
                   today && shared.includes("steps")
                     ? `${formatNumber(today.steps)} steps, ${today.activeKcal} kcal active today`
-                    : "Your steps and active calories today",
+                    : "Synced from your phone or wearable",
+                )}
+                {row(
+                  "sleep",
+                  "Sleep",
+                  today?.sleepHours !== undefined && shared.includes("sleep")
+                    ? `${today.sleepHours.toFixed(1)} h synced today`
+                    : "Overnight sleep from your phone or watch",
                 )}
                 {row(
                   "workouts",
@@ -167,8 +174,8 @@ export default function HealthScreen() {
             </>
           ) : isHealthSupported ? (
             <Text variant="caption" tone="textSecondary" style={styles.note}>
-              Ripe can read steps, workouts and weight, and write your meals. You choose each one, and can switch it off
-              here any time.
+              Ripe reads steps, sleep, workouts and weight automatically from your phone or wearable, and writes your
+              meals. You choose each one, and can switch it off here any time.
             </Text>
           ) : null}
         </View>

@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { type Href, useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import HomeJourneyCard, { useJourney } from "@/components/home/HomeJourneyCard";
@@ -20,6 +20,7 @@ import { photoSummary } from "@/lib/progress/photoSummary";
 import { photosOfGroup } from "@/lib/progress/progressPhotos";
 import { useVisitTime } from "@/lib/progress/useProgress";
 import { hasSkinGoal } from "@/lib/skin/hasSkinGoal";
+import { HEALTH_GOAL_FOCUS_LABELS } from "@/shared/progress/healthMarkers";
 
 /** TD-20: the weight line, the way to the goal, and everything else that moves. */
 export default function ProgressScreen() {
@@ -84,6 +85,21 @@ export default function ProgressScreen() {
               title="Weekly reports"
               onPress={() => {
                 router.push("/app/(home)/weekly-report");
+              }}
+            />
+            <ListRow
+              title="52-week summary"
+              subtitle="Weight, waist, calories, steps & sleep"
+              onPress={() => {
+                router.push("/app/(home)/weekly-summary" as Href);
+              }}
+            />
+            <ListRow
+              title="Health markers"
+              value={data?.healthGoalFocus ? HEALTH_GOAL_FOCUS_LABELS[data.healthGoalFocus] : undefined}
+              subtitle="Blood tests, blood pressure & resting HR"
+              onPress={() => {
+                router.push("/app/(settings)/health-markers" as Href);
               }}
             />
           </ListSection>

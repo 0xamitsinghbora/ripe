@@ -8,7 +8,7 @@ import { ScreenFooter, ScreenFooterButton } from "@/components/ui/screen/ScreenF
 import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenMain";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import { signed, TAPE_LABELS, tapeChange, waistPill, type TapeKey } from "@/lib/body/measurements";
+import { OPTIONAL_WAIST_KEYS, signed, TAPE_LABELS, tapeChange, waistPill, waistSiteStats, type TapeKey } from "@/lib/body/measurements";
 import { savedWaist, startMeasurements, type WaistSource } from "@/lib/body/startMeasurements";
 import { useProfile } from "@/lib/db/hooks";
 import { radius, space } from "@/lib/ui/tokens";
@@ -111,6 +111,30 @@ export default function MeasurementsScreen() {
       <ScreenMainScrollView safeAreaProps={{ edges: ["left", "right"] }}>
         <View style={styles.stack}>
           <WaistCard data={data} entries={measurements} waist={values.waist} source={waistSource} />
+          <ListSection title="Waist split">
+            {OPTIONAL_WAIST_KEYS.map((key) => {
+              const stats = waistSiteStats(measurements, key, system);
+              const startText = stats.start === undefined ? "—" : formatMeasurement(stats.start, system);
+              return (
+                <View key={key} accessible style={styles.row}>
+                  <View style={styles.name}>
+                    <Text weight="600">{TAPE_LABELS[key]}</Text>
+                    <Text variant="caption" tone="textTertiary" numeric>
+                      {stats.start === undefined ? "Optional" : `Start ${startText}`}
+                    </Text>
+                  </View>
+                  {stats.change === undefined ? null : (
+                    <Text variant="subhead" weight="500" tone="textSecondary" numeric>
+                      {signed(stats.change)}
+                    </Text>
+                  )}
+                  <Text weight="800" numeric style={styles.number}>
+                    {stats.now === undefined ? "—" : formatMeasurement(stats.now, system)}
+                  </Text>
+                </View>
+              );
+            })}
+          </ListSection>
           <ListSection>
             {OTHERS.map((key) => {
               const change = tapeChange(measurements, key, system);
