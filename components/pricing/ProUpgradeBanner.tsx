@@ -14,10 +14,12 @@ export function ProUpgradeBanner({
   message,
   feature,
   reason = "quota",
+  variant = "primary",
 }: {
   message: string;
   feature?: string;
   reason?: string;
+  variant?: "primary" | "secondary";
 }) {
   const router = useRouter();
   const { color } = useColors();
@@ -31,6 +33,7 @@ export function ProUpgradeBanner({
         </Text>
       </View>
       <Button
+        variant={variant}
         onPress={() => {
           router.push({
             pathname: "/app/(settings)/pro",

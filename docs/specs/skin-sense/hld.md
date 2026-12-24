@@ -2,15 +2,14 @@
 
 > **Status:** `Implemented (Phase 1 & Phase 2)`
 > **Requirements Spec:** [requirements.md](./requirements.md)
-> **Issue(s):** `ISSUE-0133`
-> **Owner:** Product & Engineering · **Created:** `2026-12-23` · **Last Updated:** `2026-12-23`
+> **Owner:** Product & Engineering · **Created:** `2026-12-23` · **Last Updated:** `2026-12-25`
 
 ---
 
 ## 1. Context & Scope
 
 - **Summary:** Extends Ripe's existing `shared/skin/` deterministic engine into a full **Skin Sense** vertical surfaced from **You** and **Today** (`app/app/(skin)/`): guided photo check-in (Gemini Flash-Lite vision + **persistent server-side progress storage** in dedicated `ripe-progress` bucket, separate from 7-day meal photos), adaptive AM/PM routine with local-first MMKV tracking & reaction rollback, INCI ingredient-label scanner (deterministic dictionary first, Gemini OCR fallback), and step-level ingredient specs (with v2 extension point for branded product recommendations). Satisfies FR-1 through FR-11.
-- **Non-goals (v1):** Branded product catalog curation (planned for **v2**), separate mobile app, marketplace checkout, or formal legal/medical disclaimer review (deferred).
+- **Non-goals (v1):** Branded product catalog curation (planned for **v2**), separate mobile app, or marketplace checkout.
 
 ---
 

@@ -29,6 +29,7 @@ import {
 import { first, one } from "../db/client";
 import { skinCheckIns } from "../db/schema";
 import { ApiError, readJson } from "../http";
+import { refundAiQuota } from "../services/entitlements";
 import { MAX_PHOTO_BYTES } from "../services/photos";
 import {
   hasValidImageMagicBytes,
@@ -83,7 +84,7 @@ function parseConcernsField(raw: unknown): SkinConcern[] {
 }
 
 export function registerSkinRoutes(app: Hono, ctx: AppRouteContext) {
-  const { db, ai, progressPhotos: progressStore, requireAuth, beforeAiCall, isSupportedImage } = ctx;
+  const { db, valkey, ai, progressPhotos: progressStore, requireAuth, beforeAiCall, isSupportedImage } = ctx;
   const PHOTO_SYSTEM = skinPhotoSystemPrompt();
   const OCR_SYSTEM = skinOcrSystemPrompt();
 
@@ -131,7 +132,13 @@ export function registerSkinRoutes(app: Hono, ctx: AppRouteContext) {
           : "ok";
 
       if (photoQuality !== "ok") {
-        // Photo is not persisted on poor quality; AI quota remains counted because Gemini ran.
+        // Photo is not persisted and quota is refunded on unusable captures.
+        // IP rate limits (`aiLimit`) and `globalDailyAiBudget` still cap abuse.
+        if (user) {
+          await refundAiQuota({ db, valkey, user }).catch((err: unknown) => {
+            console.warn("[skinRoutes] failed to refund quota for unusable photo:", err);
+          });
+        }
         const qualityHint =
           typeof rawReply.qualityHint === "string" && rawReply.qualityHint.trim()
             ? rawReply.qualityHint.trim().slice(0, 200)
@@ -152,6 +159,11 @@ export function registerSkinRoutes(app: Hono, ctx: AppRouteContext) {
 
       const observations = parseObservations(rawReply.observations);
       const suggestedConcerns = normalizeSkinConcerns(rawReply.suggestedConcerns).slice(0, 4);
+      const rawConfidence = rawReply.confidence;
+      const confidence =
+        typeof rawConfidence === "number" && Number.isFinite(rawConfidence)
+          ? Math.min(1, Math.max(0, Math.round(rawConfidence * 100) / 100))
+          : undefined;
       const rawSummary =
         typeof rawReply.summary === "string" ? rawReply.summary : "Visible skin check-in recorded.";
       const rawFlags = Array.isArray(rawReply.redFlags)
@@ -196,6 +208,7 @@ export function registerSkinRoutes(app: Hono, ctx: AppRouteContext) {
         summary: sanitized.summary,
         redFlags: sanitized.redFlags,
         escalateToDerm: sanitized.escalateToDerm,
+        ...(confidence !== undefined ? { confidence } : {}),
         disclaimer: sanitized.escalateToDerm ? SKIN_DERM_LINE : sanitized.disclaimer,
       });
     },

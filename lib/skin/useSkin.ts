@@ -19,6 +19,7 @@ import { maternityOf, normalizeSkinConcerns, type SkinConcern } from "@/shared/d
 import { productSpecsFor } from "@/shared/skin/productSpecs";
 import { skinFoodFocus } from "@/shared/skin/skinFood";
 import {
+  inferSkinClimate,
   skinRoutine,
   type SkinOwnedProduct,
   type SkinStepKind,
@@ -51,27 +52,33 @@ export default function useSkin() {
   );
 
   const focus = useMemo(() => skinFoodFocus(concerns), [concerns]);
+  const effectiveClimate = useMemo(
+    () =>
+      extras.climate ??
+      inferSkinClimate({ indianRegion: data?.indianRegion, country: data?.country }),
+    [extras.climate, data?.indianRegion, data?.country],
+  );
   const routine = useMemo(
     () =>
       skinRoutine(concerns, {
         maternity,
-        climate: extras.climate,
+        climate: effectiveClimate,
         toneBand: extras.toneBand,
         fragranceFree: extras.fragranceFree,
         ownedProducts,
         pausedActives,
       }),
-    [concerns, maternity, extras.climate, extras.toneBand, extras.fragranceFree, ownedProducts, pausedActives],
+    [concerns, maternity, effectiveClimate, extras.toneBand, extras.fragranceFree, ownedProducts, pausedActives],
   );
   const productSpecs = useMemo(
     () =>
       productSpecsFor(concerns, {
         maternity,
-        climate: extras.climate,
+        climate: effectiveClimate,
         toneBand: extras.toneBand,
         fragranceFree: extras.fragranceFree,
       }),
-    [concerns, maternity, extras.climate, extras.toneBand, extras.fragranceFree],
+    [concerns, maternity, effectiveClimate, extras.toneBand, extras.fragranceFree],
   );
 
   const saveConcerns = useCallback((next: readonly SkinConcern[] | undefined) => {
@@ -141,6 +148,14 @@ export default function useSkin() {
     [ownedProducts, setOwnedProducts],
   );
 
+  const pauseActives = useCallback(
+    (keys: readonly string[]) => {
+      if (keys.length === 0) return;
+      setPausedActives([...new Set([...pausedActives, ...keys])]);
+    },
+    [pausedActives, setPausedActives],
+  );
+
   const resumeActives = useCallback(() => {
     setPausedActives([]);
   }, [setPausedActives]);
@@ -150,6 +165,7 @@ export default function useSkin() {
     concerns,
     maternity,
     extras,
+    effectiveClimate,
     ownedProducts,
     pausedActives,
     focus,
@@ -159,6 +175,7 @@ export default function useSkin() {
     updateExtras,
     saveOwnedProduct,
     removeOwnedProduct,
+    pauseActives,
     resumeActives,
   };
 }

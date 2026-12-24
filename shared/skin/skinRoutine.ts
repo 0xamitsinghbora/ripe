@@ -1,8 +1,22 @@
-import { normalizeSkinConcerns, type SkinConcern } from "../domain";
+import { normalizeSkinConcerns, type IndianRegion, type SkinConcern } from "../domain";
 
 export type SkinStepKind = "cleanser" | "treatment" | "moisturiser" | "sunscreen";
 
 export type SkinClimate = "humid" | "dry" | "temperate";
+
+/**
+ * Best-effort default climate hint from profile region until the user overrides it.
+ * Coastal/monsoon regions default to humid; others default to mild/temperate.
+ */
+export function inferSkinClimate(input?: {
+  indianRegion?: IndianRegion;
+  country?: string;
+}): SkinClimate {
+  if (input?.indianRegion === "south" || input?.indianRegion === "east") {
+    return "humid";
+  }
+  return "temperate";
+}
 
 export type SkinToneBand = "very_light" | "light_medium" | "medium" | "deep";
 

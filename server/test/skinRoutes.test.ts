@@ -10,7 +10,9 @@ import type {
 import { SKIN_DERM_LINE } from "../../shared/skin/skinSafety";
 import { createApp } from "../src/app";
 import type { RipeAuth } from "../src/auth/auth";
+import { loadEnv } from "../src/env";
 import type { LookupCache } from "../src/services/cache";
+import { getQuotaSnapshot } from "../src/services/entitlements";
 import type { FoodService } from "../src/services/foods";
 import type { PhotoStore } from "../src/services/photos";
 import { createProgressPhotoStore } from "../src/services/progressPhotos";
@@ -111,7 +113,7 @@ describe("skinRoutes (Phase 2)", () => {
     }
   });
 
-  test("returns retake hint without saving a photo when photoQuality is not ok", async () => {
+  test("returns retake hint without saving a photo or consuming quota when photoQuality is not ok", async () => {
     const env = await makeSkinTestEnv([
       { photoQuality: "dark", summary: "Too dark to read.", redFlags: [] },
     ]);
@@ -127,6 +129,12 @@ describe("skinRoutes (Phase 2)", () => {
       assert.equal(body.checkInId, null);
       assert.equal(body.progressPhotoId, null);
       assert.ok(body.qualityHint && body.qualityHint.length > 0);
+
+      const quota = await getQuotaSnapshot({
+        db: env.db,
+        user: { id: "u_a", email: "a@example.com", name: "Alice", region: "IN", createdAt: new Date() },
+      });
+      assert.equal(quota.used, 0);
     } finally {
       await env.close();
     }
@@ -144,6 +152,7 @@ describe("skinRoutes (Phase 2)", () => {
           unevenTone: "none",
         },
         suggestedConcerns: ["acne", "oily"],
+        confidence: 1.4,
         summary: "Mild shine is visible. You likely have cystic acne. Start tretinoin 0.05%.",
         redFlags: ["deep painful breakouts"],
       },
@@ -163,6 +172,7 @@ describe("skinRoutes (Phase 2)", () => {
       assert.ok(body.checkInId);
       assert.ok(body.progressPhotoId);
       assert.equal(body.escalateToDerm, true);
+      assert.equal(body.confidence, 1);
       assert.equal(body.disclaimer, SKIN_DERM_LINE);
       assert.doesNotMatch(body.summary, /tretinoin|cystic acne/i);
       assert.match(body.summary, /Mild shine/i);
@@ -301,5 +311,19 @@ describe("skinRoutes (Phase 2)", () => {
     } finally {
       await env.close();
     }
+  });
+
+  test("loadEnv rejects PHOTO_STORAGE=s3 without S3_PROGRESS_BUCKET", () => {
+    assert.throws(
+      () =>
+        loadEnv({
+          NODE_ENV: "test",
+          PHOTO_STORAGE: "s3",
+          S3_BUCKET: "ripe-photos",
+          S3_ACCESS_KEY_ID: "key",
+          S3_SECRET_ACCESS_KEY: "secret",
+        }),
+      /S3_PROGRESS_BUCKET/,
+    );
   });
 });

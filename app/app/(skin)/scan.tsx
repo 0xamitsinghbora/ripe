@@ -48,13 +48,7 @@ export default function SkinScanScreen() {
               Photograph the back of a bottle or paste a comma-separated ingredient list. Pasted
               text works completely offline.
             </Text>
-            {!isPaid ? (
-              <ProUpgradeBanner
-                feature="skin"
-                reason="pro"
-                message="Photo label scanning is part of Ripe Pro. Pasting an ingredient list stays free and offline."
-              />
-            ) : scan.isScanning ? (
+            {scan.isScanning ? (
               <View style={styles.loading}>
                 <ActivityIndicator color={color("accent")} />
                 <Text variant="caption" tone="textSecondary">
@@ -124,6 +118,14 @@ export default function SkinScanScreen() {
 
           {scan.error ? <ErrorBanner message={scan.error} /> : null}
           {scan.result ? <SkinIngredientResult analysis={scan.result} /> : null}
+          {!isPaid ? (
+            <ProUpgradeBanner
+              feature="skin"
+              reason="pro"
+              variant="secondary"
+              message="Photo label scanning uses your free preview quota. Pasting an ingredient list stays free and offline."
+            />
+          ) : null}
         </View>
       </ScreenMainScrollView>
     </ScreenMain>

@@ -312,6 +312,10 @@ export const SKIN_PHOTO_SCHEMA = object(
       ["oiliness", "dryness", "visibleBreakouts", "redness", "unevenTone"],
     ),
     suggestedConcerns: arrayOf(enumOf(SKIN_CONCERNS)),
+    confidence: {
+      type: "number",
+      description: "How sure the model is of the photo quality and visible observations, 0-1.",
+    },
     summary: STRING,
     redFlags: STRINGS,
   },

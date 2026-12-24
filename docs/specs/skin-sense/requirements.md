@@ -2,8 +2,7 @@
 
 > **Status:** `Implemented (Phase 1 & Phase 2)`
 > **Origin:** Transferred and expanded from `docs/skin-sense/TODO.md` (photo/condition check-in, skincare routine, product suggestions)
-> **Issue(s):** `ISSUE-0133` (see `docs/issues/TRACKER.md`)
-> **Owner:** Product & Engineering · **Created:** `2026-12-23` · **Last Updated:** `2026-12-23`
+> **Owner:** Product & Engineering · **Created:** `2026-12-23` · **Last Updated:** `2026-12-25`
 > **Related Docs:** [HLD](./hld.md) · [LLD](./lld.md)
 
 ---
@@ -22,7 +21,6 @@
   - Dermatologist teleconsultation booking or marketplace checkout.
   - Standalone separate mobile app (lives inside Ripe).
   - Sponsored/affiliate product rankings that distort safety/evidence ordering.
-  - Formal legal/medical disclaimer review (deferred until pre-launch).
 
 ### Existing Ripe Foundation (Reuse, Do Not Rebuild)
 - `shared/skin/skinFood.ts` — `SKIN_CONCERN_COPY`, `skinFoodFocus()`, `isLiquidMilkFood()`
@@ -117,7 +115,6 @@ Reference baseline targets in [`docs/architecture/HLD.md`](../architecture/HLD.m
 - [x] **Branded product recommendations:** **Allowed (planned for v2)** — v1 ships ingredient specs + product types + budget tiers; keep the data contract & UI ready for curated branded recommendations in v2 (update `SKIN_COACH_RULES` in `shared/skin/skinSafety.ts` when v2 ships).
 - [x] **Progress photo retention:** **Server-stored with NO 7-day expiry** in a dedicated `S3_PROGRESS_BUCKET` (`ripe-progress`) shared by **skin & body progress photos**. Keep the **7-day expiry strictly on `ripe-photos` (meal/diet photos only)**.
 - [x] **Navigation placement:** Moved out of buried Settings into `app/app/(skin)/`, surfaced via a **Skin Sense card on `You`** (`profile.tsx`) + a compact **AM/PM check-off card on `Today`** (`index.tsx`) when ≥1 concern is set (no 5th bottom tab needed right now).
-- [x] **Legal / medical disclaimer review:** **Deferred** — not a blocker for v1 spec or implementation (revisit before public launch if needed).
 
 ---
 

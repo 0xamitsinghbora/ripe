@@ -23,6 +23,8 @@ import {
   offlineCheckInsFromLocalTimeline,
 } from "@/lib/db/repositories/skinTimeline";
 import { manipulateImageToJpeg } from "@/lib/image/manipulateImage";
+import { checkLocalPhotoQuality } from "@/lib/skin/checkLocalPhotoQuality";
+import type { LocalPhotoQualityResult } from "@/lib/skin/photoQuality";
 import { useStoredJson } from "@/lib/storage/mmkv";
 import type {
   SkinCheckInSummary,
@@ -47,15 +49,26 @@ function userMessageForError(err: unknown): string {
   return "Couldn't analyze that photo right now.";
 }
 
+export type SkinQualityWarning = {
+  compressedUri: string;
+  quality: LocalPhotoQualityResult;
+};
+
 /**
  * Manages guided image capture + compression (`<= 1024 px` JPEG),
- * AI photo observation requests, and the user's server-backed check-in timeline.
+ * pre-upload local brightness/blur gating, AI photo observation requests,
+ * and the user's server-backed check-in timeline (with offline delete queue).
  */
-export default function useSkinCheckIn(concerns: readonly SkinConcern[]) {
+export default function useSkinCheckIn(
+  concerns: readonly SkinConcern[],
+  options?: { onRedFlagEscalation?: () => void },
+) {
+  const onRedFlagEscalation = options?.onRedFlagEscalation;
   const [zone, setZone] = useState<SkinPhotoZone>("full_face");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [latest, setLatest] = useState<SkinPhotoAnalysisResponse | null>(null);
+  const [qualityWarning, setQualityWarning] = useState<SkinQualityWarning | null>(null);
   const [history, setHistory] = useState<SkinCheckInSummary[]>([]);
   const [isOfflineHistory, setIsOfflineHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +120,80 @@ export default function useSkinCheckIn(concerns: readonly SkinConcern[]) {
     void loadHistory();
   }, [loadHistory]);
 
+  const uploadCompressedUri = useCallback(
+    async (compressedUri: string) => {
+      setIsAnalyzing(true);
+      setError(null);
+      try {
+        const response = await analyzeSkinPhoto({
+          photoUri: compressedUri,
+          zone,
+          currentConcerns: concerns,
+        });
+        setLatest(response);
+        setQualityWarning(null);
+        trackEvent("skin_photo_checked", {
+          photo_quality: response.photoQuality,
+          escalate_to_derm: response.escalateToDerm,
+        });
+        if (response.escalateToDerm) {
+          onRedFlagEscalation?.();
+        }
+        if (response.checkInId) {
+          upsertSkinLocalTimeline({
+            checkInId: response.checkInId,
+            localUri: compressedUri,
+            zone,
+            createdAt: new Date().toISOString(),
+            summary: response.summary,
+            ...(response.observations ? { observations: response.observations } : {}),
+          });
+          void loadHistory();
+        }
+        return response;
+      } catch (err) {
+        setError(userMessageForError(err));
+        return null;
+      } finally {
+        setIsAnalyzing(false);
+      }
+    },
+    [concerns, loadHistory, onRedFlagEscalation, zone],
+  );
+
+  const analyzeCapturedUri = useCallback(
+    async (rawUri: string, options?: { skipQualityGate?: boolean }) => {
+      setError(null);
+      setQualityWarning(null);
+      setIsAnalyzing(true);
+      try {
+        const compressedUri = await manipulateImageToJpeg(rawUri, {
+          label: "skin-check-in",
+          compress: 0.75,
+          transform: (base, ctx) => {
+            if (base.width <= 1024) return true;
+            ctx.resize({ width: 1024 });
+            return true;
+          },
+        });
+        if (!options?.skipQualityGate) {
+          const quality = await checkLocalPhotoQuality(compressedUri);
+          if (quality.status !== "ok") {
+            setQualityWarning({ compressedUri, quality });
+            return null;
+          }
+        }
+        return await uploadCompressedUri(compressedUri);
+      } catch (err) {
+        setError(userMessageForError(err));
+        return null;
+      } finally {
+        setIsAnalyzing(false);
+      }
+    },
+    [uploadCompressedUri],
+  );
+
   const captureAndAnalyze = useCallback(
     async (source: "camera" | "library") => {
       setError(null);
@@ -130,49 +217,19 @@ export default function useSkinCheckIn(concerns: readonly SkinConcern[]) {
             });
       const uri = picked.canceled ? undefined : picked.assets.at(0)?.uri;
       if (!uri) return null;
-
-      setIsAnalyzing(true);
-      try {
-        const compressedUri = await manipulateImageToJpeg(uri, {
-          label: "skin-check-in",
-          compress: 0.75,
-          transform: (base, ctx) => {
-            if (base.width <= 1024) return true;
-            ctx.resize({ width: 1024 });
-            return true;
-          },
-        });
-        const response = await analyzeSkinPhoto({
-          photoUri: compressedUri,
-          zone,
-          currentConcerns: concerns,
-        });
-        setLatest(response);
-        trackEvent("skin_photo_checked", {
-          photo_quality: response.photoQuality,
-          escalate_to_derm: response.escalateToDerm,
-        });
-        if (response.checkInId) {
-          upsertSkinLocalTimeline({
-            checkInId: response.checkInId,
-            localUri: compressedUri,
-            zone,
-            createdAt: new Date().toISOString(),
-            summary: response.summary,
-            ...(response.observations ? { observations: response.observations } : {}),
-          });
-          void loadHistory();
-        }
-        return response;
-      } catch (err) {
-        setError(userMessageForError(err));
-        return null;
-      } finally {
-        setIsAnalyzing(false);
-      }
+      return analyzeCapturedUri(uri);
     },
-    [concerns, loadHistory, zone],
+    [analyzeCapturedUri],
   );
+
+  const dismissQualityWarning = useCallback(() => {
+    setQualityWarning(null);
+  }, []);
+
+  const proceedWithQualityWarning = useCallback(async () => {
+    if (!qualityWarning) return null;
+    return uploadCompressedUri(qualityWarning.compressedUri);
+  }, [qualityWarning, uploadCompressedUri]);
 
   const removeCheckIn = useCallback(
     async (id: string) => {
@@ -233,10 +290,15 @@ export default function useSkinCheckIn(concerns: readonly SkinConcern[]) {
     isAnalyzing,
     isLoadingHistory,
     latest,
+    qualityWarning,
     history,
+    isOfflineHistory,
     localUriByCheckInId,
     error,
+    analyzeCapturedUri,
     captureAndAnalyze,
+    dismissQualityWarning,
+    proceedWithQualityWarning,
     removeCheckIn,
     removeAllCheckIns,
     refreshHistory: loadHistory,
