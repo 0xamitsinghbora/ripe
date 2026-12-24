@@ -216,13 +216,18 @@ export function unmuteNotificationKind(kind: NotificationKind): void {
  * plan that finishes while they wait on screen needs no ping. Respects the
  * reminders switch and the OS permission.
  */
-export async function notifyNowIfAway(content: { title: string; body: string; url: NotificationRoute }): Promise<void> {
+export async function notifyNowIfAway(content: {
+  title: string;
+  body: string;
+  url: NotificationRoute;
+  data?: Record<string, string>;
+}): Promise<void> {
   if (AppState.currentState === "active") return;
   try {
     if (!getNotificationSettings().enabled || !(await canNotify())) return;
     await ensureChannel();
     await Notifications.scheduleNotificationAsync({
-      content: { title: content.title, body: content.body, data: { url: content.url } },
+      content: { title: content.title, body: content.body, data: { url: content.url, ...content.data } },
       trigger: Platform.OS === "android" ? { channelId: CHANNEL_ID } : null,
     });
   } catch (error) {

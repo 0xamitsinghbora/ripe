@@ -107,7 +107,8 @@ export type NotificationRoute =
   | "/app/(settings)/tape"
   | "/app/(mealPlan)/prep"
   | "/app/(home)/weekly-report"
-  | "/app/(settings)/pro";
+  | "/app/(settings)/pro"
+  | "/app/(share)/intake";
 
 type PlannedNotification = {
   /** Stable for the same reminder, so re-planning leaves it scheduled. */
