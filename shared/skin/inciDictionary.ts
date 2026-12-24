@@ -1,3 +1,5 @@
+import { INCI_DICTIONARY_EXTRA } from "./inciDictionaryExtra";
+
 export type IngredientFlag =
   | "fragrance"
   | "essential_oil"
@@ -24,11 +26,12 @@ export type InciEntry = {
 };
 
 /**
- * Curated offline INCI dictionary covering the most common skincare actives,
- * humectants, barrier lipids, soothing extracts, preservatives, surfactants,
- * fragrances, essential oils, drying alcohols, and maternity-caution ingredients.
+ * Curated offline INCI dictionary (300+ entries) covering common skincare
+ * actives, humectants, barrier lipids, peptides, amino acids, botanicals,
+ * soothing extracts, preservatives, surfactants, UV filters, fragrances,
+ * essential oils, drying alcohols, and maternity-caution ingredients.
  */
-export const INCI_DICTIONARY: readonly InciEntry[] = [
+const INCI_DICTIONARY_CORE: readonly InciEntry[] = [
   // Solvents & Bases
   { key: "aqua", name: "Water (Aqua)", role: "Solvent", aliases: ["water", "eau", "purified water"] },
   { key: "glycerin", name: "Glycerin", role: "Humectant", aliases: ["glycerol", "vegetable glycerin"], flags: ["barrier_support"] },
@@ -222,4 +225,9 @@ export const INCI_DICTIONARY: readonly InciEntry[] = [
   { key: "mica", name: "Mica", role: "Mineral tint / Shimmer" },
   { key: "iron oxides", name: "Iron Oxides", role: "Mineral pigment", aliases: ["ci 77491", "ci 77492", "ci 77499"] },
   { key: "silica", name: "Silica", role: "Oil-absorbing powder" },
+];
+
+export const INCI_DICTIONARY: readonly InciEntry[] = [
+  ...INCI_DICTIONARY_CORE,
+  ...INCI_DICTIONARY_EXTRA,
 ];

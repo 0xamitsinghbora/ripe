@@ -9,13 +9,15 @@ export function isPhotoPose(value: string | undefined): value is PhotoPose {
   return value !== undefined && (PHOTO_POSES as readonly string[]).includes(value);
 }
 
-/** A progress photo. Kept on this phone only: never uploaded or synced. */
+/** A progress photo, saved locally for instant viewing and automatically backed up to `ripe-progress`. */
 export type ProgressPhoto = {
   id: string;
   takenAt: number;
   pose: PhotoPose;
   /** Local file URI in app storage. */
   uri: string;
+  /** Server `progress_photos.id` once automatically backed up. */
+  remoteId?: string;
   /** Weight that day, when one was logged, for the compare caption. */
   weightKg?: number;
 };
@@ -75,6 +77,34 @@ export function weightForPhoto(weighIns: readonly { at: number; kg: number }[], 
   const recent = weighIns.filter((w) => w.at <= now && now - w.at <= PHOTO_WEIGHT_MAX_AGE_DAYS * DAY_MS);
   if (recent.length === 0) return undefined;
   return recent.reduce((a, b) => (b.at > a.at ? b : a)).kg;
+}
+
+/**
+ * Pure merge helper: appends remote progress photos not already indexed locally
+ * (matched by `remoteId`). Remote photos have `uri: ""` and stream securely
+ * via `/v1/progress-photos/:id`.
+ */
+export function mergeRemoteProgressPhotos(
+  local: readonly ProgressPhoto[],
+  remote: readonly { id: string; kind: "skin" | "body"; createdAt: string }[],
+): ProgressPhoto[] {
+  const seenRemote = new Set(local.map((p) => p.remoteId).filter((id): id is string => Boolean(id)));
+  const additions: ProgressPhoto[] = [];
+  for (const item of remote) {
+    if (!item.id || seenRemote.has(item.id)) continue;
+    const takenAt = Date.parse(item.createdAt);
+    if (!Number.isFinite(takenAt)) continue;
+    seenRemote.add(item.id);
+    additions.push({
+      id: `remote-${item.id}`,
+      takenAt,
+      pose: item.kind === "skin" ? "face" : "front",
+      uri: "",
+      remoteId: item.id,
+    });
+  }
+  if (additions.length === 0) return [...local];
+  return [...local, ...additions].sort((a, b) => a.takenAt - b.takenAt);
 }
 
 /** True when a new photo is worth suggesting: none yet, or the last is 2 weeks old. */

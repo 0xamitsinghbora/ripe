@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { INCI_DICTIONARY } from "./inciDictionary";
 import { analyzeIngredients, parseIngredientList } from "./ingredients";
 
 void test("parseIngredientList handles labels, newlines, semicolons, and duplicates", () => {
@@ -91,4 +92,17 @@ void test("analyzeIngredients flags comedogenic oils for acne-prone skin", () =>
   });
   assert.equal(res.overallCaution, "moderate");
   assert.ok(res.items.some((i) => i.flags.includes("comedogenic_risk")));
+});
+
+void test("INCI dictionary has at least 300 unique entries and honors fragranceFree preference", () => {
+  assert.ok(INCI_DICTIONARY.length >= 300, `Expected >= 300 entries, got ${INCI_DICTIONARY.length}`);
+  const keys = INCI_DICTIONARY.map((e) => e.key);
+  assert.equal(new Set(keys).size, keys.length, "INCI dictionary keys must be unique");
+
+  const res = analyzeIngredients({
+    rawText: "Aqua, Glycerin, Fragrance (Parfum)",
+    fragranceFree: true,
+  });
+  assert.equal(res.overallCaution, "high");
+  assert.ok(res.warnings.some((w) => /fragrance-free/i.test(w)));
 });

@@ -2,11 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useOnboardingContext } from "@/context/OnboardingContext";
 import { isAnalyticsOptedOut, trackEvent } from "@/lib/analytics";
 import { planSteps, resolveStep, revealStep, type OnboardingStepType } from "./planSteps";
-import OnboardingConsent, { ConsentFooter } from "./steps/basics/OnboardingConsent";
 import OnboardingWelcome, { HaveAccountButton } from "./steps/basics/OnboardingWelcome";
 import OnboardingReminders, { RemindersFooter } from "./steps/end/OnboardingReminders";
-import OnboardingSave, { NotNowFooter } from "./steps/end/OnboardingSave";
-import { isSignedIn } from "@/lib/auth/authClient";
 import { sectionForStep } from "@/lib/onboarding/sections";
 import { useRouter } from "expo-router";
 import OnboardingSectionLayout from "./OnboardingSectionLayout";
@@ -33,15 +30,6 @@ const steps: OnboardingStepType[] = [
     nextLabel: "Get started",
     below: <HaveAccountButton />,
   },
-  {
-    // Before the first health question. Only "I agree" moves on.
-    screen: <OnboardingConsent key="consent" />,
-    completed: ({ data }) => data.healthConsentAt !== undefined,
-    skip: () => false,
-    showHeader: true,
-    scrollView: true,
-    footer: <ConsentFooter />,
-  },
   ...planSteps,
   revealStep,
   {
@@ -51,14 +39,6 @@ const steps: OnboardingStepType[] = [
     showHeader: true,
     scrollView: true,
     footer: <RemindersFooter />,
-  },
-  {
-    screen: <OnboardingSave key="save" />,
-    completed: () => true,
-    skip: () => isSignedIn(),
-    showHeader: true,
-    scrollView: true,
-    footer: <NotNowFooter />,
   },
 ];
 
@@ -78,7 +58,7 @@ export default function Onboarding() {
   const [isCompletingOnboarding, setIsCompletingOnboarding] = useState(false);
 
   useEffect(() => {
-    // The first steps come before the question, so most people start at the third.
+    // The first step comes before the questions, so most people start at the second.
     if (!startedTrackedRef.current && !isAnalyticsOptedOut()) {
       startedTrackedRef.current = true;
       trackEvent("onboarding_started", { step_count: steps.length });
@@ -91,7 +71,6 @@ export default function Onboarding() {
   const isNextDisabled =
     !isCurrentStepComplete || context.hasInvalidInput || isCompletingOnboarding;
 
-  const isLastStep = step === steps.length - 1;
   const isFirstStep = step === 0;
 
   const handleCompleteOnboarding = useCallback(() => {
@@ -133,7 +112,6 @@ export default function Onboarding() {
       motivations: data.motivations ?? [],
       eventDate: data.eventDate,
       weighedAt: data.weighedAt,
-      healthConsentAt: data.healthConsentAt,
       goalOption: data.goalOption,
       lifestyleConditions: data.lifestyleConditions,
       skinConcerns: data.skinConcerns,
@@ -264,13 +242,11 @@ export default function Onboarding() {
     };
   }, [isAndroid, isFirstStep]);
 
-  // Not on the last step: signing in there makes it one to skip, and the step
-  // itself decides what follows (a restored backup must not be saved over).
   useEffect(() => {
-    if (!isLastStep && currentStep?.skip(context)) {
+    if (currentStep?.skip(context)) {
       handleNext();
     }
-  }, [context, currentStep, handleNext, isLastStep]);
+  }, [context, currentStep, handleNext]);
 
   return (
     <OnboardingAdvanceProvider value={advance}>

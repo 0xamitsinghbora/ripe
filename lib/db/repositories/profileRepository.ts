@@ -50,12 +50,6 @@ export function updateProfileData(data: ProfileData): void {
   saveProfile({ ...profile, data });
 }
 
-/** They agreed to Ripe using their health details. */
-export function saveHealthConsent(now = Date.now()): void {
-  const { data } = getProfile();
-  if (data) updateProfileData({ ...data, healthConsentAt: now });
-}
-
 /** The profile a new plan would give, without saving it: what `completeOnboarding` saves. */
 export function planProfileFor(
   profile: Profile,

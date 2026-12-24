@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import { format } from "date-fns";
 
 import Text from "@/components/ui/Text";
+import { progressPhotoSource } from "@/lib/api/client";
 import type { ProgressPhoto } from "@/lib/progress/progressPhotos";
 import { haptic } from "@/lib/ui/haptics";
 import { radius, space } from "@/lib/ui/tokens";
@@ -49,7 +50,13 @@ export default function PhotoStrip({ photos, shownIds, onPick, onDelete }: Props
               }}
               style={[styles.thumb, { borderColor: shown ? color("accent") : color("border") }]}
             >
-              <Image source={{ uri: photo.uri }} style={styles.image} contentFit="cover" />
+              {photo.uri || photo.remoteId ? (
+                <Image
+                  source={photo.uri ? { uri: photo.uri } : progressPhotoSource(photo.remoteId ?? "")}
+                  style={styles.image}
+                  contentFit="cover"
+                />
+              ) : null}
             </Pressable>
           );
         })}

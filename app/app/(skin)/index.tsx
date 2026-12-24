@@ -4,6 +4,8 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ProUpgradeBanner } from "@/components/pricing/ProUpgradeBanner";
 import SkinConcernPicker from "@/components/skin/SkinConcernPicker";
+import SkinCycleCard from "@/components/skin/SkinCycleCard";
+import SkinOwnedProductsCard from "@/components/skin/SkinOwnedProductsCard";
 import SkinProductSuggestions from "@/components/skin/SkinProductSuggestions";
 import SkinRoutineCard from "@/components/skin/SkinRoutineCard";
 import Button from "@/components/ui/Button";
@@ -19,12 +21,19 @@ import useSkin from "@/lib/skin/useSkin";
 import useSkinRoutineTracker from "@/lib/skin/useSkinRoutineTracker";
 import { space } from "@/lib/ui/tokens";
 import { SKIN_CONCERN_COPY } from "@/shared/skin/skinFood";
-import type { SkinClimate } from "@/shared/skin/skinRoutine";
+import type { SkinClimate, SkinToneBand } from "@/shared/skin/skinRoutine";
 
 const CLIMATE_OPTIONS: readonly { value: SkinClimate; label: string }[] = [
   { value: "humid", label: "Humid" },
   { value: "temperate", label: "Mild" },
   { value: "dry", label: "Dry" },
+];
+
+const TONE_OPTIONS: readonly { value: SkinToneBand; label: string }[] = [
+  { value: "very_light", label: "Fair" },
+  { value: "light_medium", label: "Light-Med" },
+  { value: "medium", label: "Medium" },
+  { value: "deep", label: "Deep" },
 ];
 
 /**
@@ -41,11 +50,14 @@ export default function SkinHubScreen() {
     concerns,
     maternity,
     extras,
+    ownedProducts,
     focus,
     routine,
     productSpecs,
     saveConcerns,
     updateExtras,
+    saveOwnedProduct,
+    removeOwnedProduct,
     resumeActives,
   } = useSkin();
   const tracker = useSkinRoutineTracker({
@@ -53,6 +65,8 @@ export default function SkinHubScreen() {
     routine,
     maternity,
     climate: extras.climate,
+    toneBand: extras.toneBand,
+    fragranceFree: extras.fragranceFree,
   });
   const [isEditing, setIsEditing] = useState(false);
 
@@ -74,6 +88,7 @@ export default function SkinHubScreen() {
                 {isPaid ? " and track a simple AM/PM routine." : "."}
               </Text>
               <Button
+                variant={isPaid ? "primary" : "secondary"}
                 onPress={() => {
                   setIsEditing(true);
                 }}
@@ -149,6 +164,41 @@ export default function SkinHubScreen() {
                   ))}
                 </View>
               </View>
+              <View style={styles.prefBlock}>
+                <Text variant="caption" tone="textSecondary">
+                  Tone (for SPF finish)
+                </Text>
+                <View style={styles.chips}>
+                  {TONE_OPTIONS.map((option) => (
+                    <Chip
+                      key={option.value}
+                      compact
+                      label={option.label}
+                      selected={extras.toneBand === option.value}
+                      accessibilityRole="radio"
+                      onPress={() => {
+                        updateExtras({
+                          toneBand: extras.toneBand === option.value ? undefined : option.value,
+                        });
+                      }}
+                    />
+                  ))}
+                </View>
+              </View>
+              <View style={styles.climateRow}>
+                <Text variant="caption" tone="textSecondary">
+                  Fragrance
+                </Text>
+                <Chip
+                  compact
+                  label={extras.fragranceFree ? "Fragrance-free only" : "Any"}
+                  selected={Boolean(extras.fragranceFree)}
+                  accessibilityRole="checkbox"
+                  onPress={() => {
+                    updateExtras({ fragranceFree: !extras.fragranceFree });
+                  }}
+                />
+              </View>
             </Surface>
           )}
 
@@ -177,6 +227,7 @@ export default function SkinHubScreen() {
 
           {concerns.length > 0 ? (
             <>
+              <SkinCycleCard concerns={concerns} />
               {isPaid ? (
                 <>
                   <SkinRoutineCard
@@ -184,9 +235,15 @@ export default function SkinHubScreen() {
                     todayLog={tracker.todayLog}
                     streak={tracker.streak}
                     consistentDays7d={tracker.consistentDays7d}
+                    reactions={tracker.reactions}
                     onToggleStep={tracker.toggleStep}
                     onReportReaction={tracker.reportReaction}
                     onResumeActives={resumeActives}
+                  />
+                  <SkinOwnedProductsCard
+                    ownedProducts={ownedProducts}
+                    onAdd={saveOwnedProduct}
+                    onRemove={removeOwnedProduct}
                   />
                   <SkinProductSuggestions
                     specs={productSpecs}
@@ -243,6 +300,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: space.sm,
+    paddingTop: space.xs,
+  },
+  prefBlock: {
+    gap: space.xs,
     paddingTop: space.xs,
   },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.xs },

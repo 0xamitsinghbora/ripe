@@ -5,6 +5,7 @@ import { CameraIcon } from "lucide-react-native";
 
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
+import { progressPhotoSource } from "@/lib/api/client";
 import { compareCaption, type ProgressPhoto } from "@/lib/progress/progressPhotos";
 import { radius, space } from "@/lib/ui/tokens";
 import useColors from "@/lib/ui/useColors";
@@ -48,8 +49,13 @@ export default function PhotoCompare({ before, after, activeSlot, onSlotPress }:
             { backgroundColor: color("fill"), borderColor: active ? color("accent") : color("surface") },
           ]}
         >
-          {photo ? (
-            <Image source={{ uri: photo.uri }} style={styles.image} contentFit="cover" transition={150} />
+          {photo && (photo.uri || photo.remoteId) ? (
+            <Image
+              source={photo.uri ? { uri: photo.uri } : progressPhotoSource(photo.remoteId ?? "")}
+              style={styles.image}
+              contentFit="cover"
+              transition={150}
+            />
           ) : (
             <CameraIcon size={28} color={color("textTertiary")} />
           )}

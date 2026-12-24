@@ -27,6 +27,7 @@
     "ops:down": "docker compose --profile ops --profile ops-agent down",
     "eval:llm": "tsx evals/run.ts",
     "eval:photos": "npm --prefix server run eval:photos",
+    "eval:skin": "tsx server/scripts/eval-skin/run.ts",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "stack:up": "docker compose up -d postgres valkey s3 s3-init",

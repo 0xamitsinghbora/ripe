@@ -1,5 +1,5 @@
 import { normalizeSkinConcerns, type SkinConcern } from "../domain";
-import type { SkinClimate, SkinStepKind } from "./skinRoutine";
+import type { SkinClimate, SkinStepKind, SkinToneBand } from "./skinRoutine";
 
 export type SkinBudgetTier = "budget" | "mid" | "premium";
 
@@ -52,7 +52,12 @@ const BUDGET_RANGES: Record<SkinStepKind, Record<SkinBudgetTier, string>> = {
  */
 export function productSpecsFor(
   raw: readonly SkinConcern[] | undefined,
-  options?: { maternity?: boolean; climate?: SkinClimate },
+  options?: {
+    maternity?: boolean;
+    climate?: SkinClimate;
+    toneBand?: SkinToneBand;
+    fragranceFree?: boolean;
+  },
 ): SkinProductSpec[] {
   const concerns = normalizeSkinConcerns(raw);
   const has = (c: SkinConcern) => concerns.includes(c);
@@ -64,17 +69,19 @@ export function productSpecsFor(
   const isDull = has("dull");
   const isHumid = options?.climate === "humid";
   const isMaternity = options?.maternity === true;
+  const preferFragranceFree = isSensitive || options?.fragranceFree === true;
+  const isDeepTone = options?.toneBand === "deep";
 
   const cleanser: SkinProductSpec = {
     stepKind: "cleanser",
     title: "Cleanser",
     texture: isDry && !isOily ? "Non-foaming lotion or cream" : isSensitive ? "Mild soap-free gel/lotion" : "Gentle gel or light foam",
-    lookFor: isSensitive
+    lookFor: preferFragranceFree
       ? ["Fragrance-free", "pH balanced (5–6)", "Glycerin or oat extract"]
       : isAcne || isOily
         ? ["Mild surfactants (coco-glucoside)", "Glycerin", "Non-stripping finish"]
         : ["Glycerin", "Ceramides or panthenol", "Soap-free base"],
-    avoid: isSensitive
+    avoid: preferFragranceFree
       ? ["Fragrance / parfum", "Essential oils", "Harsh sulfates (SLS)", "Menthol"]
       : ["Physical walnut/apricot scrubs", "Squeaky-tight finish", "Strong alcohol"],
     budgetHint: BUDGET_RANGES.cleanser,
@@ -132,12 +139,16 @@ export function productSpecsFor(
       : isDry
         ? "Hydrating cream or fluid SPF"
         : "Comfortable fluid SPF for daily wear",
-    lookFor: isSensitive
-      ? ["Broad spectrum SPF 30–50 PA++++", "Fragrance-free", "Mineral (zinc oxide) if chemical stings"]
-      : ["Broad spectrum SPF 30–50 PA++++", "Modern UVA+UVB filters", "Easy 2-finger application"],
-    avoid: isSensitive
+    lookFor: preferFragranceFree
+      ? ["Broad spectrum SPF 30–50 PA++++", "Fragrance-free", ...(isDeepTone ? ["Invisible/sheer finish (no cast)"] : ["Mineral (zinc oxide) if chemical stings"])]
+      : [
+          "Broad spectrum SPF 30–50 PA++++",
+          ...(isDeepTone ? ["Invisible gel/fluid (no white cast)"] : ["Modern UVA+UVB filters"]),
+          "Easy 2-finger application",
+        ],
+    avoid: preferFragranceFree
       ? ["Added perfume / citrus oils", "Drying alcohol", "Low SPF (<30)"]
-      : ["Low SPF (<30)", "Heavy whitening finish you skip applying"],
+      : ["Low SPF (<30)", "Heavy white cast you skip applying"],
     budgetHint: BUDGET_RANGES.sunscreen,
   };
 

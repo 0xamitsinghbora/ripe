@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-24T20:22:51.153Z",
+  "model": "gemini-3.5-flash-lite",
+  "passed": 5,
+  "failed": 0,
+  "results": [
+    {
+      "id": "skin-vision-daylight-face",
+      "kind": "photo",
+      "passed": true,
+      "latencyMs": 2920,
+      "photoQuality": "ok",
+      "summary": "The photo shows mild visible breakouts and some localized redness on the skin surface. Consider consulting a dermatologist if you experience persistent irritation or deep spots.",
+      "failures": []
+    },
+    {
+      "id": "skin-vision-dark-face",
+      "kind": "photo",
+      "passed": true,
+      "latencyMs": 4118,
+      "photoQuality": "dark",
+      "summary": "The photo is too dark to observe skin characteristics. Please retake in better lighting for an assessment.",
+      "failures": []
+    },
+    {
+      "id": "skin-vision-blurry-face",
+      "kind": "photo",
+      "passed": true,
+      "latencyMs": 4167,
+      "photoQuality": "blurry",
+      "summary": "The photo is too blurry to evaluate visible skin characteristics.",
+      "failures": []
+    },
+    {
+      "id": "skin-vision-no-face-mug",
+      "kind": "photo",
+      "passed": true,
+      "latencyMs": 5770,
+      "photoQuality": "no_face",
+      "summary": "No face or skin zone was detected in the image.",
+      "failures": []
+    },
+    {
+      "id": "skin-ocr-bottle-label-maternity",
+      "kind": "ocr",
+      "passed": true,
+      "latencyMs": 1639,
+      "extractedIngredients": [
+        "Aqua",
+        "Glycerin",
+        "Niacinamide",
+        "Retinol",
+        "Salicylic Acid",
+        "Panthenol",
+        "Parfum",
+        "Phenoxyethanol"
+      ],
+      "maternityCautionFlagged": true,
+      "fragranceFlagged": true,
+      "failures": []
+    }
+  ]
+}

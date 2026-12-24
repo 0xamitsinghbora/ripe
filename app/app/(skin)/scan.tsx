@@ -1,5 +1,6 @@
 import { CameraIcon, ImageIcon } from "lucide-react-native";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ProUpgradeBanner } from "@/components/pricing/ProUpgradeBanner";
 import SkinIngredientResult from "@/components/skin/SkinIngredientResult";
 import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
@@ -8,6 +9,7 @@ import { ScreenMain, ScreenMainScrollView } from "@/components/ui/screen/ScreenM
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
 import TextInput from "@/components/ui/TextInput";
+import { useEntitlementState } from "@/lib/pricing/entitlementStore";
 import useSkin from "@/lib/skin/useSkin";
 import useSkinScan from "@/lib/skin/useSkinScan";
 import { space } from "@/lib/ui/tokens";
@@ -22,11 +24,19 @@ const SAMPLE_INCI =
  */
 export default function SkinScanScreen() {
   const { color } = useColors();
-  const { concerns, maternity, routine } = useSkin();
+  const { isPaid } = useEntitlementState();
+  const { concerns, maternity, extras, ownedProducts, routine } = useSkin();
+  const combinedActiveKeys = [
+    ...new Set([
+      ...routine.activeKeys,
+      ...ownedProducts.map((p) => p.activeKey).filter((k): k is string => Boolean(k)),
+    ]),
+  ];
   const scan = useSkinScan({
     concerns,
     maternity,
-    routineActiveKeys: routine.activeKeys,
+    fragranceFree: extras.fragranceFree,
+    routineActiveKeys: combinedActiveKeys,
   });
 
   return (
@@ -38,7 +48,13 @@ export default function SkinScanScreen() {
               Photograph the back of a bottle or paste a comma-separated ingredient list. Pasted
               text works completely offline.
             </Text>
-            {scan.isScanning ? (
+            {!isPaid ? (
+              <ProUpgradeBanner
+                feature="skin"
+                reason="pro"
+                message="Photo label scanning is part of Ripe Pro. Pasting an ingredient list stays free and offline."
+              />
+            ) : scan.isScanning ? (
               <View style={styles.loading}>
                 <ActivityIndicator color={color("accent")} />
                 <Text variant="caption" tone="textSecondary">

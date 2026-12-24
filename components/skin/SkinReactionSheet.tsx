@@ -1,15 +1,17 @@
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Choice from "@/components/ui/Choice";
 import ModalHeader from "@/components/ui/ModalHeader";
 import ModalSheet from "@/components/ui/ModalSheet";
 import Text from "@/components/ui/Text";
+import TextInput from "@/components/ui/TextInput";
 import { space } from "@/lib/ui/tokens";
 import type { SkinReactionKind } from "@/shared/skin/skinRoutine";
 
 type Props = {
   visible: boolean;
   onClose: () => void;
-  onSelect: (kind: SkinReactionKind) => void;
+  onSelect: (kind: SkinReactionKind, note?: string) => void;
 };
 
 const REACTION_OPTIONS: readonly { kind: SkinReactionKind; title: string; subtitle: string }[] = [
@@ -21,12 +23,26 @@ const REACTION_OPTIONS: readonly { kind: SkinReactionKind; title: string; subtit
 
 /** Bottom sheet for reporting skin irritation and stepping down active treatments safely. */
 export default function SkinReactionSheet({ visible, onClose, onSelect }: Props) {
+  const [note, setNote] = useState("");
+
+  const handleClose = () => {
+    setNote("");
+    onClose();
+  };
+
   return (
-    <ModalSheet visible={visible} onClose={onClose} style={styles.sheet}>
-      <ModalHeader title="Report a reaction" onClose={onClose} />
+    <ModalSheet visible={visible} onClose={handleClose} style={styles.sheet}>
+      <ModalHeader title="Report a reaction" onClose={handleClose} />
       <Text variant="subhead" tone="textSecondary">
         Pick what feels off. We will pause your most recent active right away so your skin can settle.
       </Text>
+      <TextInput
+        label="Optional note"
+        value={note}
+        onChangeText={setNote}
+        placeholder="e.g. Stung around cheeks after wash"
+        maxLength={160}
+      />
       <View style={styles.list}>
         {REACTION_OPTIONS.map((option) => (
           <Choice
@@ -35,7 +51,8 @@ export default function SkinReactionSheet({ visible, onClose, onSelect }: Props)
             subtitle={option.subtitle}
             selected={false}
             onPress={() => {
-              onSelect(option.kind);
+              onSelect(option.kind, note.trim() || undefined);
+              setNote("");
               onClose();
             }}
           />

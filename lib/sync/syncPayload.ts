@@ -23,6 +23,14 @@ export const SYNCED_STORAGE_KEYS = [
   "time_format_preference",
 ] as const;
 
+const SKIN_SYNC_KEYS = [
+  "skin_routine_logs_v1",
+  "skin_owned_products_v1",
+  "skin_reactions_v1",
+  "skin_paused_actives_v1",
+  "skin_profile_extras_v1",
+] as const;
+
 const USER_LOCAL_ONLY_KEYS = [
   "coach.thread",
   "workout_active_session",
@@ -40,6 +48,8 @@ const USER_LOCAL_ONLY_KEYS = [
   "meal_prep_ticks",
   "travel_home_meal_backup",
   "travel_home_workout_backup",
+  ...SKIN_SYNC_KEYS,
+  "skin_local_timeline_v1",
   "pricing.entitlement_cache",
   "pricing.local_ai_usage",
   LAST_RECALIBRATE_KEY,
@@ -181,6 +191,11 @@ export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => strin
   const mealPlan = readJsonSafe(store, "active_meal_plan");
   const workoutPlan = readJsonSafe(store, "active_workout_plan");
   const foodMemory = readJsonSafe(store, "food_memory");
+  const skinRoutineLogs = readJsonSafe(store, "skin_routine_logs_v1");
+  const skinOwnedProducts = readJsonSafe(store, "skin_owned_products_v1");
+  const skinReactions = readJsonSafe(store, "skin_reactions_v1");
+  const skinPausedActives = readJsonSafe(store, "skin_paused_actives_v1");
+  const skinProfileExtras = readJsonSafe(store, "skin_profile_extras_v1");
   const { hydrationLogs, planLogs, dailyInputs } = readAllPrefixedJson(store);
 
   const firstDay = store.getString("first_day_of_week_preference");
@@ -209,6 +224,11 @@ export function buildSyncPayload(store: StorageLike & { getAllKeys?: () => strin
       ...(firstDay ? { firstDayOfWeek: firstDay } : {}),
       ...(timeFormat ? { timeFormat } : {}),
       ...(foodMemory !== undefined ? { foodMemory } : {}),
+      ...(skinRoutineLogs !== undefined ? { skinRoutineLogs } : {}),
+      ...(skinOwnedProducts !== undefined ? { skinOwnedProducts } : {}),
+      ...(skinReactions !== undefined ? { skinReactions } : {}),
+      ...(skinPausedActives !== undefined ? { skinPausedActives } : {}),
+      ...(skinProfileExtras !== undefined ? { skinProfileExtras } : {}),
       ...(hydrationLogs !== undefined ? { hydrationLogs } : {}),
       ...(planLogs !== undefined ? { planLogs } : {}),
     },
@@ -254,6 +274,10 @@ export function buildDeltaSyncPayload(
   }
   const foodMemoryRaw = store.getString("food_memory");
   rawParts.push(foodMemoryRaw ? `${foodMemoryRaw.length}:${fnv1a32(foodMemoryRaw)}` : "0");
+  for (const skinKey of SKIN_SYNC_KEYS) {
+    const raw = store.getString(skinKey);
+    rawParts.push(raw ? `${raw.length}:${fnv1a32(raw)}` : "0");
+  }
   if (typeof store.getAllKeys === "function") {
     let prefixHash = 2166136261;
     let prefixCount = 0;
@@ -341,12 +365,32 @@ export function applySyncPayload(store: StorageLike, remote: SyncStateResponse):
       firstDayOfWeek?: string;
       timeFormat?: string;
       foodMemory?: unknown;
+      skinRoutineLogs?: Record<string, unknown>;
+      skinOwnedProducts?: unknown;
+      skinReactions?: unknown;
+      skinPausedActives?: unknown;
+      skinProfileExtras?: unknown;
       hydrationLogs?: Record<string, unknown>;
       planLogs?: Record<string, unknown>;
     };
     if (s.firstDayOfWeek) store.set("first_day_of_week_preference", s.firstDayOfWeek);
     if (s.timeFormat) store.set("time_format_preference", s.timeFormat);
     if (s.foodMemory !== undefined) store.set("food_memory", JSON.stringify(s.foodMemory));
+    if (s.skinRoutineLogs && typeof s.skinRoutineLogs === "object" && !Array.isArray(s.skinRoutineLogs)) {
+      store.set("skin_routine_logs_v1", JSON.stringify(s.skinRoutineLogs));
+    }
+    if (Array.isArray(s.skinOwnedProducts)) {
+      store.set("skin_owned_products_v1", JSON.stringify(s.skinOwnedProducts));
+    }
+    if (Array.isArray(s.skinReactions)) {
+      store.set("skin_reactions_v1", JSON.stringify(s.skinReactions));
+    }
+    if (Array.isArray(s.skinPausedActives)) {
+      store.set("skin_paused_actives_v1", JSON.stringify(s.skinPausedActives));
+    }
+    if (s.skinProfileExtras && typeof s.skinProfileExtras === "object" && !Array.isArray(s.skinProfileExtras)) {
+      store.set("skin_profile_extras_v1", JSON.stringify(s.skinProfileExtras));
+    }
     if (s.hydrationLogs && typeof s.hydrationLogs === "object") {
       for (const [k, v] of Object.entries(s.hydrationLogs)) {
         if (k.startsWith("hydration_log_") && v !== undefined) store.set(k, JSON.stringify(v));

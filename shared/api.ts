@@ -1049,6 +1049,20 @@ export type SkinCheckInsResponse = {
   checkIns: SkinCheckInSummary[];
 };
 
+export type ProgressPhotoKind = "skin" | "body";
+
+export type ProgressPhotoSummary = {
+  id: string;
+  kind: ProgressPhotoKind;
+  contentType: string;
+  bytes: number;
+  createdAt: string;
+};
+
+export type ProgressPhotosListResponse = {
+  photos: ProgressPhotoSummary[];
+};
+
 export type { SkinIngredientAnalysisResponse } from "./skin/ingredients";
 
 // --- Shared Workout Import & Debunk -------------------------------------------

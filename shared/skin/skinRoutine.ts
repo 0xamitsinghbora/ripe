@@ -40,6 +40,8 @@ export type SkinRoutine = {
 export type SkinRoutineOptions = {
   maternity?: boolean;
   climate?: SkinClimate;
+  toneBand?: SkinToneBand;
+  fragranceFree?: boolean;
   ownedProducts?: readonly SkinOwnedProduct[];
   /** Active keys temporarily paused after an irritation/reaction log. */
   pausedActives?: readonly string[];
@@ -77,6 +79,9 @@ const MATERNITY_NOTE = "Check any product with your doctor while pregnant or bre
 const COMBO_NOTE = "Use a richer cream on dry patches.";
 const HUMID_NOTE = "In humid weather, lighter gel textures help avoid heaviness.";
 const DRY_CLIMATE_NOTE = "In dry weather, apply moisturiser on slightly damp skin.";
+const DEEP_TONE_SPF_NOTE =
+  "Sheer, invisible gel/fluid SPF avoids heavy cast and helps keep uneven marks from darkening.";
+const FRAGRANCE_FREE_NOTE = "Stick to fragrance-free picks across every step to lower irritation risk.";
 const STEPPED_DOWN_NOTE =
   "Actives paused so your skin barrier can calm down. Restart one gently only when irritation clears.";
 
@@ -380,6 +385,8 @@ export function skinRoutine(
   if (isCombination) notes.push(COMBO_NOTE);
   if (climate === "humid") notes.push(HUMID_NOTE);
   if (climate === "dry") notes.push(DRY_CLIMATE_NOTE);
+  if (options?.toneBand === "deep") notes.push(DEEP_TONE_SPF_NOTE);
+  if (options?.fragranceFree && !isGentle) notes.push(FRAGRANCE_FREE_NOTE);
   if (isMaternity) notes.push(MATERNITY_NOTE);
   notes.push(...ALWAYS_NOTES);
 

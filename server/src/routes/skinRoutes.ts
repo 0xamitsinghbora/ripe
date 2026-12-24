@@ -30,9 +30,13 @@ import { first, one } from "../db/client";
 import { skinCheckIns } from "../db/schema";
 import { ApiError, readJson } from "../http";
 import { MAX_PHOTO_BYTES } from "../services/photos";
+import {
+  hasValidImageMagicBytes,
+  registerProgressPhotoRoutes,
+  UUID_RE,
+} from "./progressPhotoRoutes";
 import type { AppRouteContext } from "./routeContext";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALID_ZONES = new Set<SkinPhotoZone>(["full_face", "cheeks", "forehead", "chin", "other"]);
 const VALID_QUALITY = new Set<SkinPhotoQuality>(["ok", "dark", "blurry", "no_face", "occluded"]);
 const VALID_BANDS = new Set<SkinObservationBand>(["none", "mild", "moderate", "noticeable"]);
@@ -48,39 +52,9 @@ const IngredientTextSchema = z.object({
   rawText: z.string().trim().min(1).max(4000),
   concerns: z.array(z.enum(SKIN_CONCERNS)).max(10).optional(),
   maternity: z.boolean().optional(),
+  fragranceFree: z.boolean().optional(),
   routineActiveKeys: z.array(z.string().max(48)).max(10).optional(),
 });
-
-function hasValidImageMagicBytes(bytes: Uint8Array, mime: string): boolean {
-  if (bytes.byteLength < 12) return false;
-  if (mime === "image/jpeg") {
-    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  }
-  if (mime === "image/png") {
-    return (
-      bytes[0] === 0x89 &&
-      bytes[1] === 0x50 &&
-      bytes[2] === 0x4e &&
-      bytes[3] === 0x47
-    );
-  }
-  if (mime === "image/gif") {
-    return bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46;
-  }
-  if (mime === "image/webp") {
-    return (
-      bytes[0] === 0x52 &&
-      bytes[1] === 0x49 &&
-      bytes[2] === 0x46 &&
-      bytes[3] === 0x46 &&
-      bytes[8] === 0x57 &&
-      bytes[9] === 0x45 &&
-      bytes[10] === 0x42 &&
-      bytes[11] === 0x50
-    );
-  }
-  return false;
-}
 
 function asBand(value: unknown): SkinObservationBand {
   return typeof value === "string" && VALID_BANDS.has(value as SkinObservationBand)
@@ -157,6 +131,7 @@ export function registerSkinRoutes(app: Hono, ctx: AppRouteContext) {
           : "ok";
 
       if (photoQuality !== "ok") {
+        // Photo is not persisted on poor quality; AI quota remains counted because Gemini ran.
         const qualityHint =
           typeof rawReply.qualityHint === "string" && rawReply.qualityHint.trim()
             ? rawReply.qualityHint.trim().slice(0, 200)
@@ -240,12 +215,16 @@ export function registerSkinRoutes(app: Hono, ctx: AppRouteContext) {
         if (!(photo instanceof File) || !isSupportedImage(photo.type)) {
           throw new ApiError("bad_request", "Field 'photo' must be a JPEG, PNG, GIF or WebP image");
         }
+        if (photo.size > MAX_PHOTO_BYTES) {
+          throw new ApiError("bad_request", "Photo must be under 12 MB");
+        }
         const bytes = new Uint8Array(await photo.arrayBuffer());
         if (!hasValidImageMagicBytes(bytes, photo.type)) {
           throw new ApiError("bad_request", "Uploaded file is not a valid image");
         }
         const concerns = parseConcernsField(form.get("concerns"));
         const maternity = form.get("maternity") === "true";
+        const fragranceFree = form.get("fragranceFree") === "true";
         const rawActives = form.get("routineActiveKeys");
         let routineActiveKeys: string[] = [];
         if (typeof rawActives === "string" && rawActives.trim()) {
@@ -286,6 +265,7 @@ export function registerSkinRoutes(app: Hono, ctx: AppRouteContext) {
             method: "ocr_plus_rules",
             concerns,
             maternity,
+            fragranceFree,
             routineActiveKeys,
           }),
         );
@@ -299,6 +279,7 @@ export function registerSkinRoutes(app: Hono, ctx: AppRouteContext) {
           method: "rules",
           concerns: body.concerns,
           maternity: body.maternity,
+          fragranceFree: body.fragranceFree,
           routineActiveKeys: body.routineActiveKeys,
         }),
       );
@@ -357,20 +338,5 @@ export function registerSkinRoutes(app: Hono, ctx: AppRouteContext) {
     return c.json({ deleted: true });
   });
 
-  app.get("/v1/progress-photos/:id", async (c) => {
-    const user = await requireAuth(c);
-    if (!user) throw new ApiError("unauthorized", "Sign in required");
-    const id = c.req.param("id");
-    if (!UUID_RE.test(id)) throw new ApiError("not_found", "Progress photo not found");
-
-    const found = await progressStore.load(id, user.id);
-    if (!found) throw new ApiError("not_found", "Progress photo not found");
-    return new Response(new Uint8Array(found.bytes), {
-      status: 200,
-      headers: {
-        "Content-Type": found.contentType,
-        "Cache-Control": "private, max-age=86400",
-      },
-    });
-  });
+  registerProgressPhotoRoutes(app, ctx);
 }

@@ -1,11 +1,11 @@
-# Settings: Skin concerns and simple AM/PM routine.
+# Skin Sense hub: concerns and simple AM/PM routine.
 appId: com.ripe.app
 ---
 - runFlow:
     file: ../subflows/seed.yaml
     env:
       FIXTURES: "onboarded"
-      TO: "/app/(settings)/skin"
+      TO: "/app/(skin)"
       SCREEN: "screen-skin-index"
 - extendedWaitUntil:
     visible: "(See Ripe Pro|Add skin concerns)"

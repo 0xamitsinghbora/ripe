@@ -47,7 +47,7 @@
 | FR-8 | Should | **Skin-meal & cycle cross-insights:** Keep nutrition nudges tied to `skinFoodFocus()` and connect existing cycle tracking (`ISSUE-0093`/`0094`) with gentle observational notes (e.g., pre-period oiliness/breakouts) without claiming causation. | `shared`, `lib`, `components` |
 | FR-9 | Must | **Server-backed progress journal (skin & body):** Persist compressed progress photos (skin check-ins & body progress photos) in the dedicated `ripe-progress` bucket (no 7-day auto-expiry) with user-scoped retrieval and side-by-side comparison over 2–12+ weeks. Meal/diet photos stay strictly on the 7-day `ripe-photos` expiry rule. | `server`, `lib`, `components` |
 | FR-10 | Must | **Offline-first graceful degradation:** Existing concern editing, deterministic `skinRoutine()`, daily AM/PM check-offs, and INCI rule lookup work fully offline via MMKV + `shared/skin/`. Photo analysis and OCR fail cleanly with retry messaging when offline or quota-limited. | `lib`, `components` |
-| FR-11 | Must | **First-class navigation (out of Settings):** House Skin Sense in a dedicated hub (`app/app/(skin)/`), surfaced prominently via a **Skin Sense card on the `You` tab** (`app/app/(tabs)/profile.tsx`) and a compact **AM/PM routine check-off card on `Today`** (`app/app/(tabs)/index.tsx`) whenever ≥1 skin concern is active. Keep `app/app/(settings)/skin.tsx` redirecting/opening the hub for backwards compatibility. | `app`, `components` |
+| FR-11 | Must | **First-class navigation (out of Settings):** House Skin Sense in a dedicated hub (`app/app/(skin)/`), surfaced prominently via a **Skin Sense card on the `You` tab** (`app/app/(tabs)/profile.tsx`) and a compact **AM/PM routine summary card on `Today`** (`app/app/(tabs)/index.tsx`) whenever ≥1 skin concern is active. *(Note: legacy `app/app/(settings)/skin.tsx` shim was removed in `21dec66`; `74-settings-skin.yaml` routes directly to `/app/(skin)`.)* | `app`, `components` |
 
 ### User Flows & Edge Cases
 - **Happy path:** Onboarding or Settings → Skin → optional guided photo check-in → confirm/adjust suggested concerns → view deterministic AM/PM routine (with conflict & ramp guidance) → inspect step-level product/ingredient matches or scan a bottle label → check off AM/PM steps daily.
@@ -90,13 +90,13 @@ Reference baseline targets in [`docs/architecture/HLD.md`](../architecture/HLD.m
 
 ## 5. Security & Safety Requirements
 
-- [ ] **Non-medical compliance:** UI copy and AI system prompts enforce `SKIN_COACH_RULES` — zero diagnosis, zero prescription advice, zero "clear skin in X days", zero skin-lightening/bleaching claims.
-- [ ] **Authentication & IDOR:** All server skin check-in & photo endpoints require `requireAuth` (when `AUTH_REQUIRED=true`), scope every row by `userId`, and delete skin records + photos on account deletion.
-- [ ] **Rate limiting & AI quotas:** Apply `aiLimit` + `checkAndConsumeAiQuota` + `globalDailyAiBudget` on photo analysis & OCR routes.
-- [ ] **Input validation & image bounds:** Strict MIME allowlist (`image/jpeg`, `image/png`, `image/webp`), max size check, server-side perceptual/content validation, Zod schemas with strict output bounds.
-- [ ] **Prompt-injection & untrusted content:** Delimit user notes and OCR ingredient text as untrusted data; validate Gemini JSON strictly via `server/src/ai/schemas.ts`; never allow prompt output to override deterministic safety filters (`maternity`, `sensitive`, red flags).
-- [ ] **Secrets & privacy:** No face photos in logs, Sentry breadcrumbs, or analytics. Consent prompt shown before first face photo leaves the device. Explicit "Delete skin photos" control.
-- [ ] **App permissions:** Reuses existing camera & photo-library permissions (no new OS permissions).
+- [x] **Non-medical compliance:** UI copy and AI system prompts enforce `SKIN_COACH_RULES` — zero diagnosis, zero prescription advice, zero "clear skin in X days", zero skin-lightening/bleaching claims.
+- [x] **Authentication & IDOR:** All server skin check-in & photo endpoints require `requireAuth` (when `AUTH_REQUIRED=true`), scope every row by `userId`, and delete skin records + photos on account deletion.
+- [x] **Rate limiting & AI quotas:** Apply `aiLimit` + `checkAndConsumeAiQuota` + `globalDailyAiBudget` on photo analysis & OCR routes.
+- [x] **Input validation & image bounds:** Strict MIME allowlist (`image/jpeg`, `image/png`, `image/webp`), magic-byte & max size check, Zod schemas with strict output bounds.
+- [x] **Prompt-injection & untrusted content:** Delimit user notes and OCR ingredient text as untrusted data; validate Gemini JSON strictly via `server/src/ai/schemas.ts`; never allow prompt output to override deterministic safety filters (`maternity`, `sensitive`, red flags).
+- [x] **Automatic backup & deletion:** All Skin Sense data (`skin_routine_logs_v1`, `skin_owned_products_v1`, `skin_reactions_v1`, `skin_paused_actives_v1`, `skin_profile_extras_v1`) syncs automatically with cloud sync; skin & body progress photos auto-backup to `ripe-progress` (no opt-in toggle). Explicit "Delete" control on check-ins/photos and `DELETE /v1/progress-photos/:id`.
+- [x] **App permissions:** Reuses existing camera & photo-library permissions (no new OS permissions).
 
 ---
 

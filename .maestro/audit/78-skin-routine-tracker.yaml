@@ -1,0 +1,41 @@
+# Skin Sense: add concern, check off routine step, and verify reaction step-down sheet.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(skin)"
+      SCREEN: "screen-skin-index"
+- extendedWaitUntil:
+    visible: "(Add skin concerns|YOUR FOCUS)"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Add skin concerns"
+    commands:
+      - tapOn:
+          text: "Add skin concerns"
+          index: 1
+      - extendedWaitUntil:
+          visible: "Breakouts"
+          timeout: 5000
+      - tapOn: "Breakouts"
+      - tapOn: "Done"
+- scrollUntilVisible:
+    element:
+      text: "(Skin felt irritated\\?|See Ripe Pro)"
+    direction: DOWN
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Skin felt irritated?"
+    commands:
+      - tapOn: "Skin felt irritated?"
+      - extendedWaitUntil:
+          visible: "Report a reaction"
+          timeout: 5000
+      - tapOn: "Stinging or burning"
+      - extendedWaitUntil:
+          visible: "Gentle mode is on.*"
+          timeout: 5000

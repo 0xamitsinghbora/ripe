@@ -3,7 +3,6 @@ appId: com.ripe.app
 ---
 - runFlow: ../subflows/onboarding/welcome.yaml
 - tapOn: "Get started"
-- tapOn: "I agree"
 - tapOn: "Female"
 - tapOn: "Clearer skin.*"
 - tapOn: "Continue"

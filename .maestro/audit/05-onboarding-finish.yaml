@@ -1,4 +1,4 @@
-# Onboarding checkpoint 5: plan -> reminders -> save -> Today with the new targets.
+# Onboarding checkpoint 5: plan -> reminders -> Today with the new targets.
 appId: com.ripe.app
 ---
 - runFlow: ../subflows/onboarding/welcome.yaml
@@ -10,10 +10,6 @@ appId: com.ripe.app
     visible: "Gentle meal nudges"
     timeout: 10000
 - tapOn: "Not now"
-- extendedWaitUntil:
-    visible: "Not now, keep it on this phone"
-    timeout: 10000
-- tapOn: "Not now, keep it on this phone"
 - extendedWaitUntil:
     visible:
       id: "screen-tabs-index"

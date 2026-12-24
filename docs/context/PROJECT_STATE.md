@@ -3,12 +3,13 @@
 > **Purpose:** Keep fresh agent sessions grounded in < 60 lines without re-reading git history or dozens of files.
 > **Update rule:** Refresh at the end of every merged milestone/feature (and whenever an architectural decision or major risk changes). Prune resolved items — git history keeps the archive.
 
-- **Last Updated:** `2026-12-25` · **Base Commit:** `af7677e` · **Active Branch:** `fix/fitness-os-ep-1-gaps`
+- **Last Updated:** `2026-12-25` · **Base Commit:** `179f211` · **Active Branch:** `main`
 
 ---
 
 ## Current Milestone
-- Fitness OS Ep 1 parity (`af7677e`) merged on `main`, with gap-fix pass on `fix/fitness-os-ep-1-gaps`: auto-set steps/sleep targets with feedback, Health Connect `Steps` + `SleepSession` monthly history (`daily_inputs_YYYY-MM`, manual-wins, `READ_SLEEP` added in `app.config.ts`), `DailyInputsSheet` fallback + 1–5 stress rating, upper/lower waist split, blood/cardio/VO₂ max markers (with delete + undo), 52-week summary (`useSyncExternalStore` live reactivity), lifestyle conditions on Progress, and non-PII PostHog events.
+- Skin Sense completion pass merged on `main`: tone/fragrance preferences, 363-entry INCI dictionary, `skinCycle` card, owned-products 2-week ramp card (incl. `benzoyl_peroxide` & `retinoid`), reaction notes + history, photo compare card (dedupe-safe), offline check-in timeline fallback (`skin_local_timeline_v1`) + pending delete queue (`skin_pending_deletes_v1`), `progressPhotoRoutes` + cross-device body photo restore (`listProgressPhotos("body")`), client-side Pro gate on bottle OCR (`scan.tsx`), **automatic cloud backup** (no consent/opt-in toggle) for all 5 Skin Sense settings keys + body/face progress photos (`ripe-progress`), `eval:skin` script + fixtures (`5/5` live Gemini vision/OCR pass), `4/4` live Gemini text skin evals pass, `4/4` Maestro flows pass on `Small_Phone` (`RIPE_E2E=1`), dark-mode ADB screenshots saved under `docs/testing/skin-sense/`.
+- Fitness OS Ep 1 parity (`af7677e`) and gap-fix pass (`179f211`) merged on `main`: auto-set steps/sleep targets with feedback, Health Connect `Steps` + `SleepSession` monthly history (`daily_inputs_YYYY-MM`, manual-wins, `READ_SLEEP` added in `app.config.ts`), `DailyInputsSheet` fallback + 1–5 stress rating, upper/lower waist split, blood/cardio/VO₂ max markers (with delete + undo), 52-week summary (`useSyncExternalStore` live reactivity), lifestyle conditions on Progress, and non-PII PostHog events.
 - Recent merged work:
   - Instagram Reel/Post watcher and share targets (`5ee3cd1`, `8c51dfa`).
   - Squashed Drizzle migrations into `0000_init.sql` (21 tables) + additive `0001_groovy_big_bertha.sql` (`daily_inputs`, `health_markers` on `user_sync_state`).

@@ -4,6 +4,7 @@ import {
   compareCaption,
   comparePair,
   isPhotoPose,
+  mergeRemoteProgressPhotos,
   photoDue,
   photosOfGroup,
   photosOfPose,
@@ -81,6 +82,26 @@ describe("weightForPhoto", () => {
   it("ignores weigh-ins older than 3 days, or none at all", () => {
     assert.equal(weightForPhoto([{ at: now - 4 * DAY, kg: 78 }], now), undefined);
     assert.equal(weightForPhoto([], now), undefined);
+  });
+
+  it("merges remote body progress photos without duplicating local entries", () => {
+    const local: ProgressPhoto[] = [
+      { id: "local-1", takenAt: 10 * DAY, pose: "side", uri: "file:///local-1.jpg", remoteId: "r-1" },
+    ];
+    const merged = mergeRemoteProgressPhotos(local, [
+      { id: "r-1", kind: "body", createdAt: new Date(10 * DAY).toISOString() },
+      { id: "r-2", kind: "body", createdAt: new Date(5 * DAY).toISOString() },
+      { id: "r-3", kind: "skin", createdAt: new Date(20 * DAY).toISOString() },
+    ]);
+    assert.equal(merged.length, 3);
+    assert.deepEqual(
+      merged.map((p) => p.remoteId),
+      ["r-2", "r-1", "r-3"],
+    );
+    assert.equal(merged[0].uri, "");
+    assert.equal(merged[0].pose, "front");
+    assert.equal(merged[1].pose, "side");
+    assert.equal(merged[2].pose, "face");
   });
 
   it("ignores weigh-ins after the photo", () => {

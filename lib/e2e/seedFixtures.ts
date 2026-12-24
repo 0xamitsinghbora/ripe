@@ -13,7 +13,6 @@ export const SEED_FIXTURES = [
   "plateau",
   "milestone",
   "goal-reached",
-  "no-consent",
 ] as const;
 export type SeedFixture = (typeof SEED_FIXTURES)[number];
 
@@ -64,7 +63,6 @@ export function e2eProfileData(now: number): ProfileData {
     weightChangeRate: 0.4,
     phases: [{ plan: "lose", goal: "lose", targetWeight: 64, weeklyRateKg: 0.4, weeks: 10 }],
     weighedAt: now,
-    healthConsentAt: now,
   };
 }
 
