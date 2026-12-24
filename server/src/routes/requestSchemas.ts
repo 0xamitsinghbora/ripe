@@ -115,6 +115,38 @@ export const MealPlanSchema = PlanPreferencesSchema.extend({
   ramzanMode: z.boolean().optional(),
   skipBreakfast: z.boolean().optional(),
   adaptationWeek: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+  savedRecipes: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(120),
+        name: z.string().trim().min(1).max(160),
+        mealTypes: z.array(z.enum(MEAL_TIMES)).min(1).max(4),
+        calories: z.number().nonnegative().max(4000),
+        protein: z.number().nonnegative().max(300),
+        carbs: z.number().nonnegative().max(500),
+        fat: z.number().nonnegative().max(250),
+        fiber: z.number().nonnegative().max(100).optional(),
+        cookMinutes: z.number().nonnegative().max(360).optional(),
+        dietTags: z.array(z.string().max(40)).max(12).optional(),
+        allergens: z.array(z.string().max(40)).max(20).optional(),
+        costEstimateInr: z.number().nonnegative().max(5000).optional(),
+        foods: z
+          .array(
+            z.object({
+              name: z.string().trim().min(1).max(200),
+              grams: z.number().nonnegative().max(5000),
+              calories: z.number().nonnegative().max(4000),
+              protein: z.number().nonnegative().max(300),
+              carbs: z.number().nonnegative().max(500),
+              fat: z.number().nonnegative().max(250),
+            }),
+          )
+          .min(1)
+          .max(20),
+      }),
+    )
+    .max(30)
+    .optional(),
 });
 
 export const PlanFoodSchema = z.object({
@@ -528,8 +560,33 @@ export const RecipeCravingSchema = RecipeRequestBase.extend({
 });
 
 export const RecipeImportUrlSchema = RecipeRequestBase.extend({
-  url: z.string().trim().max(600).optional(),
-  rawText: z.string().trim().max(5000).optional(),
+  url: z.string().trim().max(2048).optional(),
+  rawText: z.string().trim().max(6000).optional(),
+}).refine((v) => Boolean(v.url || v.rawText), {
+  error: "Provide a link or caption text",
+});
+
+export const WorkoutImportSchema = z
+  .object({
+    url: z.string().trim().max(2048).optional(),
+    rawText: z.string().trim().max(6000).optional(),
+    profileContext: z
+      .object({
+        level: z.enum(["beginner", "intermediate", "advanced"]).optional(),
+        goal: z.string().max(32).optional(),
+        equipment: z.array(z.string().max(40)).max(20).optional(),
+        injuries: z.array(z.string().max(40)).max(12).optional(),
+        daysPerWeek: z.number().int().min(1).max(7).optional(),
+      })
+      .optional(),
+  })
+  .refine((v) => Boolean(v.url || v.rawText), {
+    error: "Provide a link or workout text",
+  });
+
+export const InstagramLookupSchema = z.object({
+  url: z.string().trim().min(1).max(2048),
+  caption: z.string().trim().max(6000).optional(),
 });
 
 export const RecipeRateSchema = z.object({

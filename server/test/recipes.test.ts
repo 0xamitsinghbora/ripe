@@ -308,6 +308,7 @@ describe("craving generator, URL importer & community_verified ratings", () => {
       { rawText: "High Protein Paneer Tikka\n150 g paneer\n80 g bell pepper\n1 tsp ghee", targetCalories: 400 },
       { allowModel: false },
     );
+    assert.ok("recipe" in imported);
     assert.equal(imported.recipe.source, "imported");
     assert.ok(imported.recipe.ingredients.length >= 3);
     await assert.rejects(service.importRecipeFromUrl({ rawText: "my favourite dish" }, { allowModel: false }), (err: unknown) => err instanceof ApiError && err.code === "forbidden");
@@ -433,6 +434,7 @@ describe("recipe URL import safety", () => {
   test("reads the fetched page", async () => {
     const s = service(() => Promise.resolve("<title>Paneer Bhurji</title><p>200 g paneer, 1 onion, 1 tsp oil</p>"));
     const res = await s.importRecipeFromUrl({ url: "https://example.com/bhurji" }, { allowModel: false });
+    assert.ok("recipe" in res);
     assert.equal(res.recipe.source, "imported");
   });
 });

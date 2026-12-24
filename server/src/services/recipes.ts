@@ -6,10 +6,16 @@ import type {
   RecipeCatalogResponse,
   RecipeCatalogSource,
   RecipeCravingRequest,
+  RecipeExtractionBasis,
+  RecipeImportResponse,
   RecipeImportUrlRequest,
   RecipeRateRequest,
   RecipeRateResponse,
 } from "../../../shared/api";
+import { canonicalizeShareUrl, type SharePlatform } from "../../../shared/share/shareUrl";
+import { extractJsonLdRecipe } from "./jsonLdRecipe";
+import { fetchPublicSnippet } from "./publicContent";
+import { youtubeWatchUrlForGemini } from "./videoMedia";
 import { foodMinutes, hasOwnCookSpec, mealMinutes } from "../../../shared/plans/cookTime";
 import type { Ai } from "../ai/model";
 import {
@@ -55,7 +61,6 @@ import {
   catalogRecipeId,
   estimateIngredientCostPer100g,
   extractTitleFromText,
-  fetchPublicRecipeSnippet,
   fetchRecipePageDefault,
   finalizeCatalogRecipe,
   mergeRating,
@@ -104,7 +109,7 @@ export type RecipeService = {
   importRecipeFromUrl: (
     request: RecipeImportUrlRequest,
     options?: { beforeModelCall?: () => void | Promise<void>; allowModel?: boolean }
-  ) => Promise<RecipeCatalogResponse>;
+  ) => Promise<RecipeImportResponse>;
   rateRecipe: (
     request: RecipeRateRequest,
     options?: { clientIp?: string }
@@ -350,50 +355,155 @@ export function createRecipeService(deps: {
     },
     async importRecipeFromUrl(request, { beforeModelCall, allowModel = true } = {}) {
       const sourceUrl = request.url?.trim();
-      let rawText = request.rawText?.trim() ?? "";
-      if (sourceUrl) {
+      const canon = sourceUrl ? canonicalizeShareUrl(sourceUrl) : null;
+      if (sourceUrl && !canon) {
         assertSafeHttpUrl(sourceUrl);
-        if (!rawText) {
-          rawText = await fetchPublicRecipeSnippet(sourceUrl, fetchPage);
+      }
+      const platform: SharePlatform = canon?.platform ?? "text";
+      const canonicalUrl = canon?.canonicalUrl ?? sourceUrl;
+      let rawText = request.rawText?.trim() ?? "";
+      const youtubeWatchUrl =
+        !rawText && canon
+          ? youtubeWatchUrlForGemini(platform, canon.canonicalUrl, canon.canonicalId)
+          : undefined;
+      let sourceBasis: Exclude<RecipeExtractionBasis, "insufficient_text"> = youtubeWatchUrl
+        ? "youtube_video"
+        : "shared_caption";
+
+      if (canonicalUrl && !rawText && !youtubeWatchUrl) {
+        const fetched = await fetchPublicSnippet(canonicalUrl, platform, fetchPage);
+        if (fetched.html) {
+          const jsonLd = extractJsonLdRecipe(fetched.html);
+          if (jsonLd) {
+            rawText = jsonLd.rawText;
+            sourceBasis = "json_ld";
+          }
+        }
+        if (!rawText && fetched.text) {
+          rawText = fetched.text;
+          sourceBasis = fetched.basis === "youtube_metadata" ? "youtube_metadata" : "page_text";
         }
       }
-      if (!rawText) {
-        throw new ApiError(
-          "bad_request",
-          "Could not extract public recipe text from that URL; paste the caption or ingredients instead.",
-        );
+
+      if (!rawText && !youtubeWatchUrl) {
+        return {
+          status: "needs_input",
+          platform,
+          canonicalUrl,
+          sourceBasis: "insufficient_text",
+          reason:
+            platform === "instagram" || platform === "tiktok"
+              ? "This post didn't expose public recipe text. Paste the caption here to save it."
+              : "Couldn't read a recipe from that link. Paste the caption or ingredients here.",
+          suggestedInputs: ["caption"],
+        };
       }
+
+      // Free deterministic path for JSON-LD pages (zero AI cost).
+      if (sourceBasis === "json_ld") {
+        const prefKey = request.dietaryPreference ?? "none";
+        const allergies = recipeAllergies(request.allergies ?? []);
+        const targetCalories = request.targetCalories && request.targetCalories > 0
+          ? Math.round(request.targetCalories)
+          : undefined;
+        const id = catalogRecipeId("imp", `${canonicalUrl ?? ""}|${rawText.slice(0, 300)}`);
+        const finalized = finalizeCatalogRecipe({
+          id,
+          fallbackTitle: extractTitleFromText(rawText, canonicalUrl),
+          raw: null,
+          rawText,
+          source: "imported",
+          targetCalories,
+          allergies,
+          resolveFood,
+        });
+        if (finalized) {
+          await cache.set(`import:${prefKey}:${targetCalories ?? 0}:${id}`, finalized.recipe);
+          return {
+            recipe: finalized.recipe,
+            generatedByModel: false,
+            status: "ok",
+            platform,
+            canonicalUrl,
+            sourceBasis: "json_ld",
+          };
+        }
+      }
+
       const diet = recipeDiet(request.dietaryPreference);
       const prefKey = request.dietaryPreference ?? "none";
       const allergies = recipeAllergies(request.allergies ?? []);
       const targetCalories = request.targetCalories && request.targetCalories > 0
         ? Math.round(request.targetCalories)
         : undefined;
-      const id = catalogRecipeId("imp", `${sourceUrl ?? ""}|${rawText.slice(0, 300)}`);
-      return resolveCatalogRecipe({
-        id,
-        cacheKey: `import:${prefKey}:${targetCalories ?? 0}:${id}`,
-        fallbackTitle: extractTitleFromText(rawText, sourceUrl),
-        rawText,
-        source: "imported",
-        targetCalories,
-        allergies,
-        allowModel,
-        proMessage: "Reading a recipe from a link is part of Ripe Pro. Paste the ingredients, one per line, to read them without it.",
-        beforeModelCall,
-        promptModel: () =>
-          ai.json(
-            importRecipeTextPrompt({
-              rawText,
-              sourceUrl,
-              targetCalories,
-              diet,
-              dietaryPreference: request.dietaryPreference,
-              allergies,
-            }),
-            { timeoutMs: 45_000, schema: CRAVING_OR_IMPORT_RECIPE_SCHEMA, maxOutputTokens: 4096 },
-          ),
-      });
+      const seed = canon && !request.rawText
+        ? `url:${canon.platform}:${canon.canonicalId}`
+        : `${canonicalUrl ?? ""}|${rawText.slice(0, 300)}`;
+      const id = catalogRecipeId("imp", seed);
+      const mediaPayload = youtubeWatchUrl
+        ? {
+            videoUrls: [youtubeWatchUrl],
+            mediaResolution: "low" as const,
+            timeoutMs: 120_000,
+          }
+        : {};
+
+      const promptLabel =
+        "(Watch this YouTube video — frames, on-screen text, and spoken audio. ONLY if it actually shows a recipe or cooking instructions, extract the 1-serving recipe and realistic gram estimates; otherwise return an empty ingredients array.)";
+
+      let resolved: Awaited<ReturnType<typeof resolveCatalogRecipe>>;
+      try {
+        resolved = await resolveCatalogRecipe({
+          id,
+          cacheKey: `import:${prefKey}:${targetCalories ?? 0}:${id}`,
+          fallbackTitle: extractTitleFromText(rawText || "Video recipe", canonicalUrl),
+          rawText: rawText || "Video recipe",
+          source: "imported",
+          targetCalories,
+          allergies,
+          allowModel,
+          proMessage: "Reading a recipe from a link or video is part of Ripe Pro. Paste the ingredients, one per line, to read them free.",
+          beforeModelCall,
+          promptModel: () =>
+            ai.json(
+              importRecipeTextPrompt({
+                rawText: rawText || promptLabel,
+                sourceUrl: canonicalUrl,
+                targetCalories,
+                diet,
+                dietaryPreference: request.dietaryPreference,
+                allergies,
+              }),
+              {
+                timeoutMs: 45_000,
+                schema: CRAVING_OR_IMPORT_RECIPE_SCHEMA,
+                maxOutputTokens: 4096,
+                thinking: "minimal",
+                ...mediaPayload,
+              },
+            ),
+        });
+      } catch (err) {
+        if (youtubeWatchUrl && err instanceof ApiError && err.code === "ai_unavailable") {
+          return {
+            status: "needs_input",
+            platform,
+            canonicalUrl,
+            sourceBasis: "insufficient_text",
+            reason:
+              "Couldn't watch that YouTube link directly (it may be private, age-restricted, or blocked). Paste the ingredients here instead.",
+            suggestedInputs: ["caption"],
+          };
+        }
+        throw err;
+      }
+      return {
+        ...resolved,
+        status: "ok",
+        platform,
+        canonicalUrl,
+        sourceBasis,
+      };
     },
     async rateRecipe(request, { clientIp } = {}) {
       const recipeId = request.recipeId.trim();

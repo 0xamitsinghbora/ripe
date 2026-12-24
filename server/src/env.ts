@@ -45,6 +45,12 @@ const EnvSchema = z.object({
   AUTH_REQUIRED: optionalBool(),
   /** Optional comma-separated web origins allowed by CORS (in addition to localhost/ripe://). */
   CORS_ORIGINS: optional(z.string()),
+  /** Enables server-side Instagram Reel/Post watcher analysis routes (cache hits stay on). */
+  IG_WATCH_ENABLED: optionalBool(true),
+  /** Optional external extractor endpoint (future self-hosted adapter; unset by default). */
+  IG_EXTRACTOR_URL: optional(z.url("IG_EXTRACTOR_URL must be a valid URL")),
+  /** Optional bearer token sent to IG_EXTRACTOR_URL. */
+  IG_EXTRACTOR_TOKEN: optional(z.string().min(16, "IG_EXTRACTOR_TOKEN must be at least 16 characters")),
   /** Optional app-attestation HMAC/verifier secret guarding API & OTP routes against bots. */
   APP_ATTEST_SECRET: optional(z.string().min(16, "APP_ATTEST_SECRET must be at least 16 characters")),
   /** Optional PostHog project API key and ingest host for server-side analytics & error tracking. */
