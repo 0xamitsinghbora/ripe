@@ -1,8 +1,10 @@
+import { useCameraPermissions } from "expo-camera";
 import { Image } from "expo-image";
 import { CameraIcon, ImageIcon, Trash2Icon } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { ProUpgradeBanner } from "@/components/pricing/ProUpgradeBanner";
+import SkinCameraView from "@/components/skin/SkinCameraView";
 import SkinCheckInResultCard from "@/components/skin/SkinCheckInResultCard";
 import SkinPhotoCompareCard from "@/components/skin/SkinPhotoCompareCard";
 import AlertDialog from "@/components/ui/AlertDialog";
@@ -38,10 +40,25 @@ export default function SkinCheckInScreen() {
   const { isPaid } = useEntitlementState();
   const { concerns, saveConcerns } = useSkin();
   const checkIn = useSkinCheckIn(concerns);
+  const [cameraPerm, requestCameraPerm] = useCameraPermissions();
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
 
+  const openCamera = async () => {
+    const granted = cameraPerm?.granted ? true : (await requestCameraPerm()).granted;
+    if (!granted) {
+      Toast.show({ text: "Camera access is needed for live skin check-ins.", variant: "error" });
+      return;
+    }
+    setCameraOpen(true);
+  };
+
   const startCapture = (source: "camera" | "library") => {
-    void checkIn.captureAndAnalyze(source);
+    if (source === "camera") {
+      void openCamera();
+      return;
+    }
+    void checkIn.captureAndAnalyze("library");
   };
 
   return (
@@ -110,6 +127,46 @@ export default function SkinCheckInScreen() {
           )}
 
           {checkIn.error ? <ErrorBanner message={checkIn.error} /> : null}
+
+          {checkIn.qualityWarning ? (
+            <Surface padding="md" style={styles.card}>
+              <View style={styles.qualityRow}>
+                <Image
+                  source={{ uri: checkIn.qualityWarning.compressedUri }}
+                  style={styles.qualityThumb}
+                  contentFit="cover"
+                  accessibilityLabel="Captured skin photo preview"
+                />
+                <View style={styles.flex}>
+                  <Text variant="subhead" weight="700">
+                    Check lighting before uploading
+                  </Text>
+                  <Text variant="caption" tone="textSecondary">
+                    {checkIn.qualityWarning.quality.hint ??
+                      "This photo may be too dark or soft for reliable observations."}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.actions}>
+                <Button
+                  onPress={() => {
+                    checkIn.dismissQualityWarning();
+                    void openCamera();
+                  }}
+                >
+                  Retake photo
+                </Button>
+                <Button
+                  variant="secondary"
+                  onPress={() => {
+                    void checkIn.proceedWithQualityWarning();
+                  }}
+                >
+                  Use anyway
+                </Button>
+              </View>
+            </Surface>
+          ) : null}
 
           {checkIn.latest ? (
             <SkinCheckInResultCard
@@ -187,6 +244,18 @@ export default function SkinCheckInScreen() {
         </View>
       </ScreenMainScrollView>
 
+      <SkinCameraView
+        visible={cameraOpen}
+        zone={checkIn.zone}
+        onClose={() => {
+          setCameraOpen(false);
+        }}
+        onCapture={(uri) => {
+          setCameraOpen(false);
+          void checkIn.analyzeCapturedUri(uri);
+        }}
+      />
+
       <AlertDialog
         open={confirmDeleteAll}
         onOpenChange={setConfirmDeleteAll}
@@ -222,5 +291,7 @@ const styles = StyleSheet.create({
   timelineHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
   historyCard: { flexDirection: "row", alignItems: "center", gap: space.md },
   thumb: { width: 56, height: 56, borderRadius: radius.sm },
+  qualityRow: { flexDirection: "row", alignItems: "center", gap: space.md },
+  qualityThumb: { width: 72, height: 72, borderRadius: radius.md },
   flex: { flex: 1, minWidth: 0, gap: 2 },
 });

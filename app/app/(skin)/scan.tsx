@@ -52,6 +52,7 @@ export default function SkinScanScreen() {
               <ProUpgradeBanner
                 feature="skin"
                 reason="pro"
+                variant="secondary"
                 message="Photo label scanning is part of Ripe Pro. Pasting an ingredient list stays free and offline."
               />
             ) : scan.isScanning ? (

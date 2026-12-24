@@ -15,7 +15,9 @@ Load this file when touching Docker, Coolify, environment variables, EAS config,
   - Pre-deploy migration command: `node dist/db/migrate.js` (`RUN_MIGRATIONS_ON_BOOT=false`).
   - Database: **PostgreSQL 16** (Coolify-managed on VPS) with daily encrypted off-site backups to Cloudflare R2.
   - Cache/quotas/nonces: **Valkey 8** (`VALKEY_URL`).
-  - Meal photos: **Cloudflare R2** (`PHOTO_STORAGE=s3`, 7-day lifecycle expiry).
+  - Meal photos: **Cloudflare R2** (`PHOTO_STORAGE=s3`, `S3_BUCKET=ripe-photos`, **7-day** lifecycle expiry).
+  - Self-hosted OTA bundles: **Cloudflare R2** (`S3_OTA_BUCKET=ripe-ota`, **no** expiry).
+  - Skin & body progress photos: **Cloudflare R2** (`S3_PROGRESS_BUCKET=ripe-progress`, **no** expiry; private user-scoped access via `/v1/progress-photos/:id`).
   - Auth: **Better Auth** + **Resend** email OTP + Apple/Google OAuth.
 - **Mobile builds & OTA updates:**
   - Local dev/testing: **local Android device or local emulator only** (`npm run android`, `RIPE_E2E=1` for Maestro). Never use Expo cloud builds/emulators.
@@ -34,6 +36,9 @@ Load this file when touching Docker, Coolify, environment variables, EAS config,
 | `BETTER_AUTH_URL` | `http://localhost:8000` | Public HTTPS API URL |
 | `VALKEY_URL` | Optional / Docker `valkey` | **Required** |
 | `PHOTO_STORAGE` | `s3` (RustFS) or `disk` | `s3` (Cloudflare R2) |
+| `S3_BUCKET` | `ripe-photos` (7d expiry) | `ripe-photos` (**7d expiry**, meals only) |
+| `S3_OTA_BUCKET` | `ripe-ota` (no expiry) | `ripe-ota` (**no expiry**) |
+| `S3_PROGRESS_BUCKET` | `ripe-progress` (no expiry) | `ripe-progress` (**no expiry**, skin & body progress) |
 | `RESEND_API_KEY` | Optional (logs OTP to stdout) | **Required** (fails closed if unset) |
 | `TRUSTED_PROXY` | `none` | `cloudflare` |
 | `AI_DAILY_GLOBAL_LIMIT` | Unset | **Set explicit daily cap** |
