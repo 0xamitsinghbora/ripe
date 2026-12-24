@@ -10,6 +10,7 @@ import type {
   MealSwapResponse,
   ParsePlanConstraintsResponse,
   RecipeCatalogResponse,
+  RecipeImportResponse,
   RecipeRateResponse,
   WorkoutPlanResponse,
 } from "../../../shared/api";
@@ -26,6 +27,7 @@ import {
   suggestMealSwapsAsync,
 } from "../plans/planPool";
 import { generateWorkoutPlan } from "../plans/workoutPlan";
+import { injectSavedRecipesIntoPlan } from "../plans/engine/savedRecipeInject";
 import { coalesceLookup } from "../services/cache";
 import { resolveOptionalUser } from "./authAndSync";
 import type { AppRouteContext } from "./routeContext";
@@ -68,7 +70,8 @@ export function registerPlanRoutes(app: Hono, ctx: AppRouteContext) {
   app.post("/v1/plans/meal", async (c) => {
     await planLimit(await planRateKey(c));
     const options = await readJson(c, MealPlanSchema);
-    const plan = await generateMealPlanAsync(options);
+    const rawPlan = await generateMealPlanAsync(options);
+    const plan = injectSavedRecipesIntoPlan(rawPlan, options);
     return c.json<MealPlanResponse>({ plan });
   });
 
@@ -128,7 +131,7 @@ export function registerPlanRoutes(app: Hono, ctx: AppRouteContext) {
       allowModel,
       beforeModelCall: beforeAiCall(c),
     });
-    return c.json<RecipeCatalogResponse>(result);
+    return c.json<RecipeImportResponse>(result);
   });
 
   // Records a user rating and promotes to community_verified at >= 3 ratings averaging >= 4.0.

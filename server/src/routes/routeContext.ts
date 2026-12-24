@@ -7,6 +7,8 @@ import type { FoodService } from "../services/foods";
 import type { PhotoStore } from "../services/photos";
 import type { ProgressPhotoStore } from "../services/progressPhotos";
 import type { RecipeService } from "../services/recipes";
+import type { WorkoutImportService } from "../services/workoutImport";
+import type { InstagramWatchService } from "../services/instagramWatch";
 import type { ServerAnalytics } from "../services/analytics";
 import type { ValkeyClient } from "../services/valkey";
 
@@ -22,6 +24,8 @@ export type AppRouteContext = {
   valkey?: ValkeyClient | null;
   authRequired?: boolean;
   recipes: RecipeService;
+  workoutImport: WorkoutImportService;
+  instagramWatch: InstagramWatchService;
   requestIp: (c: Context) => string;
   requireAuth: (c: Context) => Promise<Awaited<ReturnType<typeof import("./authAndSync").resolveOptionalUser>>>;
   beforeAiCall: (c: Context, endpoint?: string) => () => Promise<void>;

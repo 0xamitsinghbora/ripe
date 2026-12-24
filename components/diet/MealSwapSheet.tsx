@@ -72,9 +72,9 @@ function SwapChooser({ plan, target, onClose }: Props & { target: SwapTarget }) 
   const saved = preference
     ? []
     : recipes
+        .filter((r) => r.includeInDiet !== false)
         .map(recipeToPlanMeal)
-        .sort((a, b) => Number(b.mealType === original.mealType) - Number(a.mealType === original.mealType))
-        .slice(0, 3);
+        .sort((a, b) => Number(b.mealType === original.mealType) - Number(a.mealType === original.mealType));
 
   const choose = (meal: DietPlanMeal) => {
     const before = new Set(original.foods.map((f) => f.name));

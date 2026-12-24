@@ -261,6 +261,7 @@ export async function createServer(
     auth,
     valkey,
     authRequired: env.AUTH_REQUIRED,
+    igWatchEnabled: env.IG_WATCH_ENABLED,
     authSecret: env.BETTER_AUTH_SECRET,
     authProviders: {
       appleOAuth,

@@ -24,6 +24,10 @@ export type MediaResolution = (typeof MEDIA_RESOLUTIONS)[number];
 
 type JsonOptions = {
   images?: ModelImage[];
+  /** Public YouTube URLs passed as `fileData.fileUri` so Gemini watches the video directly. */
+  videoUrls?: string[];
+  /** Local ephemeral video file uploaded through Gemini Files API and deleted in `finally`. */
+  videoFile?: { path: string; mimeType: "video/mp4" };
   /** Static instructions & reference lists, placed before `contents` for implicit prefix caching. */
   systemInstruction?: string;
   timeoutMs?: number;

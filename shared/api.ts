@@ -13,6 +13,22 @@ import type { CulinaryPreference, DietaryPreference, DietPlan, DietPlanMeal, Wor
 import type { AdaptationWeek } from "./plans/adaptation";
 import type { ProductSwap } from "./nutrition/productSwaps";
 import type { ProductFacts, ProductVerdict, VerdictProfile } from "./nutrition/productVerdict";
+import type { ShareIntent, SharePlatform } from "./share/shareUrl";
+import type {
+  ExtractedWorkout,
+  WorkoutAuditProfile,
+  WorkoutAuditReport,
+  WorkoutAuditVerdict,
+} from "./planning/workoutAudit";
+
+export type {
+  ShareIntent,
+  SharePlatform,
+  ExtractedWorkout,
+  WorkoutAuditProfile,
+  WorkoutAuditReport,
+  WorkoutAuditVerdict,
+};
 
 // --- Errors ------------------------------------------------------------------
 
@@ -193,6 +209,24 @@ export type MealPlanRequest = {
   skipBreakfast?: boolean;
   /** Gradual adaptation week (1–3) for fibre, prebiotics and meal protein spread; 4 = full targets. */
   adaptationWeek?: AdaptationWeek;
+  /** Optional saved user recipes to score into fitting meal slots (max 30, deterministic). */
+  savedRecipes?: SavedRecipeCandidate[];
+};
+
+export type SavedRecipeCandidate = {
+  id: string;
+  name: string;
+  mealTypes: ("breakfast" | "lunch" | "dinner" | "snack")[];
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber?: number;
+  cookMinutes?: number;
+  dietTags?: string[];
+  allergens?: string[];
+  costEstimateInr?: number;
+  foods: { name: string; grams: number; calories: number; protein: number; carbs: number; fat: number }[];
 };
 
 export type MealFeasibilityResult = {
@@ -315,6 +349,16 @@ export type RecipeCravingRequest = {
   appliances?: KitchenAppliance[];
 };
 
+export type RecipeExtractionBasis =
+  | "json_ld"
+  | "page_text"
+  | "youtube_video"
+  | "youtube_metadata"
+  | "instagram_video"
+  | "instagram_carousel"
+  | "shared_caption"
+  | "insufficient_text";
+
 export type RecipeImportUrlRequest = {
   url?: string;
   rawText?: string;
@@ -339,7 +383,24 @@ export type RecipeCatalogResponse = {
     usual?: { calories: number; serving: string };
   };
   generatedByModel: boolean;
+  status?: "ok" | "needs_input";
+  platform?: SharePlatform;
+  canonicalUrl?: string;
+  sourceBasis?: Exclude<RecipeExtractionBasis, "insufficient_text">;
+  fitNote?: string;
+  swapTips?: string[];
 };
+
+export type RecipeImportNeedsInputResponse = {
+  status: "needs_input";
+  platform: SharePlatform;
+  canonicalUrl?: string;
+  sourceBasis: "insufficient_text";
+  reason: string;
+  suggestedInputs: "caption"[];
+};
+
+export type RecipeImportResponse = RecipeCatalogResponse | RecipeImportNeedsInputResponse;
 
 export type RecipeRateRequest = { recipeId: string; rating: number };
 
@@ -987,3 +1048,111 @@ export type SkinCheckInsResponse = {
 };
 
 export type { SkinIngredientAnalysisResponse } from "./skin/ingredients";
+
+// --- Shared Workout Import & Debunk -------------------------------------------
+
+export type WorkoutImportRequest = {
+  url?: string;
+  rawText?: string;
+  profileContext?: WorkoutAuditProfile;
+};
+
+export type WorkoutImportResponse =
+  | {
+      status: "ok";
+      platform: SharePlatform;
+      canonicalUrl?: string;
+      sourceBasis: Exclude<RecipeExtractionBasis, "json_ld" | "insufficient_text">;
+      workout: ExtractedWorkout;
+      audit: WorkoutAuditReport;
+      generatedByModel: boolean;
+    }
+  | {
+      status: "needs_input";
+      platform: SharePlatform;
+      canonicalUrl?: string;
+      sourceBasis: "insufficient_text";
+      reason: string;
+      suggestedInputs: "caption"[];
+    };
+
+// --- Instagram Reel / Post Watcher --------------------------------------------
+
+export type InstagramWatchSourceBasis =
+  | "instagram_video"
+  | "instagram_carousel"
+  | "shared_caption";
+
+export type InstagramWatchLookupRequest = {
+  url: string;
+  caption?: string;
+};
+
+export type InstagramWatchResult =
+  | {
+      status: "ok";
+      kind: "recipe";
+      platform: "instagram";
+      canonicalUrl: string;
+      canonicalId: string;
+      sourceBasis: InstagramWatchSourceBasis;
+      recipe: RecipeCatalogResponse["recipe"];
+      cacheHit: boolean;
+      generatedByModel: boolean;
+    }
+  | {
+      status: "ok";
+      kind: "workout";
+      platform: "instagram";
+      canonicalUrl: string;
+      canonicalId: string;
+      sourceBasis: InstagramWatchSourceBasis;
+      workout: ExtractedWorkout;
+      cacheHit: boolean;
+      generatedByModel: boolean;
+    }
+  | {
+      status: "neither";
+      platform: "instagram";
+      canonicalUrl: string;
+      canonicalId: string;
+      reason: string;
+      cacheHit: boolean;
+    };
+
+export type InstagramWatchLookupResponse =
+  | InstagramWatchResult
+  | {
+      status: "miss";
+      platform: "instagram";
+      canonicalUrl: string;
+      canonicalId: string;
+      /** Client should run on-device incognito WebView extraction and POST /analyze. */
+      needsClientMedia: boolean;
+      /** Optional caption recovered from public embed without blocking. */
+      publicCaption?: string;
+      /** Optional verified Meta CDN media resolved server-side (lets client skip WebView). */
+      directMedia?: {
+        kind: "video" | "images";
+        videoUrl?: string;
+        imageUrls: string[];
+        caption?: string;
+      };
+    }
+  | {
+      status: "needs_input";
+      platform: "instagram";
+      canonicalUrl: string;
+      canonicalId: string;
+      reason: string;
+    };
+
+export type InstagramWatchAnalyzeResponse =
+  | InstagramWatchResult
+  | {
+      status: "needs_input";
+      platform: "instagram";
+      canonicalUrl: string;
+      canonicalId: string;
+      reason: string;
+    };

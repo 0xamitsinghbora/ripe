@@ -27,6 +27,7 @@ import { registerMealRoutes } from "./routes/mealRoutes";
 import { registerPlanRoutes } from "./routes/planRoutes";
 import type { AppRouteContext } from "./routes/routeContext";
 import { registerSkinRoutes } from "./routes/skinRoutes";
+import { registerShareRoutes } from "./routes/shareRoutes";
 import { registerUpdatesRoutes } from "./routes/updatesRoutes";
 import type { ServerAnalytics } from "./services/analytics";
 import type { BillingProviderConfig } from "./services/billing";
@@ -36,6 +37,8 @@ import type { FoodService } from "./services/foods";
 import type { PhotoStore } from "./services/photos";
 import { createProgressPhotoStore, type ProgressPhotoStore } from "./services/progressPhotos";
 import { createRecipeService, type FetchRecipePage } from "./services/recipes";
+import { createWorkoutImportService } from "./services/workoutImport";
+import { createInstagramWatchService, sweepStaleIgTempFiles } from "./services/instagramWatch";
 import type { ServerSentry } from "./services/sentry";
 import type { ValkeyClient } from "./services/valkey";
 import type { OtaUpdateService } from "./updates/service";
@@ -75,6 +78,8 @@ type AppDeps = {
   trustedProxy?: TrustedProxy;
   /** Reads recipe pages users link to; defaults to the SSRF-safe public fetcher. */
   fetchRecipePage?: FetchRecipePage;
+  /** Enables server-side Instagram Reel/Post watcher analysis (cache hits remain enabled). */
+  igWatchEnabled?: boolean;
   /** Optional PostHog server analytics & error tracking client. */
   analytics?: ServerAnalytics;
   /** Optional Sentry server error/APM client. */
@@ -96,6 +101,19 @@ export function createApp(deps: AppDeps) {
     log: deps.logRequests ? (line) => { console.log(line); } : undefined,
     fetchPage: deps.fetchRecipePage,
   });
+  const workoutImport = createWorkoutImportService({
+    ai,
+    cache,
+    fetchHtml: deps.fetchRecipePage,
+  });
+  const instagramWatch = createInstagramWatchService({
+    ai,
+    cache,
+    resolveFood: (q) => foods.resolveCatalogFood(q),
+    fetchEmbedHtml: deps.fetchRecipePage,
+    enabled: deps.igWatchEnabled ?? true,
+  });
+  void sweepStaleIgTempFiles();
 
   // Shared Valkey-backed (or in-memory fallback) abuse limits.
   const aiLimit = createSharedRateLimiter({ limit: 30, windowMs: HOUR_MS, prefix: "ai", valkey });
@@ -372,6 +390,8 @@ export function createApp(deps: AppDeps) {
     valkey,
     authRequired: deps.authRequired,
     recipes,
+    workoutImport,
+    instagramWatch,
     requestIp,
     requireAuth,
     beforeAiCall,
@@ -389,6 +409,7 @@ export function createApp(deps: AppDeps) {
   registerMealRoutes(app, routeContext);
   registerPlanRoutes(app, routeContext);
   registerCoachingRoutes(app, routeContext);
+  registerShareRoutes(app, routeContext);
   registerSkinRoutes(app, routeContext);
 
   return app;

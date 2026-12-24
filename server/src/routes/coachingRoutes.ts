@@ -12,6 +12,7 @@ import type {
   ProductCheckResponse,
   ProductSwapsResponse,
   VoiceWorkoutParseResponse,
+  WorkoutImportResponse,
   WorkoutProgressionResponse,
 } from "../../../shared/api";
 import { DAILY_MOVEMENTS, dayRollover, maternityOf } from "../../../shared/domain";
@@ -53,6 +54,7 @@ import {
   ProductCheckSchema,
   ProductSwapsSchema,
   VoiceWorkoutParseSchema,
+  WorkoutImportSchema,
   WorkoutProgressionSchema,
 } from "./requestSchemas";
 import { normalizeModelVoiceWorkout } from "./voiceWorkoutNormalize";
@@ -64,6 +66,7 @@ export function registerCoachingRoutes(app: Hono, ctx: AppRouteContext) {
     auth,
     cache,
     valkey,
+    workoutImport,
     requestIp,
     requireAuth,
     beforeAiCall,
@@ -372,6 +375,20 @@ export function registerCoachingRoutes(app: Hono, ctx: AppRouteContext) {
     await requireAuth(c);
     const body = await readJson(c, ProductSwapsSchema);
     return c.json<ProductSwapsResponse>(await suggestProductSwaps(ai, body, beforeAiCall(c), cache));
+  });
+
+  /** Share a workout (YouTube Shorts, IG Reels, web, caption, screenshot) -> extract + deterministic safety/myth audit. */
+  app.post("/v1/workouts/import-debunk", async (c) => {
+    const user = await requireAuth(c);
+    await planLimit(user ? `user:${user.id}` : `ip:${requestIp(c)}`);
+    const body = await readJson(c, WorkoutImportSchema);
+    const entitlement = user ? await getUserEntitlement(db, valkey, user.id) : null;
+    const allowModel = !(user && !entitlement?.isPaid);
+    const result = await workoutImport.importAndDebunk(body, {
+      allowModel,
+      beforeModelCall: beforeAiCall(c),
+    });
+    return c.json<WorkoutImportResponse>(result);
   });
 
 }
