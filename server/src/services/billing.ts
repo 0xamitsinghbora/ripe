@@ -59,6 +59,59 @@ export function resolveCheckoutReturnUrl(
   return defaultUrl;
 }
 
+/**
+ * Strict redirect-URL allowlist for MCP web checkout and `/checkout/return`.
+ * Unlike mobile `resolveCheckoutReturnUrl`, this rejects arbitrary `https://`
+ * hosts and only accepts exact origins in `allowedOrigins` (plus `http://localhost`
+ * outside production when `allowLocalhost` is true).
+ */
+export function resolveStrictCheckoutReturnUrl(
+  candidate: string | undefined,
+  allowedOrigins: readonly string[],
+  fallbackUrl: string,
+  options?: { allowLocalhost?: boolean },
+): string {
+  if (!candidate) return fallbackUrl;
+  const trimmed = candidate.trim();
+  if (!trimmed) return fallbackUrl;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return fallbackUrl;
+  }
+
+  // Block embedded credentials (`https://chatgpt.com@evil.com`) and non-HTTPS schemes.
+  if (parsed.username || parsed.password) return fallbackUrl;
+
+  const isLocalHttp =
+    Boolean(options?.allowLocalhost) &&
+    parsed.protocol === "http:" &&
+    (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+
+  if (parsed.protocol !== "https:" && !isLocalHttp) {
+    return fallbackUrl;
+  }
+
+  const normalizedAllowed = new Set<string>();
+  for (const raw of allowedOrigins) {
+    try {
+      const originUrl = new URL(raw.trim());
+      if (originUrl.protocol === "https:" || (Boolean(options?.allowLocalhost) && originUrl.protocol === "http:")) {
+        normalizedAllowed.add(originUrl.origin);
+      }
+    } catch {
+      // Skip malformed allowlist entries.
+    }
+  }
+
+  if (normalizedAllowed.has(parsed.origin) || isLocalHttp) {
+    return parsed.toString();
+  }
+  return fallbackUrl;
+}
+
 export async function createCheckoutSession(
   params: {
     user: AuthSessionUser;

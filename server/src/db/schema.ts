@@ -368,3 +368,63 @@ export const skinCheckIns = pgTable(
   },
   (t) => [index("skin_check_ins_user_created_idx").on(t.userId, t.createdAt)],
 );
+
+// --- MCP Plugin (OAuth 2.1 + Conflict-Safe Inbox) ----------------------------
+
+/** Registered OAuth 2.1 clients allowed to connect to `/mcp`. */
+export const mcpOauthClients = pgTable("mcp_oauth_clients", {
+  clientId: text("client_id").primaryKey(),
+  name: text("name").notNull(),
+  redirectUris: jsonb("redirect_uris").$type<string[]>().notNull(),
+  allowedScopes: jsonb("allowed_scopes").$type<string[]>().notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Hashed opaque OAuth 2.1 access & refresh tokens bound to a Ripe user. */
+export const mcpOauthTokens = pgTable(
+  "mcp_oauth_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => mcpOauthClients.clientId, { onDelete: "cascade" }),
+    accessTokenHash: text("access_token_hash").notNull().unique(),
+    refreshTokenHash: text("refresh_token_hash").notNull().unique(),
+    scopes: jsonb("scopes").$type<string[]>().notNull(),
+    accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }).notNull(),
+    refreshExpiresAt: timestamp("refresh_expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("mcp_oauth_tokens_user_idx").on(t.userId)],
+);
+
+/**
+ * Append-only inbox for mutations written by ChatGPT/Gemini/Claude via `/mcp`.
+ * Mobile merges pending rows into MMKV before pushing `PUT /v1/sync/state`,
+ * preventing offline full-blob sync pushes from erasing external logs.
+ */
+export const mcpInboxItems = pgTable(
+  "mcp_inbox_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // "meal_log" | "workout_log"
+    idempotencyKey: text("idempotency_key").notNull(),
+    payload: jsonb("payload").notNull(),
+    sourceHost: text("source_host"), // "chatgpt" | "gemini" | "claude" | "other"
+    status: text("status").notNull().default("pending"), // "pending" | "applied"
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    appliedAt: timestamp("applied_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("mcp_inbox_user_idem_uidx").on(t.userId, t.idempotencyKey),
+    index("mcp_inbox_user_status_created_idx").on(t.userId, t.status, t.createdAt),
+  ],
+);

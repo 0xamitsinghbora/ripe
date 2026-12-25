@@ -133,6 +133,15 @@ const EnvSchema = z.object({
   RAZORPAY_KEY_SECRET: optional(z.string()),
   RAZORPAY_WEBHOOK_SECRET: optional(z.string()),
   BILLING_RETURN_URL: optional(z.string()),
+  /** Remote MCP server (`/mcp`) feature flag and monetization mode. */
+  MCP_ENABLED: optionalBool(false),
+  MCP_ACCESS_MODE: z.enum(["freemium_funnel", "pro_only"]).default("freemium_funnel"),
+  MCP_PUBLIC_BASE_URL: optional(z.url("MCP_PUBLIC_BASE_URL must be a valid URL")),
+  MCP_FREE_WEEKLY_LOGS: z.coerce.number().int().min(0).max(50).default(3),
+  /** Comma-separated exact OAuth redirect URIs allowed for built-in/seeded MCP clients. */
+  MCP_ALLOWED_OAUTH_REDIRECTS: optional(z.string()),
+  /** Comma-separated HTTPS origins allowed for MCP checkout redirect-back links. */
+  MCP_ALLOWED_RETURN_ORIGINS: optional(z.string()),
   /**
    * The oldest app version (semver, "1.2.0") still allowed to run; older
    * builds show a "please update" screen. Empty: no minimum.
@@ -161,7 +170,7 @@ const EnvSchema = z.object({
 
 export type ServerEnv = Omit<
   z.infer<typeof EnvSchema>,
-  "RUN_MIGRATIONS_ON_BOOT" | "AUTH_REQUIRED" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL" | "CORS_ORIGINS" | "OTA_ENABLED"
+  "RUN_MIGRATIONS_ON_BOOT" | "AUTH_REQUIRED" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL" | "CORS_ORIGINS" | "OTA_ENABLED" | "MCP_ENABLED" | "MCP_ALLOWED_OAUTH_REDIRECTS" | "MCP_ALLOWED_RETURN_ORIGINS"
 > & {
   RUN_MIGRATIONS_ON_BOOT: boolean;
   AUTH_REQUIRED: boolean;
@@ -169,6 +178,9 @@ export type ServerEnv = Omit<
   BETTER_AUTH_URL: string;
   CORS_ORIGINS: string[];
   OTA_ENABLED: boolean;
+  MCP_ENABLED: boolean;
+  MCP_ALLOWED_OAUTH_REDIRECTS: string[];
+  MCP_ALLOWED_RETURN_ORIGINS: string[];
   /** Absolute paths derived from DATA_DIR. */
   paths: { data: string; food: string; recipes: string; photos: string; progressPhotos: string; ota: string };
 };
@@ -257,6 +269,14 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
     .split(",")
     .map((o) => o.trim())
     .filter(Boolean);
+  const mcpAllowedOauthRedirects = (env.MCP_ALLOWED_OAUTH_REDIRECTS ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const mcpAllowedReturnOrigins = (env.MCP_ALLOWED_RETURN_ORIGINS ?? "https://ripe.app,https://chatgpt.com,https://gemini.google.com")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
   return {
     ...env,
     AUTH_REQUIRED: authRequired,
@@ -265,6 +285,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
     BETTER_AUTH_URL: env.BETTER_AUTH_URL ?? `http://localhost:${env.PORT}`,
     CORS_ORIGINS: corsOrigins,
     OTA_ENABLED: otaEnabled,
+    MCP_ENABLED: env.MCP_ENABLED ?? false,
+    MCP_ALLOWED_OAUTH_REDIRECTS: mcpAllowedOauthRedirects,
+    MCP_ALLOWED_RETURN_ORIGINS: mcpAllowedReturnOrigins,
     paths: {
       data,
       food: path.join(data, "food"),

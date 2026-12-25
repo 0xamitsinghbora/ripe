@@ -240,6 +240,11 @@ export type AnalyticsEventMap = {
   };
   ai_call_failed: { endpoint: string; model: string; error_code: string };
   meal_correction_submitted: { method: string; has_photo: boolean };
+
+  // Remote MCP Plugin
+  mcp_connected: { client_id: string; source_host: string };
+  mcp_tool_called: { tool: string; source_host: string; mode: string };
+  mcp_checkout_created: { provider?: string; sku_id?: string; source_host: string };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEventMap;

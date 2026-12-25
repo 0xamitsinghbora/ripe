@@ -311,6 +311,15 @@ export async function createServer(
     logRequests: env.NODE_ENV !== "test",
     productionLogs: env.NODE_ENV === "production",
     fetchRecipePage: outbound?.fetchRecipePage,
+    mcp: {
+      enabled: env.MCP_ENABLED,
+      accessMode: env.MCP_ACCESS_MODE,
+      publicBaseUrl: env.MCP_PUBLIC_BASE_URL ?? env.BETTER_AUTH_URL,
+      freeWeeklyLogs: env.MCP_FREE_WEEKLY_LOGS,
+      allowedOauthRedirects: env.MCP_ALLOWED_OAUTH_REDIRECTS,
+      allowedReturnOrigins: env.MCP_ALLOWED_RETURN_ORIGINS,
+      allowLocalhost: env.NODE_ENV !== "production",
+    },
   });
 
   const modelLabel = models?.label ?? `gemini/${aiModel}, photos gemini/${aiPhotoModel}`;

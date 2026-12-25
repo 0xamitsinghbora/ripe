@@ -3,7 +3,7 @@
 > **Purpose:** Keep fresh agent sessions grounded in < 60 lines without re-reading git history or dozens of files.
 > **Update rule:** Refresh at the end of every merged milestone/feature (and whenever an architectural decision or major risk changes). Prune resolved items — git history keeps the archive.
 
-- **Last Updated:** `2026-12-25` · **Base Commit:** `23554eb` · **Active Branch:** `main`
+- **Last Updated:** `2026-12-25` · **Base Commit:** `aaca93d` · **Active Branch:** `feat/mcp-plugin`
 
 ---
 
@@ -29,11 +29,12 @@
 - **Agent tooling:** Claude (VS Code) + Antigravity IDE (AGY).
 
 ## Open Risks & Follow-Ups
-- **Issues backlog:** `0` open issues in [`docs/issues/TRACKER.md`](../issues/TRACKER.md).
+- **Issues backlog:** `0` open issues (`ISSUE-0001` MCP Plugin `fixed` on `feat/mcp-plugin`, ready for PR/merge) in [`docs/issues/TRACKER.md`](../issues/TRACKER.md).
 - **EAS Update replacement:** Needs an ADR + self-hosted `expo-updates` evaluation before scaling release cadence.
 - **Android `usesCleartextTraffic: true`:** Currently enabled in `app.config.ts` — restrict to dev/debug builds prior to final Play Store hardening.
 - **Production env guardrails:** `EVERYONE_PRO` defaults to `true` in `server/src/env.ts` — verify Coolify prod sets `EVERYONE_PRO=false`, `AUTH_REQUIRED=true`, `RUN_MIGRATIONS_ON_BOOT=false`, `VALKEY_URL`, `RESEND_API_KEY`, `BETTER_AUTH_URL`, and `AI_DAILY_GLOBAL_LIMIT`.
 - **Stale legacy docs:** `docs/architecture/01_production_architecture_and_scaling.md` (Section 1) and `server/README.md` route list lag behind code (intentionally preserved; `HLD.md` & `schemas-and-contracts.md` are authoritative).
+- **Remote MCP Plugin (`feat/mcp-plugin`):** Streamable HTTP `/mcp` + OAuth 2.1/PKCE (`S256`), `freemium_funnel` mode (3 free weekly logs, `0` free Gemini calls), RevenueCat double-billing guard, strict checkout return URL allowlist, conflict-safe `mcp_inbox_items` + mobile MMKV merge (`lib/sync/mcpInboxMerge.ts`), Valkey fail-fast fix (`rateLimit.ts`, `oauth.ts`), and `server/scripts/mcp/seedClients.ts`. **All AC-1–AC-8 passed**, incl. **both live Google Gemini AND ChatGPT** OAuth + PKCE token exchange (`POST /oauth/token 200`, `POST/GET /mcp 200/202` in `5–10ms`) and `14/14` live HTTPS E2E checks.
 - **Test coverage gaps:** See [`docs/TESTING.md`](../TESTING.md) (cross-user authz/IDOR tests, concurrency quota races, live non-photo Gemini evals, lunchtime load test).
 
 ## Next Recommended Action

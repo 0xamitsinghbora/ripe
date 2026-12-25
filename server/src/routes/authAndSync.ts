@@ -1,17 +1,22 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { Context, Hono } from "hono";
 import { z } from "zod";
 import type {
   AuthProvidersResponse,
   DeleteAccountResponse,
+  McpInboxAckResponse,
+  McpInboxItem,
+  McpInboxResponse,
   MeResponse,
   OAuthExchangeResponse,
   PresignPhotoResponse,
   RevokeOtherSessionsResponse,
   SyncStateResponse,
 } from "../../../shared/api";
+import type { McpSourceHost } from "../../../shared/mcp";
 import { isLocalDevOrigin } from "../net/devOrigin";
+import { revokeAllUserMcpTokens } from "../mcp/oauth";
 import { registerBillingRoutes } from "./billingRoutes";
 import { dailyInputsSyncSchema, healthMarkersSyncSchema } from "./requestSchemas";
 import {
@@ -23,6 +28,7 @@ import {
 import type { Db } from "../db/client";
 import {
   account as accountTable,
+  mcpInboxItems,
   session as sessionTable,
   subscriptions as subscriptionsTable,
   user as userTable,
@@ -376,6 +382,7 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
       .delete(sessionTable)
       .where(and(eq(sessionTable.userId, session.user.id), ne(sessionTable.token, session.token)))
       .returning({ id: sessionTable.id });
+    await revokeAllUserMcpTokens(db, valkey, session.user.id);
     return c.json<RevokeOtherSessionsResponse>({ revokedCount: revoked.length });
   });
 
@@ -436,6 +443,7 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
     }
     await photos.deleteUserPhotos(user.id);
     await deps.progressPhotos?.deleteUserPhotos(user.id);
+    await revokeAllUserMcpTokens(db, valkey, user.id);
     await db.delete(userTable).where(eq(userTable.id, user.id));
     await invalidateEntitlement(valkey, user.id);
     analytics?.capture(user.id, "account_deleted", { source: "server" });
@@ -509,6 +517,55 @@ export function registerAuthAndSyncRoutes(app: Hono, deps: AuthRoutesDeps) {
     return c.json<SyncStateResponse>({
       updatedAt: (saved?.updatedAt ?? now).toISOString(),
     });
+  });
+
+  const InboxAckSchema = z.object({
+    ids: z.array(z.uuid()).max(200),
+  });
+
+  app.get("/v1/sync/inbox", async (c) => {
+    const user = await resolveOptionalUser(c, auth);
+    if (!user) throw new ApiError("unauthorized", "Sign in required");
+    const rows = await db
+      .select()
+      .from(mcpInboxItems)
+      .where(and(eq(mcpInboxItems.userId, user.id), eq(mcpInboxItems.status, "pending")))
+      .orderBy(asc(mcpInboxItems.createdAt))
+      .limit(200);
+    const items: McpInboxItem[] = rows.flatMap((row): McpInboxItem[] => {
+      if (row.kind !== "meal_log" && row.kind !== "workout_log") return [];
+      return [
+        {
+          id: row.id,
+          kind: row.kind,
+          idempotencyKey: row.idempotencyKey,
+          sourceHost: (row.sourceHost as McpSourceHost | null) ?? null,
+          status: row.status === "applied" ? "applied" : "pending",
+          payload: row.payload as McpInboxItem["payload"],
+          createdAt: row.createdAt.toISOString(),
+        } as McpInboxItem,
+      ];
+    });
+    return c.json<McpInboxResponse>({ items });
+  });
+
+  app.post("/v1/sync/inbox/ack", async (c) => {
+    const user = await resolveOptionalUser(c, auth);
+    if (!user) throw new ApiError("unauthorized", "Sign in required");
+    const { ids } = await readJson(c, InboxAckSchema);
+    if (ids.length === 0) return c.json<McpInboxAckResponse>({ acknowledged: 0 });
+    const updated = await db
+      .update(mcpInboxItems)
+      .set({ status: "applied", appliedAt: new Date() })
+      .where(
+        and(
+          eq(mcpInboxItems.userId, user.id),
+          eq(mcpInboxItems.status, "pending"),
+          inArray(mcpInboxItems.id, ids),
+        ),
+      )
+      .returning({ id: mcpInboxItems.id });
+    return c.json<McpInboxAckResponse>({ acknowledged: updated.length });
   });
 
   app.post("/v1/photos/presign", async (c) => {
