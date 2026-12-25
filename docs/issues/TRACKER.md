@@ -3,7 +3,7 @@
 Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.md`).
 
 - **Last updated:** 2026-12-26
-- **Open:** 4 (`Critical`: 0, `High`: 0, `Medium`: 2, `Low`: 2) · **Deferred:** 0
+- **Open:** 3 (`Critical`: 0, `High`: 0, `Medium`: 1, `Low`: 2) · **Deferred:** 0
 
 ## Critical
 
@@ -15,7 +15,6 @@ Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.
 
 ## Medium
 
-- [`ISSUE-0004`](issue-0004.md) — `open` — Male & Female – Day 1 & 22 — `Measurements` shows Hips for males and labels female natural waist as "jeans"
 - [`ISSUE-0005`](issue-0005.md) — `open` — Male – Day 1 — Meal plan engine allows excessive protein overshoot during Week 1–3 adaptation ramp
 
 ## Low
