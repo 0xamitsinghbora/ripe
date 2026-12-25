@@ -23,7 +23,7 @@ Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.
 
 ## Fixed / Resolved
 
-- [`ISSUE-0001`](issue-0001.md) — `fixed` — ChatGPT & Gemini MCP Plugin (with Web Checkout) (`feat/mcp-plugin`)
+*(None)*
 
 ## Deferred
 
