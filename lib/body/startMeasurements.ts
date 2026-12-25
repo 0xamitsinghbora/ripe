@@ -6,26 +6,33 @@ import { inToCm } from "@/lib/units/conversions";
 import { formatMeasurement } from "@/lib/units/localization";
 import type { MeasurementSystem, ProfileData } from "@/shared/domain";
 
-export type WaistSource = "tape" | "jeans" | "estimate";
+export type WaistSource = "tape" | "jeans" | "setup" | "estimate";
 
 export type WaistReading = {
-  /** Waist in cm. For jeans, the onboarding inch size rounded to cm. */
+  /** Waist in cm. For onboarding values, the inch size rounded to cm. */
   cm: number;
   source: Exclude<WaistSource, "estimate">;
 };
 
-/** Saved waist from a tape measurement or a current onboarding jeans size. */
+/** Saved waist from a tape measurement or a current onboarding waist/jeans size. */
 export function savedWaist(data: ProfileData): WaistReading | undefined {
   if (data.waist !== undefined) return { cm: data.waist, source: "tape" };
   const trouser = getCurrentTrouser(data);
-  if (trouser !== undefined) return { cm: Math.round(inToCm(trouser)), source: "jeans" };
+  if (trouser !== undefined) {
+    const isDirectWaist =
+      data.trouser?.measured === true ||
+      (data.sex === "female" && data.measurementSystem !== "imperial");
+    return { cm: Math.round(inToCm(trouser)), source: isDirectWaist ? "setup" : "jeans" };
+  }
   return undefined;
 }
 
-/** Formatted saved waist, e.g. "86 cm" (tape) or "86 cm (jeans)" (onboarding size). */
+/** Formatted saved waist, e.g. "86 cm" (tape), "86 cm (jeans)", or "69 cm (est.)" (onboarding waist). */
 export function formatSavedWaist(waist: WaistReading, system: MeasurementSystem | undefined): string {
   const formatted = formatMeasurement(waist.cm, system);
-  return waist.source === "jeans" ? `${formatted} (jeans)` : formatted;
+  if (waist.source === "jeans") return `${formatted} (jeans)`;
+  if (waist.source === "setup") return `${formatted} (est.)`;
+  return formatted;
 }
 
 /** The last measurements, using the onboarding jeans waist before falling back to a guess. */

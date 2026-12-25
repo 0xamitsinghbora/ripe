@@ -19,19 +19,19 @@ import { formatMeasurement } from "@/lib/units/localization";
 import { formatLocalDate } from "@/lib/units/temporal";
 import type { ProfileData, TapeEntry } from "@/shared/domain";
 
-const OTHERS: TapeKey[] = ["neck", "hip"];
-const NO_ENTRIES: TapeEntry[] = [];
 const dayMonth = (at: number) => formatLocalDate(at, { day: "numeric", month: "short" });
 
 const WAIST_BADGE: Record<WaistSource, string | undefined> = {
   tape: undefined,
   jeans: "jeans est.",
+  setup: "est.",
   estimate: "est.",
 };
 
 const WAIST_CAPTION: Record<WaistSource, string> = {
   tape: "Your line starts the next time you measure.",
   jeans: "From your jeans size in setup. A tape makes your plan more accurate.",
+  setup: "From setup. A tape makes your plan more accurate.",
   estimate: "A guess from your height and weight. A tape makes your plan more accurate.",
 };
 
@@ -96,12 +96,15 @@ function WaistCard({
   );
 }
 
+const NO_ENTRIES: TapeEntry[] = [];
+
 /** YU-04: what the tape says, how it changed, and adding the next one. */
 export default function MeasurementsScreen() {
   const { color } = useColors();
   const { data, measurements = NO_ENTRIES } = useProfile();
   const [isAdding, setIsAdding] = useState(false);
   if (!data) return null;
+  const others: TapeKey[] = data.sex === "female" ? ["neck", "hip"] : ["neck"];
   const values = startMeasurements(data);
   const waistSource: WaistSource = savedWaist(data)?.source ?? "estimate";
   const system = data.measurementSystem;
@@ -136,7 +139,7 @@ export default function MeasurementsScreen() {
             })}
           </ListSection>
           <ListSection>
-            {OTHERS.map((key) => {
+            {others.map((key) => {
               const change = tapeChange(measurements, key, system);
               const isGuess = data[key] === undefined;
               return (
