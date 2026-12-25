@@ -29,10 +29,6 @@ const ROUTES_WITHOUT_FLOWS: Record<string, string> = {
   "app/app/index.tsx": "Entry redirect; every flow passes through it and it is a global trigger.",
   "app/auth/callback.tsx": "System browser OAuth deep-link callback fallback; no standalone UI flow.",
   "app/e2e/seed.tsx": "Test-only seeding route; every flow starts through it and it is a global trigger.",
-  "app/app/(share)/intake.tsx": "OS share-intent intake screen; pending Maestro share-intent flow.",
-  "app/app/(workout)/import.tsx": "Shared workout debunk/import screen; pending Maestro workout-import flow.",
-  "app/app/(home)/weekly-summary.tsx": "52-week Fitness OS summary screen; pending Maestro audit flow.",
-  "app/app/(settings)/health-markers.tsx": "Blood & cardio health markers screen; pending Maestro audit flow.",
 };
 
 function listRouteFiles(dir: string): string[] {

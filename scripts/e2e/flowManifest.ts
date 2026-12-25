@@ -386,4 +386,24 @@ export const FLOW_MANIFEST: FlowDefinition[] = [
     group: "skin",
     routes: ["app/app/(skin)/index.tsx", "components/skin/SkinRoutineCard.tsx", "components/skin/SkinReactionSheet.tsx"],
   },
+  {
+    id: "79-share-intake",
+    group: "home",
+    routes: ["app/app/(share)/intake.tsx"],
+  },
+  {
+    id: "80-workout-import",
+    group: "workout",
+    routes: ["app/app/(workout)/import.tsx"],
+  },
+  {
+    id: "81-home-weekly-summary",
+    group: "home",
+    routes: ["app/app/(home)/weekly-summary.tsx"],
+  },
+  {
+    id: "82-settings-health-markers",
+    group: "settings",
+    routes: ["app/app/(settings)/health-markers.tsx"],
+  },
 ];

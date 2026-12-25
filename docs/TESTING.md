@@ -18,6 +18,7 @@ Maps Ripe's automated tests, local E2E flows, live Gemini evals, and CI pipeline
 | **Maestro E2E flow** (local Android) | `npm run e2e:flow -- <id>` | ~1–2m/flow | `npm run e2e:server` + `RIPE_E2E=1` build + local ADB |
 | **Photo accuracy eval (live Gemini)** | `npm run eval:photos` | ~2–5m | `GEMINI_API_KEY` + food DB |
 | **LLM feature evals (live Gemini)** | `npm run eval:llm` | ~1–3m | `GEMINI_API_KEY` (or running API for `--mode api`) |
+| **Lunchtime-rush load test** | `npm --prefix server run load:rush -- --url http://localhost:8000 --concurrency 80 --requests 400` | ~10–30s | Running API server (+ `--token` for auth routes) |
 | **Security audit (local)** | `npm audit --audit-level=high && npm --prefix server audit --audit-level=high` | ~10s | Network |
 
 ---
@@ -55,12 +56,12 @@ Maps Ripe's automated tests, local E2E flows, live Gemini evals, and CI pipeline
 
 ## 4. Highest-Priority Test Coverage Gaps
 
-1. **Cross-user authorization / IDOR matrix:** Systematic tests proving User B cannot read/delete/overwrite User A's `photos`, `user_sync_state`, `family`, or `subscriptions` across every authenticated route.
-2. **Concurrent AI quota & idempotency race tests:** Parallel requests from the same user hitting the final free scan quota and double-tapped meal scan/billing sync requests under Valkey.
-3. **Live Gemini non-photo baselines:** Populate and commit first baseline run for `evals/datasets/cases.json` (`evals/results/`) covering coach, text meal, corrections, menu scan, voice workout, recipe, and prompt-injection probes.
-4. **Timezone midnight rollover & streak boundaries:** Expand edge-case tests around IST (`+05:30`), DST transitions, and server-side `quotaDayKey` resets.
-5. **Lunchtime rush load test (100k MAU readiness):** Add a repeatable load script (e.g., 50–100 concurrent photo/plan/sync requests while Gemini responds slowly) to validate p95 `< 150 ms` non-AI latency and `DATABASE_POOL_MAX` / PgBouncer sizing.
-6. **Budget Android device check:** Periodic manual run on a mid-range physical Android device over ADB to verify photo memory usage and scroll performance with 60+ days of logged meals.
+1. **Cross-user authorization / IDOR matrix:** **Automated** in `server/test/idorAuthz.test.ts` (unauth `401` + cross-user isolation across `/v1/photos`, `/v1/progress-photos`, `/v1/skin/check-ins`, `/v1/sync/state`, `/v1/sync/inbox`, `/v1/me`, session revocation, `/v1/family`, and account deletion). Run against Postgres (`npm run db:up`).
+2. **Concurrent AI quota & idempotency race tests:** **Automated** in `server/test/quotaAndIdempotency.test.ts` (parallel Tier-3 `1/day`, paid `10/day`, Tier-1 `3` lifetime, concurrent refunds floored at `0`, subscription upsert & `mcp_inbox_items` idempotency, global daily budget, and shared Valkey rate limiter).
+3. **Live Gemini non-photo baselines:** Saved under `evals/results/` (`2026-12-23-gemini-3.5-flash-lite.json`, `2026-12-24-gemini-3.5-flash-lite.json`, `2026-12-24-skin-vision-gemini-3.5-flash-lite.json`). Re-run when prompts/models change.
+4. **Timezone midnight rollover & DST boundaries:** **Automated** in `server/test/quotaTimezone.test.ts` (IST `18:30 UTC`, LK/PK/BD/NP offsets, leap-day/year rollover, US/GB/AU DST monotonicity) and `lib/progress/streaks.test.ts` (local midnight, night-shift `dayRolloverMinutes`, paused/skipped bridges, DST-safe `addLocalDays`).
+5. **Lunchtime rush load test (100k MAU readiness):** **Scripted** via `npm --prefix server run load:rush` (`server/scripts/load-test/lunchtimeRush.ts`, unit-tested in `server/test/lunchtimeRushStats.test.ts`). Execute against a live Docker/staging API + PgBouncer (`--profile scale`) to record real p95 `< 150 ms` measurements.
+6. **Budget Android device check:** Still **pending** — requires a physical mid-range Android device attached over ADB to profile photo memory usage and scroll performance with 60+ days of logged meals.
 
 ---
 

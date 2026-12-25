@@ -1,0 +1,24 @@
+# Settings: blood & cardio health markers log and save.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(settings)/health-markers"
+      SCREEN: "screen-settings-health-markers"
+- extendedWaitUntil:
+    visible: "Blood markers"
+    timeout: 15000
+- assertVisible: "Cardiovascular"
+- tapOn: "Add reading"
+- extendedWaitUntil:
+    visible: "Save reading"
+    timeout: 15000
+- tapOn: "Fasting glucose (mg/dL)"
+- inputText: "92"
+- hideKeyboard
+- tapOn: "Save reading"
+- extendedWaitUntil:
+    visible: "92 mg/dL"
+    timeout: 10000

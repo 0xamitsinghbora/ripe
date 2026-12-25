@@ -1,0 +1,18 @@
+# Home: 52-week Fitness OS summary, order toggle, and daily inputs sheet.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "meal"
+      TO: "/app/(home)/weekly-summary"
+      SCREEN: "screen-home-weekly-summary"
+- extendedWaitUntil:
+    visible: "Latest first"
+    timeout: 15000
+- assertVisible: "Week 1 → 52"
+- tapOn: "Week 1 → 52"
+- tapOn: "Adjust today / stress"
+- extendedWaitUntil:
+    visible: "Stress today (optional)"
+    timeout: 15000

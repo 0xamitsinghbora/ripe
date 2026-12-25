@@ -1,0 +1,19 @@
+# Share intake: choose between saving a recipe or checking a workout.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(share)/intake"
+      SCREEN: "screen-share-intake"
+- extendedWaitUntil:
+    visible: "What is this?"
+    timeout: 15000
+- assertVisible: "Save recipe"
+- assertVisible: "Check & save workout"
+- tapOn: "Check & save workout"
+- extendedWaitUntil:
+    visible:
+      id: "screen-workout-import"
+    timeout: 15000

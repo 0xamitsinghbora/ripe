@@ -1,0 +1,19 @@
+# Workout import: unreachable link falls back cleanly to needs-input guidance.
+appId: com.ripe.app
+---
+- runFlow:
+    file: ../subflows/seed.yaml
+    env:
+      FIXTURES: "onboarded"
+      TO: "/app/(workout)/import"
+      SCREEN: "screen-workout-import"
+- extendedWaitUntil:
+    visible: "Check workout"
+    timeout: 15000
+- tapOn: "Workout link"
+- inputText: "https://example.com/workout"
+- hideKeyboard
+- tapOn: "Check workout"
+- extendedWaitUntil:
+    visible: "Couldn't read this link"
+    timeout: 20000

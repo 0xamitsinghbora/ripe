@@ -122,10 +122,10 @@ Reference baseline targets in [`docs/architecture/HLD.md`](../../architecture/HL
   2. Include the compact static **mini muscle-highlight graphic** in **v1**.
   3. Host the rendered videos on **YouTube** (zero APK bloat, $0 hosting).
   4. Support opening `ExerciseDemoSheet` from workout preview too *(verified: [preview.tsx](../../../app/app/(workout)/preview.tsx) already wires `PreviewRow` → `ExerciseDemoSheet`!).*
-- **One quick choice left before coding LLD:**
-  - [ ] **YouTube playback mode:**
-    - **Option 1 (zero new deps — recommended to start):** Show a clean Ripe-rendered static thumbnail poster + play icon inside `ExerciseDemoSheet` that opens the exact YouTube video URL (`Linking.openURL`) directly in the YouTube app. Zero ads/iframe quirks inside Ripe, instant load, zero `react-native-webview` native dep, tiny APK.
-    - **Option 2 (inline embed):** Add `react-native-webview` and embed `youtube-nocookie.com/embed/<id>` directly inside the sheet (keeps users inside Ripe, but adds a native dependency, WebView memory overhead, possible YouTube pre-roll ads, and related-video end screens).
+- **Playback mode decision (confirmed 2026-12-23):**
+  - [x] **YouTube playback mode:** **Option 2 (inline WebView)** approved in Section 8 (`youtube-nocookie.com/embed/<id>` facade-mounted inside `ExerciseDemoSheet`).
+    - ~~Option 1 (zero new deps):~~ Static thumbnail poster + `Linking.openURL` (not selected).
+    - **Option 2 (selected):** Add `react-native-webview` and embed `youtube-nocookie.com/embed/<id>` directly inside the sheet (keeps users inside Ripe, facade-mounted to minimize memory).
 
 ---
 
