@@ -33,7 +33,9 @@ export function validateMeals(
 
   const kcalError = (totals.calories - targetKcal) / targetKcal;
   if (Math.abs(kcalError) > TOLERANCE.kcal) macros.push(`day is ${totals.calories} kcal, target ${Math.round(targetKcal)}`);
-  if (totals.protein < t.protein * TOLERANCE.proteinFloor || totals.protein > t.protein * TOLERANCE.proteinCeiling) {
+  const proteinCeiling =
+    req.adaptationWeek !== undefined && req.adaptationWeek < 4 ? 1.12 : TOLERANCE.proteinCeiling;
+  if (totals.protein < t.protein * TOLERANCE.proteinFloor || totals.protein > t.protein * proteinCeiling) {
     macros.push(`protein ${totals.protein} g, target ${t.protein} g`);
   }
   if (Math.abs(totals.carbs - t.carbs) > t.carbs * TOLERANCE.carbs) macros.push(`carbs ${totals.carbs} g, target ${t.carbs} g`);
