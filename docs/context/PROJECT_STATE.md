@@ -3,7 +3,7 @@
 > **Purpose:** Keep fresh agent sessions grounded in < 60 lines without re-reading git history or dozens of files.
 > **Update rule:** Refresh at the end of every merged milestone/feature (and whenever an architectural decision or major risk changes). Prune resolved items — git history keeps the archive.
 
-- **Last Updated:** `2026-12-25` · **Base Commit:** `23554eb` · **Active Branch:** `main`
+- **Last Updated:** `2026-12-25` · **Base Commit:** `aaca93d` · **Active Branch:** `feat/mcp-plugin`
 
 ---
 
@@ -29,11 +29,12 @@
 - **Agent tooling:** Claude (VS Code) + Antigravity IDE (AGY).
 
 ## Open Risks & Follow-Ups
-- **Issues backlog:** `0` open issues in [`docs/issues/TRACKER.md`](../issues/TRACKER.md).
+- **Issues backlog:** `0` open issues (`ISSUE-0001` MCP Plugin `fixed` on `feat/mcp-plugin`, ready for PR/merge) in [`docs/issues/TRACKER.md`](../issues/TRACKER.md).
 - **EAS Update replacement:** Needs an ADR + self-hosted `expo-updates` evaluation before scaling release cadence.
 - **Android `usesCleartextTraffic: true`:** Currently enabled in `app.config.ts` — restrict to dev/debug builds prior to final Play Store hardening.
 - **Production env guardrails:** `EVERYONE_PRO` defaults to `true` in `server/src/env.ts` — verify Coolify prod sets `EVERYONE_PRO=false`, `AUTH_REQUIRED=true`, `RUN_MIGRATIONS_ON_BOOT=false`, `VALKEY_URL`, `RESEND_API_KEY`, `BETTER_AUTH_URL`, and `AI_DAILY_GLOBAL_LIMIT`.
 - **Stale legacy docs:** `docs/architecture/01_production_architecture_and_scaling.md` (Section 1) and `server/README.md` route list lag behind code (intentionally preserved; `HLD.md` & `schemas-and-contracts.md` are authoritative).
+- **Remote MCP Plugin (merged):** Streamable HTTP `/mcp` + OAuth 2.1/PKCE (`S256`) + **v2 consumer funnel** (`trial_21d` mode with `7`-day default trial, RFC 7591 DCR `POST /oauth/register`, Google/Apple `/oauth/social` bridge, 3-turn region-aware `mcp_onboarding` + `quickEstimate`, deterministic `get_21_day_plan` returning Days 1–3 preview for free/trial vs. full 7-day cycle for Pro at `$0` LLM cost, pain-triggered CTAs + `?src=` attribution, OS-smart `/open` bridge + `/open/go` click tracking, lifecycle email templates + Plan Ready Resend hook, RevenueCat double-billing guard, conflict-safe `mcp_inbox_items` + mobile MMKV merge). Docs in [`docs/marketing/`](../marketing/README.md). `typecheck: 0`, `eslint: 0`, `shared/analytics` `4/4`, server MCP `18/18`.
 - **Test coverage gaps:** See [`docs/TESTING.md`](../TESTING.md) (cross-user authz/IDOR tests, concurrency quota races, live non-photo Gemini evals, lunchtime load test).
 
 ## Next Recommended Action

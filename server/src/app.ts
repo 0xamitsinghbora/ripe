@@ -23,6 +23,8 @@ import { registerAuthAndSyncRoutes, resolveOptionalUser, type AuthRoutesDeps } f
 import { registerCoachingRoutes } from "./routes/coachingRoutes";
 import { registerFamilyRoutes } from "./routes/family";
 import { registerLegalRoutes } from "./routes/legal";
+import { registerMcpRoutes } from "./routes/mcpRoutes";
+import { resolveMcpConfig, type McpConfig } from "./mcp/config";
 import { registerMealRoutes } from "./routes/mealRoutes";
 import { registerPlanRoutes } from "./routes/planRoutes";
 import type { AppRouteContext } from "./routes/routeContext";
@@ -86,6 +88,11 @@ type AppDeps = {
   sentry?: ServerSentry;
   /** Optional self-hosted Expo Updates v1 service mounted at `/updates/*`. */
   ota?: OtaUpdateService;
+  /** Optional Resend credentials for MCP lifecycle emails (Plan Ready). */
+  resendApiKey?: string;
+  emailFrom?: string;
+  /** Optional remote MCP server (`/mcp` + OAuth 2.1) configuration. */
+  mcp?: Partial<McpConfig>;
 };
 
 // --- App ------------------------------------------------------------------------
@@ -125,6 +132,9 @@ export function createApp(deps: AppDeps) {
   const authOtpIpLimit = createSharedRateLimiter({ limit: 30, windowMs: HOUR_MS, prefix: "auth_otp_ip", valkey });
   const authOtpEmailLimit = createSharedRateLimiter({ limit: 5, windowMs: HOUR_MS, prefix: "auth_otp_email", valkey });
   const authAttemptLimit = createSharedRateLimiter({ limit: 30, windowMs: HOUR_MS, prefix: "auth_attempt", valkey });
+  const mcpLimit = createSharedRateLimiter({ limit: 120, windowMs: HOUR_MS, prefix: "mcp_user", valkey });
+  const oauthLimit = createSharedRateLimiter({ limit: 120, windowMs: HOUR_MS, prefix: "mcp_oauth", valkey });
+  const oauthRegisterLimit = createSharedRateLimiter({ limit: 20, windowMs: HOUR_MS, prefix: "mcp_dcr", valkey });
   const trust = deps.trustedProxy ?? "none";
   const requestIp = (c: Context) =>
     resolveClientIp({
@@ -340,6 +350,32 @@ export function createApp(deps: AppDeps) {
   });
   registerFamilyRoutes(app, { auth, db });
   registerLegalRoutes(app);
+  registerMcpRoutes(app, {
+    auth,
+    authProviders: deps.authProviders,
+    db,
+    valkey,
+    foods,
+    ai,
+    recipes,
+    recipeLibrary: deps.recipeLibrary,
+    billing: deps.billing,
+    billingFetch: deps.billingFetch,
+    analytics,
+    resendApiKey: deps.resendApiKey,
+    emailFrom: deps.emailFrom,
+    config: resolveMcpConfig(deps.mcp),
+    oauthLimit,
+    oauthRegisterLimit,
+    mcpLimit,
+    requestIp,
+    beforeAiCallForUser: async (user, endpoint) => {
+      setAiContextUser({ userId: user.id, endpoint });
+      await aiLimit(`user:${user.id}`);
+      await checkGlobalDailyAiBudget({ valkey, limit: deps.globalDailyAiLimit });
+      await checkAndConsumeAiQuota({ db, valkey, user });
+    },
+  });
   if (deps.ota) {
     registerUpdatesRoutes(app, { ota: deps.ota, valkey, requestIp });
   }

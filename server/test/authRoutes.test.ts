@@ -29,6 +29,13 @@ function makeMockAuthRoutesApp(options: {
         returning: () => Promise.resolve(options.revokedIds ?? [{ id: "sess_old" }]),
       }),
     }),
+    update: () => ({
+      set: () => ({
+        where: () => ({
+          returning: () => Promise.resolve([]),
+        }),
+      }),
+    }),
   } as unknown as Db;
 
   const auth = {

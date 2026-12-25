@@ -57,6 +57,7 @@ Load **only** the domain(s) your task touches:
 - [`docs/issues/TRACKER.md`](./issues/TRACKER.md) — Active bugs & perf bottlenecks (`issue-XXXX.md`)
 - [`docs/ui/`](./ui/README.md) — UI roadmap, wireframes, visual references
 - [`docs/pricing/`](./pricing/01_global_rollout_master_plan.md) — Global rollout & SKU pricing matrix
+- [`docs/marketing/`](./marketing/README.md) — Growth & funnel strategy (AI plugins, paid vs. organic, directory SEO, email lifecycle)
 - [`docs/legal/`](./legal/README.md) — Legal copy sources
 - [`server/README.md`](../server/README.md) — Server local setup guide *(note: route table lists 11 core routes; see `schemas-and-contracts.md` for full 55+ route map)*
 

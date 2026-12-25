@@ -3,6 +3,7 @@ import * as api from "../api/client";
 import { trackEvent } from "../analytics";
 import { readAuthSession } from "../auth/sessionStore";
 import { storage } from "../storage/mmkv";
+import { applyMcpInboxToStorage } from "./mcpInboxMerge";
 import {
   applySyncPayload,
   buildDeltaSyncPayload,
@@ -26,17 +27,31 @@ export function useSyncedAt(): number | undefined {
   return useMMKVNumber(SYNCED_AT_KEY, storage)[0];
 }
 
+/** Pulls and merges pending MCP assistant inbox items, returning IDs to ack after push succeeds. */
+async function pullAndMergeMcpInbox(): Promise<string[]> {
+  const { items } = await api.fetchMcpInbox();
+  if (items.length === 0) return [];
+  return applyMcpInboxToStorage(storage, items);
+}
+
 /** Uploads only changed MMKV sections to Postgres when signed in. */
 export async function pushCloudSync(): Promise<boolean> {
   const session = readAuthSession(storage);
   if (!session) return false;
+  const appliedInboxIds = await pullAndMergeMcpInbox();
   const { payload, hasChanges } = buildDeltaSyncPayload(storage);
   if (!hasChanges) {
+    if (appliedInboxIds.length > 0) {
+      await api.ackMcpInbox(appliedInboxIds);
+    }
     markSynced(session.user.id);
     return true;
   }
   await api.putSyncState(payload);
   recordSyncedSectionHashes(storage, payload);
+  if (appliedInboxIds.length > 0) {
+    await api.ackMcpInbox(appliedInboxIds);
+  }
   markSynced(session.user.id);
   trackEvent("cloud_sync_completed", { direction: "push", result: "backed_up" });
   return true;

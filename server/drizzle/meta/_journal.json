@@ -15,6 +15,13 @@
       "when": 1798138391052,
       "tag": "0001_groovy_big_bertha",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798152946246,
+      "tag": "0002_mcp_plugin",
+      "breakpoints": true
     }
   ]
 }

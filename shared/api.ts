@@ -1174,3 +1174,10 @@ export type InstagramWatchAnalyzeResponse =
       canonicalId: string;
       reason: string;
     };
+
+export type {
+  McpInboxAckRequest,
+  McpInboxAckResponse,
+  McpInboxItem,
+  McpInboxResponse,
+} from "./mcp";

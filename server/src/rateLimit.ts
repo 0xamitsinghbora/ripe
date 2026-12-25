@@ -1,6 +1,8 @@
 import { ApiError } from "./http";
 import type { ValkeyClient } from "./services/valkey";
 
+export type RateLimiter = (key: string) => Promise<void>;
+
 /**
  * Fixed-window in-memory rate limiter (used in tests or when Valkey is unset).
  */
@@ -42,7 +44,7 @@ export function createSharedRateLimiter(options: {
 
   return async function hitShared(key: string): Promise<void> {
     const valkey = options.valkey;
-    if (!valkey) {
+    if (valkey?.status !== "ready") {
       localFallback(key);
       return;
     }

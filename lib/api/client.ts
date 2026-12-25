@@ -36,6 +36,8 @@ import type {
   MealRecipeResponse,
   MealSwapRequest,
   MealSwapResponse,
+  McpInboxAckResponse,
+  McpInboxResponse,
   OAuthExchangeRequest,
   OAuthExchangeResponse,
   ParsePlanConstraintsRequest,
@@ -746,6 +748,14 @@ export function getSyncState(): Promise<SyncStateResponse> {
 
 export function putSyncState(body: SyncStatePayload): Promise<SyncStateResponse> {
   return request<SyncStateResponse>("/v1/sync/state", { method: "PUT", body });
+}
+
+export function fetchMcpInbox(): Promise<McpInboxResponse> {
+  return request<McpInboxResponse>("/v1/sync/inbox");
+}
+
+export function ackMcpInbox(ids: string[]): Promise<McpInboxAckResponse> {
+  return request<McpInboxAckResponse>("/v1/sync/inbox/ack", { method: "POST", body: { ids } });
 }
 
 // --- Photos -------------------------------------------------------------------
