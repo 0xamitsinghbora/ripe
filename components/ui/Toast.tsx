@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import {
   Gesture,
@@ -32,6 +32,8 @@ type ToastOptions = {
   variant?: "default" | "success" | "error";
   /** One button on the toast (e.g. Undo). Tapping it runs and dismisses; the toast stays up longer. */
   action?: { label: string; onPress: () => void };
+  /** Replaces any currently visible toast sharing the same key instead of stacking duplicates. */
+  dedupeKey?: string;
 };
 
 type ToastItemType = {
@@ -67,23 +69,40 @@ export const Toast = {
 
 export default function ToastProvider() {
   const [toasts, setToasts] = useState<ToastItemType[]>([]);
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const insets = useSafeAreaInsets();
   const tabBarHeight = useTabBarHeight();
   const onTabs = useSegments().some((segment) => segment === "(tabs)");
   const bottom = onTabs && tabBarHeight > 0 ? tabBarHeight + space.lg : insets.bottom + FOOTER_CLEARANCE;
 
   useEffect(() => {
+    const timers = timersRef.current;
+    const clearTimer = (key: string) => {
+      const existing = timers.get(key);
+      if (existing !== undefined) {
+        clearTimeout(existing);
+        timers.delete(key);
+      }
+    };
     const unsubscribe = emitter.on((options: ToastOptions) => {
       if (options.variant === "error") haptic.warning();
-      const id = generateId();
+      const id = options.dedupeKey ?? generateId();
       const toast: ToastItemType = { id, ...options };
-      setToasts((current) => [...current, toast]);
+      clearTimer(id);
+      setToasts((current) =>
+        options.dedupeKey && current.some((t) => t.id === id)
+          ? current.map((t) => (t.id === id ? toast : t))
+          : [...current, toast],
+      );
 
       // Long enough to reach the action.
-      const dismissAfter = (ms: number) =>
-        setTimeout(() => {
+      const dismissAfter = (ms: number) => {
+        const timer = setTimeout(() => {
+          timers.delete(id);
           setToasts((current) => current.filter((t) => t.id !== id));
         }, ms);
+        timers.set(id, timer);
+      };
       if (!options.action) {
         dismissAfter(3000);
         return;
@@ -95,7 +114,11 @@ export default function ToastProvider() {
       });
     });
 
-    return unsubscribe;
+    return () => {
+      unsubscribe();
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    };
   }, []);
 
   return (
