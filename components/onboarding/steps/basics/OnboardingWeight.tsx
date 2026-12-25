@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
 import { useOnboardingContext } from "@/context/OnboardingContext";
@@ -119,10 +119,10 @@ export default function OnboardingWeight() {
             }}
             keyboardType="decimal-pad"
             returnKeyType="done"
-            selectTextOnFocus
+            selectTextOnFocus={Platform.OS === "ios"}
             maxLength={5}
             cursorColor={color("text")}
-            selectionColor={color("text", 0.2)}
+            selectionColor={color("text", 0.16)}
             accessibilityLabel="Type your weight"
             style={[styles.input, { color: color("text") }]}
           />
@@ -150,14 +150,15 @@ export default function OnboardingWeight() {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: space.lg, paddingTop: space.lg },
+  container: { gap: space.sm, paddingTop: space.xs },
   units: { width: 120 },
   value: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.md },
   input: {
+    backgroundColor: "transparent",
     fontFamily: fontFamilyFor("display", 800),
     fontSize: typeScale.hero.fontSize,
-    lineHeight: Math.round(typeScale.hero.fontSize * 1.1),
-    height: Math.round(typeScale.hero.fontSize * 1.15),
+    lineHeight: Math.round(typeScale.hero.fontSize * 1.05),
+    height: Math.round(typeScale.hero.fontSize * 1.1),
     letterSpacing: typeScale.hero.letterSpacing,
     fontVariant: ["tabular-nums"],
     textAlign: "right",
