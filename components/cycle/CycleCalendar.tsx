@@ -127,7 +127,7 @@ export default function CycleCalendar({ log, stage, isPcos = false, isIrregular 
                       styles.cell,
                       {
                         backgroundColor: palette.bg,
-                        opacity: day.inMonth ? 1 : 0.35,
+                        opacity: day.inMonth ? 1 : day.kind === "none" ? 0.4 : 0.6,
                         borderWidth: day.isToday ? 2 : palette.border ? 1 : 0,
                         borderColor: day.isToday ? color("text") : palette.border,
                         borderStyle: !day.isToday && palette.border ? "dashed" : "solid",
@@ -153,7 +153,7 @@ export default function CycleCalendar({ log, stage, isPcos = false, isIrregular 
       <View style={styles.legend}>
         <LegendDot color={period.data} label="Period" />
         <LegendDot color={period.tint} border={period.data} label="Predicted" />
-        <LegendDot color={fertile.tint} border={fertile.data} label="Fertile" />
+        <LegendDot color={fertile.tint} label="Fertile" />
         <LegendDot color={fertile.data} label="Ovulation" />
       </View>
 
