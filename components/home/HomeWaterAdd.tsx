@@ -50,6 +50,7 @@ export function addWater(
     source,
   });
   Toast.show({
+    dedupeKey: "water-log",
     text: `Logged ${formatFluid(amountMl, system)} water`,
     action: entryId
       ? {
