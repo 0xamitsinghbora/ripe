@@ -88,6 +88,9 @@ type AppDeps = {
   sentry?: ServerSentry;
   /** Optional self-hosted Expo Updates v1 service mounted at `/updates/*`. */
   ota?: OtaUpdateService;
+  /** Optional Resend credentials for MCP lifecycle emails (Plan Ready). */
+  resendApiKey?: string;
+  emailFrom?: string;
   /** Optional remote MCP server (`/mcp` + OAuth 2.1) configuration. */
   mcp?: Partial<McpConfig>;
 };
@@ -131,6 +134,7 @@ export function createApp(deps: AppDeps) {
   const authAttemptLimit = createSharedRateLimiter({ limit: 30, windowMs: HOUR_MS, prefix: "auth_attempt", valkey });
   const mcpLimit = createSharedRateLimiter({ limit: 120, windowMs: HOUR_MS, prefix: "mcp_user", valkey });
   const oauthLimit = createSharedRateLimiter({ limit: 120, windowMs: HOUR_MS, prefix: "mcp_oauth", valkey });
+  const oauthRegisterLimit = createSharedRateLimiter({ limit: 20, windowMs: HOUR_MS, prefix: "mcp_dcr", valkey });
   const trust = deps.trustedProxy ?? "none";
   const requestIp = (c: Context) =>
     resolveClientIp({
@@ -348,6 +352,7 @@ export function createApp(deps: AppDeps) {
   registerLegalRoutes(app);
   registerMcpRoutes(app, {
     auth,
+    authProviders: deps.authProviders,
     db,
     valkey,
     foods,
@@ -357,8 +362,11 @@ export function createApp(deps: AppDeps) {
     billing: deps.billing,
     billingFetch: deps.billingFetch,
     analytics,
+    resendApiKey: deps.resendApiKey,
+    emailFrom: deps.emailFrom,
     config: resolveMcpConfig(deps.mcp),
     oauthLimit,
+    oauthRegisterLimit,
     mcpLimit,
     requestIp,
     beforeAiCallForUser: async (user, endpoint) => {

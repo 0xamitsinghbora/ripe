@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { MEAL_SWAP_PREFERENCES } from "../../../shared/api";
+import {
+  GOAL_TYPES_SAFE,
+  WORKOUT_EQUIPMENT,
+} from "./schemaConstants";
 import { DIETARY_PREFERENCES } from "../../../shared/plans";
 import type { McpScope, McpSourceHost } from "../../../shared/mcp";
 import type { Ai } from "../ai/model";
@@ -28,6 +32,8 @@ export type McpToolDeps = {
   billingFetch?: typeof fetch;
   analytics?: ServerAnalytics;
   config: McpConfig;
+  resendApiKey?: string;
+  emailFrom?: string;
   beforeAiCallForUser: (user: AuthSessionUser, endpoint: string) => Promise<void>;
 };
 
@@ -111,6 +117,25 @@ export async function requireProOrUpgrade(
 
 /** Tool schemas exported for both McpServer registration and direct unit tests. */
 export const McpToolSchemas = {
+  mcp_onboarding: z.object({
+    sex: z.enum(["male", "female"]).optional(),
+    age: z.number().int().min(13).max(100).optional(),
+    heightCm: z.number().min(100).max(250).optional(),
+    weightKg: z.number().min(30).max(300).optional(),
+    targetWeightKg: z.number().min(30).max(300).optional(),
+    goal: z.enum(GOAL_TYPES_SAFE).optional(),
+    dietaryPreference: z.enum(DIETARY_PREFERENCES).optional(),
+    allergies: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
+    monthlyBudget: z.string().trim().min(1).max(40).optional(),
+    daysPerWeek: z.number().int().min(0).max(7).optional(),
+    fitnessLevel: z.enum(["beginner", "intermediate", "advanced"]).optional(),
+    equipment: z.array(z.enum(WORKOUT_EQUIPMENT)).max(WORKOUT_EQUIPMENT.length).optional(),
+    isIndianRegion: z.boolean().optional(),
+  }),
+  get_21_day_plan: z.object({
+    fitnessLevel: z.enum(["beginner", "intermediate", "advanced"]).optional(),
+    variant: z.number().int().min(0).max(100).optional(),
+  }),
   get_today_summary: z.object({
     includeTrends: z.boolean().optional(),
   }),
@@ -129,7 +154,7 @@ export const McpToolSchemas = {
     avoidFoods: z.array(z.string().trim().min(1).max(120)).max(50).optional(),
   }),
   log_meal_structured: z.object({
-    idempotencyKey: z.string().trim().min(4).max(128),
+    idempotencyKey: z.string().trim().min(4).max(128).optional(),
     name: z.string().trim().min(1).max(160),
     mealType: z.enum(MCP_MEAL_TYPES).optional(),
     loggedAt: z.number().int().positive().optional(),
@@ -150,7 +175,7 @@ export const McpToolSchemas = {
       .max(25),
   }),
   log_workout_structured: z.object({
-    idempotencyKey: z.string().trim().min(4).max(128),
+    idempotencyKey: z.string().trim().min(4).max(128).optional(),
     title: z.string().trim().min(1).max(120),
     startedAt: z.number().int().positive().optional(),
     durationSeconds: z.number().int().nonnegative().max(28_800).optional(),

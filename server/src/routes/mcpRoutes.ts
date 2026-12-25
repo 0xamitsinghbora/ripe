@@ -8,7 +8,15 @@ import { ApiError } from "../http";
 import type { RateLimiter } from "../rateLimit";
 import { resolveStrictCheckoutReturnUrl } from "../services/billing";
 import { isExactRedirectUriAllowed, isMatchingPublicOrigin } from "../mcp/config";
+import { registerDynamicOauthClient } from "../mcp/dcr";
 import { renderCheckoutReturnPage, renderConsentPage, renderSignInRequiredPage } from "../mcp/html";
+import {
+  detectOpenPageDevice,
+  getDeepLinkForSection,
+  normalizeOpenSection,
+  normalizeOpenSource,
+  renderOpenRipePage,
+} from "../mcp/openPage";
 import {
   consumeAuthorizationCode,
   findActiveOauthClient,
@@ -70,7 +78,12 @@ async function parseFormOrJson(c: Context): Promise<Record<string, string | unde
 
 export type McpRoutesDeps = McpToolDeps & {
   auth: RipeAuth;
+  authProviders?: {
+    appleOAuth?: boolean;
+    googleOAuth?: boolean;
+  };
   oauthLimit: RateLimiter;
+  oauthRegisterLimit?: RateLimiter;
   mcpLimit: RateLimiter;
   requestIp: (c: Context) => string;
 };
@@ -103,6 +116,7 @@ export function registerMcpRoutes(app: Hono, deps: McpRoutesDeps): void {
       issuer: baseUrl,
       authorization_endpoint: `${baseUrl}/oauth/authorize`,
       token_endpoint: `${baseUrl}/oauth/token`,
+      registration_endpoint: `${baseUrl}/oauth/register`,
       revocation_endpoint: `${baseUrl}/oauth/revoke`,
       response_types_supported: ["code"],
       grant_types_supported: ["authorization_code", "refresh_token"],
@@ -110,6 +124,61 @@ export function registerMcpRoutes(app: Hono, deps: McpRoutesDeps): void {
       scopes_supported: [...MCP_SCOPES],
       token_endpoint_auth_methods_supported: ["none"],
     });
+  });
+
+  // --- RFC 7591 Dynamic Client Registration (1-Click Connect) ----------------
+
+  app.post("/oauth/register", async (c) => {
+    ensureEnabled();
+    await (deps.oauthRegisterLimit ?? deps.oauthLimit)(deps.requestIp(c));
+    const body: unknown = await c.req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      throw new ApiError("bad_request", "Body must be JSON");
+    }
+    const client = await registerDynamicOauthClient({
+      db: deps.db,
+      body,
+      config: deps.config,
+    });
+    return c.json(client, 201);
+  });
+
+  // --- Social Sign-In Bridge (Google / Apple -> back to /oauth/authorize) ----
+
+  app.get("/oauth/social", async (c) => {
+    ensureEnabled();
+    await deps.oauthLimit(deps.requestIp(c));
+    const provider = c.req.query("provider");
+    if (provider !== "google" && provider !== "apple") {
+      throw new ApiError("bad_request", "Unsupported sign-in provider");
+    }
+    const configured =
+      provider === "google"
+        ? Boolean(deps.authProviders?.googleOAuth)
+        : Boolean(deps.authProviders?.appleOAuth);
+    if (!configured) {
+      throw new ApiError("ai_unavailable", `${provider} sign-in is not configured on this server.`);
+    }
+    // Strictly allow relative same-origin return back to `/oauth/authorize?...` only.
+    const next = c.req.query("next") ?? "";
+    const safeCallback = next.startsWith("/oauth/authorize?") ? next : "/oauth/authorize";
+    const socialRes = await deps.auth.api.signInSocial({
+      body: { provider, callbackURL: safeCallback },
+      headers: c.req.raw.headers,
+      asResponse: true,
+    });
+    for (const cookie of socialRes.headers.getSetCookie()) {
+      c.header("Set-Cookie", cookie, { append: true });
+    }
+    let targetUrl = socialRes.headers.get("location");
+    if (!targetUrl) {
+      const data = (await socialRes.json().catch(() => null)) as { url?: string } | null;
+      targetUrl = data?.url ?? null;
+    }
+    if (!targetUrl) {
+      throw new ApiError("upstream_failed", "Could not start social sign-in");
+    }
+    return c.redirect(targetUrl, 302);
   });
 
   // --- OAuth 2.1 Authorization + Consent UI (CSRF & Origin Protected) --------
@@ -144,7 +213,15 @@ export function registerMcpRoutes(app: Hono, deps: McpRoutesDeps): void {
 
     const user = await getSessionUser(deps.auth, c.req.raw.headers);
     if (!user) {
-      return c.html(renderSignInRequiredPage(), 401);
+      const rawUrl = new URL(c.req.url);
+      return c.html(
+        renderSignInRequiredPage({
+          googleOAuth: Boolean(deps.authProviders?.googleOAuth),
+          appleOAuth: Boolean(deps.authProviders?.appleOAuth),
+          returnTo: `${rawUrl.pathname}${rawUrl.search}`,
+        }),
+        401,
+      );
     }
 
     const scopes = parseRequestedScopes(rawScope, client.allowedScopes);
@@ -326,6 +403,64 @@ export function registerMcpRoutes(app: Hono, deps: McpRoutesDeps): void {
     }
     return c.json({ revoked: true });
   });
+
+  // --- Clickable Ripe App Open / Download Landing Pages ----------------------
+
+  app.get("/open/go", (c) => {
+    const target = c.req.query("target");
+    const section = normalizeOpenSection(c.req.query("section"));
+    const sourceHost = normalizeOpenSource(c.req.query("src"));
+
+    if (target === "ios" && deps.config.iosStoreUrl) {
+      deps.analytics?.capture("mcp_bridge", "mcp_store_clicked", {
+        platform: "ios",
+        section,
+        source_host: sourceHost,
+      });
+      return c.redirect(deps.config.iosStoreUrl, 302);
+    }
+    if (target === "android" && deps.config.androidStoreUrl) {
+      deps.analytics?.capture("mcp_bridge", "mcp_store_clicked", {
+        platform: "android",
+        section,
+        source_host: sourceHost,
+      });
+      return c.redirect(deps.config.androidStoreUrl, 302);
+    }
+    if (target === "deep_link") {
+      deps.analytics?.capture("mcp_bridge", "mcp_store_clicked", {
+        platform: "deep_link",
+        section,
+        source_host: sourceHost,
+      });
+      return c.redirect(getDeepLinkForSection(section), 302);
+    }
+    throw new ApiError("bad_request", "Invalid redirect target");
+  });
+
+  const handleOpenPage = (c: Context, rawSection?: string) => {
+    const section = normalizeOpenSection(rawSection);
+    const sourceHost = normalizeOpenSource(c.req.query("src"));
+    const device = detectOpenPageDevice(c.req.header("user-agent"));
+    deps.analytics?.capture("mcp_bridge", "mcp_open_page_viewed", {
+      section,
+      device,
+      source_host: sourceHost,
+    });
+    return c.html(
+      renderOpenRipePage({
+        section,
+        sourceHost,
+        device,
+        publicBaseUrl: deps.config.publicBaseUrl,
+        iosStoreUrl: deps.config.iosStoreUrl,
+        androidStoreUrl: deps.config.androidStoreUrl,
+      }),
+    );
+  };
+
+  app.get("/open", (c) => handleOpenPage(c, "home"));
+  app.get("/open/:section", (c) => handleOpenPage(c, c.req.param("section")));
 
   // --- Checkout Return Confirmation Page -------------------------------------
 

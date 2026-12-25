@@ -11,11 +11,13 @@ export const MCP_SCOPES = [
 export type McpScope = (typeof MCP_SCOPES)[number];
 
 /** Access mode controlling free-tier teaser access on `/mcp`. */
-export const MCP_ACCESS_MODES = ["freemium_funnel", "pro_only"] as const;
+export const MCP_ACCESS_MODES = ["trial_21d", "freemium_funnel", "pro_only"] as const;
 export type McpAccessMode = (typeof MCP_ACCESS_MODES)[number];
 
-/** Core v1 MCP tool identifiers exposed over Streamable HTTP (`/mcp`). */
+/** Core MCP tool identifiers exposed over Streamable HTTP (`/mcp`). */
 export const MCP_TOOL_NAMES = [
+  "mcp_onboarding",
+  "get_21_day_plan",
   "get_today_summary",
   "lookup_barcode",
   "check_meal_feasibility",
@@ -128,4 +130,25 @@ export type McpAlreadySubscribed = {
   plan: string | null;
   expiresAt: string | null;
   message: string;
+};
+
+/** Neutral mobile app download/sync CTA included in onboarding, plan, and paywall responses. */
+export type McpAppCta = {
+  message: string;
+  openAppUrl: string;
+  openPlanUrl: string;
+  markdownLink: string;
+  iosUrl?: string;
+  androidUrl?: string;
+};
+
+/** Durable 21-day free companion trial state. */
+export type McpTrialStatus = {
+  active: boolean;
+  expired: boolean;
+  dayNumber: number;
+  daysRemaining: number;
+  totalDays: number;
+  startedAt: string;
+  endsAt: string;
 };

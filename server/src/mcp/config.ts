@@ -6,13 +6,23 @@ export const DEFAULT_MCP_ALLOWED_RETURN_ORIGINS = [
   "https://gemini.google.com",
 ] as const;
 
+export const DEFAULT_MCP_DCR_ALLOWED_HOSTS = [
+  "oauth-redirect.googleusercontent.com",
+  "chatgpt.com",
+  "claude.ai",
+] as const;
+
 export type McpConfig = {
   enabled: boolean;
   accessMode: McpAccessMode;
   publicBaseUrl: string;
   freeWeeklyLogs: number;
+  freeTrialDays: number;
   allowedOauthRedirects: string[];
+  dcrAllowedHosts: string[];
   allowedReturnOrigins: string[];
+  iosStoreUrl?: string;
+  androidStoreUrl?: string;
   allowLocalhost: boolean;
 };
 
@@ -22,13 +32,21 @@ export function resolveMcpConfig(input?: Partial<McpConfig>): McpConfig {
     input?.allowedReturnOrigins && input.allowedReturnOrigins.length > 0
       ? input.allowedReturnOrigins
       : [...DEFAULT_MCP_ALLOWED_RETURN_ORIGINS];
+  const dcrAllowedHosts =
+    input?.dcrAllowedHosts && input.dcrAllowedHosts.length > 0
+      ? input.dcrAllowedHosts.map((h) => h.trim().toLowerCase()).filter(Boolean)
+      : [...DEFAULT_MCP_DCR_ALLOWED_HOSTS];
   return {
     enabled: input?.enabled ?? false,
-    accessMode: input?.accessMode ?? "freemium_funnel",
+    accessMode: input?.accessMode ?? "trial_21d",
     publicBaseUrl,
     freeWeeklyLogs: input?.freeWeeklyLogs ?? 3,
+    freeTrialDays: input?.freeTrialDays ?? 7,
     allowedOauthRedirects: input?.allowedOauthRedirects ?? [],
+    dcrAllowedHosts,
     allowedReturnOrigins,
+    iosStoreUrl: input?.iosStoreUrl,
+    androidStoreUrl: input?.androidStoreUrl,
     allowLocalhost: input?.allowLocalhost ?? process.env.NODE_ENV !== "production",
   };
 }

@@ -12,6 +12,7 @@ import { getPlanUpdate, getTrendWeight, type DayIntake } from "../nutrition/chec
 import { suggestMealSwapsAsync } from "../plans/planPool";
 import { baseRecipeKey, recipeDiet, recipeFoods, recipeKitchen } from "../plans/recipes/recipeKey";
 import { serveRecipe } from "../plans/recipes/scaleRecipe";
+import { buildAppCta, getOrStartMcpTrial } from "./trial";
 import { buildUpgradeOrSubscribedPayload, readTodayMacroSnapshot, sanitizeText } from "./toolHelpers";
 import {
   hasScope,
@@ -38,13 +39,19 @@ export async function handleSwapMeal(
 ): Promise<McpToolResult> {
   if (!hasScope(ctx, "plans:read")) return scopeError("plans:read");
   const input = McpToolSchemas.swap_meal.parse(rawInput);
-  const blocked = await requireProOrUpgrade(
-    deps,
-    ctx,
-    "swap_meal",
-    "Deterministic meal swaps are part of Ripe Pro.",
-  );
-  if (blocked) return blocked;
+  // Allow deterministic meal swaps during the 21-day free companion trial ($0 LLM cost!).
+  const trialAllowed =
+    deps.config.accessMode === "trial_21d" &&
+    (await getOrStartMcpTrial({ db: deps.db, userId: ctx.user.id, totalDays: deps.config.freeTrialDays })).active;
+  if (!trialAllowed) {
+    const blocked = await requireProOrUpgrade(
+      deps,
+      ctx,
+      "swap_meal",
+      "Deterministic meal swaps are part of Ripe Pro.",
+    );
+    if (blocked) return blocked;
+  }
   const alternatives = await suggestMealSwapsAsync({
     locale: {
       countryCode: ctx.user.region,
@@ -67,7 +74,7 @@ export async function handleSwapMeal(
     mealsPerDay: input.mealsPerDay,
     preference: input.preference,
   });
-  return { data: { alternatives } };
+  return { data: { alternatives, ripeApp: buildAppCta(deps.config, "plan", { sourceHost: ctx.sourceHost }) } };
 }
 
 export async function handleRecalibration(
@@ -266,5 +273,5 @@ export async function handleUpgradeCheckout(
       source_host: ctx.sourceHost,
     });
   }
-  return { data: payload };
+  return { data: { ...payload, ripeApp: buildAppCta(deps.config, "upgrade", { sourceHost: ctx.sourceHost }) } };
 }

@@ -1,6 +1,6 @@
 # MCP Plugin v2 — 1-Click Consumer Funnel (Onboarding → 21-Day Plan → Paywall → App Download)
 
-> **Status:** `Approved` (Human Validation sign-off `2026-12-25`)
+> **Status:** `Implemented & Verified` (Live HTTPS verified `2026-12-25`)
 > **Builds on:** [requirements.md](./requirements.md) · [hld.md](./hld.md) · [lld.md](./lld.md) · [ISSUE-0001](../../issues/issue-0001.md)
 > **Created:** `2026-12-25`
 
@@ -43,19 +43,29 @@ v1 proved technical E2E connectivity across **Google Gemini** and **ChatGPT** (`
 
 ### FR-V2-3: Zero-Jargon, Natural-Language Tools & Onboarding
 - **`idempotencyKey` becomes optional** on `log_meal_structured` / `log_workout_structured` (server deterministically derives one from `userId + dayBucket + normalized name + macros` when omitted so retries stay deduped while users just say *"I had 2 eggs"*).
-- Add **`mcp_onboarding`** tool (natural conversation — host LLM collects fields gently, one or two questions at a time, then saves profile + targets straight into `user_sync_state.profile` with optimistic merge so mobile stays safe):
-  - Collects: `sex`, `age`, `heightCm`, `weightKg`, `targetWeightKg?`, `goal` (`fat_loss` / `muscle_gain` / `maintain`), `dietaryPreference`, `allergies`, `monthlyBudget`, `equipment`, `daysPerWeek`, `isIndianRegion?`.
-  - Computes targets deterministically using Ripe's existing `shared/nutrition/computeNutritionTargets.ts`.
-  - Returns targets + next step inviting the user to generate their **21-day starter plan**.
+- **`mcp_onboarding` (Step-by-step guided onboarding, matches mobile app!):**
+  - Accepts **any partial subset** (including `{}`), persists `user_sync_state.profile.mcpDraft` incrementally, and advances through a **6-step pure state machine** (`server/src/mcp/onboardingStep.ts`):
+    1. Goal (`lose` / `gain` / `maintain`)
+    2. Biological sex & age
+    3. Height & weight (optional target weight)
+    4. Dietary preference & allergies
+    5. Monthly food budget (and region/country)
+    6. Workout days/week & equipment
+  - Each turn returns **ONE short friendly question** (`askNow`) + `quickReplies` — never a form dump.
+  - On completion, clears `mcpDraft`, computes deterministic targets via `shared/nutrition/computeNutritionTargets.ts` (`heightMeters = heightCm / 100`), saves `user_sync_state.profile`, starts the durable 21-day free trial, and returns a clickable `ripeApp.markdownLink` pointing to `/open/plan`.
+- **`start_ripe` MCP Prompt:** Registered via `server.registerPrompt("start_ripe", ...)` so hosts can kick off the 1-question-at-a-time onboarding flow in one tap.
 - Add **`get_21_day_plan`** tool (deterministic, **`$0` Gemini API cost!**):
   - Reuses `generateMealPlanAsync` (7-day varied plan with Week 1 / Week 2 / Week 3 deterministic progression tips) + `generateWorkoutPlan` (weekly split + Week 1–3 progression targets).
   - Returns compact structured JSON so **the user's own Gemini/ChatGPT AI** narrates, swaps ideas, explains cooking steps, and coaches them for 21 days!
-  - Embeds a compact `appCta` nudge to save & continue on the Ripe mobile app (Android/iOS).
-- Add clear MCP `serverInstructions` in `new McpServer(..., { instructions })` so Gemini/ChatGPT **automatically** knows the exact consumer flow without users writing special prompts:
-  1. New user? Greet warmly and guide through `mcp_onboarding` naturally (never show JSON or internal field names).
-  2. Right after onboarding, call `get_21_day_plan` and present a motivating 21-day roadmap in plain English.
-  3. Help log meals/workouts conversationally (`log_meal_structured` / `log_workout_structured`).
-  4. When trial ends or Pro features are requested, show the friendly upgrade summary + clickable checkout URL + Ripe app download link.
+  - Embeds a compact `ripeApp` block with clickable `openAppUrl`, `openPlanUrl`, and `markdownLink` redirecting to Ripe.
+- Add **`GET /open` and `GET /open/:section` (`home`, `plan`, `log`, `upgrade`)** (`server/src/mcp/openPage.ts`):
+  - Server-rendered HTTPS redirect/deep-link landing pages targeting `ripe://`, `ripe://plan`, `ripe://log`, and `ripe://billing`, plus iOS/Android store buttons when `RIPE_IOS_STORE_URL` / `RIPE_ANDROID_STORE_URL` are configured.
+  - Tool responses attach section-specific `markdownLink` targets: `plan` (`onboarding`, `21-day plan`, `swap_meal`), `log` (`log_meal_structured`, `log_workout_structured`), `upgrade` (trial/paywall/checkout), and `home` (`get_today_summary`).
+- Add strict `RIPE_MCP_INSTRUCTIONS` in `new McpServer(..., { instructions })` so Gemini/ChatGPT **automatically** follows 4 rules:
+  1. One question at a time (`mcp_onboarding({})` → `askNow` + `quickReplies`; never JSON/field names).
+  2. Immediately call `get_21_day_plan` after `onboarded: true` and narrate warmly.
+  3. Always render `ripeApp.markdownLink` or `checkoutUrl` as a clickable markdown link in replies.
+  4. Easy natural-language meal/workout logging (omit `idempotencyKey`).
 
 ### FR-V2-4: 21-Day Free Trial → Paywall Flow (`MCP_FREE_TRIAL_DAYS=21`)
 - Track trial start durably (reuse `user.createdAt` or `mcp_trial_started_at` — let's use a durable `quota_usage` marker `mcp:trial_start:<userId>` or `user.createdAt` so clearing Valkey cannot reset the 21-day window!).
@@ -82,13 +92,16 @@ v1 proved technical E2E connectivity across **Google Gemini** and **ChatGPT** (`
 | `server/` | `server/src/env.ts` | `UPDATE` | Add `MCP_FREE_TRIAL_DAYS` (default `21`), `RIPE_IOS_STORE_URL`, `RIPE_ANDROID_STORE_URL`, `MCP_DCR_ALLOWED_HOSTS` |
 | `server/` | `server/src/mcp/dcr.ts` | `NEW` | RFC 7591 `registerDynamicOauthClient()` with strict host allowlist + PKCE-only enforcement |
 | `server/` | `server/src/mcp/html.ts` | `UPDATE` | Add **Continue with Google** & **Continue with Apple** buttons on `/oauth/authorize` + clean consumer styling |
-| `server/` | `server/src/mcp/onboardingTools.ts` | `NEW` | `mcp_onboarding` + `get_21_day_plan` (reusing `computeEnergy`/`computeTargets`, `generateMealPlanAsync`, `generateWorkoutPlan`) |
-| `server/` | `server/src/mcp/trial.ts` | `NEW` | Durable 21-day trial window helper + `buildAppCta()` |
-| `server/` | `server/src/mcp/toolSchemas.ts` | `UPDATE` | Make `idempotencyKey` optional; add `mcp_onboarding` & `get_21_day_plan` schemas |
-| `server/` | `server/src/mcp/tools.ts` | `UPDATE` | Wire `trial_21d` gating + auto-derived idempotency keys + new tools |
-| `server/` | `server/src/mcp/server.ts` | `UPDATE` | Add `instructions` for zero-jargon consumer UX + register new tools |
-| `server/` | `server/src/routes/mcpRoutes.ts` | `UPDATE` | Add `POST /oauth/register`, advertise `registration_endpoint`, add Google/Apple OAuth redirect-back support |
-| `server/` | `server/test/mcpV2.test.ts` | `NEW` | DCR host allowlist + rate limit, optional idempotency key, `mcp_onboarding`, `get_21_day_plan` (`$0` LLM), Day-1 vs Day-22 trial gate, app CTA |
+| `server/` | `server/src/mcp/onboardingStep.ts` | `NEW` | Pure 6-step onboarding state machine returning one `askNow` + `quickReplies` per turn |
+| `server/` | `server/src/mcp/onboardingTools.ts` | `NEW` | Incremental `mcp_onboarding` (draft persisted in `user_sync_state.profile.mcpDraft`) + deterministic `get_21_day_plan` |
+| `server/` | `server/src/mcp/openPage.ts` | `NEW` | Server-rendered `/open` and `/open/:section` HTTPS deep-link redirect pages (`ripe://`, `ripe://plan`, `ripe://log`, `ripe://billing`) |
+| `server/` | `server/src/mcp/trial.ts` | `NEW` | Durable 21-day trial window helper + `buildAppCta(config, section?)` returning clickable `openAppUrl`, `openPlanUrl`, `markdownLink` |
+| `server/` | `server/src/mcp/toolSchemas.ts` | `UPDATE` | Make `idempotencyKey` and `mcp_onboarding` fields optional; add `get_21_day_plan` schema |
+| `server/` | `server/src/mcp/tools.ts` | `UPDATE` | Wire `trial_21d` gating + auto-derived idempotency keys + section-specific `ripeApp` links |
+| `server/` | `server/src/mcp/proTools.ts` | `UPDATE` | Unlock `swap_meal` during 21-day trial; add `ripeApp` links (`plan` / `upgrade`) |
+| `server/` | `server/src/mcp/server.ts` | `UPDATE` | Add 4-rule `RIPE_MCP_INSTRUCTIONS` + `start_ripe` prompt + register new tools |
+| `server/` | `server/src/routes/mcpRoutes.ts` | `UPDATE` | Add `POST /oauth/register`, `GET /oauth/social`, `GET /open`, `GET /open/:section`, advertise `registration_endpoint` |
+| `server/` | `server/test/mcpV2.test.ts` | `NEW` | DCR host allowlist + registration, optional idempotency key, step-by-step 1-question onboarding, 21-day plan (`$0` LLM), Day-22 paywall, `/open` pages |
 
 ---
 

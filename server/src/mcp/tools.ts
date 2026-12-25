@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { checkMealPlanFeasibilityAsync } from "../plans/planPool";
+import { handleGet21DayPlan, handleMcpOnboarding } from "./onboardingTools";
 import {
   handleAskCoach,
   handleMealRecipe,
@@ -25,6 +27,7 @@ import {
   type McpToolDeps,
   type McpToolResult,
 } from "./toolSchemas";
+import { buildAppCta, getOrStartMcpTrial } from "./trial";
 
 export {
   loadAuthSessionUser,
@@ -34,11 +37,39 @@ export {
   type McpToolResult,
 };
 
-async function requireFreeLogSlotOrUpgrade(
+/** Derives a deterministic idempotency key when host LLMs omit one (keeps UX natural). */
+function deriveIdempotencyKey(kind: string, userId: string, label: string, ts: number, sig: string): string {
+  const bucket = Math.floor(ts / (10 * 60_000)); // 10-min retry dedup window
+  return `${kind}_${createHash("sha256").update(`${userId}:${bucket}:${label.toLowerCase()}:${sig}`).digest("hex").slice(0, 24)}`;
+}
+
+async function requireLogAccessOrUpgrade(
   deps: McpToolDeps,
   ctx: McpToolContext,
 ): Promise<McpToolResult | null> {
   if (await isProUser(deps, ctx.user.id)) return null;
+
+  if (deps.config.accessMode === "trial_21d") {
+    const trial = await getOrStartMcpTrial({
+      db: deps.db,
+      userId: ctx.user.id,
+      totalDays: deps.config.freeTrialDays,
+    });
+    if (trial.active) return null;
+    const payload = await buildUpgradeOrSubscribedPayload({
+      db: deps.db,
+      valkey: deps.valkey,
+      user: ctx.user,
+      feature: "unlimited_mcp_logging",
+      message: `Your ${trial.totalDays}-day free starter trial has ended. Upgrade to Ripe Pro to keep logging seamlessly across your assistant and mobile app.`,
+      hasCheckoutScope: hasScope(ctx, "billing:checkout"),
+      config: deps.config,
+      billing: deps.billing,
+      billingFetch: deps.billingFetch,
+    });
+    return { data: { ...payload, trial, ripeApp: buildAppCta(deps.config, "upgrade", { sourceHost: ctx.sourceHost }) } };
+  }
+
   const slot = await consumeWeeklyMcpLogSlot({
     db: deps.db,
     userId: ctx.user.id,
@@ -57,7 +88,7 @@ async function requireFreeLogSlotOrUpgrade(
     billing: deps.billing,
     billingFetch: deps.billingFetch,
   });
-  return { data: payload };
+  return { data: { ...payload, ripeApp: buildAppCta(deps.config, "upgrade", { sourceHost: ctx.sourceHost }) } };
 }
 
 export async function runMcpTool(
@@ -84,6 +115,11 @@ export async function runMcpTool(
   }
 
   switch (toolName) {
+    case "mcp_onboarding":
+      return handleMcpOnboarding(deps, ctx, rawInput);
+    case "get_21_day_plan":
+      return handleGet21DayPlan(deps, ctx, rawInput);
+
     case "get_today_summary": {
       if (!hasScope(ctx, "nutrition:read")) return scopeError("nutrition:read");
       const input = McpToolSchemas.get_today_summary.parse(rawInput);
@@ -102,20 +138,26 @@ export async function runMcpTool(
           billing: deps.billing,
           billingFetch: deps.billingFetch,
         });
-        return { data: { ...snapshot, ...upgrade } };
+        return { data: { ...snapshot, ...upgrade, ripeApp: buildAppCta(deps.config, "upgrade", { sourceHost: ctx.sourceHost }) } };
       }
       const snapshot = await readTodayMacroSnapshot({
         db: deps.db,
         userId: ctx.user.id,
         includeTrends: wantsTrends && isPaid,
       });
-      const weeklyUsed = isPaid
-        ? null
-        : await readWeeklyMcpLogCount(deps.db, ctx.user.id, ctx.user.region);
+      const trial =
+        !isPaid && deps.config.accessMode === "trial_21d"
+          ? await getOrStartMcpTrial({ db: deps.db, userId: ctx.user.id, totalDays: deps.config.freeTrialDays })
+          : null;
+      const weeklyUsed =
+        !isPaid && deps.config.accessMode === "freemium_funnel"
+          ? await readWeeklyMcpLogCount(deps.db, ctx.user.id, ctx.user.region)
+          : null;
       return {
         data: {
           ...snapshot,
-          tier: isPaid ? "pro" : "free",
+          tier: isPaid ? "pro" : trial?.active ? "trial_21d" : "free",
+          ...(trial ? { trial } : {}),
           ...(weeklyUsed !== null
             ? {
                 freeWeeklyLogs: {
@@ -125,6 +167,10 @@ export async function runMcpTool(
                 },
               }
             : {}),
+          ripeApp: buildAppCta(deps.config, "home", {
+            sourceHost: ctx.sourceHost,
+            pendingLogs: snapshot.pendingInbox.meals + snapshot.pendingInbox.workouts,
+          }),
         },
       };
     }
@@ -162,39 +208,57 @@ export async function runMcpTool(
     case "log_meal_structured": {
       if (!hasScope(ctx, "nutrition:write")) return scopeError("nutrition:write");
       const input = McpToolSchemas.log_meal_structured.parse(rawInput);
-      const blocked = await requireFreeLogSlotOrUpgrade(deps, ctx);
+      const blocked = await requireLogAccessOrUpgrade(deps, ctx);
       if (blocked) return blocked;
+      const loggedAt = input.loggedAt ?? Date.now();
+      const name = sanitizeText(input.name, 160);
+      const totalKcal = input.items.reduce((s, i) => s + i.calories, 0);
+      const idempotencyKey = input.idempotencyKey
+        ? sanitizeText(input.idempotencyKey, 128)
+        : deriveIdempotencyKey("meal", ctx.user.id, name, loggedAt, `${Math.round(totalKcal)}`);
       const saved = await insertInboxItem({
         db: deps.db,
         userId: ctx.user.id,
         kind: "meal_log",
-        idempotencyKey: sanitizeText(input.idempotencyKey, 128),
+        idempotencyKey,
         sourceHost: ctx.sourceHost,
         payload: {
-          name: sanitizeText(input.name, 160),
+          name,
           mealType: input.mealType,
-          loggedAt: input.loggedAt ?? Date.now(),
+          loggedAt,
           ...(input.notes ? { notes: sanitizeText(input.notes, 200) } : {}),
           items: input.items.map((item) => ({ ...item, name: sanitizeText(item.name, 120) })),
         },
       });
-      return { data: { queued: true, inboxItemId: saved.id, duplicate: saved.duplicate } };
+      return {
+        data: {
+          queued: true,
+          inboxItemId: saved.id,
+          duplicate: saved.duplicate,
+          ripeApp: buildAppCta(deps.config, "log", { sourceHost: ctx.sourceHost, pendingLogs: 1 }),
+        },
+      };
     }
 
     case "log_workout_structured": {
       if (!hasScope(ctx, "nutrition:write")) return scopeError("nutrition:write");
       const input = McpToolSchemas.log_workout_structured.parse(rawInput);
-      const blocked = await requireFreeLogSlotOrUpgrade(deps, ctx);
+      const blocked = await requireLogAccessOrUpgrade(deps, ctx);
       if (blocked) return blocked;
+      const startedAt = input.startedAt ?? Date.now();
+      const title = sanitizeText(input.title, 120);
+      const idempotencyKey = input.idempotencyKey
+        ? sanitizeText(input.idempotencyKey, 128)
+        : deriveIdempotencyKey("wo", ctx.user.id, title, startedAt, `${input.exercises.length}`);
       const saved = await insertInboxItem({
         db: deps.db,
         userId: ctx.user.id,
         kind: "workout_log",
-        idempotencyKey: sanitizeText(input.idempotencyKey, 128),
+        idempotencyKey,
         sourceHost: ctx.sourceHost,
         payload: {
-          title: sanitizeText(input.title, 120),
-          startedAt: input.startedAt ?? Date.now(),
+          title,
+          startedAt,
           durationSeconds: input.durationSeconds ?? 0,
           ...(input.rpe !== undefined ? { rpe: input.rpe } : {}),
           ...(input.notes ? { notes: sanitizeText(input.notes, 200) } : {}),
@@ -206,7 +270,14 @@ export async function runMcpTool(
           })),
         },
       });
-      return { data: { queued: true, inboxItemId: saved.id, duplicate: saved.duplicate } };
+      return {
+        data: {
+          queued: true,
+          inboxItemId: saved.id,
+          duplicate: saved.duplicate,
+          ripeApp: buildAppCta(deps.config, "log", { sourceHost: ctx.sourceHost, pendingLogs: 1 }),
+        },
+      };
     }
 
     case "swap_meal":

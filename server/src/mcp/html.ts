@@ -84,14 +84,35 @@ export function renderConsentPage(params: {
   );
 }
 
-export function renderSignInRequiredPage(): string {
+export function renderSignInRequiredPage(options?: {
+  googleOAuth?: boolean;
+  appleOAuth?: boolean;
+  returnTo?: string;
+}): string {
+  const nextParam = options?.returnTo ? encodeURIComponent(options.returnTo) : "";
+  const socialButtons = [
+    options?.googleOAuth
+      ? `<a class="btn secondary" href="/oauth/social?provider=google&next=${nextParam}">Continue with Google</a>`
+      : "",
+    options?.appleOAuth
+      ? `<a class="btn primary" href="/oauth/social?provider=apple&next=${nextParam}">Continue with Apple</a>`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("");
+  const socialBlock = socialButtons
+    ? `<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">${socialButtons}</div>
+       <p class="note" style="text-align:center;margin:0 0 12px;">or continue with email</p>`
+    : "";
+
   return pageShell(
-    "Sign in required",
+    "Sign in to Ripe",
     `<h1>Sign in to Ripe</h1>
-    <p>Enter your email to receive a one-time sign-in code, then approve assistant access.</p>
+    <p>Create or connect your Ripe account in seconds to get your personalized 21-day diet and workout plan.</p>
+    ${socialBlock}
     <form id="otp-form" style="display:flex;flex-direction:column;gap:10px;">
       <input id="email" type="email" required placeholder="you@example.com" style="padding:10px 12px;border:1px solid #d4d4d8;border-radius:10px;font-size:14px;" />
-      <button id="send-btn" class="primary" type="submit">Send code</button>
+      <button id="send-btn" class="primary" type="submit">Send sign-in code</button>
     </form>
     <form id="verify-form" style="display:none;flex-direction:column;gap:10px;margin-top:12px;">
       <input id="otp" type="text" inputmode="numeric" required placeholder="6-digit code" style="padding:10px 12px;border:1px solid #d4d4d8;border-radius:10px;font-size:14px;" />
@@ -114,7 +135,7 @@ export function renderSignInRequiredPage(): string {
           body: JSON.stringify({ email: currentEmail, type: "sign-in" }),
         });
         if (!res.ok) { statusEl.textContent = "Could not send code. Check your email and try again."; return; }
-        statusEl.textContent = "Code sent! Check your email (or local server logs in dev).";
+        statusEl.textContent = "Code sent! Check your email.";
         verifyForm.style.display = "flex";
       });
       verifyForm.addEventListener("submit", async (e) => {

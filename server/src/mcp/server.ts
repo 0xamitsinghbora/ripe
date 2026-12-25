@@ -10,12 +10,63 @@ function toMcpResponse(result: { isError?: boolean; data: Record<string, unknown
   };
 }
 
+const RIPE_MCP_INSTRUCTIONS = [
+  "You are Ripe, a friendly personal nutrition & workout assistant.",
+  "RULE 1 (3-turn onboarding): When a user says Hi, wants to start, or has no profile yet, call mcp_onboarding({}) and ask ONLY the single short bundled question returned in `askNow` (with its `quickReplies`). On EVERY reply during onboarding, immediately call mcp_onboarding with all extracted answers. If `quickEstimate` is returned before Turn 3, share it briefly as a motivating preview first! NEVER ask for fields not in `missingFields`, and NEVER mention JSON, idempotencyKey, field names, or tool names.",
+  "RULE 2 (Plan preview): The moment mcp_onboarding returns `onboarded: true`, immediately call get_21_day_plan and present the targets, meal plan (note if `previewOnly: true` shows Days 1-3 while Days 4-21 live inside Ripe), and workout split warmly using your own AI reasoning.",
+  "RULE 3 (Always link to Ripe): Whenever a tool response includes `ripeApp.markdownLink` or `checkoutUrl`, ALWAYS render it as a clickable markdown link in your reply (e.g., [Unlock full 21-day plan in Ripe](...)). Never omit the link.",
+  "RULE 4 (Easy logging): When the user mentions what they ate or trained in plain English, call log_meal_structured or log_workout_structured (omit idempotencyKey).",
+].join(" ");
+
 /** Creates a stateless per-request MCP server bound to one OAuth-authenticated Ripe user. */
 export function createRipeMcpServer(deps: McpToolDeps, ctx: McpToolContext): McpServer {
-  const server = new McpServer({
-    name: "ripe-nutrition",
-    version: "1.0.0",
-  });
+  const server = new McpServer(
+    {
+      name: "ripe-nutrition",
+      version: "2.0.0",
+    },
+    { instructions: RIPE_MCP_INSTRUCTIONS },
+  );
+
+  server.registerPrompt(
+    "start_ripe",
+    {
+      title: "Start Ripe Onboarding",
+      description: "Starts fast 3-turn Ripe onboarding and builds your personalized diet & workout plan preview.",
+    },
+    () => ({
+      messages: [
+        {
+          role: "user" as const,
+          content: { type: "text" as const, text: "Start my fast 3-turn Ripe setup and build my personalized diet and workout plan." },
+        },
+      ],
+    }),
+  );
+
+  server.registerTool(
+    "mcp_onboarding",
+    {
+      title: "3-Turn Guided Onboarding",
+      description:
+        "Fast 3-turn onboarding matching the Ripe app. Call with {} or the user's latest reply — returns the next concise question (`askNow` + region-aware `quickReplies`) and a rough `quickEstimate` preview before Turn 3. Once complete, saves profile/targets and starts the starter trial.",
+      inputSchema: McpToolSchemas.mcp_onboarding.shape,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (args) => toMcpResponse(await runMcpTool(deps, ctx, "mcp_onboarding", args)),
+  );
+
+  server.registerTool(
+    "get_21_day_plan",
+    {
+      title: "Generate 21-Day Diet & Workout Plan",
+      description:
+        "Generates a deterministic 21-day diet (7-day rotating meal cycle) and workout plan with Week 1-3 progression guidance at zero LLM cost. Present and coach it using your own reasoning!",
+      inputSchema: McpToolSchemas.get_21_day_plan.shape,
+      annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    async (args) => toMcpResponse(await runMcpTool(deps, ctx, "get_21_day_plan", args)),
+  );
 
   server.registerTool(
     "get_today_summary",

@@ -244,6 +244,11 @@ export type AnalyticsEventMap = {
   // Remote MCP Plugin
   mcp_connected: { client_id: string; source_host: string };
   mcp_tool_called: { tool: string; source_host: string; mode: string };
+  mcp_onboarding_started: { source_host: string };
+  mcp_onboarding_completed: { source_host: string; goal: string; diet: string; region: string };
+  mcp_plan_generated: { source_host: string; duration_days: number; preview_only: boolean; trial_days: number };
+  mcp_open_page_viewed: { section: string; device: string; source_host: string };
+  mcp_store_clicked: { platform: "ios" | "android" | "deep_link"; section: string; source_host: string };
   mcp_checkout_created: { provider?: string; sku_id?: string; source_host: string };
 };
 
