@@ -23,18 +23,26 @@ const femalePersona = {
   trouser: { size: 27, weight: 62 },
 } as unknown as ProfileData;
 
-void test("savedWaist uses onboarding jeans size when no tape is logged", () => {
+void test("savedWaist distinguishes male jeans size from female/measured setup waist", () => {
   assert.deepEqual(savedWaist(malePersona), { cm: 86, source: "jeans" });
-  assert.deepEqual(savedWaist(femalePersona), { cm: 69, source: "jeans" });
+  assert.deepEqual(savedWaist(femalePersona), { cm: 69, source: "setup" });
+  assert.deepEqual(
+    savedWaist({ ...malePersona, trouser: { size: 34, weight: 82, measured: true } }),
+    { cm: 86, source: "setup" },
+  );
+  assert.deepEqual(
+    savedWaist({ ...femalePersona, measurementSystem: "imperial" }),
+    { cm: 69, source: "jeans" },
+  );
 });
 
-void test("formatSavedWaist converts cleanly to metric and imperial with jeans label", () => {
+void test("formatSavedWaist converts cleanly to metric and imperial with accurate source labels", () => {
   const maleWaist = savedWaist(malePersona)!;
   const femaleWaist = savedWaist(femalePersona)!;
   assert.equal(formatSavedWaist(maleWaist, "metric"), "86 cm (jeans)");
   assert.equal(formatSavedWaist(maleWaist, "imperial"), "34 in (jeans)");
-  assert.equal(formatSavedWaist(femaleWaist, "metric"), "69 cm (jeans)");
-  assert.equal(formatSavedWaist(femaleWaist, "imperial"), "27 in (jeans)");
+  assert.equal(formatSavedWaist(femaleWaist, "metric"), "69 cm (est.)");
+  assert.equal(formatSavedWaist(femaleWaist, "imperial"), "27 in (est.)");
 });
 
 void test("tape measurement always beats onboarding jeans size", () => {
