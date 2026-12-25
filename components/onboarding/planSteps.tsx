@@ -124,7 +124,8 @@ export const planSteps: OnboardingStepType[] = [
     completed: ({ picked }) => picked.weight === true,
     skip: () => false,
     showHeader: true,
-    scrollView: true,
+    // Keep the title pinned above the auto-opened numeric keyboard on short phones.
+    scrollView: false,
   },
   {
     screen: <OnboardingWaist key="waist" />,
