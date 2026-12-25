@@ -3,7 +3,7 @@
 Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.md`).
 
 - **Last updated:** 2026-12-26
-- **Open:** 6 (`Critical`: 0, `High`: 1, `Medium`: 3, `Low`: 2) · **Deferred:** 0
+- **Open:** 5 (`Critical`: 0, `High`: 0, `Medium`: 3, `Low`: 2) · **Deferred:** 0
 
 ## Critical
 
@@ -11,7 +11,7 @@ Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.
 
 ## High
 
-- [`ISSUE-0002`](issue-0002.md) — `open` — Male – Day 1 — `OnboardingWaist` silently drops displayed waist size when tapping Continue unchanged
+*(None open)*
 
 ## Medium
 
