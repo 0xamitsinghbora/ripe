@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Path } from "react-native-svg";
@@ -64,6 +64,16 @@ export default function OnboardingWaist() {
     const nextCm = clamp(shownCm + deltaCm, minCm, maxCm);
     save(cmToIn(nextCm), true);
   };
+
+  // Save the starting waist on arrival so Continue accepts what is shown.
+  useEffect(() => {
+    if (picked.waist) return;
+    setData((prev) => ({
+      ...prev,
+      trouser: prev.trouser ?? { size: start, weight: prev.weight },
+    }));
+    markPicked("waist");
+  }, [picked.waist, start, setData, markPicked]);
 
   return (
     <OnboardingStep
@@ -147,12 +157,13 @@ export default function OnboardingWaist() {
 
 /** Leaves the waist empty and moves on. Sits above Continue. */
 export function SkipWaistButton() {
-  const { setData } = useOnboardingContext();
+  const { setData, markPicked } = useOnboardingContext();
   const advance = useAdvance();
   return (
     <Button
       variant="text"
       onPress={() => {
+        markPicked("waist");
         setData((prev) => ({ ...prev, trouser: undefined }));
         advance();
       }}
