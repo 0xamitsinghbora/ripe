@@ -7,6 +7,11 @@ on:
         description: "Optional RIPE_API_URL to bake into the build"
         required: false
         type: string
+      ripe_e2e:
+        description: "Set true to enable RIPE_E2E=1 seed routes for full Maestro/vphone E2E"
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   build-ios-ipa:
@@ -16,6 +21,7 @@ jobs:
     env:
       SENTRY_DISABLE_AUTO_UPLOAD: "true"
       RIPE_API_URL: ${{ inputs.api_url }}
+      RIPE_E2E: ${{ inputs.ripe_e2e && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
 
