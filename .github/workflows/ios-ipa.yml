@@ -1,0 +1,81 @@
+name: Build iOS IPA (unsigned arm64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: "Optional RIPE_API_URL to bake into the build"
+        required: false
+        type: string
+
+jobs:
+  build-ios-ipa:
+    name: Build Unsigned Device IPA
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      SENTRY_DISABLE_AUTO_UPLOAD: "true"
+      RIPE_API_URL: ${{ inputs.api_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-cocoapods-${{ hashFiles('package-lock.json', 'app.config.ts') }}
+          restore-keys: |
+            ${{ runner.os }}-cocoapods-
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Prebuild iOS project
+        run: npx expo prebuild --platform ios --non-interactive
+
+      - name: Build arm64 Release .app (iphoneos, unsigned)
+        run: |
+          export NODE_BINARY="$(command -v node)"
+          WORKSPACE=$(find ios -maxdepth 1 -name "*.xcworkspace" | head -n 1)
+          test -n "$WORKSPACE"
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "Building workspace=$WORKSPACE scheme=$SCHEME"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ios/build \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            EXPANDED_CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER=""
+
+      - name: Package .ipa
+        run: |
+          APP_PATH=$(find ios/build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          test -n "$APP_PATH"
+          echo "Found app: $APP_PATH"
+          EXEC_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP_PATH/Info.plist")
+          file "$APP_PATH/$EXEC_NAME"
+          lipo -info "$APP_PATH/$EXEC_NAME" || true
+          STAGE="$(mktemp -d)"
+          mkdir -p "$STAGE/Payload"
+          cp -R "$APP_PATH" "$STAGE/Payload/"
+          (cd "$STAGE" && zip -qry "$GITHUB_WORKSPACE/Ripe.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/Ripe.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ripe-ios-ipa
+          path: Ripe.ipa
+          retention-days: 7
