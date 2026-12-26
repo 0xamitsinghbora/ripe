@@ -48,6 +48,18 @@ export default (): ExpoConfig => ({
     usesAppleSignIn: true,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
+      ...(process.env.RIPE_E2E === "1"
+        ? {
+            NSAppTransportSecurity: {
+              NSAllowsLocalNetworking: true,
+              NSExceptionDomains: {
+                "10.0.2.2": {
+                  NSExceptionAllowsInsecureHTTPLoads: true,
+                },
+              },
+            },
+          }
+        : {}),
     },
   },
   android: {

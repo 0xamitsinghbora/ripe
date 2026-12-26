@@ -26,9 +26,20 @@ import {
   type ScreenAuditEntry,
 } from "./reportMarkdown";
 import { startAndroidRecording, startIosRecording } from "./screenRecording";
+import {
+  captureVphoneIosLogs,
+  captureVphoneScreenshot,
+  convertVphoneTreeToMaestroTree,
+  ensureVphoneUnlocked,
+  fetchVphoneUiTree,
+  getVphoneScreen,
+  isVphoneReachable,
+} from "./vphoneClient";
+import { runVphoneFlow } from "./vphoneFlowRunner";
 
 type CliArgs = {
   platform: "android" | "ios";
+  iosDriver: "simctl" | "vphone";
   deviceName: string;
   deviceId?: string;
   flowsDir: string;
@@ -48,7 +59,13 @@ function parseArgs(argv: string[]): CliArgs {
     throw new Error(`Invalid --platform "${platformRaw}" (expected android or ios)`);
   }
 
-  const deviceName = map.get("device-name") ?? `${platformRaw}-default`;
+  const defaultIosDriver: "simctl" | "vphone" = process.platform === "darwin" ? "simctl" : "vphone";
+  const iosDriverRaw = map.get("ios-driver") ?? defaultIosDriver;
+  if (iosDriverRaw !== "simctl" && iosDriverRaw !== "vphone") {
+    throw new Error(`Invalid --ios-driver "${iosDriverRaw}" (expected simctl or vphone)`);
+  }
+
+  const deviceName = map.get("device-name") ?? `${platformRaw}-${platformRaw === "ios" && iosDriverRaw === "vphone" ? "vphone" : "default"}`;
   const flowsDir = path.resolve(map.get("flows-dir") ?? ".maestro/audit");
   const flowsRaw = map.get("flows");
   const flows = flowsRaw
@@ -62,6 +79,7 @@ function parseArgs(argv: string[]): CliArgs {
 
   return {
     platform: platformRaw,
+    iosDriver: iosDriverRaw,
     deviceName,
     deviceId: map.get("device-id"),
     flowsDir,
@@ -609,7 +627,72 @@ async function main() {
 
   const screens: ScreenAuditEntry[] = [];
 
-  if (args.platform === "ios") {
+  if (args.platform === "ios" && args.iosDriver === "vphone") {
+    if (!(await isVphoneReachable())) {
+      throw new Error(
+        "vphone-windows is not reachable on 127.0.0.1:4456 (set VPHONE_VSOCK_PORT if using another port).",
+      );
+    }
+    await ensureVphoneUnlocked();
+    const screenInfo = await getVphoneScreen();
+    console.log(
+      `[e2e] Using vphone-windows driver (${screenInfo.width}x${screenInfo.height}pt) for ${args.deviceName}.`,
+    );
+
+    for (const flowFile of flowFiles) {
+      const screenName = flowFile.replace(/\.ya?ml$/, "");
+      const flowPath = path.join(args.flowsDir, flowFile);
+      console.log(`[e2e] Running vphone checkpoint ${screenName} on ${args.deviceName}...`);
+
+      let flowRes: { ok: boolean; error?: string } = { ok: false };
+      let flaky = false;
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        flowRes = await runVphoneFlow(flowPath, { screenshotsDir });
+        if (flowRes.ok) {
+          flaky = attempt > 1;
+          break;
+        }
+        if (attempt === 1) {
+          console.warn(`[e2e] ${screenName} failed on ${args.deviceName}; retrying once...`);
+        }
+      }
+
+      await ensureVphoneUnlocked().catch(() => undefined);
+      const screenshotPath = path.join(screenshotsDir, `${screenName}.jpg`);
+      const capturedShot = await captureVphoneScreenshot(screenshotPath);
+      let hierarchy: { filePath?: string; rawText?: string } = {};
+      try {
+        const rawTree = await fetchVphoneUiTree(true);
+        const converted = convertVphoneTreeToMaestroTree(rawTree, screenInfo);
+        if (converted) {
+          const rawText = JSON.stringify(converted, null, 2);
+          const jsonPath = path.join(hierarchiesDir, `${screenName}.json`);
+          fs.writeFileSync(jsonPath, rawText, "utf8");
+          hierarchy = { filePath: jsonPath, rawText };
+        }
+      } catch (err) {
+        console.warn(`[e2e] vphone ui.tree failed for ${screenName}: ${(err as Error).message}`);
+      }
+
+      screens.push(
+        buildScreenAuditEntry({
+          screenName,
+          maestroPassed: flowRes.ok,
+          maestroError: flowRes.error,
+          screenshotPath,
+          capturedShot,
+          hierarchy,
+          outDir: args.outDir,
+          minTouchSize: args.minTouchSize,
+          pixelRatio: 1,
+        }),
+      );
+      if (flaky) screens[screens.length - 1].flaky = true;
+      if (!flowRes.ok) {
+        console.error(`[e2e] Checkpoint ${screenName} failed on ${args.deviceName}; continuing.`);
+      }
+    }
+  } else if (args.platform === "ios") {
     // Flows are independent, so a failure only ends its session: the rest
     // run in a fresh one. A failed flow gets one retry at the start of that
     // fresh session (the simulator driver sometimes hangs); a pass on the
@@ -716,7 +799,10 @@ async function main() {
   }
 
   if (logcat) await logcat.stop();
-  const logs = captureDeviceLogs(args.platform, args.deviceId, logsDir);
+  const logs =
+    args.platform === "ios" && args.iosDriver === "vphone"
+      ? await captureVphoneIosLogs(logsDir)
+      : captureDeviceLogs(args.platform, args.deviceId, logsDir);
   const redbox = checkRedboxLogs(logs);
 
   const passed =
