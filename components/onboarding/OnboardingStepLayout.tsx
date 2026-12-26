@@ -116,8 +116,8 @@ const styles = StyleSheet.create({
     paddingBottom: space["3xl"],
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: minTouch,
+    height: minTouch,
     // The arrow itself lines up with the text below it.
     marginLeft: -space.md,
     alignItems: "center",
