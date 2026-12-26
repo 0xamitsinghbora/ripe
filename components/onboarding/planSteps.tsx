@@ -106,7 +106,7 @@ export const planSteps: OnboardingStepType[] = [
   {
     screen: <OnboardingSkin key="skin" />,
     // Optional: "None" saves [] and advances; "Skip" leaves it unset and moves on.
-    completed: () => true,
+    completed: ({ data }) => (data.skinConcerns?.length ?? 0) > 0,
     skip: ({ data }) => !(data.motivations ?? []).includes("skin"),
     showHeader: true,
     scrollView: true,
