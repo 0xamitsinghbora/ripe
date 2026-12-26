@@ -3,7 +3,7 @@
 Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.md`).
 
 - **Last updated:** 2026-12-26
-- **Open:** 1 (`Critical`: 0, `High`: 0, `Medium`: 0, `Low`: 1) · **Deferred:** 0
+- **Open:** 0 (`Critical`: 0, `High`: 0, `Medium`: 0, `Low`: 0) · **Deferred:** 0
 
 ## Critical
 
@@ -18,7 +18,6 @@ Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.
 
 ## Low
 
-- `ISSUE-0005` | open | Female (B) | Day 1 | Onboarding Skin step leaves `Continue` enabled with no selection next to `Skip`
 
 ## Fixed / Resolved
 
