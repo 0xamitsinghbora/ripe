@@ -44,11 +44,11 @@ export default function OnboardingDailyMovement() {
             />
           ))}
         </ChoiceList>
-        <OnboardingNote icon={LightbulbIcon}>
-          {Platform.OS === "android"
-            ? "Connect Health Connect later and we'll use your real steps."
-            : "Connect Apple Health later and we'll use your real steps."}
-        </OnboardingNote>
+        {Platform.OS === "android" ? (
+          <OnboardingNote icon={LightbulbIcon}>
+            Connect Health Connect later and we&apos;ll use your real steps.
+          </OnboardingNote>
+        ) : null}
       </View>
     </OnboardingStep>
   );
