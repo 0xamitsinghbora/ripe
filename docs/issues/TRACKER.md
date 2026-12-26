@@ -3,7 +3,7 @@
 Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.md`).
 
 - **Last updated:** 2026-12-26
-- **Open:** 3 (`Critical`: 0, `High`: 0, `Medium`: 2, `Low`: 1) · **Deferred:** 0
+- **Open:** 2 (`Critical`: 0, `High`: 0, `Medium`: 1, `Low`: 1) · **Deferred:** 0
 
 ## Critical
 
@@ -15,7 +15,6 @@ Central tracker for QA and E2E issues. Each issue has its own file (`issue-XXXX.
 
 ## Medium
 
-- `ISSUE-0003` | open | Both | Day 1 | Onboarding Waist `in`/`cm` toggle is `38pt` tall (below iOS HIG `44pt` minimum)
 - `ISSUE-0004` | open | Both | Day 1 | Small iOS accessibility frames on Train `New` (`34×20pt`), You `Change` (`53.5×20pt`), Onboarding `Back` (`40×40pt`)
 
 ## Low
