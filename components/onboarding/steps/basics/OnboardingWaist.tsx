@@ -141,7 +141,7 @@ export default function OnboardingWaist() {
           />
           <View style={styles.unitToggle}>
             <SegmentedControl
-              size="sm"
+              size="md"
               options={["in", "cm"]}
               selectedOption={unit}
               onChange={(next) => {
