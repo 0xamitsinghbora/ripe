@@ -131,35 +131,35 @@ function conditionMatchesPlatform(when: unknown): boolean {
 function parseSwipeCoords(
   direction: string,
   screen: { width: number; height: number },
-): { from: { x: number; y: number }; to: { x: number; y: number } } {
+): { from: [number, number]; to: [number, number] } {
   const cx = Math.round(screen.width / 2);
   const cy = Math.round(screen.height / 2);
   switch (direction.toUpperCase()) {
     case "UP":
       // Scrolling down in Maestro terms = dragging finger upward.
       return {
-        from: { x: cx, y: Math.round(screen.height * 0.78) },
-        to: { x: cx, y: Math.round(screen.height * 0.25) },
+        from: [cx, Math.round(screen.height * 0.78)],
+        to: [cx, Math.round(screen.height * 0.25)],
       };
     case "DOWN":
       return {
-        from: { x: cx, y: Math.round(screen.height * 0.25) },
-        to: { x: cx, y: Math.round(screen.height * 0.78) },
+        from: [cx, Math.round(screen.height * 0.25)],
+        to: [cx, Math.round(screen.height * 0.78)],
       };
     case "LEFT":
       return {
-        from: { x: Math.round(screen.width * 0.85), y: cy },
-        to: { x: Math.round(screen.width * 0.15), y: cy },
+        from: [Math.round(screen.width * 0.85), cy],
+        to: [Math.round(screen.width * 0.15), cy],
       };
     case "RIGHT":
       return {
-        from: { x: Math.round(screen.width * 0.15), y: cy },
-        to: { x: Math.round(screen.width * 0.85), y: cy },
+        from: [Math.round(screen.width * 0.15), cy],
+        to: [Math.round(screen.width * 0.85), cy],
       };
     default:
       return {
-        from: { x: cx, y: Math.round(screen.height * 0.75) },
-        to: { x: cx, y: Math.round(screen.height * 0.3) },
+        from: [cx, Math.round(screen.height * 0.75)],
+        to: [cx, Math.round(screen.height * 0.3)],
       };
   }
 }
@@ -375,12 +375,11 @@ async function executeCommand(
 
   if ("swipe" in cmd && isRecord(cmd.swipe)) {
     const spec = cmd.swipe;
-    const coords =
-      typeof spec.start === "string" && typeof spec.end === "string"
-        ? {
-            from: parsePoint(spec.start, ctx.screen) ?? { x: 200, y: 600 },
-            to: parsePoint(spec.end, ctx.screen) ?? { x: 200, y: 200 },
-          }
+    const startPt = typeof spec.start === "string" ? parsePoint(spec.start, ctx.screen) : null;
+    const endPt = typeof spec.end === "string" ? parsePoint(spec.end, ctx.screen) : null;
+    const coords: { from: [number, number]; to: [number, number] } =
+      startPt && endPt
+        ? { from: [startPt.x, startPt.y], to: [endPt.x, endPt.y] }
         : parseSwipeCoords(typeof spec.direction === "string" ? spec.direction : "UP", ctx.screen);
     await vphoneRpc("input.swipe", { from: coords.from, to: coords.to, seconds: 0.4, steps: 12 }, ctx.cfg);
     await sleep(400);
