@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import PressableScale from "@/components/ui/PressableScale";
 import Surface from "@/components/ui/Surface";
 import Text from "@/components/ui/Text";
-import { radius, space, type FamilyKey } from "@/lib/ui/tokens";
+import { minTouch, radius, space, type FamilyKey } from "@/lib/ui/tokens";
 import useColorFamily from "@/lib/ui/useColorFamily";
 import useLargeText from "@/lib/ui/useLargeText";
 import type { Targets } from "@/shared/domain";
@@ -38,12 +38,13 @@ export default function ProfileTargets({ targets }: { targets: Targets }) {
           Daily targets
         </Text>
         <PressableScale
-          hitSlop={14}
+          hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Change daily targets"
           onPress={() => {
             router.push("/app/(settings)/targets");
           }}
+          style={styles.changeBtn}
         >
           <Text variant="subhead" weight="700" style={styles.change}>
             Change
@@ -70,6 +71,7 @@ export default function ProfileTargets({ targets }: { targets: Targets }) {
 const styles = StyleSheet.create({
   card: { gap: space.md },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
+  changeBtn: { minHeight: minTouch, minWidth: minTouch, justifyContent: "center", alignItems: "flex-end" },
   change: {},
   columns: { flexDirection: "row", gap: space.xs },
   column: { flex: 1, minWidth: 0, gap: 2 },
